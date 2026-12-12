@@ -95,7 +95,9 @@ title bar to move a window without the wobble.
   two shades. The colour glow under the glass lifts some of the picture a
   little past the point where the copy switches between the picture and the
   live blur, pixel by pixel. Those lifted pixels now settle on the glass
-  colour itself, so the whole body moves as one even sheet.
+  colour itself, so the whole body moves as one even sheet. A window that
+  mostly paints itself solid now always shows its plain picture while
+  dragging, instead of patching single pixels from the screen.
 - The drag follows your hand more smoothly, especially on high-refresh
   screens. The copy's rest spot glides to the window's place instead of
   jumping in whole-pixel steps, the bounce from your speed is the same at
@@ -6477,7 +6479,7 @@ static bool LooksSolid(const Canvas& c, const GlassShot& shot) {
             ++total;
             if (ShowsThrough(c, shot, c.P + x, c.P + y)) ++through;
         }
-    return total >= 64 && through * 50 < total;
+    return total >= 64 && through * 10 < total;
 }
 
 // The flat colour the capture shows where the backdrop is: the commonest
