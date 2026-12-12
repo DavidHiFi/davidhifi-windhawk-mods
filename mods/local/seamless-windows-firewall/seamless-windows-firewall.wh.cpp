@@ -2,7 +2,7 @@
 // @id              seamless-windows-firewall
 // @name            Seamless Windows Firewall
 // @description     Block or allow any app's internet in one click, from the tray icon or a shortcut
-// @version 1.3.3
+// @version 1.3.5
 // @author          DavidHiFi, Ashix
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -75,12 +75,24 @@ Change or clear any of them in the settings.
   the apps your own firewall rules block. Change those in Windows Defender
   Firewall.
 
-## What's new in 1.3.3
+## What's new in 1.3.5
 
-- Saving any other setting no longer turns Defender back on: the Defender
-  switches act only when you change one of them.
-- When Defender's service is off, a change that can't land now says so
-  instead of blaming Tamper Protection.
+- The tray shield is back and reads clearly at tray size: a gradient plate
+  with a white shield, drawn eight times bigger and shrunk down.
+- App icons in the panel are pulled at four times the size they show at and
+  shrunk down, so they come out sharp instead of stretched and blurry.
+
+## What's new in 1.3.4
+
+- A block now lands in full or not at all: if Windows can't add every part
+  of it, nothing is left half-blocked and the panel says so.
+- Apps on the always-blocked list that failed to block at startup are tried
+  again instead of being forgotten.
+- A timer cycle survives the app restarting: it only ends when the app is
+  gone on two checks in a row.
+- The right-click menu now only accepts requests from its own helper as
+  started by Explorer, and a block Windows refuses says so instead of
+  looking done.
 
 ## What's new in 1.3.3
 
@@ -872,6 +884,7 @@ static std::unordered_set<std::wstring> g_excludedExes;
 static HANDLE g_uiThread = nullptr;
 static DWORD g_uiThreadId = 0;
 static HANDLE g_uiReadyEvent = nullptr;
+static std::atomic<bool> g_uiWindowFailed{false};  // Set by the UI thread when its window could not be made.
 
 static HWND g_hWnd = nullptr;
 static HWND g_hCtrlWnd = nullptr;
@@ -2286,18 +2299,28 @@ static bool AddWfpBlockForExeLocked(const std::wstring& exePath, Direction dir, 
         return false;
     };
 
-    bool anyAdded = false;
+    // All or nothing per program: a half-block (say, out blocked but in open) must not
+    // read as blocked, so filters added here are deleted again if any layer fails.
+    const size_t startIdx = outFilters.size();
+    const int expected = (dir == Direction::FullyOffline) ? 4 : 2;
+    int added = 0;
     if (dir == Direction::FullyOffline || dir == Direction::CantReachInternet) {
-        anyAdded |= addLayer(kWfpLayerAleAuthConnectV4);
-        anyAdded |= addLayer(kWfpLayerAleAuthConnectV6);
+        added += addLayer(kWfpLayerAleAuthConnectV4) ? 1 : 0;
+        added += addLayer(kWfpLayerAleAuthConnectV6) ? 1 : 0;
     }
     if (dir == Direction::FullyOffline || dir == Direction::CantBeReached) {
-        anyAdded |= addLayer(kWfpLayerAleAuthRecvAcceptV4);
-        anyAdded |= addLayer(kWfpLayerAleAuthRecvAcceptV6);
+        added += addLayer(kWfpLayerAleAuthRecvAcceptV4) ? 1 : 0;
+        added += addLayer(kWfpLayerAleAuthRecvAcceptV6) ? 1 : 0;
     }
 
     FwpmFreeMemory0(reinterpret_cast<void**>(&appBlob));
-    return anyAdded;
+    if (added != expected) {
+        for (size_t i = outFilters.size(); i-- > startIdx;)
+            FwpmFilterDeleteById0(g_wfpEngine, outFilters[i].filterId);
+        outFilters.resize(startIdx);
+        return false;
+    }
+    return true;
 }
 
 static void RemoveWfpFiltersLocked(std::vector<WfpFilterEntry>& filters) {
@@ -2622,16 +2645,21 @@ static bool ApplyBlock(std::wstring exePath, Direction dir, bool includeChildren
 
     std::lock_guard<std::mutex> lk(g_engineMtx);
     std::vector<WfpFilterEntry> newFilters;
-    bool anyOk = false;
+    bool mainOk = false;
     bool accessDenied = false;
+    std::unordered_set<std::wstring> okTargets;
 
     for (const auto& t : targets) {
         bool denied = false;
-        anyOk |= AddWfpBlockForExeLocked(t, dir, newFilters, denied);
+        bool ok = AddWfpBlockForExeLocked(t, dir, newFilters, denied);
         accessDenied |= denied;
+        if (ok) {
+            okTargets.insert(t);
+            if (t == low) mainOk = true;
+        }
     }
 
-    if (!anyOk) {
+    if (!mainOk) {
         RemoveWfpFiltersLocked(newFilters);
         if (accessDenied || !IsProcessElevated()) {
             g_needsElevation = true;
@@ -2654,7 +2682,7 @@ static bool ApplyBlock(std::wstring exePath, Direction dir, bool includeChildren
     state.blockedChildPaths.clear();
     state.allowedChildPaths.clear();  // A fresh block asks again for children allowed in an older one.
     for (const auto& t : targets) {
-        if (t != low) {
+        if (t != low && okTargets.count(t)) {
             state.blockedChildPaths.insert(t);
             state.blockedChildren.push_back(GetFileNameOnly(t));
         }
@@ -2749,6 +2777,7 @@ struct CycleRuntime {
     bool pausedByUser = false;
     double pauseStartMs = 0.0;
     double lastProcCheckMs = 0.0;
+    int deadPolls = 0;  // Consecutive dead polls; a cycle wipes only after two in a row.
     bool includeChildren = true;
 };
 
@@ -2983,7 +3012,7 @@ static bool StartCycleForApp(std::wstring exePath, const CycleConfig& cfg, std::
             return false;
         }
     }
-    auto extFw = GetCachedExternalFirewallBlocks();
+    auto extFw = (g_extFwScanTick == 0) ? ScanExternalFirewallBlocks(true) : GetCachedExternalFirewallBlocks();
     auto itExt = extFw.find(low);
     if (itExt != extFw.end() && itExt->second.dirMask != 0) {
         outErr = L"Windows Firewall already blocks this app, so it can't run on a timer.";
@@ -3279,6 +3308,7 @@ static DWORD WINAPI CycleSchedulerThreadProc(LPVOID) {
                 deadExes.insert(exeLow);
             }
         }
+        std::unordered_set<std::wstring> dueSet(dueProcChecks.begin(), dueProcChecks.end());
 
         {
             std::lock_guard<std::mutex> lk(g_cycleMtx);
@@ -3291,9 +3321,14 @@ static DWORD WINAPI CycleSchedulerThreadProc(LPVOID) {
                 CycleRuntime& rt = kv.second;
 
                 if (deadExes.count(kv.first)) {
+                    // Two dead polls in a row before wiping: an app that restarted since the
+                    // first check is alive again and keeps its cycle.
+                    if (++rt.deadPolls < 2) continue;
                     actions.push_back({CyclePendingAction::WipeExited, rt.displayPath, rt.cfg.direction, rt.includeChildren});
                     toErase.push_back(kv.first);
                     continue;
+                } else if (dueSet.count(kv.first)) {
+                    rt.deadPolls = 0;  // Confirmed alive this poll.
                 }
 
                 if (rt.pausedByFocus || rt.pausedByUser) {
@@ -3417,13 +3452,20 @@ static void SyncAutoBlockedApps() {
             ApplyAllow(prev.first);
         }
     }
+    // Record only what really landed. A failed block stays out of the map (or keeps its old
+    // entry), so the next sync tries it again instead of assuming it worked.
+    std::unordered_map<std::wstring, std::pair<Direction, bool>> appliedMap;
     for (const auto& cur : nextMap) {
         auto itPrev = g_lastAutoBlocked.find(cur.first);
-        if (itPrev == g_lastAutoBlocked.end() || itPrev->second != cur.second) {
-            ApplyBlock(cur.first, cur.second.first, cur.second.second, false);
+        if (itPrev != g_lastAutoBlocked.end() && itPrev->second == cur.second) {
+            appliedMap[cur.first] = cur.second;
+        } else if (ApplyBlock(cur.first, cur.second.first, cur.second.second, false)) {
+            appliedMap[cur.first] = cur.second;
+        } else if (itPrev != g_lastAutoBlocked.end()) {
+            appliedMap[cur.first] = itPrev->second;  // Old block still live; differs, so retried.
         }
     }
-    g_lastAutoBlocked = std::move(nextMap);
+    g_lastAutoBlocked = std::move(appliedMap);
 }
 
 static int CountBlockedApps() {
@@ -3653,17 +3695,23 @@ static HICON GetAppIconCached(const std::wstring& exePath, UINT dpi) {
     if (it != g_iconCache.end()) return it->second;
 
     int sz = DpiScale(20, dpi);
+    // Pull the icon big and box-shrink it to the size it shows at. Asked for at
+    // display size, Windows stretches whatever small picture the exe carries
+    // and the panel ends up with a blurry smudge.
+    const int want = std::min(256, sz * 4);
     HICON hIcon = nullptr;
     if (FileExistsW(exePath)) {
         PVOID oldRedir = nullptr;
         BOOL redirDisabled = Wow64DisableWow64FsRedirection(&oldRedir);
-        PrivateExtractIconsW(exePath.c_str(), 0, sz, sz, &hIcon, nullptr, 1, 0);
+        PrivateExtractIconsW(exePath.c_str(), 0, want, want, &hIcon, nullptr, 1, 0);
         if (redirDisabled) Wow64RevertWow64FsRedirection(oldRedir);
     }
+    if (hIcon && want == sz * 4) hIcon = Crisp_ShrinkIcon(hIcon, 4);
     if (!hIcon) {
         SHSTOCKICONINFO sii{};
         sii.cbSize = sizeof(sii);
-        if (SUCCEEDED(SHGetStockIconInfo(SIID_APPLICATION, SHGSI_ICON | SHGSI_SMALLICON, &sii))) {
+        // The large stock icon, scaled down by the draw: down is clean, up is blur.
+        if (SUCCEEDED(SHGetStockIconInfo(SIID_APPLICATION, SHGSI_ICON | SHGSI_LARGEICON, &sii))) {
             hIcon = sii.hIcon;
         }
     }
@@ -6403,7 +6451,7 @@ static HICON MakeBadgeIcon_Big(int size) {
     HDC dc = CreateCompatibleDC(nullptr);
     HGDIOBJ old = SelectObject(dc, glyph);
     memset(glyphBits, 0, (size_t)size * size * 4);
-    HFONT font = CreateFontW(-(int)(size * 0.84f), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0,
+    HFONT font = CreateFontW(-(int)(size * 0.62f), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0,
                              ANTIALIASED_QUALITY, 0, L"Segoe Fluent Icons");
     HGDIOBJ oldFont = SelectObject(dc, font);
     WCHAR face[64]{};
@@ -6411,7 +6459,7 @@ static HICON MakeBadgeIcon_Big(int size) {
     if (_wcsicmp(face, L"Segoe Fluent Icons") != 0) {
         SelectObject(dc, oldFont);
         DeleteObject(font);
-        font = CreateFontW(-(int)(size * 0.84f), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0,
+        font = CreateFontW(-(int)(size * 0.62f), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0,
                            ANTIALIASED_QUALITY, 0, L"Segoe MDL2 Assets");
         oldFont = SelectObject(dc, font);
     }
@@ -6426,21 +6474,31 @@ static HICON MakeBadgeIcon_Big(int size) {
     SelectObject(dc, old);
     DeleteDC(dc);
 
-    // Mocha blue 89B4FA to mauve CBA6F7, the glyph alone on a clear background.
+    // Mocha blue 89B4FA to mauve CBA6F7: a rounded-square plate in the gradient
+    // with the white shield glyph over it. A bare gradient outline at tray size
+    // is a thin smudge; the plate is what makes the shield read at 16 px.
     const float c0[3] = {0x89 / 255.f, 0xB4 / 255.f, 0xFA / 255.f};
     const float c1[3] = {0xCB / 255.f, 0xA6 / 255.f, 0xF7 / 255.f};
+    const float half = size * 0.5f, rad = size * 0.24f;
     uint32_t* px = (uint32_t*)bits;
     const uint32_t* gp = (const uint32_t*)glyphBits;
     for (int y = 0; y < size; y++)
         for (int x = 0; x < size; x++) {
             float t = std::clamp((x + y) / (2.0f * (size - 1)), 0.0f, 1.0f);
             float cov = ((gp[y * size + x] >> 8) & 0xFF) / 255.0f;
+            float qx = std::fabs(x + 0.5f - half) - (half - rad);
+            float qy = std::fabs(y + 0.5f - half) - (half - rad);
+            float d = std::sqrt(std::max(qx, 0.0f) * std::max(qx, 0.0f) +
+                                std::max(qy, 0.0f) * std::max(qy, 0.0f)) +
+                      std::min(std::max(qx, qy), 0.0f) - rad;
+            float plate = std::clamp(0.5f - d, 0.0f, 1.0f);
+            float a = cov + plate * (1.0f - cov);
             float rgb[3];
             for (int i = 0; i < 3; i++) {
                 float base = c0[i] + (c1[i] - c0[i]) * t;
-                rgb[i] = base * cov;  // Premultiplied; clear where there is no glyph.
+                rgb[i] = cov + base * plate * (1.0f - cov);  // White glyph over the plate, premultiplied.
             }
-            px[y * size + x] = ((uint32_t)(cov * 255 + 0.5f) << 24) | ((uint32_t)(rgb[0] * 255 + 0.5f) << 16) |
+            px[y * size + x] = ((uint32_t)(a * 255 + 0.5f) << 24) | ((uint32_t)(rgb[0] * 255 + 0.5f) << 16) |
                                ((uint32_t)(rgb[1] * 255 + 0.5f) << 8) | (uint32_t)(rgb[2] * 255 + 0.5f);
         }
     HBITMAP mask = CreateBitmap(size, size, 1, 1, nullptr);
@@ -6452,8 +6510,8 @@ static HICON MakeBadgeIcon_Big(int size) {
     return icon;
 }
 
-// Drawn at 4x and shrunk, so the icon is smooth at the size it is shown.
-static HICON MakeBadgeIcon(int size) { return Crisp_ShrinkIcon(MakeBadgeIcon_Big((size > 0 ? size : 16) * 4), 4); }
+// Drawn at 8x and shrunk, so the icon is smooth at the size it is shown.
+static HICON MakeBadgeIcon(int size) { return Crisp_ShrinkIcon(MakeBadgeIcon_Big((size > 0 ? size : 16) * 8), 8); }
 
 static void RemoveTrayIcon() {
     if (g_trayAdded) {
@@ -9703,21 +9761,24 @@ static LRESULT CALLBACK FloatingWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
 // Right-click menu for program files (took over from Sordum's Firewall App
 // Blocker menu, 1.2.5). Explorer runs
 //   "<Windhawk>\windhawk-mod.exe" -windhawk-tool-mod "<id>" -swf-block "<file>"
-// Windhawk loads this mod into that normal-rights copy. The object below
-// catches the command as the mod loads, before the tool code runs, hands it to
-// the running elevated copy and ends that copy at once.
+// Windhawk loads this mod into that normal-rights copy. TryForwardContextMenuRequest
+// (called at the top of WhTool_ModInit, outside the loader lock) catches the command
+// there, hands it to the running elevated copy and ends that copy at once.
 // ============================================================================
 
 constexpr ULONG_PTR kCtxCopyTag = 0x53574631;  // 'SWF1'
 constexpr UINT WM_APP_CTX_DONE = WM_APP + 120;
 constexpr wchar_t kCtxKey[] = L"Software\\Classes\\exefile\\shell\\SeamlessFirewall";
 
-struct ContextMenuForwarder {
-    ContextMenuForwarder() {
+// Runs at the top of WhTool_ModInit (outside the loader lock, unlike a global
+// constructor), in the short-lived copy Explorer starts for a menu click. Parses
+// the -swf- verb, hands it to the running elevated copy and reports true so init
+// returns FALSE and this copy never starts the tool itself.
+static bool TryForwardContextMenuRequest() {
         const wchar_t* cmd = GetCommandLineW();
-        if (!cmd || !wcsstr(cmd, L"-windhawk-tool-mod \"" WH_MOD_ID L"\"")) return;
+        if (!cmd || !wcsstr(cmd, L"-windhawk-tool-mod \"" WH_MOD_ID L"\"")) return false;
         const wchar_t* a = wcsstr(cmd, L" -swf-");
-        if (!a) return;
+        if (!a) return false;
         a += 6;
         wchar_t verb = 0;
         if (!wcsncmp(a, L"block", 5)) {
@@ -9748,11 +9809,8 @@ struct ContextMenuForwarder {
                 SendMessageTimeoutW(target, WM_COPYDATA, 0, (LPARAM)&cds, SMTO_ABORTIFHUNG | SMTO_BLOCK, 5000, &res);
             }
         }
-        // This copy only carried the request. It never runs the tool itself.
-        TerminateProcess(GetCurrentProcess(), 0);
-    }
-};
-static ContextMenuForwarder g_contextMenuForwarder;
+        return true;
+}
 
 struct CtxJob {
     wchar_t verb = 0;
@@ -9790,6 +9848,10 @@ static std::wstring CtxForwarderExe() {
 
 // Writes or removes the menu. Off, or when the mod stops, nothing of it is left.
 static void ContextMenuSync(bool on) {
+    if (on && !g_hCtrlWnd) {  // No control window, no hand-off: don't write dead menu entries.
+        Wh_Log(L"Right-click menu: the control window is missing, menu left off");
+        return;
+    }
     HKEY root = ProcessIsSystem() ? HKEY_LOCAL_MACHINE : HKEY_CURRENT_USER;
     HKEY probe = nullptr;
     bool had = RegOpenKeyExW(root, kCtxKey, 0, KEY_READ, &probe) == ERROR_SUCCESS;
@@ -9883,6 +9945,7 @@ static int ContextMenuBlock(const std::wstring& path, Direction dir) {
     bool wantOut = dir == Direction::FullyOffline || dir == Direction::CantReachInternet;
     bool wantIn = dir == Direction::FullyOffline || dir == Direction::CantBeReached;
     int added = 0;
+    bool failed = false;
     WithFwPolicy([&](INetFwPolicy2* p) {
         bool haveOut = false, haveIn = false;
         ForEachFwRule(p, [&](INetFwRules*, INetFwRule* r) {
@@ -9893,11 +9956,13 @@ static int ContextMenuBlock(const std::wstring& path, Direction dir) {
             }
         });
         INetFwRules* rules = nullptr;
-        if (FAILED(p->get_Rules(&rules)) || !rules) return;
+        if (FAILED(p->get_Rules(&rules)) || !rules) { failed = true; return; }
         auto add = [&](NET_FW_RULE_DIRECTION d) {
             INetFwRule* r = nullptr;
-            if (FAILED(CoCreateInstance(__uuidof(NetFwRule), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&r))) || !r)
+            if (FAILED(CoCreateInstance(__uuidof(NetFwRule), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&r))) || !r) {
+                failed = true;
                 return;
+            }
             std::wstring nm = L"Seamless Firewall: " + GetFileNameOnly(path) +
                               (d == NET_FW_RULE_DIR_IN ? L" (in)" : L" (out)");
             BSTR bName = SysAllocString(nm.c_str());
@@ -9915,7 +9980,10 @@ static int ContextMenuBlock(const std::wstring& path, Direction dir) {
             r->put_Enabled(VARIANT_TRUE);
             HRESULT hr = rules->Add(r);
             if (SUCCEEDED(hr)) added++;
-            else Wh_Log(L"Right-click block: could not add a rule: 0x%08X", (unsigned)hr);
+            else {
+                failed = true;
+                Wh_Log(L"Right-click block: could not add a rule: 0x%08X", (unsigned)hr);
+            }
             SysFreeString(bName);
             SysFreeString(bDesc);
             SysFreeString(bApp);
@@ -9926,7 +9994,7 @@ static int ContextMenuBlock(const std::wstring& path, Direction dir) {
         if (wantIn && !haveIn) add(NET_FW_RULE_DIR_IN);
         rules->Release();
     });
-    return added;
+    return failed ? -2 : added;  // -2: Windows refused a rule. 0 can still mean "already blocked".
 }
 
 // Removes every block rule for this exact file, whoever made it (the same as
@@ -9934,6 +10002,7 @@ static int ContextMenuBlock(const std::wstring& path, Direction dir) {
 static int ContextMenuAllow(const std::wstring& path) {
     std::wstring low = ToLower(path);
     int removed = 0;
+    bool failed = false;
     WithFwPolicy([&](INetFwPolicy2* p) {
         std::vector<std::wstring> doomed;
         ForEachFwRule(p, [&](INetFwRules*, INetFwRule* r) {
@@ -9949,15 +10018,16 @@ static int ContextMenuAllow(const std::wstring& path) {
             SysFreeString(b);
         });
         INetFwRules* rules = nullptr;
-        if (FAILED(p->get_Rules(&rules)) || !rules) return;
+        if (FAILED(p->get_Rules(&rules)) || !rules) { failed = true; return; }
         for (const auto& nm : doomed) {
             BSTR b = SysAllocString(nm.c_str());
             if (SUCCEEDED(rules->Remove(b))) removed++;
+            else failed = true;
             SysFreeString(b);
         }
         rules->Release();
     });
-    return removed;
+    return failed ? -1 : removed;
 }
 
 // Every right-click worker is tracked, so an unload waits for it instead of pulling the code out
@@ -9974,16 +10044,92 @@ static DWORD WINAPI ContextMenuWorker(LPVOID param) {
     return 0;
 }
 
-static bool CtxSenderIsOurs(DWORD pid) {
+static std::wstring ProcessImageLower(DWORD pid) {
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h) return L"";
+    WCHAR img[MAX_PATH * 2];
+    DWORD n = ARRAYSIZE(img);
+    bool ok = QueryFullProcessImageNameW(h, 0, img, &n) != FALSE;
+    CloseHandle(h);
+    return ok ? ToLower(std::wstring(img, n)) : L"";
+}
+
+// The pid the sender process was started by, 0 when it can't be read.
+static DWORD ParentPidOf(DWORD pid) {
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h) return 0;
+    struct BasicInfo {
+        void* reserved1;
+        void* peb;
+        void* reserved2[2];
+        ULONG_PTR uniquePid;
+        ULONG_PTR inheritedPid;
+    };
+    BasicInfo bi{};
+    using NtQuery_t = LONG(WINAPI*)(HANDLE, INT, void*, ULONG, PULONG);
+    auto ntq = (NtQuery_t)(void*)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationProcess");
+    DWORD parent = 0;
+    if (ntq && ntq(h, 0 /* ProcessBasicInformation */, &bi, sizeof(bi), nullptr) == 0)
+        parent = (DWORD)bi.inheritedPid;
+    CloseHandle(h);
+    return parent;
+}
+
+// The sender's own command line, read from its PEB (x64 layout). Empty when it
+// can't be read, which the caller treats as "not proven".
+static std::wstring ProcessCmdlineLower(DWORD pid) {
+    HANDLE h = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, pid);
+    if (!h) return L"";
+    struct BasicInfo {
+        void* reserved1;
+        void* peb;
+        void* reserved2[2];
+        ULONG_PTR uniquePid;
+        ULONG_PTR inheritedPid;
+    };
+    BasicInfo bi{};
+    using NtQuery_t = LONG(WINAPI*)(HANDLE, INT, void*, ULONG, PULONG);
+    auto ntq = (NtQuery_t)(void*)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationProcess");
+    std::wstring out;
+    auto read = [&](void* addr, void* buf, size_t size) {
+        SIZE_T got = 0;
+        return ReadProcessMemory(h, addr, buf, size, &got) && got == size;
+    };
+    if (ntq && ntq(h, 0 /* ProcessBasicInformation */, &bi, sizeof(bi), nullptr) == 0 && bi.peb) {
+        void* params = nullptr;
+        if (read((BYTE*)bi.peb + 0x20, &params, sizeof(params)) && params) {  // PEB->ProcessParameters
+            USHORT len = 0;
+            void* buf = nullptr;
+            if (read((BYTE*)params + 0x90, &len, sizeof(len)) && read((BYTE*)params + 0x98, &buf, sizeof(buf)) &&
+                len > 0 && len <= 32766 && buf) {  // ...->CommandLine (UNICODE_STRING)
+                std::wstring s(len / sizeof(wchar_t), L'\0');
+                if (read(buf, s.data(), len)) out = ToLower(s);
+            }
+        }
+    }
+    CloseHandle(h);
+    return out;
+}
+
+// Only a helper Explorer itself started may ask this elevated copy to change
+// rules: right image, started by explorer.exe, and a command line naming this
+// exact verb and file. The pid in the payload proves nothing on its own, so all
+// three are checked against the process it actually names. Fail closed.
+static bool CtxSenderIsOurs(DWORD pid, wchar_t verb, const std::wstring& path) {
     std::wstring want = ToLower(CtxForwarderExe());
     if (want.empty() || !pid) return false;
-    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
-    if (!h) return false;
-    WCHAR img[MAX_PATH];
-    DWORD n = ARRAYSIZE(img);
-    bool ok = QueryFullProcessImageNameW(h, 0, img, &n) && ToLower(std::wstring(img, n)) == want;
-    CloseHandle(h);
-    return ok;
+    if (ProcessImageLower(pid) != want) return false;
+    DWORD parent = ParentPidOf(pid);
+    if (!parent) return false;
+    std::wstring parentImg = ProcessImageLower(parent);
+    size_t slash = parentImg.find_last_of(L'\\');
+    if (slash == std::wstring::npos || parentImg.substr(slash + 1) != L"explorer.exe") return false;
+    std::wstring cmdline = ProcessCmdlineLower(pid);
+    if (cmdline.empty()) return false;
+    const wchar_t* token = verb == L'B' ? L"-swf-block" : verb == L'A' ? L"-swf-allow" : L"-swf-open";
+    if (cmdline.find(token) == std::wstring::npos) return false;
+    if (verb != L'O' && cmdline.find(ToLower(path)) == std::wstring::npos) return false;
+    return true;
 }
 
 // A request from the menu: only from Windhawk's own helper, only right after a
@@ -10004,7 +10150,7 @@ static void ContextMenuRequest(const std::wstring& s) {
     }
     LASTINPUTINFO li{sizeof(li)};
     bool recent = GetLastInputInfo(&li) && GetTickCount() - li.dwTime < 15000;
-    if (!on || !recent || !CtxSenderIsOurs(pid)) {
+    if (!on || !recent || !CtxSenderIsOurs(pid, verb, path)) {
         LogAudit(L"Right-click request ignored (" + std::wstring(!on ? L"menu off" : !recent ? L"no recent input"
                                                                                         : L"unknown sender") +
                  L"): " + path);
@@ -10048,7 +10194,10 @@ static void ContextMenuDone(WPARAM kind, LPARAM lParam) {
     if (!job) return;
     std::wstring name = GetFileNameOnly(job->path);
     if (job->verb == L'B') {
-        if (job->result < 0) {
+        if (job->result == -2) {
+            g_statusBanner = L"Windows Firewall would not save that block. Nothing was changed.";
+            LogAudit(L"Right-click BLOCK failed (Windows refused the rule): " + job->path);
+        } else if (job->result < 0) {
             g_statusBanner = L"Core OS & security software cannot be blocked.";
             LogAudit(L"Right-click BLOCK refused (protected): " + job->path);
         } else {
@@ -10056,8 +10205,13 @@ static void ContextMenuDone(WPARAM kind, LPARAM lParam) {
             TriggerPulse(PulseKind::BlockedRed);
         }
     } else {
-        LogAudit(L"Right-click ALLOW " + job->path + L" (" + std::to_wstring(job->result) + L" rules removed)");
-        ApplyAllow(job->path);  // Also lifts a block made in the panel; pulses green.
+        if (job->result < 0) {
+            g_statusBanner = L"Windows Firewall would not remove that block. It is still there.";
+            LogAudit(L"Right-click ALLOW failed (Windows refused): " + job->path);
+        } else {
+            LogAudit(L"Right-click ALLOW " + job->path + L" (" + std::to_wstring(job->result) + L" rules removed)");
+            ApplyAllow(job->path);  // Also lifts a block made in the panel; pulses green.
+        }
     }
     if (g_uiState == UiState::Panel) RefreshAppList();
     RequestRepaint();
@@ -10148,6 +10302,7 @@ static DWORD WINAPI UiThreadProc(LPVOID) {
     g_hCtrlWnd = CreateWindowExW(0, kCtrlWndClass, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, cwc.hInstance, nullptr);
     // The right-click menu's helper runs with normal rights; let its hand-off through.
     if (g_hCtrlWnd) ChangeWindowMessageFilterEx(g_hCtrlWnd, WM_COPYDATA, MSGFLT_ALLOW, nullptr);
+    else Wh_Log(L"The control window could not be made (%lu); the right-click menu stays off.", GetLastError());
 
     RECT initRc{};
     ComputeTargetRect(0.0, initRc);
@@ -10156,6 +10311,18 @@ static DWORD WINAPI UiThreadProc(LPVOID) {
         kWndClass, L"Seamless Windows Firewall", WS_POPUP,
         initRc.left, initRc.top, initRc.right - initRc.left, initRc.bottom - initRc.top,
         nullptr, nullptr, wc.hInstance, nullptr);
+
+    if (!g_hWnd) {
+        // No panel window means no tray icon, no hotkeys and nothing to show. Say so and let
+        // init fail, instead of reporting a working mod that isn't there.
+        Wh_Log(L"The panel window could not be made (%lu); the mod will stop.", GetLastError());
+        g_uiWindowFailed = true;
+        if (g_hCtrlWnd) { DestroyWindow(g_hCtrlWnd); g_hCtrlWnd = nullptr; }
+        UnregisterClassW(kWndClass, wc.hInstance);
+        UnregisterClassW(kCtrlWndClass, cwc.hInstance);
+        if (g_uiReadyEvent) SetEvent(g_uiReadyEvent);
+        return 0;
+    }
 
     if (g_hWnd) {
         UpdateWindowGeometry(true);
@@ -11385,6 +11552,9 @@ static VOID Uninit()
 }  // namespace SeamlessMenuSkin
 
 BOOL WhTool_ModInit() {
+    // A menu-click copy: hand the request to the running tool and stop here, before
+    // anything else starts. Outside the loader lock, and no TerminateProcess.
+    if (TryForwardContextMenuRequest()) return FALSE;
     SeamlessMenuSkin::Init();
     LoadSettings();
     LoadExcludedApps();
@@ -11402,6 +11572,7 @@ BOOL WhTool_ModInit() {
         CloseHandle(g_uiReadyEvent);
         g_uiReadyEvent = nullptr;
     }
+    if (g_uiWindowFailed.load()) return FALSE;  // The UI thread already logged why.
     StartCycleEngine();
     ContextMenuSync(g_settings.contextMenu);
     swfdef::RequestRefresh();
