@@ -6,7 +6,7 @@
 // @id              seamless-launchpad
 // @name            Seamless Launchpad
 // @description     A fullscreen GPU rendered grid of all your apps in place of Start, with instant search, adjustable blur, wiggle edit mode and power buttons
-// @version         2.8.1
+// @version         2.8.2
 // @author          DavidHiFi, Rafael Mendes
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -230,7 +230,7 @@ by [Rafael Mendes](https://github.com/RafaelMendes1407). MIT.
   $description: "4 to 40 (Suggested: 14). How far a glow spreads, in DIP at 100% scaling."
 - hoverStyle: aura
   $name: Hover look
-  $description: How a hovered tile or button shows. Aura is a soft glow that lifts, Ring is the crisp outline, Fill is a quiet tint.
+  $description: How a hovered tile or button shows. Aura lifts the icon with a soft shadow, Ring is the crisp outline, Fill is a quiet tint.
   $options:
   - aura: Soft glow
   - ring: Outline ring
@@ -4196,30 +4196,27 @@ void CaptureTileMotion() {
     StartFrames();
 }
 
-// The hover of one app icon: a soft accent bloom behind it and a quiet face
-// over it, never a box around the whole cell. The blurred halo is built once
-// per icon size; the layered strokes cover it while it is not ready.
+// The hover of one app icon: a soft dark shadow under a lifted icon, never a
+// light ring. The icon itself grows (see DrawTile), so the hover reads as the
+// tile rising off the grid.
 void DrawTileAura(const D2D1_RECT_F& icon, float alpha) {
     if (alpha <= 0.001f) {
         return;
     }
-    float half = (icon.right - icon.left) / 2;
-    float radius = half * 0.22f;
-    if (g_glow.bitmap) {
-        float reach = g_glow.size / 2.0f;
-        float cx = (icon.left + icon.right) / 2, cy = (icon.top + icon.bottom) / 2;
-        g_target->DrawBitmap(
-            g_glow.bitmap.Get(),
-            D2D1::RectF(cx - reach, cy - reach, cx + reach, cy + reach),
-            alpha * 0.16f * (0.5f + 0.5f * g_settings.glowStrength),
-            D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
-    } else {
-        DrawBloom(icon, radius, g_settings.glowSize * g_layout.scale,
-                  alpha * g_settings.glowStrength);
+    float s = g_layout.scale;
+    float radius = (icon.right - icon.left) * 0.22f;
+    int layers = 5;
+    float spread = 10 * s, step = spread / layers;
+    for (int i = layers; i >= 1; --i) {
+        float t = (float)i / layers;  // 0 near the icon, 1 at the edge.
+        float off = spread * t;
+        auto r = D2D1::RectF(icon.left - off, icon.top - off + 3 * s,
+                            icon.right + off, icon.bottom + off + 3 * s);
+        g_brush->SetColor(D2D1::ColorF(0x000000, alpha * 0.20f * (1 - t) * (1 - t)));
+        g_target->DrawRoundedRectangle(
+            D2D1::RoundedRect(r, radius + off, radius + off), g_brush.Get(),
+            1.0f + step * 2.0f);
     }
-    g_target->FillRoundedRectangle(
-        D2D1::RoundedRect(icon, radius, radius),
-        HoverBrush(icon, alpha * 0.07f));
 }
 
 void DrawTile(const Tile& tile, const Cell& c, int i, bool live) {
@@ -4267,7 +4264,7 @@ void DrawTile(const Tile& tile, const Cell& c, int i, bool live) {
     // A hovered icon lifts: it grows a little around its own middle.
     D2D1_RECT_F icon = c.icon;
     if (hover > 0.001f && g_settings.hoverLift) {
-        float grow = (icon.right - icon.left) * 0.035f * hover;
+        float grow = (icon.right - icon.left) * 0.045f * hover;
         icon = D2D1::RectF(icon.left - grow, icon.top - grow,
                           icon.right + grow, icon.bottom + grow);
     }
@@ -4429,11 +4426,6 @@ void Render() {
     if (!EnsureSurface(g_surface, L.width, L.height) ||
         !EnsureFrame(L.width, L.height)) {
         return;
-    }
-    // The halo is blurred once per size, outside the frame's BeginDraw.
-    if ((g_hover >= 0 || g_selected >= 0) &&
-        g_settings.glowStrength > 0.001f) {
-        EnsureGlowBitmap((int)L.icon, L.scale);
     }
     g_target->SetTarget(g_frame.Get());
     float W = (float)L.width, H = (float)L.height;
@@ -5082,7 +5074,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Color, L"accentColor", L"Accent color", L"In hexadecimal, like #89B4FA. Tints the glows and highlights.", L"#89B4FA", {}, 0, 100, 2, L"Appearance"},
 {K::Number, L"glowStrength", L"Glow strength", L"0 to 100 (Suggested: 60). How strongly hovered buttons glow.", L"60", {}, 0, 100, 2, L"Appearance"},
 {K::Number, L"glowSize", L"Glow size", L"4 to 40 (Suggested: 14). How far a glow spreads, in DIP at 100% scaling.", L"14", {}, 4, 40, 2, L"Appearance"},
-{K::Choice, L"hoverStyle", L"Hover look", L"How a hovered tile or button shows. Aura is a soft glow that lifts, Ring is the crisp outline, Fill is a quiet tint.", L"aura", {{L"aura", L"Soft glow"}, {L"ring", L"Outline ring"}, {L"fill", L"Quiet fill"}}, 0, 100, 2, L"Appearance"},
+{K::Choice, L"hoverStyle", L"Hover look", L"How a hovered tile or button shows. Aura lifts the icon with a soft shadow, Ring is the crisp outline, Fill is a quiet tint.", L"aura", {{L"aura", L"Soft glow"}, {L"ring", L"Outline ring"}, {L"fill", L"Quiet fill"}}, 0, 100, 2, L"Appearance"},
 {K::Check, L"hoverLift", L"Lift on hover", L"On, a hovered icon grows a little and its name brightens.", L"1", {}, 0, 100, 2, L"Appearance"},
 {K::Number, L"hoverSpeed", L"Hover speed", L"60 to 400 (Suggested: 150). Milliseconds for a hover to fade in or out.", L"150", {}, 60, 400, 2, L"Appearance"},
 {K::Number, L"chromeOpacity", L"Search bar and dock opacity (%)", L"0 to 100 (Suggested: 90). How solid the search bar and the power dock are.", L"90", {}, 0, 100, 2, L"Appearance"},
