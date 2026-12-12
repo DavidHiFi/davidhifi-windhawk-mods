@@ -2,7 +2,7 @@
 // @id              seamless-snipper
 // @name            Seamless Snipper
 // @description     Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it
-// @version         0.9.3
+// @version         0.9.4
 // @author          DavidHiFi, Jaex, ShareX contributors, Rono
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -9048,8 +9048,7 @@ static void ApplyMaterial(HWND h) {
             AccentPolicy policy{0, 0, 0, 0};
             CompositionData data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
             set(h, &data);
-            // Crust at the glass tint, ABGR: one tint over body and title bar alike.
-            const int tint = ((int)(kGlassTint * 255.0f + 0.5f) << 24) | 0x1B1111;
+            const int tint = (int)0x8C11111B;
             policy = {4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, tint, 0};
             set(h, &data);
         }
