@@ -2,7 +2,7 @@
 // @id              seamless-clipboard-manager
 // @name            Seamless Clipboard Manager
 // @description     Keeps everything you copy, text and images, in a searchable list you open with Win+V
-// @version         1.5.2
+// @version         1.5.3
 // @author          DavidHiFi, Scott Brogden, Ditto contributors
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -3519,8 +3519,34 @@ static void Cap_PasteStep() {
     if (g_capPaste.stage == Cap_Stage::Idle) KillTimer(g_msgWnd, kTimerPasteStep);
 }
 
+static std::wstring Cap_ReadClipboardText();
+
+// Seamless Snipper's Magic Pointer card runs with admin rights: Ctrl+V sent from here never
+// reaches it, but it takes text by WM_COPYDATA tagged 'SDCT' (the tag Seamless Dictate uses).
+static bool Cap_IsSnipperCard(HWND hwnd) {
+    HWND root = hwnd ? GetAncestor(hwnd, GA_ROOT) : nullptr;
+    WCHAR cls[64]{};
+    return root && GetClassNameW(root, cls, ARRAYSIZE(cls)) && !wcsncmp(cls, L"MagicPointerCard_", 17);
+}
+
 static void Cap_StartPaste(HWND target) {
     if (List_IsVisible()) List_Hide();
+    if (Cap_IsSnipperCard(target) && IsWindow(target)) {
+        HWND root = GetAncestor(target, GA_ROOT);
+        std::wstring text = Cap_ReadClipboardText();
+        if (!text.empty()) {
+            COPYDATASTRUCT data{0x53444354, (DWORD)(text.size() * sizeof(wchar_t)), (PVOID)text.c_str()};
+            DWORD_PTR res = 0;
+            SendMessageTimeoutW(root, WM_COPYDATA, 0, (LPARAM)&data, SMTO_ABORTIFHUNG, 2000, &res);
+        }
+        SetForegroundWindow(root);  // The card allowed this when it handed us the focus.
+        if (!g_capRestore.empty()) {
+            if (!Cap_WriteFormats(g_capRestore)) Wh_Log(L"Could not put the old clipboard back");
+            g_capRestore.clear();
+        }
+        g_capPaste.stage = Cap_Stage::Idle;
+        return;
+    }
     g_capPaste.target = target;
     g_capPaste.since = GetTickCount();
     g_capPaste.stage = Cap_Stage::WaitFocus;
@@ -17533,6 +17559,7 @@ Settings g_set;
 static HANDLE g_uiThread;
 static HANDLE g_uiReady;
 static UINT g_taskbarCreatedMsg;
+static UINT g_elevatedChordMsg;  // From Seamless Snipper's card: wParam MOD_* flags, lParam the key.
 
 std::wstring GetStringSetting(PCWSTR key) {
     PCWSTR value = Wh_GetStringSetting(key);
@@ -17772,6 +17799,16 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
         if (g_set.trayIcon) Tray_OnTaskbarCreated();
         return 0;
     }
+    if (g_elevatedChordMsg && msg == g_elevatedChordMsg) {
+        // A window with admin rights has the focus, so Windows hides this shortcut from us and
+        // the sender (Seamless Snipper) posts it down instead. Same as the hotkey itself.
+        bool takeover = g_set.takeOverWinV;
+        if ((UINT)wParam == MOD_WIN && (UINT)lParam == 'V' && (takeover || g_set.hotkey.find(L"Win+V") != std::wstring::npos)) {
+            PostMessageW(hwnd, WM_HOTKEY, 1, 0);  // Answer the sender first, then open the list.
+            return 1;
+        }
+        return 0;
+    }
     switch (msg) {
         case WM_CLIPBOARDUPDATE:
             Capture_OnClipboardUpdate();
@@ -17852,6 +17889,7 @@ static DWORD WINAPI UiThread(LPVOID) {
                                0, 0, 0, 0, nullptr, nullptr, g_hInstance, nullptr);
     g_taskbarCreatedMsg = RegisterWindowMessageW(L"TaskbarCreated");
     ChangeWindowMessageFilterEx(g_msgWnd, g_taskbarCreatedMsg, MSGFLT_ALLOW, nullptr);
+    g_elevatedChordMsg = RegisterWindowMessageW(L"SeamlessShortcut.ElevatedChord");
 
     bool ok = g_msgWnd && Db_Open();
     if (!ok) Wh_Log(L"Startup failed: %s", Db_LastError().c_str());
