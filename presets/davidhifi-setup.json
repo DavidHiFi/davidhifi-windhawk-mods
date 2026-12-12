@@ -6135,7 +6135,7 @@
     },
     {
       "id": "local@seamless-wobbly-windows",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "borders": 1,
         "bypassKey": "shift",
