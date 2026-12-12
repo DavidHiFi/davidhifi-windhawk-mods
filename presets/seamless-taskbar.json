@@ -1954,9 +1954,9 @@
         "wintitle.display": "title",
         "wintitle.hideApps": "",
         "wintitle.maxWidth": 220,
-        "wintitle.merged": 0,
-        "wintitle.moduleOn": 0,
-        "wintitle.placement": "tray"
+        "wintitle.merged": 1,
+        "wintitle.moduleOn": 1,
+        "wintitle.placement": "bar"
       }
     }
   ]

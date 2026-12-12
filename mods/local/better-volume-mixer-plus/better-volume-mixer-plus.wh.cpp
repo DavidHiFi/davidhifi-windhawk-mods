@@ -2,7 +2,7 @@
 // @id           better-volume-mixer-plus
 // @name         Seamless Volume Mixer
 // @description  A compact tray volume mixer with per-app volume up to 1000%, a per-app compressor, and per-app output and input devices
-// @version      1.4.45
+// @version      1.4.46
 // @author       DavidHiFi, 0Allu, shubho
 // @github       https://github.com/DavidHiFi
 // @homepage     https://github.com/DavidHiFi/davids-windhawk-mods
@@ -121,10 +121,10 @@ Boost and compressor from
   $description: 0 to 100. Text and controls stay solid. Windows blurs behind it where it can.
 - restingEdges: true
   $name: Edges at rest
-  $description: Give every row, icon tile and button a thin grey edge even when the pointer is not over it, so each one reads as its own card. The blue to mauve edge still fades in on hover. On by default.
-- buttonEdges: true
+  $description: Give every row a thin grey edge even when the pointer is not over it, so each one reads as its own card. The blue to mauve edge still fades in on hover. On by default.
+- buttonEdges: false
   $name: Edges on small buttons
-  $description: Also draw the resting edge on the small buttons inside each row (compressor, expand, percentage, pin and mute). Turn off for a cleaner row with edges only on hover. On by default.
+  $description: Draw the resting edge around the small elements in each row (the app icon tile and the compressor, expand, percentage, pin and mute buttons). Turn off for a cleaner row with edges only on hover. Off by default.
 - edgeWidth: 2
   $name: Edge width
   $description: Width of the resting and hover edges, in pixels at 100% scaling. Valid range is 1 to 4; default is 2.
@@ -140,6 +140,9 @@ Boost and compressor from
 - hoverEdgeEnd: "#CBA6F7"
   $name: Hover edge end colour
   $description: Hex colour where the hover edge gradient ends. Default is #CBA6F7 (mauve).
+- ringHoverOnly: true
+  $name: Border gradient only on hover
+  $description: The blue to mauve border around the mixer shows only while the pointer is over it. At rest the border is the resting grey. On by default.
 - volumeStep: 5
   $name: Volume change per scroll
   $description: 'How much one scroll notch changes an app or the main volume. Above 100% each notch is ten times bigger. 1 to 20 (Suggested: 5).'
@@ -1089,7 +1092,8 @@ struct Settings {
     bool exactVolumeEntry = true;
     bool trayVolumeNumber = false;
     bool restingEdges = true;
-    bool buttonEdges = true;
+    bool buttonEdges = false;
+    bool ringHoverOnly = true;
     int edgeWidth = 2;
     int restEdgeOpacity = 90;
     bool restEdgeCustom = false;
@@ -1340,6 +1344,7 @@ int g_dragRow = DRAG_NONE;
 int g_dragParam = -1;  // compressor slider being dragged in g_dragRow, or -1
 std::wstring g_expandedKey;  // app whose compressor panel is open
 bool g_mouseTracking;
+bool g_popupHover;  // pointer is inside the mixer: the ring turns gradient
 bool g_audioAvailable;
 bool g_trayVersion4;
 bool g_trayUsesGuid = true;
@@ -1456,6 +1461,7 @@ void LoadSettings() {
         ClampInt(Wh_GetIntSetting(L"volumeStep"), 1, 20);
     g_settings.restingEdges = Wh_GetIntSetting(L"restingEdges") != 0;
     g_settings.buttonEdges = Wh_GetIntSetting(L"buttonEdges") != 0;
+    g_settings.ringHoverOnly = Wh_GetIntSetting(L"ringHoverOnly", 1) != 0;
     g_settings.edgeWidth = ClampInt(Wh_GetIntSetting(L"edgeWidth"), 1, 4);
     g_settings.restEdgeOpacity = ClampInt(Wh_GetIntSetting(L"restEdgeOpacity"), 10, 100);
     {
@@ -4208,6 +4214,11 @@ void UpdateNameTooltip(HWND window, POINT point) {
     }
 }
 
+COLORREF RestEdgeColor() {
+    return g_settings.restEdgeCustom ? g_settings.restEdgeColor
+        : g_lightTheme ? RGB(0xBC, 0xC0, 0xCC) : RGB(0x45, 0x47, 0x5A);
+}
+
 void DrawPopupBorder(HDC dc, const RECT& client, float stroke) {
     if (!g_gdiplusToken) return;
     Gdiplus::Graphics graphics(dc);
@@ -4225,9 +4236,20 @@ void DrawPopupBorder(HDC dc, const RECT& client, float stroke) {
     path.AddArc(w-c-r, h-c-r, d, d, 0, 90);
     path.AddArc(c-r, h-c-r, d, d, 90, 90);
     path.CloseFigure();
-    Gdiplus::LinearGradientBrush brush(Gdiplus::RectF(0, 0, w, h),
-        Gdiplus::Color(255, 0x89, 0xB4, 0xFA), Gdiplus::Color(255, 0xCB, 0xA6, 0xF7), 45, TRUE);
-    graphics.FillPath(&brush, &path);
+    // The ring is grey at rest and blue to mauve only on hover, like every
+    // other window edge; ringHoverOnly off keeps the gradient always on.
+    if (!g_settings.ringHoverOnly || g_popupHover) {
+        COLORREF start = g_settings.hoverEdgeStart, end = g_settings.hoverEdgeEnd;
+        Gdiplus::LinearGradientBrush brush(Gdiplus::RectF(0, 0, w, h),
+            Gdiplus::Color(255, GetRValue(start), GetGValue(start), GetBValue(start)),
+            Gdiplus::Color(255, GetRValue(end), GetGValue(end), GetBValue(end)), 45, TRUE);
+        graphics.FillPath(&brush, &path);
+    } else {
+        COLORREF c = RestEdgeColor();
+        BYTE a = static_cast<BYTE>(255 * g_settings.restEdgeOpacity / 100.0f + 0.5f);
+        Gdiplus::SolidBrush brush(Gdiplus::Color(a, GetRValue(c), GetGValue(c), GetBValue(c)));
+        graphics.FillPath(&brush, &path);
+    }
 }
 
 void PaintNameTooltip(HWND window, HDC dc);
@@ -4498,8 +4520,7 @@ void DrawEdge(HDC dc, const RECT& rect, int diameter, float amount, float restin
     path.AddArc(x, y+h-d, d, d, 90, 90);
     path.CloseFigure();
     if (rest > 0.001f && amount < 0.999f) {
-        COLORREF c = g_settings.restEdgeCustom ? g_settings.restEdgeColor
-                   : g_lightTheme ? RGB(0xBC, 0xC0, 0xCC) : RGB(0x45, 0x47, 0x5A);
+        COLORREF c = RestEdgeColor();
         BYTE a = static_cast<BYTE>(255 * rest * (1.0f - amount) + 0.5f);
         Gdiplus::SolidBrush restBrush(Gdiplus::Color(a, GetRValue(c), GetGValue(c), GetBValue(c)));
         Gdiplus::Pen restPen(&restBrush, stroke);
@@ -4769,9 +4790,13 @@ void DrawAudioRow(HDC dc, int visibleRow, int dataRow, int clientWidth) {
     AnimateState(visual.percentHover, g_hoverRow == dataRow && PtInRect(&percentTarget, g_hoverPoint));
 
     RECT iconTile = IconTileRectForRow(visibleRow);
-    DrawSurface(dc, iconTile, Scale(10),
+    // The tile bubble follows the small-element setting; off, the icon sits
+    // straight on the row with no box around it.
+    if (g_settings.buttonEdges) {
+        DrawSurface(dc, iconTile, Scale(10),
                     master ? g_theme.background : g_theme.panel);
-    DrawEdge(dc, iconTile, Scale(10), 0.0f, RestEdge(false));
+        DrawEdge(dc, iconTile, Scale(10), 0.0f, 1.0f);
+    }
     if (icon) {
         int iconSize = Scale(24);
         DrawIconEx(dc,
@@ -4851,7 +4876,7 @@ void RenderMixerContents(HDC dc, const RECT& client) {
     RECT pickerRect = OutputPickerRect(client.right);
     AnimateState(g_outputHoverAmount, g_outputHovered);
     AnimateState(g_outputSelectAmount, g_outputMenuOpen);
-    DrawStateSurface(dc, pickerRect, g_theme.panel, g_outputHoverAmount, g_outputSelectAmount, RestEdge(false));
+    DrawStateSurface(dc, pickerRect, g_theme.panel, g_outputHoverAmount, g_outputSelectAmount, RestEdge(true));
     RECT deviceIconRect = {pickerRect.left + Scale(8), pickerRect.top,
                            pickerRect.left + Scale(34), pickerRect.bottom};
     DrawLabel(dc, L"\uE7F5", deviceIconRect, g_symbolFont, IconColor(),
@@ -4910,7 +4935,7 @@ void RenderMixerContents(HDC dc, const RECT& client) {
             RECT button = PageButtonRect(next, client);
             bool hovered = g_hoverPageButton == (next ? 1 : 0);
             float hover = AnimateState(g_pageHoverAmounts[next ? 1 : 0], hovered);
-            DrawStateSurface(dc, button, g_theme.panel, hover, 0, RestEdge(false));
+            DrawStateSurface(dc, button, g_theme.panel, hover, 0, RestEdge(true));
             DrawLabel(dc, next ? L"Next" : L"Previous", button, g_smallFont,
                       g_theme.text, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
         }
@@ -5210,24 +5235,41 @@ void GpuDrawChrome(int w, int h) {
             sink->Close();
             sink->Release();
 
-            D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES gradientProperties{};
-            gradientProperties.startPoint = D2D1::Point2F(0.0f, 0.0f);
-            gradientProperties.endPoint =
-                D2D1::Point2F(static_cast<float>(w), static_cast<float>(h));
-            D2D1_GRADIENT_STOP stops[2] = {
-                {0.0f, {0x89 / 255.0f, 0xB4 / 255.0f, 0xFA / 255.0f, 1.0f}},
-                {1.0f, {0xCB / 255.0f, 0xA6 / 255.0f, 0xF7 / 255.0f, 1.0f}}};
-            ID2D1GradientStopCollection* collection = nullptr;
-            if (SUCCEEDED(dc->CreateGradientStopCollection(
-                    stops, 2, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP,
-                    &collection)) && collection) {
-                ID2D1LinearGradientBrush* gradient = nullptr;
-                if (SUCCEEDED(dc->CreateLinearGradientBrush(
-                        gradientProperties, collection, &gradient)) && gradient) {
-                    dc->FillGeometry(ring, gradient);
-                    gradient->Release();
+            // Grey ring at rest; the blue to mauve gradient fades in only
+            // while the pointer is over the mixer (ringHoverOnly setting).
+            if (!g_settings.ringHoverOnly || g_popupHover) {
+                COLORREF start = g_settings.hoverEdgeStart, end = g_settings.hoverEdgeEnd;
+                D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES gradientProperties{};
+                gradientProperties.startPoint = D2D1::Point2F(0.0f, 0.0f);
+                gradientProperties.endPoint =
+                    D2D1::Point2F(static_cast<float>(w), static_cast<float>(h));
+                D2D1_GRADIENT_STOP stops[2] = {
+                    {0.0f, {GetRValue(start) / 255.0f, GetGValue(start) / 255.0f,
+                            GetBValue(start) / 255.0f, 1.0f}},
+                    {1.0f, {GetRValue(end) / 255.0f, GetGValue(end) / 255.0f,
+                            GetBValue(end) / 255.0f, 1.0f}}};
+                ID2D1GradientStopCollection* collection = nullptr;
+                if (SUCCEEDED(dc->CreateGradientStopCollection(
+                        stops, 2, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP,
+                        &collection)) && collection) {
+                    ID2D1LinearGradientBrush* gradient = nullptr;
+                    if (SUCCEEDED(dc->CreateLinearGradientBrush(
+                            gradientProperties, collection, &gradient)) && gradient) {
+                        dc->FillGeometry(ring, gradient);
+                        gradient->Release();
+                    }
+                    collection->Release();
                 }
-                collection->Release();
+            } else {
+                COLORREF c = RestEdgeColor();
+                D2D1_COLOR_F restColor = {
+                    GetRValue(c) / 255.0f, GetGValue(c) / 255.0f, GetBValue(c) / 255.0f,
+                    g_settings.restEdgeOpacity / 100.0f};
+                ID2D1SolidColorBrush* restRing = nullptr;
+                if (SUCCEEDED(dc->CreateSolidColorBrush(restColor, &restRing)) && restRing) {
+                    dc->FillGeometry(ring, restRing);
+                    restRing->Release();
+                }
             }
         }
         ring->Release();
@@ -5632,6 +5674,9 @@ void ShowMixer(HWND hWnd) {
         g_openTime = g_motionEnabled ? GetTickCount64() : 0;
         g_lastPaintTime = 0;
         g_hoverRow = DRAG_NONE;
+        g_popupHover = false;
+        g_mouseTracking = false;
+        g_gpuChromeDirty = true;
         g_closeHovered = false;
         g_closeHoverAmount = 0;
         g_rowVisuals.clear();
@@ -5698,6 +5743,8 @@ void FinishHideMixer(HWND hWnd) {
     g_dragRow = DRAG_NONE;
     g_dragParam = -1;
     g_expandedKey.clear();
+    g_popupHover = false;
+    g_mouseTracking = false;
     if (GetCapture() == hWnd) {
         ReleaseCapture();
     }
@@ -7116,6 +7163,11 @@ void HandlePointerMove(HWND hWnd, POINT point) {
     bool pointChanged = point.x != g_hoverPoint.x || point.y != g_hoverPoint.y;
     g_hoverPoint = point;
     if (pointChanged) InvalidateRect(hWnd, nullptr, FALSE);
+    if (!g_popupHover) {
+        g_popupHover = true;
+        g_gpuChromeDirty = true;
+        InvalidateRect(hWnd, nullptr, FALSE);
+    }
     UpdateNameTooltip(hWnd, point);
     RECT client;
     GetClientRect(hWnd, &client);
@@ -7456,6 +7508,8 @@ LRESULT CALLBACK WindowProc(HWND hWnd, UINT message, WPARAM wParam,
             CancelNameTooltip(hWnd);
             g_outputHovered = false;
             g_mouseTracking = false;
+            g_popupHover = false;
+            g_gpuChromeDirty = true;
             g_hoverRow = DRAG_NONE;
             g_hoverPoint = {-1, -1};
             g_closeHovered = false;

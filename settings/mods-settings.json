@@ -206,7 +206,7 @@
     "animationSpeed": "global",
     "animations": 1,
     "backgroundOpacity": 75,
-    "buttonEdges": 1,
+    "buttonEdges": 0,
     "closeWhenFocusIsLost": 1,
     "compactMode": 1,
     "customApps[0].app": "",
@@ -224,6 +224,7 @@
     "restEdgeColor": "",
     "restEdgeOpacity": 90,
     "restingEdges": 1,
+    "ringHoverOnly": 1,
     "showAllSessions": 0,
     "theme": "system",
     "trayVolumeNumber": 0,
@@ -5806,9 +5807,9 @@
     "wintitle.display": "title",
     "wintitle.hideApps": "",
     "wintitle.maxWidth": 220,
-    "wintitle.merged": 0,
-    "wintitle.moduleOn": 0,
-    "wintitle.placement": "tray"
+    "wintitle.merged": 1,
+    "wintitle.moduleOn": 1,
+    "wintitle.placement": "bar"
   },
   "local@seamless-wobbly-windows": {
     "borders": 1,
