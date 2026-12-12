@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.67
+// @version         0.5.73
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -94,6 +94,17 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.71
+
+- Switching a module on or off is now one clean step: the docks fade out, the change
+  happens out of sight, and they fade back in already in their final places.
+- Docks never overlap. When two would touch, the window title, player text, notes text
+  and then the system info extras get narrower, and grow back when room returns.
+- A frozen taskbar no longer turns into a big black box. It just holds its last picture
+  until it answers again.
+- The AI usage icon stays sharp at large sizes, and a few menu labels are shorter and
+  spelled the Australian way.
 
 ## What's new in 0.5.67
 
@@ -6683,6 +6694,24 @@ inline bool HookSymbols(HMODULE module, const WindhawkUtils::SYMBOL_HOOK* symbol
 #include <pdhmsg.h>
 #include <windows.h>
 #include <commctrl.h>
+// Seamless shim: comctl32 5.82 (programs with no common-controls manifest) exports
+// GetWindowSubclass by ordinal 411 only, so a by-name import shows "Entry Point Not Found"
+// in those programs. Look it up at run time in the comctl32 that SetWindowSubclass bound to.
+static BOOL WINAPI SeamlessShim_GetWindowSubclass(HWND h, SUBCLASSPROC p, UINT_PTR id, DWORD_PTR* ref) {
+    using Fn = BOOL(WINAPI*)(HWND, SUBCLASSPROC, UINT_PTR, DWORD_PTR*);
+    static Fn fn = [] {
+        HMODULE m = nullptr;
+        if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                                (LPCWSTR)(void*)&SetWindowSubclass, &m))
+            m = GetModuleHandleW(L"comctl32.dll");
+        Fn f = m ? (Fn)(void*)GetProcAddress(m, "GetWindowSubclass") : nullptr;
+        if (!f && m) f = (Fn)(void*)GetProcAddress(m, MAKEINTRESOURCEA(411));
+        return f;
+    }();
+    if (ref) *ref = 0;
+    return fn ? fn(h, p, id, ref) : FALSE;
+}
+#define GetWindowSubclass SeamlessShim_GetWindowSubclass
 #include <iphlpapi.h>
 #include <netioapi.h>
 #include <algorithm>
@@ -7429,6 +7458,22 @@ extern "C" IMAGE_DOS_HEADER __ImageBase;
 // every spot), one solid 2 px #585B70 rest edge (#45475A at 90% matched the bar behind it and
 // vanished on the right-hand docks), the blue-to-mauve edge on hover, one hover fill.
 // New docks take their look from here and nowhere else.
+// ShellHost, Start and Search hosts bind comctl32 5.82, which exports GetWindowSubclass
+// only by ordinal 411, so importing it by name fails the whole mod load there. The caret
+// helpers in the four settings-window copies resolve it at run time instead.
+static BOOL SetCaretGetWindowSubclass(HWND hWnd, SUBCLASSPROC proc, UINT_PTR id, DWORD_PTR* data) {
+    using GetWindowSubclassFn = BOOL(WINAPI*)(HWND, SUBCLASSPROC, UINT_PTR, DWORD_PTR*);
+    static GetWindowSubclassFn fn = []() -> GetWindowSubclassFn {
+        HMODULE module = GetModuleHandleW(L"comctl32.dll");
+        if (!module) module = LoadLibraryW(L"comctl32.dll");
+        if (!module) return nullptr;
+        auto proc = reinterpret_cast<GetWindowSubclassFn>(GetProcAddress(module, "GetWindowSubclass"));
+        if (!proc) proc = reinterpret_cast<GetWindowSubclassFn>(GetProcAddress(module, MAKEINTRESOURCEA(411)));
+        return proc;
+    }();
+    return fn ? fn(hWnd, proc, id, data) : FALSE;
+}
+
 namespace house {
 namespace hm = winrt::Windows::UI::Xaml::Media;
 using HColor = winrt::Windows::UI::Color;
@@ -12454,7 +12499,7 @@ static void Set_CommitEdit(SetWindow& w, bool apply) {
                     f.cur = Set_HexLike(text, rgb);
                     Set_SetStatus(w, L"");
                 } else {
-                    Set_SetStatus(w, L"Use a color like #89B4FA, or #FF89B4FA with opacity first.", true);
+                    Set_SetStatus(w, L"Use a colour like #89B4FA, or #FF89B4FA with opacity first.", true);
                 }
                 break;
             }
@@ -12725,7 +12770,7 @@ static LRESULT CALLBACK Set_CaretProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UI
 
 static void Set_CaretUpdate(HWND h, const SetCaretOpts* o) {
     DWORD_PTR ref = 0;
-    if (!h || !GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
+    if (!h || !SetCaretGetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
     SetCaretState* s = (SetCaretState*)ref;
     s->o = *o;
     s->o.width = std::clamp(s->o.width, 1, 4);
@@ -12738,7 +12783,7 @@ static void Set_CaretUpdate(HWND h, const SetCaretOpts* o) {
 static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
     DWORD_PTR ref = 0;
     SetCaretOpts defaults;
-    if (!h || GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref)) { Set_CaretUpdate(h, o ? o : &defaults); return h != nullptr; }
+    if (!h || SetCaretGetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref)) { Set_CaretUpdate(h, o ? o : &defaults); return h != nullptr; }
     SetCaretState* s = new SetCaretState();
     if (o) s->o = *o;
     s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
@@ -12753,7 +12798,7 @@ static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
 
 static void Set_CaretDetach(HWND h) {
     DWORD_PTR ref = 0;
-    if (!h || !GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
+    if (!h || !SetCaretGetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
     SetCaretState* s = (SetCaretState*)ref;
     SetCaretOpts off = s->o;
     off.on = false;
@@ -21061,7 +21106,31 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     }
 }
 
+// Seamless Taskbar 0.5.49: when another dock would overlap, the shared dock pass drops the
+// least needed parts of this dock, one level at a time (owner, 2026-12-10).
+// 1 = no graphs, 2 = also no memory bars or meters, 3 = also no network. 0 = as set.
+static std::atomic<int> g_squeezeLevel{0};
+static bool GraphOn(bool flag) {
+    return flag && g_squeezeLevel.load() < 1;
+}
+void ApplyWidgetGeometryImpl(const ModSettings& settings);
 void ApplyWidgetGeometry(const ModSettings& settings) {
+    int lvl = g_squeezeLevel.load();
+    if (lvl <= 0) {
+        ApplyWidgetGeometryImpl(settings);
+        return;
+    }
+    ModSettings squeezed = settings;
+    squeezed.showComputeGraphs = false;
+    squeezed.showMemoryGraphs = false;
+    if (lvl >= 2) {
+        squeezed.showMemoryBars = false;
+        squeezed.showMeters = false;
+    }
+    if (lvl >= 3) squeezed.showNetwork = false;
+    ApplyWidgetGeometryImpl(squeezed);
+}
+void ApplyWidgetGeometryImpl(const ModSettings& settings) {
     if (!g_widget) {
         return;
     }
@@ -21328,15 +21397,25 @@ void ApplyWidgetSettings() {
         }
     }
 
-    UpdateSparkline(g_cpuGraph, g_cpuHistory, settings, settings.showComputeGraphs);
-    UpdateSparkline(g_gpuGraph, g_gpuHistory, settings, settings.showComputeGraphs);
-    UpdateSparkline(g_ramGraph, g_ramHistory, settings, settings.showMemoryGraphs);
-    UpdateSparkline(g_vramGraph, g_vramHistory, settings, settings.showMemoryGraphs);
+    UpdateSparkline(g_cpuGraph, g_cpuHistory, settings, GraphOn(settings.showComputeGraphs));
+    UpdateSparkline(g_gpuGraph, g_gpuHistory, settings, GraphOn(settings.showComputeGraphs));
+    UpdateSparkline(g_ramGraph, g_ramHistory, settings, GraphOn(settings.showMemoryGraphs));
+    UpdateSparkline(g_vramGraph, g_vramHistory, settings, GraphOn(settings.showMemoryGraphs));
     ApplyReservedSpace(settings);
     UpdateInfoIsland();
     UpdateAppsIsland();
 
     UpdateTimerInterval();
+}
+
+// Called by the shared dock pass on the taskbar thread. Level 0 puts everything back.
+void SetSqueeze(int level) {
+    level = std::clamp(level, 0, 3);
+    if (g_squeezeLevel.exchange(level) == level) return;
+    try {
+        if (g_widget) ApplyWidgetSettings();
+    } catch (...) {
+    }
 }
 
 // The widget's sizes come from the settings, the memory totals, the row height, the
@@ -21514,10 +21593,10 @@ void UpdateWidgetText(bool force = false) {
             ApplyHistorySample(g_vramHistory, newSnapshot.vramAvailable,
                                newSnapshot.vram, newSnapshot.capturedAt, settings.historySeconds);
         }
-        UpdateSparkline(g_cpuGraph, g_cpuHistory, settings, settings.showComputeGraphs);
-        UpdateSparkline(g_gpuGraph, g_gpuHistory, settings, settings.showComputeGraphs);
-    UpdateSparkline(g_ramGraph, g_ramHistory, settings, settings.showMemoryGraphs);
-    UpdateSparkline(g_vramGraph, g_vramHistory, settings, settings.showMemoryGraphs);
+        UpdateSparkline(g_cpuGraph, g_cpuHistory, settings, GraphOn(settings.showComputeGraphs));
+        UpdateSparkline(g_gpuGraph, g_gpuHistory, settings, GraphOn(settings.showComputeGraphs));
+    UpdateSparkline(g_ramGraph, g_ramHistory, settings, GraphOn(settings.showMemoryGraphs));
+    UpdateSparkline(g_vramGraph, g_vramHistory, settings, GraphOn(settings.showMemoryGraphs));
         g_lastRenderedMetricsSequence = metricsSequence;
         UpdateTimerInterval();
     }
@@ -28156,9 +28235,17 @@ static constexpr wchar_t kArtistScrollViewName[] = L"FluentMedia_ArtistScrollVie
 static constexpr wchar_t kTitleCloneName[]       = L"FluentMedia_TitleClone";
 static constexpr wchar_t kArtistCloneName[]      = L"FluentMedia_ArtistClone";
 static constexpr wchar_t kPanelGridName[]        = L"FluentMedia_PanelGrid";
+// Seamless Taskbar 0.5.49: the shared dock pass caps the player's width while another dock
+// would overlap it (owner, 2026-12-10). 0 = no cap. Taskbar thread only.
+static double g_dynMaxWidth = 0.0;
+static double EffectiveMaxWidth() {
+    double m = (double)g_settings.playerMaxWidth;
+    if (g_dynMaxWidth > 0.0 && (m <= 0.0 || g_dynMaxWidth < m)) m = g_dynMaxWidth;
+    return m;
+}
 static double GetAvailableScrollTextAreaWidth() {
     try {
-        if (g_settings.playerMaxWidth <= 0) return 0.0;
+        if (g_settings.playerMaxWidth <= 0 && g_dynMaxWidth <= 0.0) return 0.0;
         if (!g_playerGrid) return 0.0;
         auto panelFe = FindChildByName(g_playerGrid, kPanelGridName);
         if (!panelFe) return 0.0;
@@ -33432,8 +33519,8 @@ static Grid BuildPlayerGrid() {
         if (hasTextOrButtons && g_settings.playerMinWidth > 0) {
             wrapper.MinWidth((double)g_settings.playerMinWidth);
         }
-        if (g_settings.playerMaxWidth > 0) {
-            wrapper.MaxWidth((double)g_settings.playerMaxWidth);
+        if (EffectiveMaxWidth() > 0) {
+            wrapper.MaxWidth(EffectiveMaxWidth());
         }
 
         wrapper.Background(MakeBrush({0x00, 0, 0, 0}));
@@ -34210,6 +34297,30 @@ static void FollowSystemInfo() {
         PlaceMediaIsland(islandLeft, right, left + g_playerGrid.ActualWidth());
     } catch (...) {}
 }
+// Called by the shared dock pass (taskbar thread). 0 clears the cap.
+void SetDynMaxWidth(double w) {
+    w = w > 0.0 ? std::floor(w) : 0.0;
+    if (w == g_dynMaxWidth) return;
+    g_dynMaxWidth = w;
+    try {
+        if (!g_playerGrid) return;
+        if (FittedOverlay()) {
+            g_dockMeasureDirty = true;
+            g_dockSettled = false;
+            return;
+        }
+        // Hidden state sits at MaxWidth 0; only a shown player takes the new cap now.
+        if (g_playerGrid.Visibility() == Visibility::Visible && g_playerGrid.MaxWidth() != 0.0) {
+            double e = EffectiveMaxWidth();
+            if (e > 0.0) g_playerGrid.MaxWidth(e);
+            else g_playerGrid.ClearValue(FrameworkElement::MaxWidthProperty());
+        }
+    } catch (...) {}
+}
+// The narrowest the shared dock pass may take the player to.
+double MinFloorWidth() {
+    return std::max(64.0, (double)g_settings.playerMinWidth);
+}
 static void DockFitTick() {
     if (!g_playerGrid || g_unloading || !FittedOverlay()) { g_dockSettled = true; return; }
     try {
@@ -34224,7 +34335,10 @@ static void DockFitTick() {
             panel.Measure({10000.0f, 48.0f});
             g_dockNaturalWidth = panel.DesiredSize().Width;
             auto margin = panel.Margin();
-            panel.Width(std::max(0.0, g_dockNaturalWidth - margin.Left - margin.Right));
+            double panelW = g_dockNaturalWidth;
+            if (g_dynMaxWidth > 0.0)
+                panelW = std::min(panelW, std::max(g_dynMaxWidth, (double)g_settings.playerMinWidth));
+            panel.Width(std::max(0.0, panelW - margin.Left - margin.Right));
             g_dockIdleBarCount = std::clamp(
                 Wh_GetIntSetting(L"Visualizer.appearance.barCount"), 1, VIZ_BARS_MAX);
             g_dockMeasureDirty = false;
@@ -34234,7 +34348,7 @@ static void DockFitTick() {
                 (g_settings.vizBarWidth + g_settings.vizBarGap) - g_settings.vizBarGap + 2*kOverlayInset : g_dockNaturalWidth;
         if (!g_vizOnly) {
             target = std::max(target, (double)g_settings.playerMinWidth);
-            if (g_settings.playerMaxWidth > 0) target = std::min(target, (double)g_settings.playerMaxWidth);
+            if (EffectiveMaxWidth() > 0) target = std::min(target, EffectiveMaxWidth());
         }
         target = std::max(1.0, target);
         auto now = std::chrono::steady_clock::now();
@@ -35616,8 +35730,8 @@ static void UpdateVisibility() {
                     } else {
                         g_playerGrid.MinWidth(0);
                     }
-                    if (g_settings.playerMaxWidth > 0) {
-                        g_playerGrid.MaxWidth((double)g_settings.playerMaxWidth);
+                    if (EffectiveMaxWidth() > 0) {
+                        g_playerGrid.MaxWidth(EffectiveMaxWidth());
                     } else {
                         g_playerGrid.ClearValue(FrameworkElement::MaxWidthProperty());
                     }
@@ -67146,6 +67260,9 @@ static void AddFlyoutSectionRow(Grid const& grid, int row, FlyoutSectionModel co
     title.Foreground(FlyoutSolidBrush(pal.text));
     title.TextLineBounds(TextLineBounds::Tight);
     title.Margin({16, kTitleTop, 12, 0});
+    title.MaxWidth(170);
+    title.TextTrimming(TextTrimming::CharacterEllipsis);
+    ToolTipService::SetToolTip(title, winrt::box_value(winrt::hstring(sec.title)));
     title.VerticalAlignment(VerticalAlignment::Top);
     Grid::SetRow(title, row);
     Grid::SetColumn(title, 0);
@@ -67673,7 +67790,7 @@ static FrameworkElement BuildFlyoutContent(QuotaUiInstance& state, int accountIn
             constexpr double kEmailFontSize = 12;
             Grid emailHost;
             emailHost.Margin({1, 1, 0, 0});
-            emailHost.HorizontalAlignment(HorizontalAlignment::Left);
+            emailHost.HorizontalAlignment(HorizontalAlignment::Stretch);
             // Transparent fill: the whole line takes the pointer, not only the glyphs.
             emailHost.Background(SolidColorBrush(winrt::Windows::UI::Color{0, 0, 0, 0}));
             TextBlock email;
@@ -67695,6 +67812,21 @@ static FrameworkElement BuildFlyoutContent(QuotaUiInstance& state, int accountIn
                 blurred.VerticalAlignment(VerticalAlignment::Top);
                 blurred.Margin({-marginDip, -marginDip, -marginDip, -marginDip});
                 emailHost.Children().Append(blurred);
+                // The blur image is as wide as the whole address: clip it to the header
+                // width so a long address never runs under the plan pill.
+                winrt::weak_ref<FrameworkElement> weakBlurClip = winrt::make_weak(blurred);
+                double blurMargin = marginDip;
+                emailHost.SizeChanged(
+                    [weakBlurClip, blurMargin](winrt::Windows::Foundation::IInspectable const& sender,
+                                           SizeChangedEventArgs const& args) {
+                        auto host = sender.try_as<FrameworkElement>();
+                        auto image = weakBlurClip.get();
+                        if (!host || !image) return;
+                        winrt::Windows::UI::Xaml::Media::RectangleGeometry clip;
+                        clip.Rect({0.f, 0.f, (float)(args.NewSize().Width + blurMargin),
+                                   (float)(args.NewSize().Height + 2 * blurMargin)});
+                        image.Clip(clip);
+                    });
                 try {
                     winrt::Windows::UI::Xaml::ScalarTransition fadeText;
                     fadeText.Duration(std::chrono::milliseconds(150));
@@ -67804,6 +67936,8 @@ static FrameworkElement BuildFlyoutContent(QuotaUiInstance& state, int accountIn
     plan.FontSize(12);
     plan.Foreground(FlyoutSolidBrush(chipPills ? pal.text : pal.textSecondary));
     plan.Text(m.plan);
+    plan.MaxWidth(120);
+    plan.TextTrimming(TextTrimming::CharacterEllipsis);
     setPillContent(planPill, plan);
     planPill.Visibility(m.plan.empty() ? Visibility::Collapsed : Visibility::Visible);
     // The pill already has a background, so the tooltip receives the hover.
@@ -69280,7 +69414,7 @@ static void UpdateQuotaUi(QuotaUiInstance& state) {
                 uint32_t color = PackColor(m.arcColor[k]);
                 if (tenths == ap.arcTenths[k] && color == ap.arcColor[k]) continue;
                 if (auto fill = ui.arcFills[k]) {
-                    if (tenths <= 0) {
+                    if (tenths < 0) {
                         fill.Visibility(Visibility::Collapsed);
                     } else {
                         // A visible minimum (5°) so 1% does not disappear under the round cap,
@@ -71025,6 +71159,7 @@ enum SettingsControlId {
     kPaceTickColorReset,
     kFlyoutMaterial,
     kEmailDisplay,
+    kFillEmptyArcs,
     kPersistentPaceMarkers,
     kPaceSettingsExpand,
     kUsageColorsExpand,
@@ -80021,6 +80156,7 @@ static void RefreshSettingsControls(SettingsWindowState& state, bool animateDepe
     NativeSettingsItemMessage(state.hWnd, kFlyoutMaterial, CB_SETCURSEL,
                         static_cast<int>(s.flyoutMaterial), 0);
     NativeSettingsItemMessage(state.hWnd, kEmailDisplay, CB_SETCURSEL, s.emailDisplay, 0);
+    setCheck(kFillEmptyArcs, s.fillEmptyArcs);
     setCheck(kShowPaceTicks, s.showPaceTicks);
     setCheck(kPersistentPaceMarkers, s.persistentPaceMarkers);
     setCheck(kShowExtraBarAmounts, s.showExtraBarAmounts);
@@ -80104,6 +80240,7 @@ static void CommitScalarSettings(SettingsWindowState& state, bool refreshControl
         s.paceTickColor = row->previewColor;
     }
     s.showExtraBarAmounts = isChecked(kShowExtraBarAmounts);
+    s.fillEmptyArcs = isChecked(kFillEmptyArcs);
     s.useAccentUsageColor = NativeSettingsItemMessage(state.hWnd, kUsagePalettePreset,
                                                      CB_GETCURSEL, 0, 0) == 3;
     s.usageColors = UsageColorsFromControls(state);
@@ -83681,6 +83818,8 @@ static LRESULT CALLBACK SettingsWindowProc(HWND hWnd, UINT message,
             AddComboItems(emailDisplay, {L"Always show", L"Blurred until hover",
                                          L"Blurred until click", L"Hidden"});
             SetLastRowCaption(*state, 2, L"Show the account's email under its name in the flyout.");
+            AddSettingsCheck(*state, 2, L"Fill empty rings", kFillEmptyArcs);
+            SetLastRowCaption(*state, 2, L"Antigravity only: a limit Google does not report borrows the closest limit that has data instead of staying grey.");
             AddSettingsCheck(*state, 2, Tr(Str::SettingsShowAmountsForExtraUsageCredits),
                              kShowExtraBarAmounts);
             SetLastRowCaption(*state, 2, Tr(Str::SettingsDollarsOrCreditsInsteadOfPercentages));
@@ -85166,8 +85305,9 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Color, L"paceTickColor", L"Pace marker colour", L"Colour of the pace dots and ticks.", L"#DEDEDE", {}, 0, 0, 1, L"Taskbar"},
 {K::Check, L"persistentPaceMarkers", L"Persistent pace markers", L"Keep pace markers visible when usage is on pace.", L"0", {}, 0, 100, 1, L"Taskbar"},
 {K::Check, L"showStaleWarning", L"Mark stale data", L"Show an indicator when a refresh failed or is overdue.", L"1", {}, 0, 100, 1, L"Taskbar"},
+{K::Check, L"fillEmptyArcs", L"Fill empty rings", L"Antigravity only. When Google does not report a ticked quota, its part of the ring shows the closest quota that has data instead of staying grey.", L"1", {}, 0, 100, 1, L"Taskbar"},
 {K::Choice, L"flyoutMaterial", L"Flyout material", L"Changes the flyout's background appearance.", L"default", {{L"default", L"Default"}, {L"mica", L"Soft glass"}, {L"micaalt", L"Soft glass, tinted"}, {L"acrylic", L"Glass"}}, 0, 100, 1, L"Flyout"},
-{K::Choice, L"emailDisplay", L"Account email", L"Show the account's email under its name in the flyout.", L"2", {{L"0", L"Always show"}, {L"1", L"Blurred until hover"}, {L"2", L"Blurred until click"}, {L"3", L"Hidden"}}, 0, 100, 1, L"Flyout"},
+{K::Choice, L"emailDisplay", L"Account email", L"Show the account's email under its name in the flyout.", L"1", {{L"0", L"Always show"}, {L"1", L"Blurred until hover"}, {L"2", L"Blurred until click"}, {L"3", L"Hidden"}}, 0, 100, 1, L"Flyout"},
 {K::Check, L"showExtraBarAmounts", L"Show amounts for extra usage/credits", L"Currency or credit amounts in place of percentages for extra usage and credits.", L"0", {}, 0, 100, 1, L"Flyout"},
 {K::Check, L"flyoutAnimation", L"Open and close animation", L"Smoothly fade and slide the usage flyout in and out.", L"1", {}, 0, 100, 1, L"Flyout"},
 {K::Choice, L"animationSpeed", L"Animation speed", L"Follow the global motion speed or pick a speed for the usage flyout.", L"global", {{L"global", L"Follow global speed"}, {L"veryQuick", L"Very quick"}, {L"quick", L"Quick"}, {L"normal", L"Normal"}, {L"relaxed", L"Relaxed"}, {L"slow", L"Slow"}}, 0, 100, 1, L"Flyout"},
@@ -89089,7 +89229,7 @@ static LRESULT CALLBACK Set_CaretProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UI
 
 static void Set_CaretUpdate(HWND h, const SetCaretOpts* o) {
     DWORD_PTR ref = 0;
-    if (!h || !GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
+    if (!h || !SetCaretGetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
     SetCaretState* s = (SetCaretState*)ref;
     s->o = *o;
     s->o.width = std::clamp(s->o.width, 1, 4);
@@ -89102,7 +89242,7 @@ static void Set_CaretUpdate(HWND h, const SetCaretOpts* o) {
 static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
     DWORD_PTR ref = 0;
     SetCaretOpts defaults;
-    if (!h || GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref)) { Set_CaretUpdate(h, o ? o : &defaults); return h != nullptr; }
+    if (!h || SetCaretGetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref)) { Set_CaretUpdate(h, o ? o : &defaults); return h != nullptr; }
     SetCaretState* s = new SetCaretState();
     if (o) s->o = *o;
     s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
@@ -89117,7 +89257,7 @@ static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
 
 static void Set_CaretDetach(HWND h) {
     DWORD_PTR ref = 0;
-    if (!h || !GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
+    if (!h || !SetCaretGetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
     SetCaretState* s = (SetCaretState*)ref;
     SetCaretOpts off = s->o;
     off.on = false;
@@ -112138,6 +112278,7 @@ struct PillUi {
     wc::Image img{nullptr};
     uint64_t iconGen = 0;
     bool active = false;
+    bool dynSet = false;  // The shared dock pass put a text cap on this pill.
 };
 
 struct Slot {
@@ -112385,6 +112526,65 @@ static void UpdateIcon(PillUi& p, const PillState& st) {
     p.img.Visibility(wux::Visibility::Visible);
 }
 
+// Seamless Taskbar 0.5.49: the shared dock pass caps a pill's text while docks would overlap
+// (owner, 2026-12-10). 0 = none. The text already trims with an ellipsis.
+static std::atomic<int> g_dynCap[kKinds];
+static void ApplyTextMax(PillUi& p, int k, int maxW) {
+    int cap = g_dynCap[k].load();
+    int eff = maxW > 0 ? (cap > 0 ? std::min(maxW, cap) : maxW) : cap;
+    if (eff > 0) {
+        p.text.MaxWidth((double)eff);
+        p.dynSet = true;
+    } else if (p.dynSet) {
+        p.text.ClearValue(wux::FrameworkElement::MaxWidthProperty());
+        p.dynSet = false;
+    }
+}
+
+// Called by the shared dock pass on the taskbar thread. caps[k] is the widest text in px, 0 = none.
+void SetDynCaps(HWND tb, const int* caps) {
+    bool changed = false;
+    for (int k = 0; k < kKinds; ++k) {
+        int c = caps[k] > 0 ? caps[k] : 0;
+        if (g_dynCap[k].exchange(c) != c) changed = true;
+    }
+    if (!changed) return;
+    int maxW[kKinds];
+    {
+        std::lock_guard<std::mutex> lk(g_mx);
+        for (int k = 0; k < kKinds; ++k) maxW[k] = g_pill[k].maxW;
+    }
+    for (auto& sp : g_slots) {
+        if (!sp || sp->hwnd != tb) continue;
+        for (int k = 0; k < kKinds; ++k) {
+            PillUi& p = sp->pills[k];
+            try {
+                if (p.text) ApplyTextMax(p, k, maxW[k]);
+            } catch (...) {
+            }
+        }
+    }
+}
+
+// Width of a shown pill's text and whether it is cut off (ellipsis). False when it is not shown.
+bool PillText(HWND tb, int k, int& w, bool& trimmed) {
+    for (auto& sp : g_slots) {
+        if (!sp || sp->hwnd != tb) continue;
+        PillUi& p = sp->pills[k];
+        try {
+            if (!p.border || !p.text) return false;
+            if (p.border.Visibility() != wux::Visibility::Visible) return false;
+            if (p.text.Visibility() != wux::Visibility::Visible) return false;
+            w = (int)std::ceil(p.text.ActualWidth());
+            trimmed = p.text.IsTextTrimmed();
+            return w > 0;
+        } catch (...) {
+            return false;
+        }
+    }
+    return false;
+}
+
 static void UpdateSlot(Slot& s) {
     PillState snap[kKinds];
     {
@@ -112407,7 +112607,7 @@ static void UpdateSlot(Slot& s) {
         } else {
             if (p.text.Text() != st.text) p.text.Text(st.text);
             p.text.Visibility(wux::Visibility::Visible);
-            if (st.maxW > 0) p.text.MaxWidth(st.maxW);
+            ApplyTextMax(p, k, st.maxW);
         }
         if (p.active != st.active) {
             p.active = st.active;
@@ -114724,7 +114924,7 @@ static void ApplyIcons(const std::vector<DWORD>& pids) {
                     g_swapped.end());
     if (pids.empty()) return;
     if (!g_iconBig) {
-        g_iconBig = DrawRingIcon(std::clamp(GetSystemMetrics(SM_CXICON) * 2, 32, 128));
+        g_iconBig = DrawRingIcon(256);  // Alt+Tab and the taskbar shrink it; a big icon made small stays sharp.
         g_iconSmall = DrawRingIcon(std::clamp(GetSystemMetrics(SM_CXSMICON), 16, 64));
     }
     if (!g_iconBig || !g_iconSmall) return;
@@ -115994,7 +116194,360 @@ static void SetWidgetsRoom(UiState& u, double room) {
     }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Collision resolve (0.5.49, owner 2026-12-10: docks must never overlap).
+// After the pack above, the final rect of every shown dock is measured. Where two overlap,
+// something gives way by width: the window title text, then the media text, then the notes
+// text, then the system info extras. Fixed docks (apps, tray, clock, Start, the Moonlight dock,
+// the AI dock, the focus pill) never shrink. The gap between docks stays kTightGap.
+// No flicker: an overlap must last kDebounceMs, one change per pass, kSettleMs between
+// shrinks, caps only grow when there is gap + 6 px spare (a 3 to 9 px dead band), a shrink
+// soon after a grow backs that dock off for longer, and at most kRateMax changes per
+// kRateMs. Every cap has a floor, so nothing shrinks or grows forever.
+// ---------------------------------------------------------------------------------------------
+static std::atomic<bool> g_collide{true};
+static constexpr PCWSTR kEdgeLeftProp = L"SeamlessDocksLeftEdge";    // screen x + 1, 0 = none
+static constexpr PCWSTR kEdgeRightProp = L"SeamlessDocksRightEdge";  // screen x + 1, 0 = none
+static constexpr float kMinPillText = 24.f;
+static constexpr ULONGLONG kDebounceMs = 120, kSettleMs = 300, kHoldMs = 1200, kFlipMs = 3000, kRateMs = 10000;
+static constexpr int kRateMax = 12;
+
+struct DockCap {
+    float cap = 0;  // 0 = no cap, else the widest the text (pills) or the player (media) may be
+    ULONGLONG holdUntil = 0, growAt = 0, lastGrow = 0, flipAt = 0;
+    int flips = 0;
+};
+struct CollideState {
+    DockCap pill[3];  // focus, notes, title text caps (dock - kFocus)
+    DockCap media;
+    DockCap sys;      // hold and flip record for the system info squeeze level
+    int level = 0;
+    float lvlW[4]{};  // system info width at each level, noted when it was left
+    int overlapKey = -1;
+    ULONGLONG overlapSince = 0, nextShrinkAt = 0;
+    ULONGLONG changes[kRateMax]{};
+    int changeN = 0;
+    INT_PTR pubLeft = -1, pubRight = -1;
+    int fixedKey = -1;
+    bool rateLogged = false;
+};
+static CollideState g_cs;
+
+static bool CollideRateOk(ULONGLONG now) {
+    int n = 0;
+    for (ULONGLONG t : g_cs.changes)
+        if (t && now - t < kRateMs) ++n;
+    return n < kRateMax;
+}
+static void CollideNote(ULONGLONG now) {
+    g_cs.changes[g_cs.changeN++ % kRateMax] = now;
+}
+static void NoteShrink(DockCap& c, ULONGLONG now) {
+    if (c.lastGrow && now - c.lastGrow < kFlipMs) {
+        c.flips = std::min(c.flips + 1, 5);
+        c.growAt = now + std::min<ULONGLONG>(60000, 4000ull << std::min(c.flips, 4));
+        c.flipAt = now;
+    }
+    c.holdUntil = now + kHoldMs;
+}
+static void NoteGrow(DockCap& c, ULONGLONG now) {
+    c.lastGrow = now;
+    c.holdUntil = now + kHoldMs;
+}
+static float GrowNeed(const DockCap& c) {
+    return kTightGap + 6.f + std::min(40.f, 8.f * c.flips);
+}
+static bool MayGrow(const DockCap& c, float slack, ULONGLONG now) {
+    return now >= c.holdUntil && now >= c.growAt && slack >= GrowNeed(c);
+}
+static float GrowAmount(float slack) {
+    return std::floor(slack - kTightGap - 3.f);
+}
+
+static void PushCaps(HWND tb) {
+    int caps[3];
+    for (int k = 0; k < 3; ++k) caps[k] = (int)std::lround(g_cs.pill[k].cap);
+    mod_widgetsd::SetDynCaps(tb, caps);
+    mod_media::fmp::SetDynMaxWidth((double)g_cs.media.cap);
+}
+
+// Gives every width back and withdraws the title bar's edges (teardown, root change).
+static void ClearCollide() {
+    HWND tb = TaskbarWnd();
+    bool had = g_cs.media.cap > 0 || g_cs.level > 0 || g_cs.pubLeft != -1 || g_cs.pubRight != -1;
+    for (auto& c : g_cs.pill)
+        if (c.cap > 0) had = true;
+    g_cs = CollideState{};
+    if (!had) return;
+    try {
+        if (tb) {
+            RemovePropW(tb, kEdgeLeftProp);
+            RemovePropW(tb, kEdgeRightProp);
+        }
+        int zero[3] = {0, 0, 0};
+        mod_widgetsd::SetDynCaps(tb, zero);
+        mod_media::fmp::SetDynMaxWidth(0.0);
+        mod_sysinfo::SetSqueeze(0);
+    } catch (...) {
+    }
+}
+
+static void ResolveCollisions(UiState& u, const Snapshot& s, const float* dx, ULONGLONG now) {
+    HWND tb = TaskbarWnd();
+    if (!tb || !s.valid || s.width <= 0) return;
+    CollideState& cs = g_cs;
+    float fl[kDockCount], fr[kDockCount];
+    int order[kDockCount];
+    int n = 0;
+    for (int i = 0; i < kDockCount; ++i) {
+        fl[i] = s.l[i] + dx[i];
+        fr[i] = s.r[i] + dx[i];
+        if (s.shown[i]) order[n++] = i;
+    }
+    if (n == 0) return;
+    std::sort(order, order + n, [&](int a, int b) { return fl[a] < fl[b]; });
+    auto isBox = [](int d) { return d == kFocus || d == kNotes || d == kTitle; };
+    auto isLeftChain = [](int d) { return d == kSysinfo || d == kMedia || d == kMoonlight; };
+    for (auto& c : cs.pill)
+        if (c.flips && now - c.flipAt > 10000) c.flips = 0;
+    if (cs.media.flips && now - cs.media.flipAt > 10000) cs.media.flips = 0;
+    if (cs.sys.flips && now - cs.sys.flipAt > 10000) cs.sys.flips = 0;
+
+    // 1) The native title bar keeps clear of the docks on either side of the bar's middle.
+    {
+        double scale = 1.0;
+        try {
+            scale = u.root.XamlRoot().RasterizationScale();
+        } catch (...) {
+        }
+        float centre = s.width / 2, left = -1e9f, right = 1e9f;
+        for (int k = 0; k < n; ++k) {
+            int d = order[k];
+            if (d == kApps || d == kTray || d == kQuick || d == kClock || d == kTitle) continue;
+            float mid = (fl[d] + fr[d]) / 2;
+            if (mid < centre) left = std::max(left, fr[d] + kTightGap);
+            else right = std::min(right, fl[d] - kTightGap);
+        }
+        auto toScreen = [&](float dip) -> INT_PTR {
+            POINT p{(LONG)std::lround(dip * scale), 0};
+            ClientToScreen(tb, &p);
+            return p.x > 0 ? (INT_PTR)p.x + 1 : 0;
+        };
+        INT_PTR pl = left > -1e8f ? toScreen(left) : 0, pr = right < 1e8f ? toScreen(right) : 0;
+        if (pl != cs.pubLeft) {
+            if (pl) SetPropW(tb, kEdgeLeftProp, (HANDLE)pl);
+            else RemovePropW(tb, kEdgeLeftProp);
+            cs.pubLeft = pl;
+        }
+        if (pr != cs.pubRight) {
+            if (pr) SetPropW(tb, kEdgeRightProp, (HANDLE)pr);
+            else RemovePropW(tb, kEdgeRightProp);
+            cs.pubRight = pr;
+        }
+    }
+
+    // 2) Overlaps. Each dock is checked against the furthest right edge before it.
+    struct Cand {
+        int kind;  // 0 pill text, 1 media, 2 system info
+        int k;
+    };
+    bool pending = false;
+    int ra = order[0];
+    for (int i = 1; i < n; ++i) {
+        int b = order[i], a = ra;
+        if (fr[b] > fr[ra]) ra = b;
+        if (fr[a] - fl[b] <= 0.5f) continue;
+        if (isLeftChain(a) && isLeftChain(b)) continue;  // they follow each other by their own rules
+        Cand cands[4];
+        int nc = 0;
+        int pw[3] = {0, 0, 0};
+        bool ptr[3] = {false, false, false};
+        int ib = isBox(b) ? b - kFocus : -1;
+        auto pillOk = [&](int k) {
+            return ib >= 0 && k >= ib && mod_widgetsd::PillText(tb, k, pw[k], ptr[k]) &&
+                   (float)pw[k] - kMinPillText >= 2.f;
+        };
+        bool aChain = a == kMedia || a == kMoonlight;
+        double mediaW = 0, mediaFloor = mod_media::fmp::MinFloorWidth();
+        if (aChain && s.shown[kMedia]) {
+            try {
+                auto g = mod_media::fmp::g_playerGrid;
+                if (g) mediaW = g.ActualWidth();
+            } catch (...) {
+            }
+        }
+        // Order of giving way: title text, media, notes text, system info.
+        if (pillOk(2)) cands[nc++] = {0, 2};
+        if (mediaW - mediaFloor >= 2.0) cands[nc++] = {1, 0};
+        if (pillOk(1)) cands[nc++] = {0, 1};
+        if ((a == kSysinfo || aChain) && s.shown[kSysinfo] && cs.level < 3) cands[nc++] = {2, 0};
+        int key = a * 32 + b;
+        if (nc == 0) {
+            if (cs.fixedKey != key) {
+                cs.fixedKey = key;
+                Wh_Log(L"Dock overlap: docks %d and %d touch and nothing there can shrink", a, b);
+            }
+            continue;
+        }
+        pending = true;
+        if (cs.overlapKey != key) {
+            cs.overlapKey = key;
+            cs.overlapSince = now;
+            break;
+        }
+        if (now - cs.overlapSince < kDebounceMs || now < cs.nextShrinkAt) break;
+        if (!CollideRateOk(now)) {
+            if (!cs.rateLogged) {
+                cs.rateLogged = true;
+                Wh_Log(L"Dock overlap: too many width changes in %d s, holding", (int)(kRateMs / 1000));
+            }
+            break;
+        }
+        cs.rateLogged = false;
+        float need = std::ceil(fr[a] + kTightGap - fl[b]);
+        bool done = false;
+        for (int c = 0; c < nc && !done; ++c) {
+            if (cands[c].kind == 0) {
+                int k = cands[c].k;
+                float take = std::min(need, (float)pw[k] - kMinPillText);
+                cs.pill[k].cap = std::floor((float)pw[k] - take);
+                NoteShrink(cs.pill[k], now);
+                PushCaps(tb);
+                Wh_Log(L"Dock overlap: %d over %d, text of dock %d trimmed to %d", a, b, kFocus + k,
+                       (int)cs.pill[k].cap);
+                done = true;
+            } else if (cands[c].kind == 1) {
+                double want = std::max(mediaFloor, std::floor(mediaW - need));
+                if (want >= mediaW - 0.5) continue;
+                cs.media.cap = (float)want;
+                NoteShrink(cs.media, now);
+                PushCaps(tb);
+                Wh_Log(L"Dock overlap: %d over %d, media trimmed to %d", a, b, (int)want);
+                done = true;
+            } else {
+                if (now < cs.sys.holdUntil) continue;
+                cs.lvlW[cs.level] = s.r[kSysinfo] - s.l[kSysinfo];
+                ++cs.level;
+                NoteShrink(cs.sys, now);
+                mod_sysinfo::SetSqueeze(cs.level);
+                Wh_Log(L"Dock overlap: %d over %d, system info squeezed to level %d", a, b, cs.level);
+                done = true;
+            }
+        }
+        if (done) {
+            CollideNote(now);
+            cs.nextShrinkAt = now + kSettleMs;
+            cs.overlapKey = -1;
+        }
+        break;
+    }
+    if (!pending) cs.overlapKey = -1;
+    if (pending) return;
+
+    // 3) Nothing overlaps: give width back, one step per pass, only with room to spare.
+    auto slackRight = [&](std::initializer_list<int> chain) -> float {
+        float right = -1e9f, left = 1e9f;
+        for (int d : chain)
+            if (s.shown[d]) {
+                right = std::max(right, fr[d]);
+                left = std::min(left, fl[d]);
+            }
+        if (right < -1e8f) return 0.f;
+        float best = s.width - kTightSide;
+        for (int d = 0; d < kDockCount; ++d) {
+            if (!s.shown[d]) continue;
+            bool in = false;
+            for (int c : chain)
+                if (c == d) in = true;
+            if (!in && fl[d] > left) best = std::min(best, fl[d]);
+        }
+        return best - right;
+    };
+    auto slackBox = [&]() -> float {
+        float boxL = 1e9f;
+        for (int d = kFocus; d <= kTitle; ++d)
+            if (s.shown[d]) boxL = std::min(boxL, fl[d]);
+        if (boxL > 1e8f) return 0.f;
+        float prevR = 0.f;
+        for (int d = 0; d < kDockCount; ++d)
+            if (s.shown[d] && !isBox(d) && fl[d] < boxL) prevR = std::max(prevR, fr[d]);
+        return boxL - prevR;
+    };
+    if (!CollideRateOk(now)) return;
+
+    // System info: one level back when the width it gained fits with room to spare.
+    if (cs.level > 0) {
+        if (!s.shown[kSysinfo]) {
+            if (now >= cs.sys.holdUntil) {
+                cs.level = 0;
+                mod_sysinfo::SetSqueeze(0);
+                return;
+            }
+        } else if (now >= cs.sys.holdUntil && now >= cs.sys.growAt) {
+            float curW = s.r[kSysinfo] - s.l[kSysinfo];
+            float gain = cs.lvlW[cs.level - 1] > 0 ? std::max(0.f, cs.lvlW[cs.level - 1] - curW) : 120.f;
+            float slack = slackRight({kSysinfo, kMedia, kMoonlight});
+            if (slack >= gain + GrowNeed(cs.sys)) {
+                --cs.level;
+                NoteGrow(cs.sys, now);
+                mod_sysinfo::SetSqueeze(cs.level);
+                CollideNote(now);
+                Wh_Log(L"Dock room: system info back to level %d", cs.level);
+                return;
+            }
+        }
+    }
+    // Text caps: drop a cap that no longer trims anything, else grow it by the spare room.
+    auto tryPill = [&](int k) -> bool {
+        DockCap& c = cs.pill[k];
+        if (c.cap <= 0) return false;
+        int w = 0;
+        bool trimmed = false;
+        bool ok = mod_widgetsd::PillText(tb, k, w, trimmed);
+        if (now >= c.holdUntil && (!ok || !trimmed)) {
+            c.cap = 0;
+            PushCaps(tb);
+            return true;
+        }
+        float slack = slackBox();
+        if (!MayGrow(c, slack, now)) return false;
+        c.cap += GrowAmount(slack);
+        if (c.cap > 600.f) c.cap = 0;
+        NoteGrow(c, now);
+        CollideNote(now);
+        PushCaps(tb);
+        Wh_Log(L"Dock room: text of dock %d back to %d", kFocus + k, (int)c.cap);
+        return true;
+    };
+    if (tryPill(1)) return;
+    if (cs.media.cap > 0) {
+        double w = 0;
+        try {
+            auto g = mod_media::fmp::g_playerGrid;
+            if (g) w = g.ActualWidth();
+        } catch (...) {
+        }
+        if (now >= cs.media.holdUntil && w < cs.media.cap - 1.5) {
+            cs.media.cap = 0;
+            PushCaps(tb);
+            return;
+        }
+        float slack = slackRight({kMedia, kMoonlight});
+        if (MayGrow(cs.media, slack, now)) {
+            cs.media.cap += GrowAmount(slack);
+            if (cs.media.cap > 2000.f) cs.media.cap = 0;
+            NoteGrow(cs.media, now);
+            CollideNote(now);
+            PushCaps(tb);
+            Wh_Log(L"Dock room: media back to %d", (int)cs.media.cap);
+            return;
+        }
+    }
+    if (tryPill(2)) return;
+}
+
 static void ResetMoves(UiState& u) {
+    ClearCollide();
     LiftRoot(u, 0);
     SetWidgetsRoom(u, 0);
     for (auto& m : u.moved) SetShift(m, 0, 0);
@@ -116044,7 +116597,7 @@ static void ApplyUi() {
     ULONGLONG now = GetTickCount64();
     bool preview = now < g_previewUntil.load();
     bool tight = g_tight.load();
-    bool want = c.Any() || tight;
+    bool want = c.Any() || tight || g_collide.load();
     if (!g_ui) {
         if (!want && !preview) return;
         g_ui = new UiState();
@@ -116196,6 +116749,12 @@ static void ApplyUi() {
                 }
                 for (int i = 0; i < kDockCount; ++i)
                     if (dx[i] != 0) any = true;
+                if (g_collide.load()) {
+                    try {
+                        ResolveCollisions(u, s, dx, now);
+                    } catch (...) {
+                    }
+                }
                 float dy = tight ? -kTightUp : 0.f;
                 if (any && g_ttvSees.load() < 0 && !u.pieces.empty()) Probe(u, u.pieces.front().el);
                 // The widgets box moves by its leftmost shown pill's shift.
@@ -116319,11 +116878,11 @@ static bool ClearProc(void*) {
 
 static DWORD WINAPI Keeper(void*) {
     for (;;) {
-        bool live = g_cfgAny || g_tight || GetTickCount64() < g_previewUntil.load() || g_uiDirty;
+        bool live = g_cfgAny || g_tight || g_collide.load() || GetTickCount64() < g_previewUntil.load() || g_uiDirty;
         HANDLE hs[2] = {g_stopEvt, g_pushEvt};
         DWORD r = WaitForMultipleObjects(2, hs, FALSE, live ? 400 : 2000);
         if (r == WAIT_OBJECT_0) break;
-        if (!(g_cfgAny || g_tight || GetTickCount64() < g_previewUntil.load() || g_uiDirty)) continue;
+        if (!(g_cfgAny || g_tight || g_collide.load() || GetTickCount64() < g_previewUntil.load() || g_uiDirty)) continue;
         if (HWND tb = TaskbarWnd()) mod_ai::RunFromWindowThread(tb, ApplyProc, nullptr, 2000);
     }
     return 0;
@@ -116374,6 +116933,16 @@ void Stop() {
 void SettingsChanged() {
     ReadConfig();
     if (g_pushEvt) SetEvent(g_pushEvt);
+}
+
+// One rescan and placement pass on the taskbar's own thread, used by stcurtain while the docks
+// are hidden so the final layout is in place before they fade back.
+void RescanNow() {
+    HWND tb = TaskbarWnd();
+    if (!tb || !g_ui) return;
+    if (GetWindowThreadProcessId(tb, nullptr) != GetCurrentThreadId()) return;
+    g_ui->scanAt = 0;
+    ApplyUi();
 }
 
 // The Layout page asks for fresh measurements while it is open.
@@ -125258,16 +125827,27 @@ namespace stcurtain {
 namespace wux = winrt::Windows::UI::Xaml;
 namespace wuxh = winrt::Windows::UI::Xaml::Hosting;
 
-constexpr ULONGLONG kMinMs = 900, kQuietMs = 400, kMaxMs = 4000;
+// A whole-mod reload keeps the docks hidden at least 900 ms. One module switched on or off in
+// place keeps them hidden while its change runs, then until the layout has been still for a
+// moment. Both are capped (Longest cover), so nothing stays hidden past a few seconds.
+constexpr ULONGLONG kMinMs = 900, kQuietMs = 400;
+constexpr ULONGLONG kSwMinMs = 200, kSwQuietMs = 250, kSwMaxMs = 3500;
 constexpr int kDepth = 24;
 inline const wchar_t* const kNames[] = {
     L"TaskbarIsland_SystemInfo", L"TaskbarIsland_Apps", L"WindhawkTaskbarSystemInfo",
     L"TaskbarIsland_Media", L"FluentMediaBar", L"MicrographicsClockRoot", L"AiUsage_Root",
-    L"SeamlessMoonlightDock", L"SeamlessWidgetsD"};
+    L"SeamlessMoonlightDock", L"SeamlessWidgetsD", L"LogitechBatteryTray"};
+
+// The stock parts that show raw while the mod is down: the app buttons, the tray chevron, the tray
+// icons and the stock clock. A whole reload covers them with the docks, on a timer that gives them
+// back; a single module switch leaves them alone.
+inline const wchar_t* const kStock[] = {L"TaskbarFrameRepeater", L"NotifyIconStack",
+                                        L"NotificationAreaIcons", L"NotificationCenterButton"};
 
 struct Item {
     winrt::weak_ref<wux::FrameworkElement> el;
     float x = 0, y = 0, w = 0;
+    ULONGLONG fadeUntil = 0;  // still fading out: leave its opacity alone until then
 };
 struct Curtain {
     HWND hwnd = nullptr;
@@ -125275,27 +125855,17 @@ struct Curtain {
     winrt::event_token token{};
     UINT_PTR timer = 0;
     ULONGLONG start = 0, lastChange = 0;
+    ULONGLONG minMs = kMinMs, quietMs = kQuietMs, maxMs = 4000;
+    int fadeMs = 0;
+    bool inPlace = false;         // one module switch, not a whole reload
+    bool placed = false;          // the one placement pass has run while hidden
+    std::atomic<int> holds{0};    // module changes still running on the settings thread
     std::vector<Item> items;
 };
-// Touched only on the taskbar's own UI thread, the one that owns each curtain.
+// Touched only on the taskbar's own UI thread, the one that owns each curtain
+// (holds is also changed under g_listMx by the settings thread).
 inline std::vector<Curtain*> g_list;
 inline std::mutex g_listMx;
-
-inline bool IsDock(winrt::hstring const& name) {
-    for (auto n : kNames)
-        if (name == n) return true;
-    return false;
-}
-
-// The stock parts that show raw while the mod is down: the app buttons, the tray chevron, the tray
-// icons and the stock clock. They are covered with the docks, on a timer that gives them back.
-inline const wchar_t* const kStock[] = {L"TaskbarFrameRepeater", L"NotifyIconStack",
-                                        L"NotificationAreaIcons", L"NotificationCenterButton"};
-inline bool IsStock(winrt::hstring const& name) {
-    for (auto n : kStock)
-        if (name == n) return true;
-    return false;
-}
 
 inline int Cfg(const wchar_t* name, int def, int lo, int hi) {
     int v = def;
@@ -125306,6 +125876,17 @@ inline bool CoverOn() { return Cfg(L"layout.swapCover", 1, 0, 1) != 0; }
 inline int FadeMs() { return Cfg(L"layout.swapFadeMs", 160, 0, 2000); }
 inline ULONGLONG MaxMs() { return (ULONGLONG)Cfg(L"layout.swapMaxMs", 4000, 1000, 15000); }
 inline int SafetyMs() { return Cfg(L"layout.swapSafetyMs", 20000, 5000, 60000); }
+
+inline bool IsDock(winrt::hstring const& name) {
+    for (auto n : kNames)
+        if (name == n) return true;
+    return false;
+}
+inline bool IsStock(winrt::hstring const& name) {
+    for (auto n : kStock)
+        if (name == n) return true;
+    return false;
+}
 
 // True when Windhawk has the mod switched off (not reloading): then nothing new will take over,
 // so the stock parts are not covered.
@@ -125349,38 +125930,39 @@ inline void HideTimed(wux::FrameworkElement const& el) {
     } catch (...) {}
 }
 
+// Fades the element's composition opacity to `to`; ms <= 0 is one frame.
+inline void FadeTo(wux::FrameworkElement const& el, float to, int ms) {
+    try {
+        auto visual = wuxh::ElementCompositionPreview::GetElementVisual(el);
+        visual.StopAnimation(L"Opacity");
+        if (ms <= 0) {
+            visual.Opacity(to);
+            return;
+        }
+        auto animation = visual.Compositor().CreateScalarKeyFrameAnimation();
+        animation.InsertKeyFrame(0.0f, visual.Opacity());
+        animation.InsertKeyFrame(1.0f, to);
+        animation.Duration(std::chrono::milliseconds(ms));
+        visual.StartAnimation(L"Opacity", animation);
+    } catch (...) {}
+}
+
 // Shown at the element's own Opacity (a module may keep a dock hidden on purpose), as the
 // appState module restores the elements it hid.
 inline void ShowNow(wux::FrameworkElement const& el) {
     try {
-        float to = (float)std::clamp(el.Opacity(), 0.0, 1.0);
-        auto v = wuxh::ElementCompositionPreview::GetElementVisual(el);
-        v.StopAnimation(L"Opacity");
-        v.Opacity(to);
+        FadeTo(el, (float)std::clamp(el.Opacity(), 0.0, 1.0), 0);
     } catch (...) {}
 }
-
-// The same, with the short fade from the Fade time setting.
-inline void Show(wux::FrameworkElement const& el) {
-    int fade = FadeMs();
-    if (fade <= 0) {
-        ShowNow(el);
-        return;
-    }
+inline void Show(wux::FrameworkElement const& el, int ms) {
     try {
-        float to = (float)std::clamp(el.Opacity(), 0.0, 1.0);
-        auto v = wuxh::ElementCompositionPreview::GetElementVisual(el);
-        v.StopAnimation(L"Opacity");
-        v.Opacity(0.0f);
-        auto a = v.Compositor().CreateScalarKeyFrameAnimation();
-        a.Duration(std::chrono::milliseconds(fade));
-        a.InsertKeyFrame(0.0f, 0.0f);
-        a.InsertKeyFrame(1.0f, to);
-        v.StartAnimation(L"Opacity", a);
+        FadeTo(el, (float)std::clamp(el.Opacity(), 0.0, 1.0), ms);
     } catch (...) {}
 }
 
-inline void Collect(wux::FrameworkElement const& e, std::vector<wux::FrameworkElement>& found, int depth) {
+// Docks, and with stock true also the stock parts.
+inline void Collect(wux::FrameworkElement const& e, std::vector<wux::FrameworkElement>& found, int depth,
+                    bool stock) {
     if (!e || depth <= 0) return;
     int n = 0;
     try { n = wux::Media::VisualTreeHelper::GetChildrenCount(e); } catch (...) { return; }
@@ -125394,17 +125976,31 @@ inline void Collect(wux::FrameworkElement const& e, std::vector<wux::FrameworkEl
             continue;  // a dock's own inside is the module's business
         }
         if (IsStock(name)) {
-            found.push_back(child);  // covered with the docks while a reload runs
-            continue;
+            if (stock) found.push_back(child);
+            continue;  // the app buttons and tray icons: nothing of ours inside
         }
-        Collect(child, found, depth - 1);
+        Collect(child, found, depth - 1, stock);
     }
+}
+
+// The taskbar's XAML root. The ai module's helper needs that module on; without it the layout
+// part's own lookup (through the sysinfo and media docks) stands in on the main taskbar.
+inline wux::FrameworkElement RootOf(HWND hwnd) {
+    try {
+        if (st::g_modActive[6]) {
+            auto xr = mod_ai::GetTaskbarXamlRoot(hwnd);
+            if (!xr) return wux::FrameworkElement{nullptr};
+            return xr.Content().try_as<wux::FrameworkElement>();
+        }
+        if (hwnd == FindWindowW(L"Shell_TrayWnd", nullptr)) return stlayout::FindRoot();
+    } catch (...) {}
+    return wux::FrameworkElement{nullptr};
 }
 
 inline void Track(Curtain& c) {
     ULONGLONG now = GetTickCount64();
     std::vector<wux::FrameworkElement> found;
-    Collect(c.root, found, kDepth);
+    Collect(c.root, found, kDepth, !c.inPlace);
     for (size_t i = 0; i < c.items.size();) {
         if (!c.items[i].el.get()) {
             c.items.erase(c.items.begin() + i);  // torn down again: still settling
@@ -125419,14 +126015,6 @@ inline void Track(Curtain& c) {
             ShowNow(el);  // cover switched off: free what an older copy hid
             continue;
         }
-        if (!stock) {
-            Hide(el);
-        } else {
-            bool seen = false;
-            for (auto& it : c.items)
-                if (it.el.get() == el) seen = true;
-            if (!seen) HideTimed(el);
-        }
         float x = 0, y = 0, w = 0;
         try {
             auto p = el.TransformToVisual(c.root).TransformPoint({0.0f, 0.0f});
@@ -125437,8 +126025,13 @@ inline void Track(Curtain& c) {
         Item* item = nullptr;
         for (auto& it : c.items)
             if (it.el.get() == el) item = &it;
+        if (stock) {
+            if (!item) HideTimed(el);
+        } else if (!(item && now < item->fadeUntil)) {
+            Hide(el);  // a dock still fading out keeps its animation; anything else is held at 0
+        }
         if (!item) {
-            c.items.push_back(Item{winrt::make_weak(el), x, y, w});
+            c.items.push_back(Item{winrt::make_weak(el), x, y, w, 0});
             c.lastChange = now;
         } else if (fabsf(item->x - x) > 0.5f || fabsf(item->y - y) > 0.5f || fabsf(item->w - w) > 0.5f) {
             item->x = x;
@@ -125449,7 +126042,7 @@ inline void Track(Curtain& c) {
     }
 }
 
-// On the curtain's UI thread. reveal: show what it hid; otherwise leave it hidden (unload).
+// On the curtain's UI thread. reveal: fade back what it hid; otherwise leave it hidden (unload).
 inline void End(Curtain* c, bool reveal) {
     if (c->timer) KillTimer(nullptr, c->timer);
     c->timer = 0;
@@ -125458,7 +126051,7 @@ inline void End(Curtain* c, bool reveal) {
     } catch (...) {}
     if (reveal)
         for (auto& it : c->items)
-            if (auto el = it.el.get()) Show(el);
+            if (auto el = it.el.get()) Show(el, c->fadeMs);
     {
         std::lock_guard<std::mutex> lk(g_listMx);
         g_list.erase(std::remove(g_list.begin(), g_list.end(), c), g_list.end());
@@ -125479,27 +126072,60 @@ inline void CALLBACK Tick(HWND, UINT, UINT_PTR id, DWORD) {
     }
     Track(*c);  // also catches a module that set a dock's Opacity without a layout pass
     ULONGLONG now = GetTickCount64(), age = now - c->start;
-    if (age >= MaxMs() || (age >= kMinMs && now - c->lastChange >= kQuietMs)) End(c, true);
+    if (age >= c->maxMs) {
+        End(c, true);  // never stays hidden past the cap, whatever the module did
+        return;
+    }
+    if (c->holds.load() > 0) return;  // the switch is still being made
+    if (age >= c->minMs && now - c->lastChange >= c->quietMs) {
+        if (!c->placed) {
+            // The docks now in place are final: one rescan and placement pass while hidden,
+            // then wait for what it moves to settle before anything is shown.
+            c->placed = true;
+            try { stlayout::RescanNow(); } catch (...) {}
+            c->lastChange = now;
+            return;
+        }
+        End(c, true);
+    }
 }
 
+inline Curtain* Make(HWND hwnd, wux::FrameworkElement const& root, bool inPlace) {
+    auto* c = new Curtain();
+    c->hwnd = hwnd;
+    c->root = root;
+    c->start = c->lastChange = GetTickCount64();
+    c->fadeMs = FadeMs();
+    c->maxMs = MaxMs();
+    c->inPlace = inPlace;
+    if (inPlace) {
+        c->minMs = kSwMinMs;
+        c->quietMs = kSwQuietMs;
+        c->maxMs = std::min<ULONGLONG>(c->maxMs, kSwMaxMs);
+        c->holds = 1;
+    }
+    c->timer = SetTimer(nullptr, 0, 100, Tick);
+    if (!c->timer) {
+        delete c;
+        return nullptr;
+    }
+    {
+        std::lock_guard<std::mutex> lk(g_listMx);
+        g_list.push_back(c);
+    }
+    c->token = root.LayoutUpdated([c](winrt::Windows::Foundation::IInspectable const&,
+                                      winrt::Windows::Foundation::IInspectable const&) { Track(*c); });
+    return c;
+}
+
+// Whole-mod reload, new copy: hold every dock as it is built, show them together.
 inline bool BeginProc(void* p) {
     HWND hwnd = (HWND)p;
     try {
-        auto xr = mod_ai::GetTaskbarXamlRoot(hwnd);
-        if (!xr) return false;
-        auto root = xr.Content().try_as<wux::FrameworkElement>();
+        auto root = RootOf(hwnd);
         if (!root) return false;
-        auto* c = new Curtain();
-        c->hwnd = hwnd;
-        c->root = root;
-        c->start = c->lastChange = GetTickCount64();
-        c->timer = SetTimer(nullptr, 0, 100, Tick);
-        {
-            std::lock_guard<std::mutex> lk(g_listMx);
-            g_list.push_back(c);
-        }
-        c->token = root.LayoutUpdated([c](winrt::Windows::Foundation::IInspectable const&,
-                                          winrt::Windows::Foundation::IInspectable const&) { Track(*c); });
+        auto* c = Make(hwnd, root, false);
+        if (!c) return false;
         Track(*c);
         return true;
     } catch (...) {
@@ -125507,7 +126133,50 @@ inline bool BeginProc(void* p) {
     }
 }
 
-// Old copy, before any module tears down: end any curtain still up and hide every dock at once.
+// One module switched on or off in place: fade the docks out, keep them hidden while the module
+// comes or goes and the layout settles, then fade them back at their final places.
+inline bool BeginSwitchProc(void* p) {
+    HWND hwnd = (HWND)p;
+    try {
+        {
+            std::lock_guard<std::mutex> lk(g_listMx);
+            for (auto* c : g_list) {
+                if (c->hwnd != hwnd) continue;
+                // A curtain is already up (a reload still settling, or a switch just before):
+                // hold it for this change too and start its wait again.
+                c->holds++;
+                c->start = c->lastChange = GetTickCount64();
+                c->placed = false;
+                c->maxMs = std::max<ULONGLONG>(c->maxMs, kSwMaxMs);
+                return true;
+            }
+        }
+        auto root = RootOf(hwnd);
+        if (!root) return false;
+        auto* c = Make(hwnd, root, true);
+        if (!c) return false;
+        std::vector<wux::FrameworkElement> found;
+        Collect(root, found, kDepth, false);
+        ULONGLONG now = GetTickCount64();
+        for (auto& el : found) {
+            float x = 0, y = 0, w = 0;
+            try {
+                auto pt = el.TransformToVisual(root).TransformPoint({0.0f, 0.0f});
+                x = pt.X;
+                y = pt.Y;
+                w = (float)el.ActualWidth();
+            } catch (...) {}
+            c->items.push_back(Item{winrt::make_weak(el), x, y, w, c->fadeMs > 0 ? now + c->fadeMs + 50 : 0});
+            FadeTo(el, 0.0f, c->fadeMs);
+        }
+        return true;
+    } catch (...) {
+        return false;
+    }
+}
+
+// Old copy, before any module tears down: end any curtain still up, fade every dock out and,
+// when the cover is on, hide the stock parts on their safety timer.
 inline bool HideProc(void* p) {
     HWND hwnd = (HWND)p;
     std::vector<Curtain*> mine;
@@ -125518,17 +126187,17 @@ inline bool HideProc(void* p) {
     }
     for (auto* c : mine) End(c, false);
     try {
-        auto xr = mod_ai::GetTaskbarXamlRoot(hwnd);
-        if (!xr) return false;
-        auto root = xr.Content().try_as<wux::FrameworkElement>();
-        std::vector<wux::FrameworkElement> found;
-        Collect(root, found, kDepth);
+        auto root = RootOf(hwnd);
+        if (!root) return false;
         bool cover = CoverOn() && st::ReadSwitch(6) && !ModDisabled();
+        std::vector<wux::FrameworkElement> found;
+        Collect(root, found, kDepth, cover);
+        int ms = FadeMs();
         for (auto& el : found) {
-            if (!IsStock(el.Name()))
-                Hide(el);
-            else if (cover)
+            if (IsStock(el.Name()))
                 HideTimed(el);
+            else
+                FadeTo(el, 0.0f, ms);
         }
         return true;
     } catch (...) {
@@ -125537,16 +126206,50 @@ inline bool HideProc(void* p) {
 }
 
 inline void Begin() {
-    if (st::g_kind != st::ProcessKind::Shell || st::g_safeMode || !st::g_modActive[6]) return;
+    if (st::g_kind != st::ProcessKind::Shell || st::g_safeMode) return;
     for (auto& d : mod_ai::FindCurrentProcessTaskbarDisplays())
         mod_ai::RunFromWindowThread(d.hWnd, BeginProc, d.hWnd, 2000);
 }
 
 inline void HideAll() {
-    if (st::g_kind != st::ProcessKind::Shell || st::g_safeMode || !st::g_modActive[6]) return;
+    if (st::g_kind != st::ProcessKind::Shell || st::g_safeMode) return;
+    bool any = false;
     for (auto& d : mod_ai::FindCurrentProcessTaskbarDisplays())
-        mod_ai::RunFromWindowThread(d.hWnd, HideProc, d.hWnd, 2000);
+        if (mod_ai::RunFromWindowThread(d.hWnd, HideProc, d.hWnd, 2000)) any = true;
+    // Let the fade finish before the modules start tearing their docks down (bounded).
+    int ms = std::min(FadeMs(), 350);
+    if (any && ms > 0) Sleep((DWORD)ms + 30);
 }
+
+// Wraps one settings change that switches modules in place. The constructor hides the docks and
+// waits for the fade (at most about 380 ms); the destructor, which also runs when the change
+// throws, lets the curtain go. The curtain itself shows everything again once the layout has
+// settled, and in any case within kSwMaxMs.
+struct SwitchGuard {
+    std::vector<HWND> began;
+    explicit SwitchGuard(bool active) {
+        if (!active || st::g_kind != st::ProcessKind::Shell || st::g_safeMode) return;
+        try {
+            for (auto& d : mod_ai::FindCurrentProcessTaskbarDisplays())
+                if (mod_ai::RunFromWindowThread(d.hWnd, BeginSwitchProc, d.hWnd, 2000)) began.push_back(d.hWnd);
+            int ms = std::min(FadeMs(), 350);
+            if (!began.empty() && ms > 0) Sleep((DWORD)ms + 30);
+        } catch (...) {}
+    }
+    ~SwitchGuard() {
+        try {
+            std::lock_guard<std::mutex> lk(g_listMx);
+            for (HWND h : began)
+                for (auto* c : g_list)
+                    if (c->hwnd == h && c->holds.load() > 0) {
+                        c->holds--;
+                        break;
+                    }
+        } catch (...) {}
+    }
+    SwitchGuard(const SwitchGuard&) = delete;
+    SwitchGuard& operator=(const SwitchGuard&) = delete;
+};
 }  // namespace stcurtain
 
 // Settings diff: Windhawk tells the mod that "a setting changed" without saying which. This keeps a
@@ -127149,6 +127852,12 @@ BOOL StHost_ModInit() {
     st::ProcessKind kind = st::GetProcessKind();
     if (kind == st::ProcessKind::Other) return FALSE;
     st::g_kind = kind;
+    // A hung taskbar must not show a black box. After 5 s without messages DWM puts a
+    // "Ghost" window over the bar (seen 2026-12-07 as 0,0-2560x56); the bar is drawn by
+    // XAML and composition, so the ghost has no bitmap to copy and paints black. The flag
+    // is per process and read when DWM decides to ghost, so it also covers every window
+    // created before this call. Set it before the safe-start return below.
+    DisableProcessWindowsGhosting();
     for (int i = 0; i < st::kModCount; i++) st::g_modOn[i] = st::ReadSwitch(i);
     if (kind == st::ProcessKind::Shell && st::SafeStartTripped()) {
         st::g_safeMode = true;
@@ -127537,6 +128246,7 @@ BOOL StHost_ModSettingsChanged(BOOL* bReload) {
             return TRUE;
         }
     }
+    stcurtain::SwitchGuard switchGuard(switched);
     if (switched) {
         StHotSwitch();
         StSwitchHookedInPlace();
@@ -137847,7 +138557,7 @@ static LRESULT CALLBACK Set_CaretProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UI
 
 static void Set_CaretUpdate(HWND h, const SetCaretOpts* o) {
     DWORD_PTR ref = 0;
-    if (!h || !GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
+    if (!h || !SetCaretGetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
     SetCaretState* s = (SetCaretState*)ref;
     s->o = *o;
     s->o.width = std::clamp(s->o.width, 1, 4);
@@ -137860,7 +138570,7 @@ static void Set_CaretUpdate(HWND h, const SetCaretOpts* o) {
 static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
     DWORD_PTR ref = 0;
     SetCaretOpts defaults;
-    if (!h || GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref)) { Set_CaretUpdate(h, o ? o : &defaults); return h != nullptr; }
+    if (!h || SetCaretGetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref)) { Set_CaretUpdate(h, o ? o : &defaults); return h != nullptr; }
     SetCaretState* s = new SetCaretState();
     if (o) s->o = *o;
     s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
@@ -137875,7 +138585,7 @@ static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
 
 static void Set_CaretDetach(HWND h) {
     DWORD_PTR ref = 0;
-    if (!h || !GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
+    if (!h || !SetCaretGetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
     SetCaretState* s = (SetCaretState*)ref;
     SetCaretOpts off = s->o;
     off.on = false;
@@ -220178,7 +220888,7 @@ static LRESULT CALLBACK Set_CaretProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UI
 
 static void Set_CaretUpdate(HWND h, const SetCaretOpts* o) {
     DWORD_PTR ref = 0;
-    if (!h || !GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
+    if (!h || !SetCaretGetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
     SetCaretState* s = (SetCaretState*)ref;
     s->o = *o;
     s->o.width = std::clamp(s->o.width, 1, 4);
@@ -220191,7 +220901,7 @@ static void Set_CaretUpdate(HWND h, const SetCaretOpts* o) {
 static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
     DWORD_PTR ref = 0;
     SetCaretOpts defaults;
-    if (!h || GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref)) { Set_CaretUpdate(h, o ? o : &defaults); return h != nullptr; }
+    if (!h || SetCaretGetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref)) { Set_CaretUpdate(h, o ? o : &defaults); return h != nullptr; }
     SetCaretState* s = new SetCaretState();
     if (o) s->o = *o;
     s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
@@ -220206,7 +220916,7 @@ static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
 
 static void Set_CaretDetach(HWND h) {
     DWORD_PTR ref = 0;
-    if (!h || !GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
+    if (!h || !SetCaretGetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
     SetCaretState* s = (SetCaretState*)ref;
     SetCaretOpts off = s->o;
     off.on = false;
@@ -225370,11 +226080,10 @@ void PaintPopup() {
         for (size_t k = 0; k < P.thumbs.size(); k++) {
             Thumb& t = P.thumbs[k];
             bool hot = (int)k == P.hot;
-            // One dark fill on every preview; the edge shows the state: blue to mauve under
-            // the pointer, grey on the window in front (owner, 2026-12-03: no light fill).
-            s.rt->FillRoundedRectangle(D2D1::RoundedRect(t.box, 10, 10), s.Solid(kMantle, 0.6f).Get());
+            // Cards use the preview's own fill; the 2px edge alone marks their state.
+            // Hot gets the gradient edge; the focused window gets lavender.
             if (hot) StrokeRound(s, t.box, 10, 2, s.Grad(t.box, 1).Get());
-            else if (t.src == fgRoot) StrokeRound(s, t.box, 10, 2, s.Solid(kSurface1).Get());
+            else if (t.src == fgRoot) StrokeRound(s, t.box, 10, 2, s.Solid(0xB4BEFE).Get());
             if (!t.th) DrawText(s, L"No preview", tf, t.img, kOverlay);
             D2D1_RECT_F tr = D2D1::RectF(t.box.left + 8, t.close.top, t.close.left - 2, t.close.bottom);
             DrawText(s, t.title, tf, tr, hot ? kText : kSubtext);
@@ -225397,7 +226106,7 @@ void PaintPopup() {
                 float mid = (top + bottom) / 2;
                 float half = b.empty() ? 10.f : 17.f;
                 D2D1_RECT_F strip = D2D1::RectF(left - 2, mid - half, right + 2, mid + half);
-                s.rt->FillRoundedRectangle(D2D1::RoundedRect(strip, 7, 7), s.Solid(kMantle).Get());
+                s.rt->FillRoundedRectangle(D2D1::RoundedRect(strip, 7, 7), s.Solid(kBase).Get());
                 if (hot) StrokeRound(s, strip, 7, 2, s.Grad(strip, 1).Get());
                 else StrokeRound(s, strip, 7, 2, s.Solid(kSurface1).Get());
                 sf->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
@@ -226879,6 +227588,9 @@ constexpr float kTitleH = 34, kTitleR = 10, kBarInnerTop = 6;
 int TrayLeft() {
     HWND tray = FindWindowW(L"Shell_TrayWnd", nullptr);
     INT_PTR v = tray ? (INT_PTR)GetPropW(tray, L"SeamlessTrayLeft") : 0;
+    // Docks right of the bar's middle (the notes dock and the like) put their left edge here.
+    INT_PTR e = tray ? (INT_PTR)GetPropW(tray, L"SeamlessDocksRightEdge") : 0;
+    if (e > 0 && (v <= 0 || e < v)) v = e;
     return v > 0 ? (int)(v - 1) : 0;
 }
 int g_titleTrayLeft = 0;
@@ -226888,6 +227600,9 @@ int g_titleTrayLeft = 0;
 int LeftDocksRight() {
     HWND tray = FindWindowW(L"Shell_TrayWnd", nullptr);
     INT_PTR v = tray ? (INT_PTR)GetPropW(tray, L"SeamlessLeftDocksRight") : 0;
+    // Docks left of the bar's middle (media, system info and the like) put their right edge here.
+    INT_PTR e = tray ? (INT_PTR)GetPropW(tray, L"SeamlessDocksLeftEdge") : 0;
+    if (e > v) v = e;
     return v > 0 ? (int)(v - 1) : 0;
 }
 int g_titleLeftRight = 0;
@@ -229014,6 +229729,10 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
     // A module switched on starts in place, as Windhawk does when it loads a mod into a
     // running Explorer, instead of reloading the whole suite (about 11 s, owner 2026-12-06).
     // Switching one off still reloads: its hooks cannot be taken back one module at a time.
+    bool partStarts = false;
+    for (tmsuite::Part& p : tmsuite::g_parts)
+        if (p.matches && !p.active && p.appInit && tmsuite::PartEnabled(p) && !p.enabledAtInit) partStarts = true;
+    stcurtain::SwitchGuard partGuard(partStarts && tmsuite::g_hostStarted);
     std::vector<tmsuite::Part*> started;
     for (tmsuite::Part& p : tmsuite::g_parts) {
         if (!p.matches) continue;
