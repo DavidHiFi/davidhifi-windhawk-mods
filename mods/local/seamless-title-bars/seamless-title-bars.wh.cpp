@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.3.40
+// @version         1.4.0
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -77,6 +77,25 @@ switch, so you only turn on what you want.
   restarts (sign out and back in).
 - Spotify options marked with * need a Spotify restart.
 - Changing the native frames app list needs those apps restarted.
+
+## What's new in 1.4.0
+- Carries everything from 1.3.39 and 1.3.40, including the "Same menu in File
+  Explorer" switch.
+- The title bar right-click menu now carries the window's own menu items, so
+  nothing an app offers is missing, plus size presets, nine-spot alignment,
+  moving to another screen, roll up, hide, send to bottom, a window
+  screenshot, copying the window text and app path, window details,
+  minimizing or closing the other windows, and a two-step close.
+- Remember per app and window type: keep in the tray, open in the tray,
+  and the title dock itself. Each is a tick in the menu ("Always keep this
+  app in the tray", "Open this app in the tray", "Title dock on this
+  window"), stored in the per-app rules.
+- Minimize to tray: a window sent to the tray gets its own tray icon; click
+  it to bring the window back, right-click for Restore or Close. Works for
+  the menu's own Minimize to tray, for Hide, and by itself when an app is
+  marked "Always keep this app in the tray".
+- The dock's side padding is never smaller than its own corner radius, so an
+  icon or text can no longer collide with the rounded edge.
 
 ## What's new in 1.3.35
 - A centred title now sits exactly in the middle. The clock no longer keeps room
@@ -411,7 +430,7 @@ This mod merges and keeps every option of:
     $description: "Rules below override the dock, title alignment and uptime for matching apps."
   - list: ""
     $name: Rules
-    $description: "Each rule: app.exe dock=off align=left uptime=off. Separate rules with a semicolon. The first matching rule wins; * matches any app; skip a part to keep the general setting."
+    $description: "Each rule: app.exe dock=off align=left uptime=off tray=on hidden=on. app.exe@WindowClass matches one window type. Separate rules with a semicolon. The first matching rule wins; * matches any app; skip a part to keep the general setting."
 - explorerTabs:
   - enabled: true
     $name: Clickable buttons in File Explorer
@@ -544,9 +563,78 @@ This mod merges and keeps every option of:
     $name: Also skip these apps
     $description: 'Extra apps to leave alone, written the same way.'
   $name: Game guard
+- dockMenu:
+  - nativeItems: true
+    $name: Include the window's own items
+    $description: "Adds what this window itself offers to the right-click menu: pin to Start, app commands and so on. Each window gets its own list."
+  - trayRows: true
+    $name: Tray and window rows
+    $description: "Minimize to tray, always minimize this app to tray, open this app in the tray, and the title dock switch for this window. The choices are remembered per app and window type."
+  - sizeRows: true
+    $name: Size rows
+    $description: Size presets and the original size.
+  - alignRows: true
+    $name: Align rows
+    $description: Move the window to any of the nine spots on its screen.
+  - monitorRows: true
+    $name: Move to screen
+    $description: Move the window to another monitor, when there is more than one.
+  - rollUpRow: true
+    $name: Roll up
+    $description: Shrink the window to its title bar and back.
+  - hideRow: true
+    $name: Hide the window
+    $description: Hides the window and leaves a tray icon to bring it back.
+  - sendBottomRow: true
+    $name: Send to bottom
+    $description: Puts the window behind all the others.
+  - screenshotRow: true
+    $name: Save a screenshot
+    $description: Saves a picture of the window to your Pictures folder and copies its path.
+  - copyRows: true
+    $name: Copy rows
+    $description: Copy the window text and the app's full path.
+  - detailsRow: true
+    $name: Window details
+    $description: App, class, size, position and path of the window.
+  - otherWindowsRow: true
+    $name: Other windows
+    $description: Minimize or close every other window.
+  $name: Title bar menu
+  $description: Extra rows in the right-click menu of a title bar.
+- trayMinimize:
+  - enabled: true
+    $name: Minimize to tray
+    $description: "Windows you send to the tray get their own tray icon, and a click brings them back. Turn off to leave the tray to another app."
+  $name: Tray
+  $description: Windows kept in the tray.
 - settingsGlass: true
   $name: Blurred settings window
   $description: "Off gives this window a solid background."
+- typingCaret: true
+  $name: Gradient typing cursor
+  $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
+- typingCaretGradient: true
+  $name: Typing cursor gradient
+  $description: On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).
+- typingCaretTop: "#89B4FA"
+  $name: Typing cursor top color
+  $description: In hexadecimal, like #89B4FA.
+- typingCaretBottom: "#CBA6F7"
+  $name: Typing cursor bottom color
+  $description: In hexadecimal, like #CBA6F7.
+- typingCaretWidth: 2
+  $name: Typing cursor width
+  $description: "1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling."
+- typingCaretGap: 3
+  $name: Typing cursor gap
+  $description: "2 to 4 (Suggested: 3). The space between the typing cursor and the text, in DIP at 100% scaling. Centered boxes ignore it."
+- typingCaretBlink: true
+  $name: Typing cursor blink
+  $description: On, the typing cursor fades in and out calmly. Off, it stays solid. It stays solid when Windows animation effects are off.
+- typingCaretBlinkMs: 1150
+  $name: Typing cursor blink time
+  $description: "400 to 3000 (Suggested: 1150). Milliseconds for one full fade in and out."
 - nativeSettingsTitleBar: false
   $name: Native Windows title bar
   $description: "Use the normal Windows title bar and buttons on this window."
@@ -559,6 +647,24 @@ This mod merges and keeps every option of:
 #include <windows.h>
 #include <windhawk_utils.h>
 #include <commctrl.h>
+// Seamless shim: comctl32 5.82 (programs with no common-controls manifest) exports
+// GetWindowSubclass by ordinal 411 only, so a by-name import shows "Entry Point Not Found"
+// in those programs. Look it up at run time in the comctl32 that SetWindowSubclass bound to.
+static BOOL WINAPI SeamlessShim_GetWindowSubclass(HWND h, SUBCLASSPROC p, UINT_PTR id, DWORD_PTR* ref) {
+    using Fn = BOOL(WINAPI*)(HWND, SUBCLASSPROC, UINT_PTR, DWORD_PTR*);
+    static Fn fn = [] {
+        HMODULE m = nullptr;
+        if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                                (LPCWSTR)(void*)&SetWindowSubclass, &m))
+            m = GetModuleHandleW(L"comctl32.dll");
+        Fn f = m ? (Fn)(void*)GetProcAddress(m, "GetWindowSubclass") : nullptr;
+        if (!f && m) f = (Fn)(void*)GetProcAddress(m, MAKEINTRESOURCEA(411));
+        return f;
+    }();
+    if (ref) *ref = 0;
+    return fn ? fn(h, p, id, ref) : FALSE;
+}
+#define GetWindowSubclass SeamlessShim_GetWindowSubclass
 #include <tlhelp32.h>
 #include <wincodec.h>
 #include <math.h>
@@ -1130,7 +1236,8 @@ static bool GetExeNameForPid(DWORD pid, wchar_t* out, size_t cap) {
 // "notepad.exe dock=off align=left uptime=off". The first matching rule wins;
 // "*" matches every app. dock=on keeps the general setting (the master switch
 // still decides); align is 0 left, 1 center, 2 right; -1 = keep the general setting.
-struct PerAppRule { wchar_t exe[128]; int dock, align, uptime; };
+// exe may be written "app.exe@WindowClass": the rule then matches only that window type.
+struct PerAppRule { wchar_t exe[128]; wchar_t cls[128]; int dock, align, uptime, tray, hidden; };
 static SRWLOCK g_paLock = SRWLOCK_INIT;
 static PerAppRule g_paRules[32];
 static int g_paRulesN = 0;
@@ -1140,7 +1247,7 @@ static volatile LONG g_paAnyUpOn = 0;     // a rule forces uptime on: the uptime
 static volatile LONG g_paAnyAlign = 0;    // a rule pins an alignment: title width matters
 
 // Per-HWND resolve cache, same shape as the exclusion cache
-struct PaCache { HWND hwnd; DWORD pid; int dock, align, uptime; bool done; };
+struct PaCache { HWND hwnd; DWORD pid; int dock, align, uptime, tray, hidden; bool done; };
 static PaCache g_paCache[128];
 static int g_paCacheNext = 0;
 
@@ -1172,8 +1279,13 @@ static void LoadPerApp() {
                 if (n > 120) n = 120;
                 memcpy(r.exe, p, (size_t)n * sizeof(wchar_t));
                 r.exe[n] = 0;
-                r.dock = r.align = r.uptime = -1;
+                r.dock = r.align = r.uptime = r.tray = r.hidden = -1;
+                r.cls[0] = 0;
                 { wchar_t* sp = wcspbrk(r.exe, L" \t"); if (sp) *sp = 0; }  // r.exe keeps only the app token
+                if (wchar_t* at = wcschr(r.exe, L'@')) {                   // app.exe@WindowClass
+                    wcsncpy_s(r.cls, at + 1, _TRUNCATE);
+                    *at = 0;
+                }
                 bool wildcard = wcscmp(r.exe, L"*") == 0;
                 if (!wildcard) {
                     wchar_t* b = wcsrchr(r.exe, L'\\');
@@ -1205,6 +1317,14 @@ static void LoadPerApp() {
                         size_t vl = klen - 7;
                         r.uptime = (vl == 2 && _wcsnicmp(v, L"on", 2) == 0) ? 1
                                  : (vl == 3 && _wcsnicmp(v, L"off", 3) == 0) ? 0 : -1;
+                    } else if (const wchar_t* v = part(L"tray")) {
+                        size_t vl = klen - 5;
+                        r.tray = (vl == 2 && _wcsnicmp(v, L"on", 2) == 0) ? 1
+                               : (vl == 3 && _wcsnicmp(v, L"off", 3) == 0) ? 0 : -1;
+                    } else if (const wchar_t* v = part(L"hidden")) {
+                        size_t vl = klen - 7;
+                        r.hidden = (vl == 2 && _wcsnicmp(v, L"on", 2) == 0) ? 1
+                                 : (vl == 3 && _wcsnicmp(v, L"off", 3) == 0) ? 0 : -1;
                     }
                 }
                 if (r.align >= 0) g_paAnyAlign = 1;
@@ -1226,10 +1346,15 @@ static void LoadPerApp() {
              (int)g_paAnyAlign, (int)g_paAnyUpOn);
 }
 
-// Overrides for a window's app: dock off, pinned alignment, uptime on/off.
-// Cached per hwnd (pid checked too, so a reused handle is not misjudged).
-static void ResolvePerApp(HWND hwnd, int& dock, int& align, int& uptime) {
-    dock = align = uptime = -1;
+// Overrides for a window's app and window type: dock off, pinned alignment, uptime,
+// minimize to tray and open in the tray. Cached per hwnd (pid checked too, so a
+// reused handle is not misjudged). A null out pointer skips that value.
+static void ResolveWindowRule(HWND hwnd, int* dock, int* align, int* uptime, int* tray, int* hidden) {
+    if (dock) *dock = -1;
+    if (align) *align = -1;
+    if (uptime) *uptime = -1;
+    if (tray) *tray = -1;
+    if (hidden) *hidden = -1;
     if (!hwnd) return;
     AcquireSRWLockShared(&g_paLock);
     bool on = g_paOn;
@@ -1241,35 +1366,47 @@ static void ResolvePerApp(HWND hwnd, int& dock, int& align, int& uptime) {
     AcquireSRWLockShared(&g_paLock);
     for (int i = 0; i < 128; i++) {
         if (g_paCache[i].done && g_paCache[i].hwnd == hwnd && g_paCache[i].pid == pid) {
-            dock = g_paCache[i].dock;
-            align = g_paCache[i].align;
-            uptime = g_paCache[i].uptime;
+            if (dock) *dock = g_paCache[i].dock;
+            if (align) *align = g_paCache[i].align;
+            if (uptime) *uptime = g_paCache[i].uptime;
+            if (tray) *tray = g_paCache[i].tray;
+            if (hidden) *hidden = g_paCache[i].hidden;
             ReleaseSRWLockShared(&g_paLock);
             return;
         }
     }
     ReleaseSRWLockShared(&g_paLock);
 
-    wchar_t exe[128] = L"";
+    wchar_t exe[128] = L"", cls[128] = L"";
     if (pid) GetExeNameForPid(pid, exe, 128);
+    GetClassNameW(hwnd, cls, 128);
     AcquireSRWLockShared(&g_paLock);
-    int d = -1, a = -1, u = -1;
+    int d = -1, a = -1, u = -1, tr = -1, hi = -1;
     for (int i = 0; i < g_paRulesN; i++) {
         const PerAppRule& r = g_paRules[i];
         bool match = r.exe[0] == L'*' && r.exe[1] == 0;
         if (!match) match = exe[0] && _wcsicmp(r.exe, exe) == 0;
+        if (match && r.cls[0]) match = _wcsicmp(r.cls, cls) == 0;
         if (match) {
-            d = r.dock; a = r.align; u = r.uptime;
+            d = r.dock; a = r.align; u = r.uptime; tr = r.tray; hi = r.hidden;
             break;
         }
     }
     ReleaseSRWLockShared(&g_paLock);
 
     AcquireSRWLockExclusive(&g_paLock);
-    g_paCache[g_paCacheNext] = {hwnd, pid, d, a, u, true};
+    g_paCache[g_paCacheNext] = {hwnd, pid, d, a, u, tr, hi, true};
     g_paCacheNext = (g_paCacheNext + 1) % 128;
     ReleaseSRWLockExclusive(&g_paLock);
-    dock = d; align = a; uptime = u;
+    if (dock) *dock = d;
+    if (align) *align = a;
+    if (uptime) *uptime = u;
+    if (tray) *tray = tr;
+    if (hidden) *hidden = hi;
+}
+
+static void ResolvePerApp(HWND hwnd, int& dock, int& align, int& uptime) {
+    ResolveWindowRule(hwnd, &dock, &align, &uptime, nullptr, nullptr);
 }
 
 static bool PappAnyAlign() { return g_paAnyAlign != 0; }
@@ -2222,6 +2359,13 @@ static bool RepositionTitle(VisEntry* title) {
     bool dock = g_settings.dockOn && g_textHooksOk && !g_dockBroken && showTitle && !g_unloading;
     if (dock && paDock == 0) dock = false;
     int padX = dock ? MulDiv(g_settings.dockPadX, dpi, 96) : 0;
+    if (dock) {
+        // The rounded corner must never cut into the icon or the text: keep at least
+        // the radius plus the edge as side padding, whatever the user set.
+        int corner = (int)ceilf(g_settings.dockRadius * dpi / 96.0f) +
+                     (int)ceilf(g_settings.dockEdge * dpi / 96.0f);
+        if (padX < corner) padX = corner;
+    }
     if (dock && (aR - aL) - 2 * padX < 48) { dock = false; padX = 0; }
     aL += padX;
     aR -= padX;
@@ -2968,6 +3112,7 @@ static void DrawDock(ID2D1RenderTarget* rt, D2D1_POINT_2F o) {
     float oB = roundf(o.y + c.mtop + c.mh + c.padYeff);
     float oR = c.rightFromVisual ? oL + c.visW : roundf(o.x + c.mleft + c.mw + c.R);
     if (oR > oL + c.visW) oR = oL + c.visW;
+    if (oL < c.visL) oL = c.visL;   // never draw outside the title's own slot
     if (oT < 0) oT = 0;
     if (g_settings.debugLog) {
         D2D1_SIZE_F sz = rt->GetSize();
@@ -12797,6 +12942,35 @@ struct SetMenuSession {
     int pendingLevel = -1, pendingItem = -1;  // Hover timer: open (item >= 0) or close a submenu after a delay.
 };
 
+// The typing caret every engine edit box draws (gradient bar, calm blink, gap to the text).
+// One source: rice-caret-win32.h.txt. Settings: the "Typing cursor" rows.
+struct SetCaretOpts {
+    bool on = true;             // false: leave the system caret alone
+    bool gradient = true;       // false: solid `top`
+    COLORREF top = RGB(0x89, 0xB4, 0xFA);
+    COLORREF bottom = RGB(0xCB, 0xA6, 0xF7);
+    int width = 2;              // DIPs, 1 to 4
+    int gap = 3;                // DIPs, 2 to 4; ignored for ES_CENTER
+    bool blink = true;
+    int cycleMs = 1150;         // 400 to 3000
+    bool blinkWhenReducedMotion = false;  // Windows "animation effects" off: solid unless true
+    COLORREF bg = CLR_INVALID;  // colour the bar fades into; CLR_INVALID samples the box
+};
+
+struct SetCaretState {
+    SetCaretOpts o;
+    bool focused = false, haveLast = false, centred = false, blinking = false;
+    ULONGLONG t0 = 0;
+    RECT last{};
+    int lastA = 255;
+    HRGN rgn0 = nullptr, rgn1 = nullptr;
+    int rw = 0, rh = 0;
+    HFONT font = nullptr;
+    UINT dpi = 0;
+    int lineH = 0, em = 0, ascent = 0, capH = 0;
+    int origLeft = -1;
+};
+
 struct SetField {
     enum Kind { Choice, Number, Text, Hotkey, Check, Color };
     Kind kind;
@@ -12892,7 +13066,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"buttonStyle.closeIcon", L"Close image", L"Optional full path to an image. Overrides the folder for this button.", L"", {}, 0, 100, 2, L"Button style"},
 {K::Check, L"buttonStyle.restartDwmOnUnload", L"Restart dwm.exe when the mod unloads", L"Off (suggested): painted buttons stay until dwm.exe restarts. On: dwm.exe restarts when the mod unloads; the screen flickers once and apps stay open.", L"0", {}, 0, 100, 2, L"Button style"},
 {K::Check, L"perApp.enabled", L"Turn on per-app settings", L"Rules below override the dock, title alignment and uptime for matching apps.", L"0", {}, 0, 100, 3, L"Per app"},
-{K::Text, L"perApp.list", L"Rules", L"Each rule: app.exe dock=off align=left uptime=off. Separate rules with a semicolon. The first matching rule wins; * matches any app; skip a part to keep the general setting.", L"", {}, 0, 100, 3, L"Per app"},
+{K::Text, L"perApp.list", L"Rules", L"Each rule: app.exe dock=off align=left uptime=off tray=on hidden=on. app.exe@WindowClass matches one window type. Separate rules with a semicolon. The first matching rule wins; * matches any app; skip a part to keep the general setting.", L"", {}, 0, 100, 3, L"Per app"},
 {K::Text, L"exclusions.excludedApps", L"Apps that keep normal buttons", L"Process names separated by commas. Every window of these apps keeps the Windows button layout.", L"", {}, 0, 100, 3, L"Button exclusions"},
 {K::Text, L"exclusions.excludedClasses", L"Window classes that keep normal buttons", L"Window class names separated by commas. CabinetWClass is File Explorer; remove it to move File Explorer's buttons too.", L"CabinetWClass", {}, 0, 100, 3, L"Button exclusions"},
 {K::Check, L"explorerTabs.enabled", L"Clickable buttons in File Explorer", L"On = moved buttons can be clicked in File Explorer. Needs buttons on the left and CabinetWClass not excluded.", L"1", {}, 0, 100, 3, L"File Explorer tabs"},
@@ -12929,6 +13103,32 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"gameGuard.enabled", L"Stay out of games", L"On, this mod does not load into games or their anti-cheat, so it cannot cause stutter or a ban. Launchers such as Steam keep the look. Applies the next time an app starts (Suggested: on).", L"1", {}, 0, 100, 3, L"Game guard"},
 {K::Text, L"gameGuard.allow", L"Always allow these apps", L"Apps to style even when they look like a game. Process names separated by commas, for example MyTool.exe, Editor*.exe. The * works as a wildcard.", L"", {}, 0, 100, 3, L"Game guard"},
 {K::Text, L"gameGuard.skip", L"Also skip these apps", L"Extra apps to leave alone, written the same way.", L"", {}, 0, 100, 3, L"Game guard"},
+{K::Check, L"dockMenu.nativeItems", L"Include the window's own items", L"Adds what this window itself offers to the right-click menu: pin to Start, app commands and so on. Each window gets its own list.", L"1", {}, 0, 100, 0, L"Title bar menu"},
+{K::Check, L"dockMenu.trayRows", L"Tray and window rows", L"Minimize to tray, always minimize this app to tray, open this app in the tray, and the title dock switch for this window. The choices are remembered per app and window type.", L"1", {}, 0, 100, 0, L"Title bar menu"},
+{K::Check, L"dockMenu.sizeRows", L"Size rows", L"Size presets and the original size.", L"1", {}, 0, 100, 0, L"Title bar menu"},
+{K::Check, L"dockMenu.alignRows", L"Align rows", L"Move the window to any of the nine spots on its screen.", L"1", {}, 0, 100, 0, L"Title bar menu"},
+{K::Check, L"dockMenu.monitorRows", L"Move to screen", L"Move the window to another monitor, when there is more than one.", L"1", {}, 0, 100, 0, L"Title bar menu"},
+{K::Check, L"dockMenu.rollUpRow", L"Roll up", L"Shrink the window to its title bar and back.", L"1", {}, 0, 100, 0, L"Title bar menu"},
+{K::Check, L"dockMenu.hideRow", L"Hide the window", L"Hides the window and leaves a tray icon to bring it back.", L"1", {}, 0, 100, 0, L"Title bar menu"},
+{K::Check, L"dockMenu.sendBottomRow", L"Send to bottom", L"Puts the window behind all the others.", L"1", {}, 0, 100, 0, L"Title bar menu"},
+{K::Check, L"dockMenu.screenshotRow", L"Save a screenshot", L"Saves a picture of the window to your Pictures folder and copies its path.", L"1", {}, 0, 100, 0, L"Title bar menu"},
+{K::Check, L"dockMenu.copyRows", L"Copy rows", L"Copy the window text and the app's full path.", L"1", {}, 0, 100, 0, L"Title bar menu"},
+{K::Check, L"dockMenu.detailsRow", L"Window details", L"App, class, size, position and path of the window.", L"1", {}, 0, 100, 0, L"Title bar menu"},
+{K::Check, L"dockMenu.otherWindowsRow", L"Other windows", L"Minimize or close every other window.", L"1", {}, 0, 100, 0, L"Title bar menu"},
+{K::Check, L"trayMinimize.enabled", L"Minimize to tray", L"Windows you send to the tray get their own tray icon, and a click brings them back. Turn off to leave the tray to another app.", L"1", {}, 0, 100, 0, L"Tray"},
+{K::Check, L"dockMenu.nativeItems", L"Include the window's own items", L"Adds what this window itself offers to the right-click menu: pin to Start, app commands and so on. Each window gets its own list.", L"1", {}, 0, 100, 3, L"Title bar menu"},
+{K::Check, L"dockMenu.trayRows", L"Tray and window rows", L"Minimize to tray, always minimize this app to tray, open this app in the tray, and the title dock switch for this window. The choices are remembered per app and window type.", L"1", {}, 0, 100, 3, L"Title bar menu"},
+{K::Check, L"dockMenu.sizeRows", L"Size rows", L"Size presets and the original size.", L"1", {}, 0, 100, 3, L"Title bar menu"},
+{K::Check, L"dockMenu.alignRows", L"Align rows", L"Move the window to any of the nine spots on its screen.", L"1", {}, 0, 100, 3, L"Title bar menu"},
+{K::Check, L"dockMenu.monitorRows", L"Move to screen", L"Move the window to another monitor, when there is more than one.", L"1", {}, 0, 100, 3, L"Title bar menu"},
+{K::Check, L"dockMenu.rollUpRow", L"Roll up", L"Shrink the window to its title bar and back.", L"1", {}, 0, 100, 3, L"Title bar menu"},
+{K::Check, L"dockMenu.hideRow", L"Hide the window", L"Hides the window and leaves a tray icon to bring it back.", L"1", {}, 0, 100, 3, L"Title bar menu"},
+{K::Check, L"dockMenu.sendBottomRow", L"Send to bottom", L"Puts the window behind all the others.", L"1", {}, 0, 100, 3, L"Title bar menu"},
+{K::Check, L"dockMenu.screenshotRow", L"Save a screenshot", L"Saves a picture of the window to your Pictures folder and copies its path.", L"1", {}, 0, 100, 3, L"Title bar menu"},
+{K::Check, L"dockMenu.copyRows", L"Copy rows", L"Copy the window text and the app's full path.", L"1", {}, 0, 100, 3, L"Title bar menu"},
+{K::Check, L"dockMenu.detailsRow", L"Window details", L"App, class, size, position and path of the window.", L"1", {}, 0, 100, 3, L"Title bar menu"},
+{K::Check, L"dockMenu.otherWindowsRow", L"Other windows", L"Minimize or close every other window.", L"1", {}, 0, 100, 3, L"Title bar menu"},
+{K::Check, L"trayMinimize.enabled", L"Minimize to tray", L"Windows you send to the tray get their own tray icon, and a click brings them back. Turn off to leave the tray to another app.", L"1", {}, 0, 100, 3, L"Tray"},
 {K::Check, L"debugLog", L"Write debug log", L"Extra caption button messages in the Windhawk log. Turn on logging for this mod to see them.", L"0", {}, 0, 100, 3, L"Advanced"}
     };
 }
@@ -14053,7 +14253,42 @@ static void Set_UpdStep(SetWindow& w);
 
 static D2D1_RECT_F Set_UpdRect(const SetWindow& w);
 
+static void Set_AddCaretFields(SetWindow& w) {
+    int glass = -1;
+    for (size_t i = 0; i < w.fields.size(); i++) {
+        if (Set_KeyEnds(w.fields[i].key, L"typingCaret")) return;
+        if (Set_KeyEnds(w.fields[i].key, L"settingsGlass")) glass = (int)i;
+    }
+    if (glass < 0) return;
+    const int page = w.fields[glass].page;
+    size_t at = 0;
+    for (size_t i = 0; i < w.fields.size(); i++)
+        if (w.fields[i].page == page) at = i + 1;
+    struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
+    static const Row rows[] = {
+        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"1", 0, 100},
+        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"1", 0, 100},
+        {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
+        {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
+        {SetField::Number, L"typingCaretWidth", L"Typing cursor width", L"1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling.", L"2", 1, 4},
+        {SetField::Number, L"typingCaretGap", L"Typing cursor gap", L"2 to 4 (Suggested: 3). The space between the typing cursor and the text, in DIP at 100% scaling. Centered boxes ignore it.", L"3", 2, 4},
+        {SetField::Check, L"typingCaretBlink", L"Typing cursor blink", L"On, the typing cursor fades in and out calmly. Off, it stays solid. It stays solid when Windows animation effects are off.", L"1", 0, 100},
+        {SetField::Number, L"typingCaretBlinkMs", L"Typing cursor blink time", L"400 to 3000 (Suggested: 1150). Milliseconds for one full fade in and out.", L"1150", 400, 3000},
+    };
+    static std::wstring keys[std::size(rows)];
+    std::wstring base = w.fields[glass].key;
+    base.resize(base.size() - 13);  // "...settingsGlass" -> "..."
+    std::vector<SetField> add;
+    for (size_t i = 0; i < std::size(rows); i++) {
+        keys[i] = base + rows[i].name;
+        add.push_back(SetField{rows[i].kind, keys[i].c_str(), rows[i].label, rows[i].desc, rows[i].def, {},
+                               rows[i].min, rows[i].max, page, L"Typing cursor"});
+    }
+    w.fields.insert(w.fields.begin() + at, add.begin(), add.end());
+}
+
 static void Set_AddStandardFields(SetWindow& w) {
+    Set_AddCaretFields(w);
     Set_AddUpdateFields(w);
     int glass = -1;
     for (size_t i = 0; i < w.fields.size(); i++) {
@@ -14801,6 +15036,8 @@ static bool Set_Valid(const SetWindow& w, int k) { return k >= 0 && k < (int)w.f
 // overlay0 edge, and the blue to mauve ring on hover or while open.
 constexpr UINT32 kSetBoxFill = 0x232434;
 constexpr float kSetViewW = 76, kSetViewH = 32;
+constexpr UINT_PTR kSetCaretSub = 0x52C1, kSetCaretTimer = 0x52C2;
+constexpr UINT kSetCaretTickMs = 33;
 static void Set_DrawBox(SetPaint& p, SetWindow& w, int k, const D2D1_RECT_F& box, bool active) {
     const float rad = Set_Rad(box);
     p.Round(box, rad, kSetBoxFill);
@@ -16555,6 +16792,333 @@ static void Set_PlaceEdit(SetWindow& w) {
                  SWP_NOACTIVATE | SWP_SHOWWINDOW);
 }
 
+static int Set_CaretPx(HWND h, int dips) {
+    UINT d = GetDpiForWindow(h);
+    return (int)std::lround(dips * (d ? d : 96) / 96.0);
+}
+
+static void Set_CaretMetrics(HWND h, SetCaretState* s) {
+    HFONT f = (HFONT)SendMessageW(h, WM_GETFONT, 0, 0);
+    UINT d = GetDpiForWindow(h);
+    if (s->lineH && f == s->font && d == s->dpi) return;
+    s->font = f;
+    s->dpi = d;
+    HDC dc = GetDC(h);
+    HGDIOBJ old = f ? SelectObject(dc, f) : nullptr;
+    TEXTMETRICW tm{};
+    GetTextMetricsW(dc, &tm);
+    s->lineH = tm.tmHeight;
+    s->ascent = tm.tmAscent;
+    s->em = std::max<int>(1, tm.tmHeight - tm.tmInternalLeading);
+    GLYPHMETRICS gm{};
+    const MAT2 id = {{0, 1}, {0, 0}, {0, 0}, {0, 1}};
+    s->capH = GetGlyphOutlineW(dc, L'H', GGO_METRICS, &gm, 0, nullptr, &id) != GDI_ERROR && gm.gmBlackBoxY > 0
+                  ? (int)gm.gmBlackBoxY : (int)std::lround(s->em * 0.7);
+    if (old) SelectObject(dc, old);
+    ReleaseDC(h, dc);
+}
+
+static void Set_CaretMargin(HWND h, SetCaretState* s) {
+    if (s->centred) return;
+    if (s->origLeft < 0) s->origLeft = LOWORD(SendMessageW(h, EM_GETMARGINS, 0, 0));
+    int need = Set_CaretPx(h, s->o.gap + s->o.width) + 1;
+    SendMessageW(h, EM_SETMARGINS, EC_LEFTMARGIN, MAKELPARAM(s->o.on ? std::max(need, s->origLeft) : s->origLeft, 0));
+}
+
+static bool Set_CaretIsSpace(WCHAR c) { return c == L' ' || c == 0xA0; }
+
+static bool Set_CaretCalc(HWND h, SetCaretState* s, RECT* out) {
+    LONG st = GetWindowLongW(h, GWL_STYLE);
+    if ((st & (WS_DISABLED | ES_READONLY)) || !IsWindowVisible(h)) return false;
+    DWORD a = 0, b = 0;
+    SendMessageW(h, EM_GETSEL, (WPARAM)&a, (LPARAM)&b);
+    if (a != b) return false;
+    Set_CaretMetrics(h, s);
+    RECT cr;
+    GetClientRect(h, &cr);
+    int w = std::max(1, Set_CaretPx(h, s->o.width)), gap = Set_CaretPx(h, s->o.gap);
+    // The characters either side of the caret, from its own line (0 = the line edge).
+    WCHAR buf[258], prev = 0, next = 0;
+    LRESULT line = SendMessageW(h, EM_LINEFROMCHAR, a, 0), ls = SendMessageW(h, EM_LINEINDEX, line, 0);
+    *(WORD*)buf = 256;
+    int n = (int)SendMessageW(h, EM_GETLINE, line, (LPARAM)buf), rel = (int)a - (int)ls;
+    LRESULT p = SendMessageW(h, EM_POSFROMCHAR, a, 0);
+    if (p == -1) {
+        // Some EDIT controls return -1 for the index just past the last character,
+        // so take the last character's position plus its width (or the left margin).
+        if (a == 0) {
+            p = MAKELONG(LOWORD(SendMessageW(h, EM_GETMARGINS, 0, 0)), 0);
+        } else {
+            LRESULT q = SendMessageW(h, EM_POSFROMCHAR, a - 1, 0);
+            if (q == -1) return false;
+            WCHAR last = (rel > 0 && rel <= n) ? buf[rel - 1] : L' ';
+            HDC dc = GetDC(h);
+            HFONT f = (HFONT)SendMessageW(h, WM_GETFONT, 0, 0);
+            HGDIOBJ old = f ? SelectObject(dc, f) : nullptr;
+            SIZE sz{};
+            GetTextExtentPoint32W(dc, &last, 1, &sz);
+            if (old) SelectObject(dc, old);
+            ReleaseDC(h, dc);
+            p = MAKELONG((short)LOWORD(q) + sz.cx, HIWORD(q));
+        }
+    }
+    int x = (short)LOWORD(p), y = (short)HIWORD(p), left;
+    if (rel > n || (n == 256 && rel >= n)) { prev = next = L'x'; }  // Past the 256 characters read: mid-word.
+    else {
+        if (rel > 0) prev = buf[rel - 1];
+        if (rel < n) next = buf[rel];
+    }
+    if (s->centred) {
+        left = x - w / 2;
+    } else if (Set_CaretIsSpace(prev)) {
+        LRESULT q = SendMessageW(h, EM_POSFROMCHAR, a - 1, 0);
+        left = (((short)LOWORD(q)) + x) / 2 - w / 2;      // centred in the space behind
+    } else if (Set_CaretIsSpace(next)) {
+        LRESULT q = SendMessageW(h, EM_POSFROMCHAR, a + 1, 0);
+        left = (x + (short)LOWORD(q)) / 2 - w / 2;        // centred in the space ahead
+    } else if (!prev) {
+        left = x - gap - w;                               // before the first letter or the cue banner
+    } else if (!next) {
+        left = x + gap;                                   // after the last letter
+    } else {
+        left = x - w / 2;                                 // between two letters
+    }
+    int hgt = std::min<int>({(int)std::lround(s->em * 1.3), s->lineH, (int)cr.bottom});
+    int top = y + s->ascent - s->capH / 2 - hgt / 2;      // centred on the capital letters
+    top = std::clamp(top, 0, std::max(0, (int)cr.bottom - hgt));
+    left = std::clamp(left, 0, std::max(0, (int)cr.right - w));
+    if (y + s->lineH <= 0 || y >= cr.bottom) return false;
+    *out = {left, top, left + w, top + hgt};
+    return true;
+}
+
+// 0 to 255: the calm fade. Full 0 to 18% of the cycle, gone 50 to 68%, full again at 100%.
+static int Set_CaretAlpha(const SetCaretState* s) {
+    if (!s->blinking) return 255;
+    double p = (double)((GetTickCount64() - s->t0) % (ULONGLONG)s->o.cycleMs) / s->o.cycleMs, v, t;
+    if (p < 0.18) v = 1;
+    else if (p < 0.50) { t = (p - 0.18) / 0.32; v = 1 - t * t * (3 - 2 * t); }
+    else if (p < 0.68) v = 0;
+    else { t = (p - 0.68) / 0.32; v = t * t * (3 - 2 * t); }
+    return (int)(v * 255 + 0.5);
+}
+
+static void Set_CaretDraw(HWND h, SetCaretState* s, HDC dc) {
+    RECT bar;
+    int a = Set_CaretAlpha(s);
+    if (!a || !Set_CaretCalc(h, s, &bar)) return;
+    int w = bar.right - bar.left, hgt = bar.bottom - bar.top;
+    RECT cr;
+    GetClientRect(h, &cr);
+    COLORREF bg = s->o.bg;
+    if (a < 255 && bg == CLR_INVALID) {
+        bg = GetPixel(dc, bar.left > 2 ? 1 : std::max(0, (int)cr.right - 2), (bar.top + bar.bottom) / 2);
+        if (bg == CLR_INVALID) bg = RGB(0x1E, 0x1E, 0x2E);
+    }
+    if (!s->rgn0 || s->rw != w || s->rh != hgt) {          // The rounded shape, rebuilt only on a size change.
+        if (s->rgn0) DeleteObject(s->rgn0);
+        s->rgn0 = CreateRoundRectRgn(0, 0, w + 1, hgt + 1, w, w);
+        if (!s->rgn1) s->rgn1 = CreateRectRgn(0, 0, 1, 1);
+        s->rw = w;
+        s->rh = hgt;
+    }
+    CombineRgn(s->rgn1, s->rgn0, nullptr, RGN_COPY);
+    OffsetRgn(s->rgn1, bar.left, bar.top);
+    int saved = SaveDC(dc);
+    IntersectClipRect(dc, 0, 0, cr.right, cr.bottom);
+    ExtSelectClipRgn(dc, s->rgn1, RGN_AND);
+    HBRUSH br = (HBRUSH)GetStockObject(DC_BRUSH);
+    for (int i = 0; i < hgt; i++) {
+        double t = s->o.gradient && hgt > 1 ? (double)i / (hgt - 1) : 0;
+        int c[3];
+        for (int k = 0; k < 3; k++) {
+            int from = (s->o.top >> (8 * k)) & 255, to = (s->o.bottom >> (8 * k)) & 255;
+            c[k] = (int)std::lround(from + (to - from) * t);
+            if (a < 255) c[k] = (int)std::lround(((bg >> (8 * k)) & 255) + (c[k] - (int)((bg >> (8 * k)) & 255)) * (a / 255.0));
+        }
+        SetDCBrushColor(dc, RGB(c[0], c[1], c[2]));
+        RECT r = {bar.left, bar.top + i, bar.right, bar.top + i + 1};
+        FillRect(dc, &r, br);
+    }
+    RestoreDC(dc, saved);
+    s->lastA = a;
+}
+
+static void Set_CaretRefresh(HWND h, SetCaretState* s, bool restart) {
+    if (restart) s->t0 = GetTickCount64();
+    RECT nb{}, r;
+    bool ok = s->focused && s->o.on && Set_CaretCalc(h, s, &nb);
+    bool moved = !ok || !s->haveLast || !EqualRect(&nb, &s->last);
+    if (s->haveLast && moved) { r = s->last; InflateRect(&r, 1, 1); InvalidateRect(h, &r, TRUE); }
+    if (ok && (moved || restart)) { r = nb; InflateRect(&r, 1, 1); InvalidateRect(h, &r, TRUE); }
+    s->haveLast = ok;
+    if (ok) s->last = nb;
+}
+
+static void Set_CaretFocus(HWND h, SetCaretState* s, bool on) {
+    s->focused = on;
+    KillTimer(h, kSetCaretTimer);
+    if (on) {
+        BOOL anim = TRUE;
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &anim, 0);
+        s->blinking = s->o.blink && (anim || s->o.blinkWhenReducedMotion);
+        s->o.cycleMs = std::clamp(s->o.cycleMs, 400, 3000);
+        if (s->blinking) SetTimer(h, kSetCaretTimer, kSetCaretTickMs, nullptr);
+    }
+    Set_CaretRefresh(h, s, true);
+}
+
+static LRESULT CALLBACK Set_CaretProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR ref) {
+    SetCaretState* s = (SetCaretState*)ref;
+    if (msg == WM_NCDESTROY) {
+        KillTimer(h, kSetCaretTimer);
+        RemoveWindowSubclass(h, Set_CaretProc, kSetCaretSub);
+        LRESULT r = DefSubclassProc(h, msg, wp, lp);
+        if (s->rgn0) DeleteObject(s->rgn0);
+        if (s->rgn1) DeleteObject(s->rgn1);
+        delete s;
+        return r;
+    }
+    if (!s->o.on) return DefSubclassProc(h, msg, wp, lp);
+    switch (msg) {
+        case WM_SETFOCUS: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            HideCaret(h);  // After the default handling, which shows the system caret.
+            Set_CaretFocus(h, s, true);
+            return r;
+        }
+        case WM_KILLFOCUS: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            Set_CaretFocus(h, s, false);
+            return r;
+        }
+        case WM_PAINT: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            if (s->focused) {
+                HDC dc = GetDC(h);
+                Set_CaretDraw(h, s, dc);
+                ReleaseDC(h, dc);
+            }
+            return r;
+        }
+        case WM_PRINTCLIENT: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            if (s->focused) Set_CaretDraw(h, s, (HDC)wp);
+            return r;
+        }
+        case WM_TIMER:
+            if (wp == kSetCaretTimer) {
+                Set_CaretRefresh(h, s, false);
+                if (s->haveLast && std::abs(Set_CaretAlpha(s) - s->lastA) >= 3) {
+                    RECT r = s->last;
+                    InflateRect(&r, 1, 1);
+                    InvalidateRect(h, &r, TRUE);
+                }
+                return 0;
+            }
+            break;
+        case WM_SETFONT: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            s->lineH = 0;
+            if (s->focused) HideCaret(h);  // The new caret the font change made.
+            Set_CaretMargin(h, s);
+            Set_CaretRefresh(h, s, false);
+            return r;
+        }
+        case WM_KEYDOWN: case WM_KEYUP: case WM_CHAR: case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_LBUTTONDBLCLK:
+        case WM_MOUSEMOVE: case WM_SETTEXT: case WM_CUT: case WM_PASTE: case WM_CLEAR: case WM_UNDO:
+        case EM_SETSEL: case EM_REPLACESEL: case WM_ENABLE: case WM_SIZE: case WM_VSCROLL: case WM_HSCROLL:
+        case WM_MOUSEWHEEL: case WM_IME_COMPOSITION: case EM_SETREADONLY: case EM_SCROLLCARET: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            if (s->focused) {
+                Set_CaretRefresh(h, s, msg != WM_MOUSEMOVE && msg != WM_KEYUP && msg != WM_SIZE);
+                if (msg == WM_ENABLE || msg == EM_SETREADONLY) HideCaret(h);
+            }
+            return r;
+        }
+    }
+    return DefSubclassProc(h, msg, wp, lp);
+}
+
+static void Set_CaretUpdate(HWND h, const SetCaretOpts* o) {
+    DWORD_PTR ref = 0;
+    if (!h || !GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
+    SetCaretState* s = (SetCaretState*)ref;
+    s->o = *o;
+    s->o.width = std::clamp(s->o.width, 1, 4);
+    s->o.gap = std::clamp(s->o.gap, 2, 4);
+    s->o.cycleMs = std::clamp(s->o.cycleMs, 400, 3000);
+    Set_CaretMargin(h, s);
+    if (s->focused) Set_CaretFocus(h, s, true);
+}
+
+static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
+    DWORD_PTR ref = 0;
+    SetCaretOpts defaults;
+    if (!h || GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref)) { Set_CaretUpdate(h, o ? o : &defaults); return h != nullptr; }
+    SetCaretState* s = new SetCaretState();
+    if (o) s->o = *o;
+    s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
+    if (!SetWindowSubclass(h, Set_CaretProc, kSetCaretSub, (DWORD_PTR)s)) { delete s; return false; }
+    Set_CaretUpdate(h, &s->o);
+    if (GetFocus() == h) {  // Attached while the box already has focus.
+        HideCaret(h);
+        Set_CaretFocus(h, s, true);
+    }
+    return true;
+}
+
+static void Set_CaretDetach(HWND h) {
+    DWORD_PTR ref = 0;
+    if (!h || !GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
+    SetCaretState* s = (SetCaretState*)ref;
+    SetCaretOpts off = s->o;
+    off.on = false;
+    Set_CaretUpdate(h, &off);
+    ShowCaret(h);
+    KillTimer(h, kSetCaretTimer);
+    s->focused = false;
+    InvalidateRect(h, nullptr, TRUE);
+}
+
+static const SetField* Set_CaretFieldOf(const SetWindow& w, PCWSTR key) {
+    for (const auto& f : w.fields)
+        if (Set_KeyEnds(f.key, key)) return &f;
+    return nullptr;
+}
+
+static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
+    SetCaretOpts o;
+    auto on = [&](PCWSTR key, bool def) {
+        const SetField* f = Set_CaretFieldOf(w, key);
+        return f ? f->cur != L"0" && !f->cur.empty() : def;
+    };
+    auto num = [&](PCWSTR key, int def, int lo, int hi) {
+        const SetField* f = Set_CaretFieldOf(w, key);
+        return f && !f->cur.empty() ? std::clamp(_wtoi(f->cur.c_str()), lo, hi) : def;
+    };
+    auto col = [&](PCWSTR key, COLORREF def) {
+        const SetField* f = Set_CaretFieldOf(w, key);
+        UINT32 rgb;
+        if (!f || !Set_ParseHex(f->cur, rgb)) return def;
+        return RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
+    };
+    o.on = on(L"typingCaret", true);
+    o.gradient = on(L"typingCaretGradient", true);
+    o.top = col(L"typingCaretTop", o.top);
+    o.bottom = col(L"typingCaretBottom", o.bottom);
+    o.width = num(L"typingCaretWidth", 2, 1, 4);
+    o.gap = num(L"typingCaretGap", 3, 2, 4);
+    o.blink = on(L"typingCaretBlink", true);
+    o.cycleMs = num(L"typingCaretBlinkMs", 1150, 400, 3000);
+    return o;
+}
+
+static void Set_CaretOnEdit(SetWindow& w) {
+    SetCaretOpts o = Set_CaretOptsOf(w);
+    Set_CaretAttach(w.edit, &o);
+}
+
 static LRESULT CALLBACK Set_EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR) {
     SetWindow* w = g_setWin.get();
     if (w && w->edit == hwnd) {
@@ -16614,6 +17178,7 @@ static void Set_BeginEdit(SetWindow& w, int k) {
     SendMessageW(w.edit, EM_SETLIMITTEXT, f.kind == SetField::Number ? 6 : f.kind == SetField::Color ? 7 : 260, 0);
     SetWindowTextW(w.edit, f.kind == SetField::Number ? Set_FieldValue(f).c_str() : f.cur.c_str());
     SetWindowSubclass(w.edit, Set_EditProc, 1, 0);
+    Set_CaretOnEdit(w);
     w.editing = k;
     w.editScroll = 0;
     w.editSelA = w.editSelB = w.editCaret = 0;
@@ -18074,11 +18639,15 @@ constexpr UINT WM_STB_TESTMENU = WM_APP + 13;   // same, closes itself after 6 s
 constexpr UINT WM_STB_DOCKCLOSE = WM_APP + 14;  // wParam = window: close it (middle-click on the dock)
 constexpr UINT WM_STB_TESTCLOSE = WM_APP + 15;  // wParam = window: close it (for checks)
 constexpr UINT WM_STB_TESTCOPY = WM_APP + 16;   // wParam = window: copy title + uptime (for checks)
+constexpr UINT WM_STB_AUTOHIDE = WM_APP + 17;   // wParam = window: hide it into the tray
 constexpr UINT kTrayId = 1;
 constexpr UINT_PTR kTimerEndMenu = 3;
 
 struct ToolSettings {
     bool tray = true, dock = true, dockMenu = true, explorerMenu = true, midClose = true, buttons = true, uptime = true;
+    bool menuNative = true, menuTray = true, menuSize = true, menuAlign = true, menuMonitor = true;
+    bool menuRoll = true, menuHide = true, menuBottom = true, menuShot = true, menuCopy = true;
+    bool menuDetails = true, menuOther = true, trayMin = true;
 };
 static ToolSettings g_ts;
 static HWND g_wnd;
@@ -18106,7 +18675,21 @@ static void LoadToolSettings() {
     s.midClose = Wh_GetIntSetting(L"titleDock.middleClickClose") != 0;
     s.buttons = Wh_GetIntSetting(L"buttons.enabled") != 0;
     s.uptime = Wh_GetIntSetting(L"uptime.enabled") != 0;
+    s.menuNative = Wh_GetIntSetting(L"dockMenu.nativeItems") != 0;
+    s.menuTray = Wh_GetIntSetting(L"dockMenu.trayRows") != 0;
+    s.menuSize = Wh_GetIntSetting(L"dockMenu.sizeRows") != 0;
+    s.menuAlign = Wh_GetIntSetting(L"dockMenu.alignRows") != 0;
+    s.menuMonitor = Wh_GetIntSetting(L"dockMenu.monitorRows") != 0;
+    s.menuRoll = Wh_GetIntSetting(L"dockMenu.rollUpRow") != 0;
+    s.menuHide = Wh_GetIntSetting(L"dockMenu.hideRow") != 0;
+    s.menuBottom = Wh_GetIntSetting(L"dockMenu.sendBottomRow") != 0;
+    s.menuShot = Wh_GetIntSetting(L"dockMenu.screenshotRow") != 0;
+    s.menuCopy = Wh_GetIntSetting(L"dockMenu.copyRows") != 0;
+    s.menuDetails = Wh_GetIntSetting(L"dockMenu.detailsRow") != 0;
+    s.menuOther = Wh_GetIntSetting(L"dockMenu.otherWindowsRow") != 0;
+    s.trayMin = Wh_GetIntSetting(L"trayMinimize.enabled") != 0;
     g_ts = s;
+    caption::LoadPerApp();   // the remembered window rules use the same list
 }
 
 static void EnableDarkMenus() {
@@ -18261,7 +18844,7 @@ static void UpdateTray(bool add) {
     g_trayIcon = icon;
 }
 
-enum : UINT { IDM_DOCK = 100, IDM_UPTIME, IDM_BUTTONS, IDM_SETTINGS };
+enum : UINT { IDM_DOCK = 100, IDM_UPTIME, IDM_BUTTONS, IDM_SETTINGS, IDM_TRAYMIN };
 
 static void ShowTrayMenu(POINT pt) {
     // The engine's own menu (Set_TrayMenu), rows in the order they always had.
@@ -18269,6 +18852,7 @@ static void ShowTrayMenu(POINT pt) {
     rows.push_back(stbset::Set_MenuRow(IDM_DOCK, L"\uE922", L"Title dock", g_ts.dock));
     rows.push_back(stbset::Set_MenuRow(IDM_UPTIME, L"\uE916", L"Window uptime", g_ts.uptime));
     rows.push_back(stbset::Set_MenuRow(IDM_BUTTONS, L"\uE771", L"Caption buttons", g_ts.buttons));
+    rows.push_back(stbset::Set_MenuRow(IDM_TRAYMIN, L"\uE922", L"Keep windows in the tray", g_ts.trayMin));
     rows.push_back(stbset::Set_MenuSep());
     rows.push_back(stbset::Set_MenuRow(IDM_SETTINGS, L"\uEB51", L"Settings"));
     InterlockedExchange(&g_menuOpen, 1);
@@ -18283,6 +18867,9 @@ static void ShowTrayMenu(POINT pt) {
     } else if (cmd == IDM_BUTTONS) {
         g_ts.buttons = !g_ts.buttons;
         SaveSettingsAsync({{L"buttons.enabled", g_ts.buttons ? L"1" : L"0"}});
+    } else if (cmd == IDM_TRAYMIN) {
+        g_ts.trayMin = !g_ts.trayMin;
+        SaveSettingsAsync({{L"trayMinimize.enabled", g_ts.trayMin ? L"1" : L"0"}});
     } else if (cmd == IDM_SETTINGS) {
         stbset::OpenSettingsWindow();
     }
@@ -18447,6 +19034,16 @@ static void UpdateMouseHook() {
 enum : UINT {
     IDM_RESTORE = 200, IDM_MINIMIZE, IDM_MAXIMIZE, IDM_TOPMOST, IDM_COPYTITLE, IDM_COPYALL, IDM_SYSMENU,
     IDM_TBSETTINGS, IDM_CLOSE, IDM_AUTOTILE,
+    IDM_SEND_BOTTOM, IDM_ROLLUP, IDM_HIDE,
+    IDM_SIZE_100, IDM_SIZE_75, IDM_SIZE_50, IDM_SIZE_ORIG,
+    IDM_ALIGN_BASE,                        // + 0..8: 3x3 spots, left to right, top to bottom
+    IDM_MON_BASE = IDM_ALIGN_BASE + 9,     // + monitor index
+    IDM_COPY_TEXT = IDM_MON_BASE + 16,
+    IDM_COPY_PATH,
+    IDM_MIN_TRAY, IDM_ALWAYS_TRAY, IDM_OPEN_TRAY, IDM_DOCK_THIS, IDM_FORGET_RULES,
+    IDM_SHOT,
+    IDM_MIN_OTHERS, IDM_CLOSE_OTHERS,
+    IDM_NATIVE_BASE = 0x7000,              // the window's own menu items are remapped here
 };
 
 // ---- Auto-tiling per app: Seamless Window Manager's "tiling.floatApps" list ----
@@ -18544,6 +19141,604 @@ static void CopyAllText(HWND target) {
     SetForegroundWindow(target);
 }
 
+// ======================= Window menu tools =======================
+// Remembered rules live in perApp.list as "app.exe@WindowClass dock=off tray=on hidden=on".
+// Nothing here polls: every action runs when the owner picks a row.
+
+static std::wstring LowerOf(std::wstring s) {
+    for (auto& c : s) c = (wchar_t)towlower(c);
+    return s;
+}
+
+static std::wstring ExePathOf(HWND h) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(h, &pid);
+    wchar_t path[MAX_PATH] = L"";
+    if (!pid || !caption::GetExeNameForPid(pid, path, MAX_PATH)) return L"";
+    return path;
+}
+
+static std::wstring ExeBaseOf(HWND h) {
+    std::wstring p = ExePathOf(h);
+    size_t s = p.find_last_of(L"\\/");
+    return LowerOf(s == std::wstring::npos ? p : p.substr(s + 1));
+}
+
+static std::wstring ClassOf(HWND h) {
+    wchar_t c[128] = L"";
+    GetClassNameW(h, c, 128);
+    return c;
+}
+
+static std::wstring TitleOf(HWND h) {
+    wchar_t t[512] = L"";
+    GetWindowTextW(h, t, 512);
+    return t;
+}
+
+static std::vector<std::wstring> SplitRules(const std::wstring& raw) {
+    std::vector<std::wstring> out;
+    std::wstring cur;
+    auto flush = [&] {
+        size_t a = cur.find_first_not_of(L" \t"), b = cur.find_last_not_of(L" \t");
+        if (a != std::wstring::npos) out.push_back(cur.substr(a, b - a + 1));
+        cur.clear();
+    };
+    for (wchar_t ch : raw) {
+        if (ch == L';' || ch == L'\n' || ch == L'\r') flush();
+        else cur += ch;
+    }
+    flush();
+    return out;
+}
+
+static std::wstring JoinRules(const std::vector<std::wstring>& v) {
+    std::wstring out;
+    for (auto& r : v) { if (!out.empty()) out += L"; "; out += r; }
+    return out;
+}
+
+// App token of a rule, lower case, without the class part.
+static std::wstring RuleApp(const std::wstring& seg) {
+    std::wstring app = seg.substr(0, seg.find_first_of(L" \t"));
+    size_t at = app.find(L'@');
+    return LowerOf(at == std::wstring::npos ? app : app.substr(0, at));
+}
+
+static std::wstring RuleClass(const std::wstring& seg) {
+    std::wstring app = seg.substr(0, seg.find_first_of(L" \t"));
+    size_t at = app.find(L'@');
+    return at == std::wstring::npos ? L"" : LowerOf(app.substr(at + 1));
+}
+
+// One key in a rule: replace it, or append it.
+static std::wstring RuleWithKey(const std::wstring& seg, const std::wstring& key, const std::wstring& val) {
+    size_t sp = seg.find(L' ');
+    std::wstring app = seg.substr(0, sp);
+    std::vector<std::wstring> kv;
+    size_t i = sp == std::wstring::npos ? seg.size() : sp;
+    while (i < seg.size()) {
+        while (i < seg.size() && seg[i] == L' ') i++;
+        size_t e = seg.find(L' ', i);
+        if (i < seg.size()) kv.push_back(seg.substr(i, e == std::wstring::npos ? std::wstring::npos : e - i));
+        i = e == std::wstring::npos ? seg.size() : e;
+    }
+    bool found = false;
+    for (auto& t : kv) {
+        if (t.size() > key.size() && _wcsnicmp(t.c_str(), key.c_str(), key.size()) == 0 && t[key.size()] == L'=') {
+            t = key + L"=" + val;
+            found = true;
+        }
+    }
+    if (!found) kv.push_back(key + L"=" + val);
+    std::wstring out = app;
+    for (auto& t : kv) out += L" " + t;
+    return out;
+}
+
+static void SaveRules(const std::vector<std::wstring>& segs) {
+    SaveSettingsAsync({{L"perApp.enabled", L"1"}, {L"perApp.list", JoinRules(segs)}});
+}
+
+// Turn one remembered switch on or off for this window's app and window type.
+// The rule goes at the front of the list so it wins over a broader app rule.
+static void SetWindowRule(HWND target, const wchar_t* key, int value) {
+    std::wstring exe = ExeBaseOf(target), cls = LowerOf(ClassOf(target));
+    if (exe.empty() || cls.empty()) return;
+    PCWSTR raw = Wh_GetStringSetting(L"perApp.list");
+    std::vector<std::wstring> segs = SplitRules(raw ? raw : L"");
+    if (raw) Wh_FreeStringSetting(raw);
+    int found = -1;
+    for (int i = 0; i < (int)segs.size() && found < 0; i++)
+        if (RuleApp(segs[i]) == exe && RuleClass(segs[i]) == cls) found = i;
+    if (found < 0) {
+        segs.insert(segs.begin(), exe + L"@" + ClassOf(target));
+        found = 0;
+    }
+    segs[found] = RuleWithKey(segs[found], key, value ? L"on" : L"off");
+    Wh_Log(L"[Rule] %s -> %s", key, segs[found].c_str());
+    SaveRules(segs);
+}
+
+static void ForgetWindowRules(HWND target) {
+    std::wstring exe = ExeBaseOf(target), cls = LowerOf(ClassOf(target));
+    if (exe.empty() || cls.empty()) return;
+    PCWSTR raw = Wh_GetStringSetting(L"perApp.list");
+    std::vector<std::wstring> segs = SplitRules(raw ? raw : L"");
+    if (raw) Wh_FreeStringSetting(raw);
+    for (size_t i = segs.size(); i-- > 0;)
+        if (RuleApp(segs[i]) == exe && RuleClass(segs[i]) == cls) segs.erase(segs.begin() + i);
+    SaveRules(segs);
+}
+
+// ---- window placement ----
+static RECT WorkAreaOf(HWND h) {
+    MONITORINFO mi{sizeof(mi)};
+    if (GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi)) return mi.rcWork;
+    RECT r{};
+    SystemParametersInfoW(SPI_GETWORKAREA, 0, &r, 0);
+    return r;
+}
+
+struct MonItem { HMONITOR h; RECT work; std::wstring label; };
+static std::vector<MonItem> g_menuMons;
+
+static BOOL CALLBACK MonProc(HMONITOR m, HDC, LPRECT, LPARAM lp) {
+    MONITORINFOEXW mi{};
+    mi.cbSize = sizeof(mi);
+    if (!GetMonitorInfoW(m, &mi)) return TRUE;
+    MonItem e;
+    e.h = m;
+    e.work = mi.rcWork;
+    wchar_t name[96];
+    swprintf(name, 96, L"%s  %d x %d", mi.szDevice, mi.rcMonitor.right - mi.rcMonitor.left,
+             mi.rcMonitor.bottom - mi.rcMonitor.top);
+    e.label = name;
+    ((std::vector<MonItem>*)lp)->push_back(e);
+    return TRUE;
+}
+
+static std::unordered_map<HWND, RECT> g_sizeBefore;   // per window, for Original size
+static std::unordered_map<HWND, RECT> g_rolledBefore;  // per window, for Roll up
+
+static void KeepOriginal(HWND h) {
+    if (g_sizeBefore.size() > 256) g_sizeBefore.clear();
+    if (!g_sizeBefore.count(h)) {
+        RECT r{};
+        if (GetWindowRect(h, &r)) g_sizeBefore[h] = r;
+    }
+}
+
+static void SizeTo(HWND h, int pct) {
+    if (IsIconic(h) || IsZoomed(h)) ShowWindow(h, SW_RESTORE);
+    KeepOriginal(h);
+    RECT wa = WorkAreaOf(h);
+    int w = (wa.right - wa.left) * pct / 100, ht = (wa.bottom - wa.top) * pct / 100;
+    SetWindowPos(h, nullptr, wa.left + ((wa.right - wa.left) - w) / 2, wa.top + ((wa.bottom - wa.top) - ht) / 2,
+                 w, ht, SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+static void SizeOriginal(HWND h) {
+    auto it = g_sizeBefore.find(h);
+    if (it == g_sizeBefore.end()) return;
+    RECT r = it->second;
+    SetWindowPos(h, nullptr, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE);
+    g_sizeBefore.erase(it);
+}
+
+static void AlignTo(HWND h, int col, int row) {
+    if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
+    RECT r{};
+    GetWindowRect(h, &r);
+    RECT wa = WorkAreaOf(h);
+    int w = r.right - r.left, ht = r.bottom - r.top;
+    int x = wa.left + col * ((wa.right - wa.left) - w) / 2;
+    int y = wa.top + row * ((wa.bottom - wa.top) - ht) / 2;
+    SetWindowPos(h, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+static void MoveToMonitor(HWND h, const MonItem& m) {
+    if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
+    RECT r{};
+    GetWindowRect(h, &r);
+    int w = r.right - r.left, ht = r.bottom - r.top;
+    SetWindowPos(h, nullptr, m.work.left + ((m.work.right - m.work.left) - w) / 2,
+                 m.work.top + ((m.work.bottom - m.work.top) - ht) / 2, 0, 0,
+                 SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+static int CaptionHeight(HWND h) {
+    UINT dpi = GetDpiForWindow(h);
+    if (!dpi) dpi = 96;
+    return GetSystemMetricsForDpi(SM_CYCAPTION, dpi) + GetSystemMetricsForDpi(SM_CYFRAME, dpi) +
+           GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+}
+
+static void ToggleRoll(HWND h) {
+    auto it = g_rolledBefore.find(h);
+    if (it != g_rolledBefore.end()) {
+        RECT r = it->second;
+        SetWindowPos(h, nullptr, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE);
+        g_rolledBefore.erase(it);
+        return;
+    }
+    RECT r{};
+    GetWindowRect(h, &r);
+    int cap = CaptionHeight(h);
+    if (r.bottom - r.top <= cap + 4) return;
+    if (g_rolledBefore.size() > 256) g_rolledBefore.clear();
+    g_rolledBefore[h] = r;
+    SetWindowPos(h, nullptr, 0, 0, r.right - r.left, cap, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+// ---- screenshot and copies ----
+static bool WritePng(const std::wstring& path, int w, int h, const void* bits) {
+    HRESULT hrCo = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    IWICImagingFactory* fac = nullptr;
+    IWICStream* stream = nullptr;
+    IWICBitmapEncoder* enc = nullptr;
+    IWICBitmapFrameEncode* frame = nullptr;
+    HRESULT hr = CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&fac));
+    if (SUCCEEDED(hr)) hr = fac->CreateStream(&stream);
+    if (SUCCEEDED(hr)) hr = stream->InitializeFromFilename(path.c_str(), GENERIC_WRITE);
+    if (SUCCEEDED(hr)) hr = fac->CreateEncoder(GUID_ContainerFormatPng, nullptr, &enc);
+    if (SUCCEEDED(hr)) hr = enc->Initialize(stream, WICBitmapEncoderNoCache);
+    if (SUCCEEDED(hr)) hr = enc->CreateNewFrame(&frame, nullptr);
+    if (SUCCEEDED(hr)) hr = frame->Initialize(nullptr);
+    if (SUCCEEDED(hr)) hr = frame->SetSize(w, h);
+    WICPixelFormatGUID fmt = GUID_WICPixelFormat32bppBGRA;
+    if (SUCCEEDED(hr)) hr = frame->SetPixelFormat(&fmt);
+    if (SUCCEEDED(hr)) hr = frame->WritePixels(h, w * 4, w * h * 4, (BYTE*)bits);
+    if (SUCCEEDED(hr)) hr = frame->Commit();
+    if (SUCCEEDED(hr)) hr = enc->Commit();
+    if (frame) frame->Release();
+    if (enc) enc->Release();
+    if (stream) stream->Release();
+    if (fac) fac->Release();
+    if (hrCo == S_OK || hrCo == S_FALSE) CoUninitialize();
+    return SUCCEEDED(hr);
+}
+
+static bool SaveWindowShot(HWND h) {
+    RECT r{};
+    if (!GetWindowRect(h, &r)) return false;
+    int w = r.right - r.left, ht = r.bottom - r.top;
+    if (w <= 0 || ht <= 0 || w > 16384 || ht > 16384) return false;
+    HDC screen = GetDC(nullptr);
+    BITMAPINFO bi{};
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bi.bmiHeader.biWidth = w;
+    bi.bmiHeader.biHeight = -ht;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    HBITMAP bmp = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    HDC mem = CreateCompatibleDC(screen);
+    ReleaseDC(nullptr, screen);
+    if (!bmp || !mem) {
+        if (bmp) DeleteObject(bmp);
+        if (mem) DeleteDC(mem);
+        return false;
+    }
+    HGDIOBJ old = SelectObject(mem, bmp);
+    BOOL drawn = PrintWindow(h, mem, 2 /* PW_RENDERFULLCONTENT */);
+    GdiFlush();
+    SelectObject(mem, old);
+    DeleteDC(mem);
+    if (!drawn) {
+        DeleteObject(bmp);
+        return false;
+    }
+    wchar_t pics[MAX_PATH] = L"";
+    if (SHGetFolderPathW(nullptr, CSIDL_MYPICTURES, nullptr, 0, pics) != S_OK) {
+        DeleteObject(bmp);
+        return false;
+    }
+    std::wstring dir = std::wstring(pics) + L"\\Seamless Title Bars";
+    CreateDirectoryW(dir.c_str(), nullptr);
+    std::wstring name = TitleOf(h);
+    for (auto& c : name) {
+        if (wcschr(L"<>:\"/\\|?*", c) || c < 32) c = L'_';
+    }
+    if (name.size() > 60) name.resize(60);
+    SYSTEMTIME st;
+    GetLocalTime(&st);
+    wchar_t path[MAX_PATH + 128];
+    swprintf(path, ARRAYSIZE(path), L"%s\\%s %04d-%02d-%02d %02d-%02d-%02d.png", dir.c_str(),
+             name.empty() ? L"Window" : name.c_str(), st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+    bool ok = WritePng(path, w, ht, bits);
+    DeleteObject(bmp);
+    if (ok) CopyText(path);
+    return ok;
+}
+
+// ---- the window's own menu, copied so nothing it offers is missing ----
+static void CopySystemMenu(HMENU src, HMENU dst, std::vector<UINT>& ids, int depth) {
+    if (!src || depth > 3) return;
+    int n = GetMenuItemCount(src);
+    for (int i = 0; i < n; i++) {
+        MENUITEMINFOW mi{sizeof(mi)};
+        wchar_t text[256] = L"";
+        mi.fMask = MIIM_FTYPE | MIIM_ID | MIIM_STATE | MIIM_STRING | MIIM_SUBMENU;
+        mi.dwTypeData = text;
+        mi.cch = 255;
+        if (!GetMenuItemInfoW(src, (UINT)i, TRUE, &mi)) continue;
+        if (mi.fType & MFT_OWNERDRAW) continue;
+        if (mi.fType & MFT_SEPARATOR) { AppendMenuW(dst, MF_SEPARATOR, 0, nullptr); continue; }
+        HMENU sub = nullptr;
+        if (mi.hSubMenu) {
+            sub = CreatePopupMenu();
+            CopySystemMenu(mi.hSubMenu, sub, ids, depth + 1);
+        }
+        UINT state = mi.fState & (MFS_CHECKED | MFS_DISABLED | MFS_GRAYED);
+        if (sub) {
+            AppendMenuW(dst, MF_POPUP | state, (UINT_PTR)sub, text);
+        } else {
+            UINT id = IDM_NATIVE_BASE + (UINT)ids.size();
+            ids.push_back(mi.wID);
+            AppendMenuW(dst, MF_STRING | state, id, text);
+        }
+    }
+}
+
+// ---- keeping windows in the tray ----
+struct TrayWin {
+    HWND hwnd;
+    UINT id;
+    HICON icon;
+    std::wstring title;
+};
+static std::vector<TrayWin> g_trayWins;
+static UINT g_nextTrayId = 100;
+static HWINEVENTHOOK g_evMin, g_evShow, g_evDestroy;
+static HWND g_restoring;              // a window we just restored: its show event must not re-hide it
+static ULONGLONG g_restoringUntil;
+
+static TrayWin* TrayWinFor(HWND h) {
+    for (auto& t : g_trayWins)
+        if (t.hwnd == h) return &t;
+    return nullptr;
+}
+
+static int TrayIndexById(UINT id) {
+    for (int i = 0; i < (int)g_trayWins.size(); i++)
+        if (g_trayWins[i].id == id) return i;
+    return -1;
+}
+
+static HICON WindowIcon(HWND h) {
+    DWORD_PTR r = 0;
+    if (SendMessageTimeoutW(h, WM_GETICON, ICON_SMALL2, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 60, &r) && r)
+        return CopyIcon((HICON)r);
+    if (SendMessageTimeoutW(h, WM_GETICON, ICON_SMALL, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 60, &r) && r)
+        return CopyIcon((HICON)r);
+    HICON ic = (HICON)GetClassLongPtrW(h, GCLP_HICONSM);
+    if (!ic) ic = (HICON)GetClassLongPtrW(h, GCLP_HICON);
+    return ic ? CopyIcon(ic) : LoadIconW(nullptr, IDI_APPLICATION);
+}
+
+static bool TrayOk(HWND h) {
+    if (!g_ts.trayMin || !g_wnd || !IsWindow(h) || h == g_wnd || !IsWindowVisible(h)) return false;
+    if (GetAncestor(h, GA_ROOT) != h) return false;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(h, &pid);
+    if (!pid || pid == GetCurrentProcessId()) return false;
+    LONG ex = GetWindowLongW(h, GWL_EXSTYLE);
+    if (ex & WS_EX_TOOLWINDOW) return false;
+    if (GetWindow(h, GW_OWNER) && !(ex & WS_EX_APPWINDOW)) return false;
+    std::wstring cls = ClassOf(h);
+    if (!_wcsicmp(cls.c_str(), L"Shell_TrayWnd") || !_wcsicmp(cls.c_str(), L"Shell_SecondaryTrayWnd") ||
+        !_wcsicmp(cls.c_str(), L"Progman") || !_wcsicmp(cls.c_str(), L"WorkerW") ||
+        !_wcsicmp(cls.c_str(), L"Windows.UI.Core.CoreWindow"))
+        return false;
+    return !TitleOf(h).empty();
+}
+
+static void ReAddTrayIcons();
+
+static void HideToTray(HWND h) {
+    if (!TrayOk(h) || TrayWinFor(h)) return;
+    TrayWin t;
+    t.hwnd = h;
+    t.id = g_nextTrayId++;
+    t.title = TitleOf(h);
+    t.icon = WindowIcon(h);
+    NOTIFYICONDATAW nid{sizeof(nid)};
+    nid.hWnd = g_wnd;
+    nid.uID = t.id;
+    nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
+    nid.uCallbackMessage = WM_STB_TRAY;
+    nid.hIcon = t.icon;
+    wcsncpy_s(nid.szTip, t.title.c_str(), _TRUNCATE);
+    if (!Shell_NotifyIconW(NIM_ADD, &nid)) {
+        if (t.icon) DestroyIcon(t.icon);
+        return;
+    }
+    nid.uVersion = NOTIFYICON_VERSION_4;
+    Shell_NotifyIconW(NIM_SETVERSION, &nid);
+    g_trayWins.push_back(t);
+    if (!IsIconic(h)) ShowWindow(h, SW_MINIMIZE);
+    ShowWindow(h, SW_HIDE);
+    Wh_Log(L"[Tray] %p '%s' kept in the tray (id %u)", h, t.title.c_str(), t.id);
+}
+
+static void RemoveTrayFor(HWND h, bool restore) {
+    for (size_t i = 0; i < g_trayWins.size(); i++) {
+        if (g_trayWins[i].hwnd != h) continue;
+        TrayWin t = g_trayWins[i];
+        g_trayWins.erase(g_trayWins.begin() + i);
+        NOTIFYICONDATAW nid{sizeof(nid)};
+        nid.hWnd = g_wnd;
+        nid.uID = t.id;
+        Shell_NotifyIconW(NIM_DELETE, &nid);
+        if (t.icon) DestroyIcon(t.icon);
+        if (restore && IsWindow(h)) {
+            g_restoring = h;
+            g_restoringUntil = GetTickCount64() + 3000;
+            ShowWindow(h, SW_RESTORE);
+            SetForegroundWindow(h);
+        }
+        return;
+    }
+}
+
+static void ReAddTrayIcons() {
+    for (auto& t : g_trayWins) {
+        NOTIFYICONDATAW nid{sizeof(nid)};
+        nid.hWnd = g_wnd;
+        nid.uID = t.id;
+        nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
+        nid.uCallbackMessage = WM_STB_TRAY;
+        nid.hIcon = t.icon;
+        wcsncpy_s(nid.szTip, t.title.c_str(), _TRUNCATE);
+        Shell_NotifyIconW(NIM_ADD, &nid);
+        nid.uVersion = NOTIFYICON_VERSION_4;
+        Shell_NotifyIconW(NIM_SETVERSION, &nid);
+    }
+}
+
+static void ShowTrayWinMenu(TrayWin& t, POINT pt) {
+    HWND h = t.hwnd;
+    HMENU m = CreatePopupMenu();
+    std::wstring head = t.title;
+    if (head.size() > 60) head = head.substr(0, 57) + L"...";
+    AppendMenuW(m, MF_STRING | MF_GRAYED, 0, head.c_str());
+    AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(m, MF_STRING, 1, L"Restore");
+    AppendMenuW(m, MF_STRING, 2, L"Close");
+    AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(m, MF_STRING, 3, L"Never keep this app in the tray");
+    InterlockedExchange(&g_menuOpen, 1);
+    SetForegroundWindow(g_wnd);
+    UINT cmd = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, pt.x, pt.y, g_wnd, nullptr);
+    PostMessageW(g_wnd, WM_NULL, 0, 0);
+    InterlockedExchange(&g_menuOpen, 0);
+    DestroyMenu(m);
+    if (cmd == 1) RemoveTrayFor(h, true);
+    else if (cmd == 2) { RemoveTrayFor(h, false); if (IsWindow(h)) PostMessageW(h, WM_CLOSE, 0, 0); }
+    else if (cmd == 3) { RemoveTrayFor(h, false); SetWindowRule(h, L"tray", 0); }
+}
+
+static void CALLBACK WindowWatchProc(HWINEVENTHOOK, DWORD ev, HWND h, LONG obj, LONG child, DWORD, DWORD) {
+    if (!h || child != CHILDID_SELF) return;
+    if (ev == EVENT_OBJECT_DESTROY) {
+        if (obj != OBJID_WINDOW) return;
+        if (TrayWinFor(h)) RemoveTrayFor(h, false);
+        g_sizeBefore.erase(h);
+        g_rolledBefore.erase(h);
+        return;
+    }
+    if (ev == EVENT_SYSTEM_MINIMIZEEND) {
+        int tray = -1;
+        caption::ResolveWindowRule(h, nullptr, nullptr, nullptr, &tray, nullptr);
+        if (tray == 1) HideToTray(h);
+    } else if (ev == EVENT_OBJECT_SHOW && obj == OBJID_WINDOW) {
+        if (h == g_restoring && GetTickCount64() < g_restoringUntil) { g_restoring = nullptr; return; }
+        int hidden = -1;
+        caption::ResolveWindowRule(h, nullptr, nullptr, nullptr, nullptr, &hidden);
+        if (hidden == 1 && TrayOk(h)) PostMessageW(g_wnd, WM_STB_AUTOHIDE, (WPARAM)h, 0);
+    }
+}
+
+static void StartWindowWatch() {
+    if (g_evMin || !g_ts.trayMin) return;
+    g_evMin = SetWinEventHook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND, nullptr, WindowWatchProc,
+                             0, 0, WINEVENT_OUTOFCONTEXT);
+    g_evShow = SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, nullptr, WindowWatchProc, 0, 0,
+                              WINEVENT_OUTOFCONTEXT);
+    g_evDestroy = SetWinEventHook(EVENT_OBJECT_DESTROY, EVENT_OBJECT_DESTROY, nullptr, WindowWatchProc, 0, 0,
+                                 WINEVENT_OUTOFCONTEXT);
+}
+
+static void StopWindowWatch() {
+    if (g_evMin) UnhookWinEvent(g_evMin);
+    if (g_evShow) UnhookWinEvent(g_evShow);
+    if (g_evDestroy) UnhookWinEvent(g_evDestroy);
+    g_evMin = g_evShow = g_evDestroy = nullptr;
+}
+
+// ---- the rest of the window tools ----
+static void SendToBottom(HWND h) {
+    SetWindowPos(h, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+static void CopyWindowText(HWND h) {
+    std::wstring t = TitleOf(h);
+    if (!t.empty()) CopyText(t);
+}
+
+static void CopyAppPath(HWND h) {
+    std::wstring p = ExePathOf(h);
+    if (!p.empty()) CopyText(p);
+}
+
+static void AddDetailsRows(HMENU menu, HWND h) {
+    RECT r{};
+    GetWindowRect(h, &r);
+    UINT dpi = GetDpiForWindow(h);
+    if (!dpi) dpi = 96;
+    wchar_t row[600];
+    swprintf(row, 600, L"App: %s", ExeBaseOf(h).empty() ? L"?" : ExeBaseOf(h).c_str());
+    AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, row);
+    swprintf(row, 600, L"Class: %s", ClassOf(h).c_str());
+    AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, row);
+    swprintf(row, 600, L"Size: %d x %d at %d, %d", r.right - r.left, r.bottom - r.top, r.left, r.top);
+    AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, row);
+    swprintf(row, 600, L"Display scale: %u%%", dpi * 100 / 96);
+    AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, row);
+    std::wstring p = ExePathOf(h);
+    if (!p.empty()) {
+        if (p.size() > 90) p = p.substr(0, 28) + L"..." + p.substr(p.size() - 59);
+        swprintf(row, 600, L"Path: %s", p.c_str());
+        AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, row);
+    }
+}
+
+static bool HasExactRule(HWND target) {
+    std::wstring exe = ExeBaseOf(target), cls = ClassOf(target);
+    if (exe.empty()) return false;
+    PCWSTR raw = Wh_GetStringSetting(L"perApp.list");
+    std::wstring list = raw ? raw : L"";
+    Wh_FreeStringSetting(raw);
+    for (auto& s : SplitRules(list)) {
+        std::wstring a = RuleApp(s), c = RuleClass(s);
+        if (!c.empty() && _wcsicmp(a.c_str(), exe.c_str()) == 0 && _wcsicmp(c.c_str(), cls.c_str()) == 0) return true;
+    }
+    return false;
+}
+
+struct OtherCtx { HWND skip; bool close; };
+static BOOL CALLBACK OtherProc(HWND h, LPARAM lp) {
+    auto* c = (OtherCtx*)lp;
+    if (h == c->skip || h == g_wnd || !IsWindowVisible(h)) return TRUE;
+    if (GetWindow(h, GW_OWNER) || (GetWindowLongW(h, GWL_EXSTYLE) & WS_EX_TOOLWINDOW)) return TRUE;
+    std::wstring cls = ClassOf(h);
+    if (!_wcsicmp(cls.c_str(), L"Shell_TrayWnd") || !_wcsicmp(cls.c_str(), L"Progman") ||
+        !_wcsicmp(cls.c_str(), L"WorkerW") || !_wcsicmp(cls.c_str(), L"Shell_SecondaryTrayWnd"))
+        return TRUE;
+    if (TitleOf(h).empty()) return TRUE;
+    if (c->close) PostMessageW(h, WM_CLOSE, 0, 0);
+    else ShowWindow(h, SW_MINIMIZE);
+    return TRUE;
+}
+
+// A one-question menu instead of a message box, so it keeps the riced look.
+static UINT ConfirmMenu(POINT pt, PCWSTR text, PCWSTR yes) {
+    HMENU m = CreatePopupMenu();
+    AppendMenuW(m, MF_STRING | MF_GRAYED, 0, text);
+    AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(m, MF_STRING, 1, yes);
+    AppendMenuW(m, MF_STRING, 2, L"Cancel");
+    stbset::ForceForeground(g_wnd);
+    InterlockedExchange(&g_menuOpen, 1);
+    UINT c = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, pt.x, pt.y, g_wnd, nullptr);
+    InterlockedExchange(&g_menuOpen, 0);
+    PostMessageW(g_wnd, WM_NULL, 0, 0);
+    DestroyMenu(m);
+    return c;
+}
+
 static void ShowDockMenu(HWND target, POINT pt, bool test) {
     if (!target || !IsWindow(target)) return;
     LONG style = GetWindowLongW(target, GWL_STYLE), ex = GetWindowLongW(target, GWL_EXSTYLE);
@@ -18579,6 +19774,20 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
         if (stbshared::Read(s) && s.hwnd == target && s.suf[0]) canCopyAll = true;
     }
 
+    // Remembered rules for this app and window type.
+    int ruleDock = -1, ruleTray = -1, ruleHidden = -1;
+    caption::ResolveWindowRule(target, &ruleDock, nullptr, nullptr, &ruleTray, &ruleHidden);
+    bool dockHere = ruleDock != 0;
+    bool trayAlways = ruleTray == 1, openHidden = ruleHidden == 1;
+    bool rolled = g_rolledBefore.count(target) > 0;
+    g_menuMons.clear();
+    if (g_ts.menuMonitor) {
+        EnumDisplayMonitors(nullptr, nullptr, MonProc, (LPARAM)&g_menuMons);
+        std::sort(g_menuMons.begin(), g_menuMons.end(),
+                  [](const MonItem& a, const MonItem& b) { return a.work.left < b.work.left; });
+    }
+    bool resizable = (style & WS_THICKFRAME) != 0;
+
     HMENU menu = CreatePopupMenu();
     AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, header[0] ? header : L"Window");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
@@ -18587,11 +19796,83 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
     AppendMenuW(menu, MF_STRING | (canMax ? 0 : MF_GRAYED), IDM_MAXIMIZE, L"Maximize");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (topmost ? MF_CHECKED : 0), IDM_TOPMOST, L"Always on top");
-    if (swmTiling) AppendMenuW(menu, MF_STRING | (appTiles ? MF_CHECKED : 0), IDM_AUTOTILE, L"Auto-tile this app");
+    if (g_ts.menuBottom) AppendMenuW(menu, MF_STRING, IDM_SEND_BOTTOM, L"Send to bottom");
+    if (g_ts.menuRoll)
+        AppendMenuW(menu, MF_STRING, IDM_ROLLUP, rolled ? L"Unroll the window" : L"Roll up the window");
+    if (g_ts.menuHide) AppendMenuW(menu, MF_STRING, IDM_HIDE, L"Hide the window");
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+
+    if (g_ts.menuSize && !iconic) {
+        HMENU sz = CreatePopupMenu();
+        AppendMenuW(sz, MF_STRING, IDM_SIZE_100, L"Full screen");
+        AppendMenuW(sz, MF_STRING, IDM_SIZE_75, L"Three quarters");
+        AppendMenuW(sz, MF_STRING, IDM_SIZE_50, L"Half");
+        if (g_sizeBefore.count(target)) {
+            AppendMenuW(sz, MF_SEPARATOR, 0, nullptr);
+            AppendMenuW(sz, MF_STRING, IDM_SIZE_ORIG, L"Original size");
+        }
+        AppendMenuW(menu, MF_POPUP, (UINT_PTR)sz, L"Size");
+    }
+    if (g_ts.menuAlign && !iconic && resizable) {
+        HMENU al = CreatePopupMenu();
+        static const PCWSTR kSpots[9] = {L"Top left",     L"Top",    L"Top right", L"Left",
+                                        L"Middle",       L"Right",  L"Bottom left", L"Bottom",
+                                        L"Bottom right"};
+        for (int i = 0; i < 9; i++) AppendMenuW(al, MF_STRING, IDM_ALIGN_BASE + i, kSpots[i]);
+        AppendMenuW(menu, MF_POPUP, (UINT_PTR)al, L"Move on screen");
+    }
+    if (g_ts.menuMonitor && g_menuMons.size() > 1) {
+        HMENU mo = CreatePopupMenu();
+        for (int i = 0; i < (int)g_menuMons.size(); i++)
+            AppendMenuW(mo, MF_STRING, IDM_MON_BASE + i, g_menuMons[i].label.c_str());
+        AppendMenuW(menu, MF_POPUP, (UINT_PTR)mo, L"Move to screen");
+    }
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (title[0] ? 0 : MF_GRAYED), IDM_COPYTITLE, L"Copy title");
     AppendMenuW(menu, MF_STRING | (canCopyAll ? 0 : MF_GRAYED), IDM_COPYALL, L"Copy all");
-    AppendMenuW(menu, MF_STRING, IDM_SYSMENU, L"Window menu");
+    if (g_ts.menuCopy) {
+        AppendMenuW(menu, MF_STRING | (title[0] ? 0 : MF_GRAYED), IDM_COPY_TEXT, L"Copy window text");
+        AppendMenuW(menu, MF_STRING, IDM_COPY_PATH, L"Copy app path");
+    }
+    if (g_ts.menuDetails) {
+        HMENU de = CreatePopupMenu();
+        AddDetailsRows(de, target);
+        AppendMenuW(menu, MF_POPUP, (UINT_PTR)de, L"Window details");
+    }
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+
+    if (g_ts.menuTray && g_ts.trayMin) {
+        AppendMenuW(menu, MF_STRING | (TrayWinFor(target) ? MF_GRAYED : 0), IDM_MIN_TRAY, L"Minimize to tray");
+        AppendMenuW(menu, MF_STRING | (trayAlways ? MF_CHECKED : 0), IDM_ALWAYS_TRAY,
+                    L"Always keep this app in the tray");
+        AppendMenuW(menu, MF_STRING | (openHidden ? MF_CHECKED : 0), IDM_OPEN_TRAY, L"Open this app in the tray");
+    }
+    if (g_ts.menuTray)
+        AppendMenuW(menu, MF_STRING | (dockHere ? MF_CHECKED : 0), IDM_DOCK_THIS, L"Title dock on this window");
+    if (swmTiling) AppendMenuW(menu, MF_STRING | (appTiles ? MF_CHECKED : 0), IDM_AUTOTILE, L"Auto-tile this app");
+    if (HasExactRule(target)) AppendMenuW(menu, MF_STRING, IDM_FORGET_RULES, L"Forget this window's rules");
+    if (g_ts.menuShot) AppendMenuW(menu, MF_STRING, IDM_SHOT, L"Save a screenshot");
+    if (g_ts.menuOther) {
+        HMENU ow = CreatePopupMenu();
+        AppendMenuW(ow, MF_STRING, IDM_MIN_OTHERS, L"Minimize other windows");
+        AppendMenuW(ow, MF_STRING, IDM_CLOSE_OTHERS, L"Close other windows...");
+        AppendMenuW(menu, MF_POPUP, (UINT_PTR)ow, L"Other windows");
+    }
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+
+    // The window's own menu: every item it offers, app-specific ones included.
+    std::vector<UINT> nativeIds;
+    HMENU nativeSub = nullptr;
+    if (g_ts.menuNative) {
+        HMENU sys = GetSystemMenu(target, FALSE);
+        if (sys && GetMenuItemCount(sys) > 0) {
+            nativeSub = CreatePopupMenu();
+            CopySystemMenu(sys, nativeSub, nativeIds, 0);
+            if (GetMenuItemCount(nativeSub) > 0) AppendMenuW(menu, MF_POPUP, (UINT_PTR)nativeSub, L"Window menu");
+            else { DestroyMenu(nativeSub); nativeSub = nullptr; }
+        }
+    }
+    if (!nativeSub) AppendMenuW(menu, MF_STRING, IDM_SYSMENU, L"Window menu");
     AppendMenuW(menu, MF_STRING, IDM_TBSETTINGS, L"Title bar settings");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, IDM_CLOSE, L"Close\tAlt+F4");
@@ -18607,7 +19888,21 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
     InterlockedExchange(&g_menuOpen, 0);
     DestroyMenu(menu);
     if (!IsWindow(target)) return;
-    if (cmd != IDM_TBSETTINGS && cmd != IDM_COPYTITLE && cmd != IDM_COPYALL) SetForegroundWindow(target);
+    if (cmd != IDM_TBSETTINGS && cmd != IDM_COPYTITLE && cmd != IDM_COPYALL && cmd != IDM_COPY_TEXT &&
+        cmd != IDM_COPY_PATH)
+        SetForegroundWindow(target);
+    if (cmd >= IDM_NATIVE_BASE && cmd - IDM_NATIVE_BASE < nativeIds.size()) {
+        PostMessageW(target, WM_SYSCOMMAND, nativeIds[cmd - IDM_NATIVE_BASE], 0);
+        return;
+    }
+    if (cmd >= IDM_ALIGN_BASE && cmd < IDM_ALIGN_BASE + 9) {
+        AlignTo(target, (cmd - IDM_ALIGN_BASE) % 3, (cmd - IDM_ALIGN_BASE) / 3);
+        return;
+    }
+    if (cmd >= IDM_MON_BASE && cmd - IDM_MON_BASE < g_menuMons.size()) {
+        MoveToMonitor(target, g_menuMons[cmd - IDM_MON_BASE]);
+        return;
+    }
     switch (cmd) {
         case IDM_RESTORE: PostMessageW(target, WM_SYSCOMMAND, SC_RESTORE, 0); break;
         case IDM_MINIMIZE: PostMessageW(target, WM_SYSCOMMAND, SC_MINIMIZE, 0); break;
@@ -18616,14 +19911,38 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
             SetWindowPos(target, topmost ? HWND_NOTOPMOST : HWND_TOPMOST, 0, 0, 0, 0,
                          SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             break;
+        case IDM_SEND_BOTTOM: SendToBottom(target); break;
+        case IDM_ROLLUP: ToggleRoll(target); break;
+        case IDM_HIDE: HideToTray(target); break;
+        case IDM_SIZE_100: SizeTo(target, 100); break;
+        case IDM_SIZE_75: SizeTo(target, 75); break;
+        case IDM_SIZE_50: SizeTo(target, 50); break;
+        case IDM_SIZE_ORIG: SizeOriginal(target); break;
         case IDM_COPYTITLE:
             CopyText(title);
             SetForegroundWindow(target);
             break;
-        case IDM_COPYALL:
-            CopyAllText(target);
-            break;
+        case IDM_COPYALL: CopyAllText(target); break;
+        case IDM_COPY_TEXT: CopyWindowText(target); break;
+        case IDM_COPY_PATH: CopyAppPath(target); break;
+        case IDM_MIN_TRAY: HideToTray(target); break;
+        case IDM_ALWAYS_TRAY: SetWindowRule(target, L"tray", trayAlways ? 0 : 1); break;
+        case IDM_OPEN_TRAY: SetWindowRule(target, L"hidden", openHidden ? 0 : 1); break;
+        case IDM_DOCK_THIS: SetWindowRule(target, L"dock", dockHere ? 0 : 1); break;
         case IDM_AUTOTILE: SwmSetAutoTile(exeName, !appTiles); break;
+        case IDM_FORGET_RULES: ForgetWindowRules(target); break;
+        case IDM_SHOT: SaveWindowShot(target); break;
+        case IDM_MIN_OTHERS: {
+            OtherCtx c{target, false};
+            EnumWindows(OtherProc, (LPARAM)&c);
+            break;
+        }
+        case IDM_CLOSE_OTHERS:
+            if (ConfirmMenu(pt, L"Close every other window?", L"Yes, close them") == 1) {
+                OtherCtx c{target, true};
+                EnumWindows(OtherProc, (LPARAM)&c);
+            }
+            break;
         case IDM_SYSMENU: PostMessageW(target, 0x0313 /* WM_SYSMENU */, 0, MAKELPARAM(pt.x, pt.y)); break;
         case IDM_TBSETTINGS: stbset::OpenSettingsWindow(); break;
         case IDM_CLOSE: PostMessageW(target, WM_SYSCOMMAND, SC_CLOSE, 0); break;
@@ -18773,20 +20092,39 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == g_taskbarCreated && g_taskbarCreated) {
         g_trayAdded = false;
         UpdateTray(true);
+        ReAddTrayIcons();
         return 0;
     }
     switch (msg) {
-        case WM_STB_TRAY:
+        case WM_STB_TRAY: {
+            UINT id = HIWORD(lp);   // NOTIFYICON_VERSION_4 puts the icon id here
+            if (id >= 100) {
+                int idx = TrayIndexById(id);
+                if (idx < 0) return 0;
+                switch (LOWORD(lp)) {
+                    case NIN_SELECT:
+                    case NIN_KEYSELECT:
+                    case WM_LBUTTONDBLCLK: RemoveTrayFor(g_trayWins[idx].hwnd, true); break;
+                    case WM_CONTEXTMENU: ShowTrayWinMenu(g_trayWins[idx], POINT{GET_X_LPARAM(wp), GET_Y_LPARAM(wp)}); break;
+                }
+                return 0;
+            }
             switch (LOWORD(lp)) {
                 case NIN_SELECT:
                 case NIN_KEYSELECT: stbset::OpenSettingsWindow(); break;
                 case WM_CONTEXTMENU: ShowTrayMenu(POINT{GET_X_LPARAM(wp), GET_Y_LPARAM(wp)}); break;
             }
             return 0;
+        }
+        case WM_STB_AUTOHIDE:
+            if (IsWindow((HWND)wp)) HideToTray((HWND)wp);
+            return 0;
         case WM_STB_SETTINGS:
             LoadToolSettings();
             UpdateTray(false);
             UpdateMouseHook();
+            if (g_ts.trayMin) StartWindowWatch();
+            else StopWindowWatch();
             FontSync(false);
             if (HWND s = stbset::g_settingsWnd) PostMessageW(s, WM_APP + 1 /* WM_APP_SETTINGS_RELOAD */, 0, 0);
             return 0;
@@ -18833,6 +20171,7 @@ static DWORD WINAPI UiThread(LPVOID) {
         UpdateTray(true);
         UpdateMouseHook();
         darkall::Start();
+        StartWindowWatch();
     }
     SetEvent(g_ready);
     if (!g_wnd) return 1;
@@ -18842,6 +20181,9 @@ static DWORD WINAPI UiThread(LPVOID) {
         DispatchMessageW(&msg);
     }
     darkall::Stop();
+    StopWindowWatch();
+    // Bring back every window we were keeping in the tray, so none is left hidden.
+    while (!g_trayWins.empty()) RemoveTrayFor(g_trayWins.back().hwnd, true);
     if (g_mouseHook) UnhookWindowsHookEx(g_mouseHook);
     g_mouseHook = nullptr;
     g_midDown = false;
