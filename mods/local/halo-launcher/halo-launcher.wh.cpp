@@ -2,7 +2,7 @@
 // @id              halo-launcher
 // @name            Halo Launcher
 // @description     Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module
-// @version         0.6.41
+// @version         0.6.42
 // @author          DavidHiFi, David Ravelo
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -59,6 +59,15 @@ its own settings window: open it from the tray icon or with Ctrl+I in Halo.
 | Esc | Back, then close |
 
 Every key in that list can be changed on the Keys page of the settings.
+
+## What's new in 0.6.42
+
+- AI chat is built in: type chat and a question, then press Enter. Halo asks the
+  chat server on this PC (Ollama by default) and shows the reply in the list.
+  Ctrl + Enter clears the conversation. The server address, model and key are on
+  the Built-in page of the settings.
+- Content search: type content: and the words, and Halo finds files whose text
+  holds them, showing the words around the match.
 
 ## What's new in 0.6.41
 
@@ -335,6 +344,24 @@ Every key in that list can be changed on the Keys page of the settings.
 - clipboardKeyword: "c"
   $name: "Word for clipboard history"
   $description: ""
+- chatEnabled: true
+  $name: "AI chat"
+  $description: "Type the chat word and a question, then press Enter. Halo asks your chat server and shows the reply in the list. Ctrl + Enter clears the conversation."
+- chatKeyword: "chat"
+  $name: "Word for AI chat"
+  $description: ""
+- chatBaseUrl: "http://127.0.0.1:11434/v1"
+  $name: "Chat server address"
+  $description: "An OpenAI-compatible address. Local servers like Ollama or LM Studio work."
+- chatModel: ""
+  $name: "Chat model"
+  $description: "Leave empty to use llama3.1."
+- chatApiKey: ""
+  $name: "Chat server key"
+  $description: "Used as a Bearer token when set. Leave empty for local servers with no key."
+- chatSystem: "You are a helpful assistant. Answer briefly."
+  $name: "Chat instructions"
+  $description: "Sent first, before your questions."
 - mediaEnabled: true
   $name: "Media controls"
   $description: "The media word shows play or pause, next track and previous track, for whatever Windows is playing."
@@ -368,6 +395,7 @@ Every key in that list can be changed on the Keys page of the settings.
 #include <imm.h>
 #include <mmsystem.h>
 #include <wincodec.h>
+#include <winhttp.h>
 #include <wrl/client.h>
 
 #include <algorithm>
@@ -472,6 +500,7 @@ constexpr UINT_PTR kTimerHide = 3;
 constexpr UINT_PTR kTimerAiFrame = 4;     // the AI panel's open and close frames, then it stops
 constexpr UINT_PTR kTimerTrim = 5;        // the sleep gate: one minute after hide, let go of caches
 constexpr UINT WM_APP_PROJECTS = WM_APP + 8;  // the project scan thread finished
+constexpr UINT WM_APP_CHAT = WM_APP + 10;     // the chat server thread finished an ask
 constexpr UINT kHideDelay = 100;
 constexpr wchar_t kMsgClass[] = L"HaloLauncherMsg";
 constexpr wchar_t kWndClass[] = L"HaloLauncher";
@@ -888,7 +917,7 @@ struct State {
     bool soundBuilt = false;
 
     // Local result modules: the mod answers its own keywords without the engine.
-    int localMode = -1;  // -1 none, 0 AI agents, 1 projects, 2 clipboard, 3 media, 4 notes
+    int localMode = -1;  // -1 none, 0 AI agents, 1 projects, 2 clipboard, 3 media, 4 notes, 5 emoji, 6 chat
     int localSel = 0;    // row picked with the arrows, into localItems
     std::vector<Item> localItems;
     std::wstring localFilter;   // what was typed past the calling word
@@ -938,6 +967,21 @@ struct State {
     std::wstring notesFile;
     bool emojiEnabled = true;
     std::wstring emojiKeyword = L"e";
+
+    // AI chat: the conversation stays in Halo; each ask runs on its own thread.
+    struct HaloChatMsg {
+        std::wstring role, text;  // "user" or "assistant", newest last
+    };
+    std::vector<HaloChatMsg> chatHistory;
+    std::mutex chatLock;
+    bool chatBusy = false;
+    std::wstring chatError;
+    int chatGen = 0;  // bumped on clear, so a late reply to a cleared ask drops away
+    bool chatEnabled = true;
+    std::wstring chatKeyword = L"chat";
+    std::wstring chatBaseUrl = L"http://127.0.0.1:11434/v1";
+    std::wstring chatModel, chatApiKey;
+    std::wstring chatSystem = L"You are a helpful assistant. Answer briefly.";
 };
 
 [[clang::no_destroy]] State g;
@@ -3159,6 +3203,22 @@ void LoadSettings() {
     s = Wh_GetStringSetting(L"clipboardKeyword");
     g.clipsKeyword = s && *s ? s : L"c";
     Wh_FreeStringSetting(s);
+    g.chatEnabled = Wh_GetIntSetting(L"chatEnabled") != 0;
+    s = Wh_GetStringSetting(L"chatKeyword");
+    g.chatKeyword = s && *s ? s : L"chat";
+    Wh_FreeStringSetting(s);
+    s = Wh_GetStringSetting(L"chatBaseUrl");
+    g.chatBaseUrl = s && *s ? s : L"http://127.0.0.1:11434/v1";
+    Wh_FreeStringSetting(s);
+    s = Wh_GetStringSetting(L"chatModel");
+    g.chatModel = s && *s ? s : L"";
+    Wh_FreeStringSetting(s);
+    s = Wh_GetStringSetting(L"chatApiKey");
+    g.chatApiKey = s && *s ? s : L"";
+    Wh_FreeStringSetting(s);
+    s = Wh_GetStringSetting(L"chatSystem");
+    g.chatSystem = s && *s ? s : L"You are a helpful assistant. Answer briefly.";
+    Wh_FreeStringSetting(s);
     g.mediaEnabled = Wh_GetIntSetting(L"mediaEnabled") != 0;
     s = Wh_GetStringSetting(L"mediaKeyword");
     g.mediaKeyword = s && *s ? s : L"media";
@@ -3418,11 +3478,11 @@ void OnLine(const std::string& raw) {
 }
 
 // ---------------------------------------------------------------- AI agents and Halo's own modules
-// Five result lists Halo answers itself: the AI agents, recent projects, clipboard history,
-// media controls and quick notes. The AI agents also get a small panel of their own, a
+// The result lists Halo answers itself: the AI agents, recent projects, clipboard history,
+// media controls, quick notes, emoji and AI chat. The AI agents also get a small panel of their own, a
 // separate window on the house glass that fades in and then stands still.
 
-enum { kLocalAi = 0, kLocalProjects = 1, kLocalClips = 2, kLocalMedia = 3, kLocalNotes = 4, kLocalEmoji = 5 };
+enum { kLocalAi = 0, kLocalProjects = 1, kLocalClips = 2, kLocalMedia = 3, kLocalNotes = 4, kLocalEmoji = 5, kLocalChat = 6 };
 
 std::wstring HaloExpand(const std::wstring& s) {
     wchar_t out[MAX_PATH * 2]{};
@@ -7452,6 +7512,276 @@ void EmojiBuild() {
     }
 }
 
+// ---- AI chat -------------------------------------------------------------------------
+// Type the chat word and a question, press Enter: Halo posts the conversation to a
+// local OpenAI-compatible chat server (Ollama or LM Studio, Ollama by default) on its
+// own thread and shows the reply in the list. The ask never touches the UI thread;
+// the answer lands back through WM_APP_CHAT, the way the project scan does.
+
+std::string ChatJsonString(const std::wstring& s) {
+    std::string u = Utf8(s);
+    std::string out = "\"";
+    const char* hex = "0123456789abcdef";
+    for (unsigned char c : u) {
+        switch (c) {
+            case '"': out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\b': out += "\\b"; break;
+            case '\f': out += "\\f"; break;
+            case '\n': out += "\\n"; break;
+            case '\r': out += "\\r"; break;
+            case '\t': out += "\\t"; break;
+            default:
+                if (c < 0x20) {
+                    out += "\\u00";
+                    out += hex[(c >> 4) & 0xF];
+                    out += hex[c & 0xF];
+                } else {
+                    out += (char)c;
+                }
+        }
+    }
+    out += '"';
+    return out;
+}
+
+int ChatHexVal(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+void ChatAppendUtf8(std::string& out, unsigned cp) {
+    if (cp < 0x80) {
+        out += (char)cp;
+    } else if (cp < 0x800) {
+        out += (char)(0xC0 | (cp >> 6));
+        out += (char)(0x80 | (cp & 0x3F));
+    } else if (cp < 0x10000) {
+        out += (char)(0xE0 | (cp >> 12));
+        out += (char)(0x80 | ((cp >> 6) & 0x3F));
+        out += (char)(0x80 | (cp & 0x3F));
+    } else {
+        out += (char)(0xF0 | (cp >> 18));
+        out += (char)(0x80 | ((cp >> 12) & 0x3F));
+        out += (char)(0x80 | ((cp >> 6) & 0x3F));
+        out += (char)(0x80 | (cp & 0x3F));
+    }
+}
+
+// Finds choices[0].message.content in the server's answer and reads the string by hand.
+bool ChatParseReply(const std::string& body, std::wstring& reply) {
+    size_t at = body.find("\"choices\"");
+    size_t from = at == std::string::npos ? 0 : at;
+    at = body.find("\"content\"", from);
+    if (at == std::string::npos) return false;
+    at = body.find(':', at + 9);
+    if (at == std::string::npos) return false;
+    at++;
+    while (at < body.size() && (body[at] == ' ' || body[at] == '\t' || body[at] == '\r' || body[at] == '\n')) at++;
+    if (at >= body.size() || body[at] != '"') return false;
+    at++;
+    std::string raw;
+    bool done = false;
+    while (at < body.size()) {
+        char c = body[at++];
+        if (c == '"') { done = true; break; }
+        if (c != '\\') { raw += c; continue; }
+        if (at >= body.size()) return false;
+        char e = body[at++];
+        switch (e) {
+            case 'n': raw += '\n'; break;
+            case 'r': raw += '\r'; break;
+            case 't': raw += '\t'; break;
+            case 'b': raw += '\b'; break;
+            case 'f': raw += '\f'; break;
+            case 'u': {
+                if (at + 4 > body.size()) return false;
+                unsigned cp = 0;
+                for (int i = 0; i < 4; i++) {
+                    int v = ChatHexVal(body[at++]);
+                    if (v < 0) return false;
+                    cp = cp * 16 + (unsigned)v;
+                }
+                if (cp >= 0xD800 && cp <= 0xDBFF && at + 6 <= body.size() && body[at] == '\\' && body[at + 1] == 'u') {
+                    unsigned lo = 0;
+                    bool hexOk = true;
+                    for (int i = 0; i < 4; i++) {
+                        int v = ChatHexVal(body[at + 2 + i]);
+                        if (v < 0) hexOk = false;
+                        else lo = lo * 16 + (unsigned)v;
+                    }
+                    if (hexOk && lo >= 0xDC00 && lo <= 0xDFFF) {
+                        at += 6;
+                        cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
+                    }
+                }
+                ChatAppendUtf8(raw, cp);
+                break;
+            }
+            default: raw += e; break;  // \" \\ \/ and anything else odd: the char itself
+        }
+    }
+    if (!done) return false;
+    reply = Wide(raw);
+    return true;
+}
+
+void ChatAsk(std::wstring baseUrl, std::wstring model, std::wstring apiKey, std::wstring system,
+             std::vector<State::HaloChatMsg> history, int gen) {
+    while (!baseUrl.empty() && baseUrl.back() == L'/') baseUrl.pop_back();
+    std::string body = "{\"model\":" + ChatJsonString(model) + ",\"messages\":[";
+    body += "{\"role\":\"system\",\"content\":" + ChatJsonString(system) + "}";
+    for (auto& m : history) {
+        body += ",{\"role\":" + ChatJsonString(m.role) + ",\"content\":" + ChatJsonString(m.text) + "}";
+    }
+    body += "]}";
+
+    std::wstring reply, error;
+    bool ok = false;
+    HINTERNET session = nullptr, connect = nullptr, request = nullptr;
+    do {
+        wchar_t host[256]{}, path[1024]{}, scheme[32]{};
+        URL_COMPONENTSW uc{};
+        uc.dwStructSize = sizeof(uc);
+        uc.lpszHostName = host;
+        uc.dwHostNameLength = ARRAYSIZE(host);
+        uc.lpszUrlPath = path;
+        uc.dwUrlPathLength = ARRAYSIZE(path);
+        uc.lpszScheme = scheme;
+        uc.dwSchemeLength = ARRAYSIZE(scheme);
+        if (!WinHttpCrackUrl(baseUrl.c_str(), 0, 0, &uc)) break;
+        std::wstring prefix = path;
+        while (!prefix.empty() && prefix.back() == L'/') prefix.pop_back();
+        std::wstring fullPath = prefix + L"/chat/completions";
+        session = WinHttpOpen(L"Halo Launcher", WINHTTP_ACCESS_TYPE_NO_PROXY, WINHTTP_NO_PROXY_NAME,
+                              nullptr, 0);
+        if (!session) break;
+        connect = WinHttpConnect(session, host, uc.nPort, 0);
+        if (!connect) break;
+        bool secure = EqualsNoCase(std::wstring(scheme, uc.dwSchemeLength), L"https");
+        request = WinHttpOpenRequest(connect, L"POST", fullPath.c_str(), nullptr, WINHTTP_NO_REFERER,
+                                     WINHTTP_DEFAULT_ACCEPT_TYPES, secure ? WINHTTP_FLAG_SECURE : 0);
+        if (!request) break;
+        WinHttpSetTimeouts(request, 5000, 5000, 10000, 60000);  // resolve, connect, send, receive
+        std::wstring headers = L"Content-Type: application/json\r\n";
+        if (!apiKey.empty()) headers += L"Authorization: Bearer " + apiKey + L"\r\n";
+        if (!WinHttpSendRequest(request, headers.c_str(), -1, (LPVOID)body.data(), (DWORD)body.size(),
+                                (DWORD)body.size(), 0)) break;
+        if (!WinHttpReceiveResponse(request, nullptr)) break;
+        DWORD status = 0, statusLen = sizeof(status);
+        WinHttpQueryHeaders(request, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+                            WINHTTP_HEADER_NAME_BY_INDEX, &status, &statusLen, WINHTTP_NO_HEADER_INDEX);
+        std::string answer;
+        char buf[4096];
+        DWORD got = 0;
+        while (WinHttpReadData(request, buf, sizeof(buf), &got) && got) answer.append(buf, got);
+        if (status >= 400) {
+            error = L"The chat server answered with an error";
+        } else if (ChatParseReply(answer, reply)) {
+            ok = true;
+        } else {
+            error = L"The chat server answered with an error";
+        }
+    } while (false);
+    if (request) WinHttpCloseHandle(request);
+    if (connect) WinHttpCloseHandle(connect);
+    if (session) WinHttpCloseHandle(session);
+    if (!ok && error.empty()) error = L"Could not reach the chat server at " + baseUrl;
+    {
+        std::lock_guard<std::mutex> guard(g.chatLock);
+        g.chatBusy = false;
+        if (g.chatGen == gen) {
+            if (ok) g.chatHistory.push_back({L"assistant", reply});
+            else g.chatError = error;
+        }
+    }
+    if (ok) Trace(L"chat ask answered (%u letters)", (unsigned)reply.size());
+    else Trace(L"chat ask failed: %s", error.c_str());
+    if (g.msgWnd) PostMessageW(g.msgWnd, WM_APP_CHAT, 0, 0);
+}
+
+// Appends the question and starts the one ask in flight. Called on the UI thread.
+void ChatStartAsk(const std::wstring& question) {
+    std::vector<State::HaloChatMsg> history;
+    std::wstring baseUrl, model, apiKey, system;
+    int gen = 0;
+    {
+        std::lock_guard<std::mutex> guard(g.chatLock);
+        if (g.chatBusy) return;
+        g.chatHistory.push_back({L"user", question});
+        g.chatError.clear();
+        g.chatBusy = true;
+        gen = g.chatGen;
+        history = g.chatHistory;
+        baseUrl = g.chatBaseUrl;
+        model = g.chatModel.empty() ? L"llama3.1" : g.chatModel;
+        apiKey = g.chatApiKey;
+        system = g.chatSystem;
+    }
+    Trace(L"chat ask started");
+    std::thread([baseUrl, model, apiKey, system, history, gen] {
+        ChatAsk(baseUrl, model, apiKey, system, history, gen);
+    }).detach();
+}
+
+void ChatClear() {
+    std::lock_guard<std::mutex> guard(g.chatLock);
+    g.chatHistory.clear();
+    g.chatError.clear();
+    g.chatGen++;  // a reply still on its way to a cleared conversation drops away
+}
+
+void ChatBuild() {
+    std::vector<State::HaloChatMsg> history;
+    bool busy = false;
+    std::wstring error;
+    {
+        std::lock_guard<std::mutex> guard(g.chatLock);
+        history = g.chatHistory;
+        busy = g.chatBusy;
+        error = g.chatError;
+    }
+    for (auto& m : history) {
+        Item it;
+        it.index = 100 + (int)g.localItems.size();
+        std::wstring one = m.text;
+        for (auto& c : one)
+            if (c == L'\r' || c == L'\n' || c == L'\t') c = L' ';
+        if (m.role == L"user") {
+            it.title = L"You: " + one;
+            it.glyph = L"\uE716";  // a person
+        } else {
+            it.title = one;
+            it.sub = L"Assistant";
+            it.glyph = L"AI";  // the agent chips' two-letter mark
+        }
+        g.localItems.push_back(std::move(it));
+    }
+    if (busy) {
+        Item it;
+        it.index = 100 + (int)g.localItems.size();
+        it.title = L"Asking the chat server...";
+        it.glyph = L"\uE721";  // the magnifier, while the server thinks
+        g.localItems.push_back(std::move(it));
+    } else if (!error.empty()) {
+        Item it;
+        it.index = 100 + (int)g.localItems.size();
+        it.title = error;
+        it.glyph = L"\uE7BA";  // the warning mark
+        g.localItems.push_back(std::move(it));
+    }
+    if (g.localItems.empty()) {
+        Item it;
+        it.index = 100;
+        it.title = L"Type a question after the chat word and press Enter";
+        it.sub = L"Asks your local chat server. Ctrl + Enter clears the conversation";
+        it.glyph = L"\uE70F";  // the pencil
+        g.localItems.push_back(std::move(it));
+    }
+}
+
 // ---- the local lists: what the calling words answer --------------------------------
 
 // The calling word typed alone, or with a space and what to look for, picks its module.
@@ -7466,8 +7796,9 @@ int LocalKeywordHit() {
         {g.aiEnabled, &g.aiKeyword},         {g.projectsEnabled, &g.projectsKeyword},
         {g.clipsEnabled, &g.clipsKeyword},   {g.mediaEnabled, &g.mediaKeyword},
         {g.notesEnabled, &g.notesKeyword},   {g.emojiEnabled, &g.emojiKeyword},
+        {g.chatEnabled, &g.chatKeyword},
     };
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 7; i++) {
         if (!mods[i].on || mods[i].key->empty()) continue;
         if (_wcsicmp(head.c_str(), mods[i].key->c_str()) == 0) return i;
     }
@@ -7537,6 +7868,9 @@ void LocalBuild(int m) {
             break;
         case kLocalEmoji:
             EmojiBuild();
+            break;
+        case kLocalChat:
+            ChatBuild();
             break;
     }
 }
@@ -7613,6 +7947,28 @@ void LocalOpen(int row, bool ctrl) {
             ClipToClipboard(it.path);
             HideLauncher();
             Send({L"hide"});
+            break;
+        case kLocalChat:
+            if (ctrl) {
+                PlayPickSound();
+                ChatClear();
+                LocalBuild(kLocalChat);
+                if (g.localSel >= (int)g.localItems.size()) g.localSel = std::max(0, (int)g.localItems.size() - 1);
+                Render();
+            } else if (!g.localFilter.empty()) {
+                {
+                    std::lock_guard<std::mutex> guard(g.chatLock);
+                    if (g.chatBusy) break;  // one ask at a time: Enter while busy does nothing
+                }
+                PlayPickSound();
+                std::wstring question = g.localFilter;
+                ChatStartAsk(question);
+                // Empty the question, keep the calling word: still in chat mode for the next one.
+                g.text = g.chatKeyword + L" ";
+                g.caret = g.anchor = (int)g.text.size();
+                TextChanged(true);
+                g.localSel = std::max(0, (int)g.localItems.size() - 1);
+            }
             break;
     }
 }
@@ -8722,6 +9078,17 @@ LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (g.localMode == kLocalProjects) {
                 LocalBuild(kLocalProjects);
                 if (g.localSel >= (int)g.localItems.size()) g.localSel = std::max(0, (int)g.localItems.size() - 1);
+                Render();
+            }
+            return 0;
+        case WM_APP_CHAT:
+            // The chat server answered (or failed): refresh the rows if chat is showing.
+            if (g.localMode == kLocalChat) {
+                LocalBuild(kLocalChat);
+                g.localSel = std::max(0, (int)g.localItems.size() - 1);
+                int vis = std::max(1, (int)g.lay.rows);
+                g.localScroll = std::clamp(g.localScroll, 0, std::max(0, (int)g.localItems.size() - vis));
+                if (g.localSel >= g.localScroll + vis) g.localScroll = g.localSel - vis + 1;
                 Render();
             }
             return 0;
@@ -10261,6 +10628,23 @@ static std::vector<SetField> Set_MakeFields() {
                           L"1", {}, 0, 100, kHaloBuiltPage, L"Clipboard history"});
         fields.push_back({K::Text, L"clipboardKeyword", L"Words that call it", L"",
                           L"c", {}, 0, 100, kHaloBuiltPage, L"Clipboard history"});
+        fields.push_back({K::Check, L"chatEnabled", L"On",
+                          L"Type the chat word and a question, then press Enter. Halo asks your chat server and shows the reply in the list. Ctrl + Enter clears the conversation.",
+                          L"1", {}, 0, 100, kHaloBuiltPage, L"AI chat"});
+        fields.push_back({K::Text, L"chatKeyword", L"Words that call it", L"",
+                          L"chat", {}, 0, 100, kHaloBuiltPage, L"AI chat"});
+        fields.push_back({K::Text, L"chatBaseUrl", L"Chat server address",
+                          L"An OpenAI-compatible address. Local servers like Ollama or LM Studio work.",
+                          L"http://127.0.0.1:11434/v1", {}, 0, 100, kHaloBuiltPage, L"AI chat"});
+        fields.push_back({K::Text, L"chatModel", L"Chat model",
+                          L"Leave empty to use llama3.1.",
+                          L"", {}, 0, 100, kHaloBuiltPage, L"AI chat"});
+        fields.push_back({K::Text, L"chatApiKey", L"Chat server key",
+                          L"Sent as a Bearer token when filled in. Leave empty for local servers with no key.",
+                          L"", {}, 0, 100, kHaloBuiltPage, L"AI chat"});
+        fields.push_back({K::Text, L"chatSystem", L"Chat instructions",
+                          L"Sent first, before your questions.",
+                          L"You are a helpful assistant. Answer briefly.", {}, 0, 100, kHaloBuiltPage, L"AI chat"});
         fields.push_back({K::Check, L"mediaEnabled", L"On",
                           L"The media word lists play and pause, next track and previous track, for whatever Windows is playing.",
                           L"1", {}, 0, 100, kHaloBuiltPage, L"Media controls"});
