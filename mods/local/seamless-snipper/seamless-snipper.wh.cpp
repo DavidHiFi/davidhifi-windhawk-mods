@@ -2,7 +2,7 @@
 // @id              seamless-snipper
 // @name            Seamless Snipper
 // @description     Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it
-// @version         0.9.2
+// @version         0.9.3
 // @author          DavidHiFi, Jaex, ShareX contributors, Rono
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -8710,12 +8710,9 @@ static void Paint() {
     ID2D1SolidColorBrush* b = w.brush;
     rt->BeginDraw();
     rt->SetTransform(D2D1::Matrix3x2F::Identity());
-    D2D1_RECT_F all{0, 0, w.cw, w.ch};
     if (w.glass) {
-        // The settings window's material: the accent acrylic under one crust tint.
+        // The crust tint lives in the accent acrylic, so the title bar gets the same sheet.
         rt->Clear(D2D1::ColorF(0, 0));
-        b->SetColor(Rgb(mocha::crust, kGlassTint));
-        rt->FillRectangle(all, b);
     } else {
         rt->Clear(Rgb(mocha::crust));
     }
@@ -9051,7 +9048,9 @@ static void ApplyMaterial(HWND h) {
             AccentPolicy policy{0, 0, 0, 0};
             CompositionData data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
             set(h, &data);
-            policy = {4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, (int)0x012E1E1E, 0};
+            // Crust at the glass tint, ABGR: one tint over body and title bar alike.
+            const int tint = ((int)(kGlassTint * 255.0f + 0.5f) << 24) | 0x1B1111;
+            policy = {4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, tint, 0};
             set(h, &data);
         }
         MARGINS margins{-1, -1, -1, -1};
@@ -9076,6 +9075,15 @@ static LRESULT CALLBACK Proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }
         case WM_ERASEBKGND: return 1;
+        case WM_NCACTIVATE: {
+            // Seamless Title Bars paints a flat caption on activation; give it back to the glass.
+            LRESULT r = DefWindowProcW(hwnd, msg, wp, lp);
+            if (w.glass) {
+                COLORREF none = 0xFFFFFFFE;  // DWMWA_COLOR_NONE
+                DwmSetWindowAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, &none, sizeof(none));
+            }
+            return r;
+        }
         case WM_SIZE:
             if (wp == SIZE_MINIMIZED) return 0;
             if (w.rt) w.rt->Resize(D2D1::SizeU(std::max(1, (int)LOWORD(lp)), std::max(1, (int)HIWORD(lp))));
