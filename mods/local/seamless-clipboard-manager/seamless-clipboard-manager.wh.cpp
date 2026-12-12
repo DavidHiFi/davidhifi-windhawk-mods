@@ -2,7 +2,7 @@
 // @id              seamless-clipboard-manager
 // @name            Seamless Clipboard Manager
 // @description     Keeps everything you copy, text and images, in a searchable list you open with Win+V
-// @version         1.5.2
+// @version         1.5.3
 // @author          DavidHiFi, Scott Brogden, Ditto contributors
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -28,6 +28,7 @@ Keeps what you copy in a list you open with Win+V: text, images, copied files an
 - Paste as plain text, or change the text as you paste it: upper or lower case, trimmed, on one line and more.
 - Edit a clip's text before you paste it.
 - Paste one of the first ten clips with a number key, with or without opening the list.
+- Halo Launcher can paste a clip from its own search window, with the same formats and options as this list.
 - Select several clips and paste them together.
 - Press Tab to show only text, links, images or copied files. Shift+Tab goes back.
 - Each clip shows the app it came from and how long ago you copied it.
@@ -783,6 +784,19 @@ bool Clipboard_PutClip(int64_t id, SpecialPaste mode);  // Copy to clipboard onl
 HWND Focus_RememberTarget();       // Foreground window now (not ours); stored for the next paste.
 extern HWND g_pasteTarget;
 bool Focus_GetCaretRect(HWND target, RECT& screenRect);  // GetGUIThreadInfo, then MSAA caret; false if none.
+
+// Halo Launcher's hand-off: it sends WM_COPYDATA to our message window asking for one
+// clip to be pasted into the window that was in front of it. Both mods carry this exact
+// struct, so any change here must be made in halo-launcher.wh.cpp too.
+constexpr ULONG_PTR kHaloHandoffMagic = 0x48414C4F;  // 'HALO'
+struct HaloHandoff {
+    UINT32 size;     // sizeof(HaloHandoff)
+    UINT32 version;  // 1
+    INT64 clipId;    // Main.lID
+    HWND target;     // Window to paste into (the one active before Halo opened)
+    INT32 mode;      // 0 = every stored format, 1 = plain text
+    INT32 flags;     // 1 = move the clip to the top after the paste
+};
 
 bool Hotkey_Parse(const std::wstring& text, UINT& mods, UINT& vk);   // "Win+V", "Ctrl+Shift+F12", "Ctrl+`"
 std::wstring Hotkey_Format(UINT mods, UINT vk);
@@ -17773,6 +17787,23 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
         return 0;
     }
     switch (msg) {
+        case WM_COPYDATA: {
+            // Halo Launcher asked for one clip to be pasted into the window it came from.
+            const COPYDATASTRUCT* cd = (const COPYDATASTRUCT*)lParam;
+            if (!cd || cd->dwData != kHaloHandoffMagic || cd->cbData != sizeof(HaloHandoff) || !cd->lpData)
+                return FALSE;
+            HaloHandoff req{};
+            memcpy(&req, cd->lpData, sizeof(req));
+            if (req.size != sizeof(req) || req.version != 1 || req.clipId <= 0) return FALSE;
+            PasteRequest pr;
+            pr.ids = {req.clipId};
+            pr.mode = req.mode == 1 ? SpecialPaste::PlainText : SpecialPaste::None;
+            pr.sendPaste = true;
+            pr.moveToTop = (req.flags & 1) != 0;
+            pr.target = req.target;
+            Paste_Request(pr);
+            return TRUE;
+        }
         case WM_CLIPBOARDUPDATE:
             Capture_OnClipboardUpdate();
             return 0;
