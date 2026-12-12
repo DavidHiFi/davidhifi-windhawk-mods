@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.66
+// @version         0.5.67
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -94,6 +94,36 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.67
+
+- The taskbar's right-click menu has its rows, edge and glass back.
+- Right-click the remote connect button for a glass menu: stop all connections, connect to a PC
+  or TV, stop just one, the look switches, open Moonlight, and its settings.
+- Right-click the battery dock for a glass menu: check the batteries now, open G HUB, what to
+  show, where it sits, how often it checks, and its settings.
+- The battery dock now has its own group in the settings window (Tray tools).
+- Changing one setting no longer rebuilds the whole taskbar. The mod now compares your settings
+  before and after a change and only wakes the folded-in parts whose own group changed. Before, two
+  parts (Logitech battery and tray icons fix) asked for a full reload on every change, which tore
+  down every island and showed the stock taskbar for about 11 seconds.
+- When a full reload is still needed (switching Tray drawer, AI usage or Right-click tools, or
+  turning a folded-in part off), the app buttons, the tray chevron, the tray icons and the stock clock
+  are hidden together with the docks and shown again together, with a short fade, once the new
+  taskbar has settled. A safety timer shows them again by itself if the new copy never arrives.
+  The cover needs the AI usage module on.
+- New settings under Dock layout: Compare settings before reloading, Cover the taskbar during a
+  reload, Fade time, Longest cover and Safety time.
+- The two window titles are now one Window title module, with one switch and a choice of
+  where it sits: beside the tray or in the middle of the top bar. They can never both show.
+  The menu entry that said "App names in the dock" was really the second title; it is gone.
+  Whatever shows today keeps showing.
+- The Modules menu uses the same names as the settings window, and Flash sounds is in it.
+- Clock chip style, Hide the bubble tail and Pill gap are now in the settings window.
+- Docks keep one gap between them. App buttons no longer touch the island beside them, and
+  the centre group can no longer slide over the left group when room runs short. New setting:
+  Dock layout > Gap between docks (0 keeps the old gaps).
+- The DSX tray icon always uses the program's own picture, so it no longer goes blank.
 
 ## What's new in 0.5.66
 
@@ -743,7 +773,7 @@ The whole mod is published under GPL-3.0.
   $description: CPU, memory, GPU, network and weather blocks on the dock.
 - media:
   - moduleOn: false
-    $name: Turn on media player and audio bars
+    $name: Media player and audio bars
     $description: Applies at once. The mod reloads.
   - MainSettings:
     - PlayerSetting:
@@ -2106,6 +2136,19 @@ The whole mod is published under GPL-3.0.
     $name: Pill gradient end
     $description: >-
       The pills blend from the pill colour into this one. Leave empty for one solid colour.
+  - chipStyle: mixed
+    $name: Pill style
+    $description: Mixed fills the day and temperature pills and outlines the month. Filled fills them all. Outlined draws every pill as an outline with no tail.
+    $options:
+    - mixed: Mixed
+    - filled: All filled
+    - outlined: All outlined
+  - hideBubbleTail: false
+    $name: Hide the bubble tail
+    $description: Takes the small pointer off the weather bubble. Outlined pills never have one.
+  - pillGap: 0
+    $name: Gap between pills
+    $description: 'Space between the day pill and the month pill, in pixels. Range 0 to 12 (Suggested: 0).'
   - weather:
     - enabled: false
       $name: Show weather
@@ -2795,20 +2838,29 @@ The whole mod is published under GPL-3.0.
 - wintitle:
   - moduleOn: false
     $name: Enable window title
+  - placement: tray
+    $name: Where to show it
+    $description: Beside the tray, or in the middle of the top bar. The top bar needs Dock at the screen edge turned on, with the taskbar at the top of the screen.
+    $options:
+    - tray: Beside the tray
+    - bar: Middle of the top bar
   - maxWidth: 220
     $name: Longest width
-    $description: 'Widest the title can get, in pixels. Range 60 to 600 (Suggested: 220).'
+    $description: 'Widest the title can get beside the tray, in pixels. Range 60 to 600 (Suggested: 220). The top bar title has its own width, Title width, in the dock settings.'
   - display: title
     $name: What to show
-    $description: The window title, or only the app name.
+    $description: The window title, or only the app name. Works in both places.
     $options:
     - title: Window title
     - app: App name only
   - hideApps: ""
     $name: Hide for these apps
-    $description: Program names separated by commas, such as game.exe, vlc. The button hides while they are in front.
+    $description: Program names separated by commas, such as game.exe, vlc. The title hides while they are in front. Works in both places.
+  - merged: false
+    $name: Old settings moved over
+    $description: The mod turns this on by itself once it has moved the old Seamless Dock title switch into Window title. Leave it on.
   $name: Window title
-  $description: Shows the icon and name of the app in front, beside the tray. Seamless Dock shows the same title in the middle of the bar, so keep only one of them on.
+  $description: Shows the icon and name of the app in front, beside the tray or in the middle of the top bar. One switch and one place, so it never shows twice.
 - atc:
   - moduleOn: false
     $name: Enable adaptive tray contrast
@@ -3076,7 +3128,7 @@ The whole mod is published under GPL-3.0.
   $description: A remote connect button after the media island. Click it to pick a PC or TV and connect. Click again to disconnect.
 - layout:
   - sysinfoZone: today
-    $name: 'System info and weather, where it sits'
+    $name: 'System info and weather placement'
     $description: 'Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.'
     $options:
     - today: 'Where it is today'
@@ -3229,9 +3281,27 @@ The whole mod is published under GPL-3.0.
   - clockNudge: 0
     $name: 'Clock, space on its left'
     $description: 'Extra room before it, in pixels. 0 keeps the usual gap.'
+  - dockGap: 0
+    $name: 'Gap between docks'
+    $description: 'Pixels between neighbouring docks. 0 keeps the usual gap (4, or 3 when the fill is hidden). Moving a dock uses it too.'
   - hideBarFill: false
     $name: 'Hide the taskbar fill'
     $description: 'Takes away the bar behind the docks and its edge, so only the docks show with gaps between them. Also in the taskbar right-click menu.'
+  - swapDiff: true
+    $name: 'Compare settings before reloading'
+    $description: 'A change only wakes the parts whose own settings changed, so one tweak no longer rebuilds the whole taskbar. Turn it off to wake every part on every change, as before.'
+  - swapCover: true
+    $name: 'Cover the taskbar during a reload'
+    $description: 'When the whole mod has to reload, hides the app buttons, tray and clock with the docks and shows them together when the new taskbar is ready. Needs the AI usage module on.'
+  - swapFadeMs: 160
+    $name: 'Fade time after a reload, in milliseconds'
+    $description: 'How long the docks and covered parts take to fade back in. 0 shows them at once.'
+  - swapMaxMs: 4000
+    $name: 'Longest cover after a reload, in milliseconds'
+    $description: 'The taskbar is shown again after this long even if something is still moving.'
+  - swapSafetyMs: 20000
+    $name: 'Safety time for the cover, in milliseconds'
+    $description: 'The covered parts come back by themselves after this long, even if the new copy of the mod never loads.'
   $name: 'Dock layout'
   $description: 'Move each dock to the left, centre or right of the taskbar, and set its place in line.'
 - activeHighlight:
@@ -3563,15 +3633,15 @@ The whole mod is published under GPL-3.0.
   - dockGap: 4
     $name: Space beside the battery dock
     $description: 1-24 px between the battery dock and the docks next to it. 4 matches the tray and AI docks. 0 uses 4.
-  - innerGap: 6
+  - innerGap: 3
     $name: Space inside the battery dock
-    $description: 2-24 px of room at each end of the battery dock and between its device columns. 6 matches the other docks. 0 uses 6.
-  - percentSize: 10
+    $description: 1-24 px of room at each end of the battery dock; device columns get twice that between them. 3 matches the other docks. 0 uses 3.
+  - percentSize: 12
     $name: Percent text size
-    $description: 8-14 px. 0 uses 10.
-  - deviceIconSize: 12
+    $description: 8-14 px. 0 uses 12.
+  - deviceIconSize: 14
     $name: Device icon size
-    $description: 8-16 px. The mouse or controller icon beside each battery. 0 uses 12.
+    $description: 8-16 px. The mouse or controller icon beside each battery. 0 uses 14.
   - partGap: 2
     $name: Space between the parts of each column
     $description: 1-6 px between the device icon and the battery, and between them and the percent. 0 uses 2.
@@ -4078,7 +4148,7 @@ The whole mod is published under GPL-3.0.
     $name:fr-FR: "Système"
     $description: "Fallback Recycle Bin state polling."
     $description:fr-FR: "Vérification de secours de l'état de la Corbeille."
-  $name: 'Recycle Bin icon'
+  $name: 'Recycle Bin in the tray'
   $description: 'Puts a Recycle Bin icon in the tray. It starts off.'
 - dsxTrayFix:
   - enabled: true
@@ -6259,8 +6329,8 @@ The whole mod is published under GPL-3.0.
     $name: Font
     $description: 'Font for app names in previews and menus (Suggested: FiraCode Nerd Font).'
   - showTitle: true
-    $name: Window title on the top bar
-    $description: When your taskbar sits at the top of the screen, its middle shows the app and title of the window you are using.
+    $name: Old window title switch
+    $description: Retired. The top bar title is now part of Window title, so changing this does nothing. It stays here only so the old choice moves over once.
   - titleMaxWidth: 720
     $name: Title width
     $description: 'The widest the top bar title may grow before long titles are cut short, in pixels at 100% scaling. 200 to 1400 (Suggested: 720).'
@@ -6344,7 +6414,7 @@ The whole mod is published under GPL-3.0.
     - normal: Normal
     - relaxed: Relaxed
     - slow: Slow
-  $name: 'Dock'
+  $name: 'Dock at the screen edge'
   $description: 'A dock of pinned apps at the edge of the screen. It starts off.'
 */
 // ==/WindhawkModSettings==
@@ -7242,7 +7312,37 @@ inline bool g_ranThisLoad[kModCount];
 inline bool g_safeMode = false;
 inline PTP_TIMER g_healthyTimer;
 
+// Window title is one feature with two places. TitleMode: 0 off, 1 beside the tray (module
+// 14), 2 in the middle of the top bar (drawn by the dock). Until "wintitle.merged" is on, the
+// old pair of switches decides, so what the owner sees stays put: the tray module if it was
+// on, else the dock's own title switch (with its menu pick). The menu writes the settings
+// once at start (MigrateWindowTitle) and from then on the settings alone decide.
+inline bool TitleOnBar() {
+    PCWSTR v = ::Wh_GetStringSetting(L"wintitle.placement");
+    bool bar = v && wcscmp(v, L"bar") == 0;
+    if (v) ::Wh_FreeStringSetting(v);
+    return bar;
+}
+
+inline bool TitleLegacyOnBar() {
+    if (!::Wh_GetIntSetting(L"dock.enabled")) return false;
+    int setting = ::Wh_GetIntSetting(L"dock.showTitle") != 0;
+    int seen = ::Wh_GetIntValue(L"dock.seen.showTitle", -999);
+    int pick = ::Wh_GetIntValue(L"dock.ov.showTitle", -1);
+    if (seen == setting && pick >= 0) return pick != 0;
+    return setting != 0;
+}
+
+inline int TitleMode() {
+    bool on = ::Wh_GetIntSetting(L"wintitle.moduleOn") != 0;
+    if (::Wh_GetIntSetting(L"wintitle.merged")) return !on ? 0 : TitleOnBar() ? 2 : 1;
+    if (on) return 1;
+    return TitleLegacyOnBar() ? 2 : 0;
+}
+
 inline bool ReadSwitch(int i) {
+    // The tray module runs only for the "beside the tray" place; the top bar one is the dock's.
+    if (i == 14) return TitleMode() == 1;
     WCHAR name[kNameCap];
     Prefixed(name, kModKeys[i], L".moduleOn");
     return ::Wh_GetIntSetting(L"%s", name) != 0;
@@ -7395,7 +7495,9 @@ struct Config {
     int zone[kDockCount]{};
     int order[kDockCount]{};   // 0 keeps today's order; 1 and up count from the zone's left end.
     int nudge[kDockCount]{};   // Extra room on the dock's left, in pixels.
+    int gap = 0;               // Gap between docks in pixels. 0 keeps the usual one (4, or 3 with the fill hidden).
     bool Any() const {
+        if (gap) return true;
         for (int i = 0; i < kDockCount; ++i)
             if (zone[i] || order[i] || nudge[i]) return true;
         return false;
@@ -7489,7 +7591,7 @@ inline bool Arrange(const Snapshot& s, const Config& c, float x[kDockCount], int
                 float g = 0;
                 if (j) {
                     int a = m[j - 1];
-                    g = 4;
+                    g = c.gap > 0 ? (float)c.gap : 4.f;
                     if (today[a] == z && today[b] == z && natPos[b] == natPos[a] + 1 && s.l[b] >= s.r[a])
                         g = std::clamp(s.l[b] - s.r[a], 0.f, 48.f);
                 }
@@ -7522,8 +7624,10 @@ inline bool Arrange(const Snapshot& s, const Config& c, float x[kDockCount], int
             rightStart = lo;
         } else {
             float d = 0;
-            if (lo < leftEnd + 4) d = leftEnd + 4 - lo;
-            if (hi + d > rightStart - 4) d = rightStart - 4 - hi;
+            const float cl = c.gap > 0 ? (float)c.gap : 4.f;
+            if (lo < leftEnd + cl) d = leftEnd + cl - lo;
+            if (hi + d > rightStart - cl) d = rightStart - cl - hi;
+            if (lo + d < leftEnd + cl) d = leftEnd + cl - lo;  // never back over the left group
             if (d != 0)
                 for (int j = 0; j < n; ++j) x[m[j]] += d;
         }
@@ -7825,7 +7929,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Color, L"wallpaper.hoverColor2", L"Window edge second hover colour", L"#RRGGBB. The mauve side of the hover gradient.", L"#CBA6F7", {}, 0, 100, 1, L"Wallpaper switcher"},
 {K::Check, L"focus.moduleOn", L"Focus timer", L"A taskbar button that counts down work sessions and announces breaks.", L"0", {}, 0, 100, 0, L"Modules"},
 {K::Check, L"notes.moduleOn", L"Notes and to-do", L"A taskbar button with quick notes and a checklist in a glass popup.", L"0", {}, 0, 100, 0, L"Modules"},
-{K::Check, L"wintitle.moduleOn", L"Window title", L"Shows the icon and name of the app in front, beside the tray. Seamless Dock shows the same title in the middle of the bar, so keep only one of them on.", L"0", {}, 0, 100, 0, L"Modules"},
+{K::Check, L"wintitle.moduleOn", L"Window title", L"Shows the icon and name of the app in front, beside the tray or in the middle of the top bar. One switch and one place, so it never shows twice.", L"0", {}, 0, 100, 0, L"Modules"},
 {K::Number, L"focus.workMin", L"Work length", L"Minutes of work in each round. Range 1 to 240 (Suggested: 25).", L"25", {}, 1, 240, 11, L"Focus timer"},
 {K::Number, L"focus.breakMin", L"Break length", L"Minutes of break after each round. Range 1 to 120 (Suggested: 5).", L"5", {}, 1, 120, 11, L"Focus timer"},
 {K::Number, L"focus.longBreakMin", L"Long break length", L"Minutes of the long break. Range 1 to 240 (Suggested: 15).", L"15", {}, 1, 240, 11, L"Focus timer"},
@@ -7839,9 +7943,10 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"notes.motion", L"Open and close animation", L"The popup fades and slides in and out.", L"1", {}, 0, 100, 11, L"Notes and to-do"},
 {K::Choice, L"notes.motionStyle", L"Animation style", L"How the popup moves when it opens and closes.", L"global", {{L"global", L"Follow global style"}, {L"fadeSlide", L"Fade + slide"}, {L"fade", L"Pure fade"}, {L"pop", L"Pop and fade"}, {L"slide", L"Slide only"}}, 0, 100, 11, L"Notes and to-do"},
 {K::Choice, L"notes.motionSpeed", L"Animation speed", L"How fast the popup opens and closes.", L"global", {{L"global", L"Follow global speed"}, {L"veryQuick", L"Very quick"}, {L"quick", L"Quick"}, {L"normal", L"Normal"}, {L"relaxed", L"Relaxed"}, {L"slow", L"Slow"}}, 0, 100, 11, L"Notes and to-do"},
-{K::Number, L"wintitle.maxWidth", L"Longest width", L"Widest the title can get, in pixels. Range 60 to 600 (Suggested: 220).", L"220", {}, 60, 600, 11, L"Window title"},
-{K::Choice, L"wintitle.display", L"What to show", L"The window title, or only the app name.", L"title", {{L"title", L"Window title"}, {L"app", L"App name only"}}, 0, 100, 11, L"Window title"},
-{K::Text, L"wintitle.hideApps", L"Hide for these apps", L"Program names separated by commas, such as game.exe, vlc. The button hides while they are in front.", L"", {}, 0, 1440, 11, L"Window title"},
+{K::Choice, L"wintitle.placement", L"Where to show it", L"Beside the tray, or in the middle of the top bar. The top bar needs Dock at the screen edge turned on, with the taskbar at the top of the screen.", L"tray", {{L"tray", L"Beside the tray"}, {L"bar", L"Middle of the top bar"}}, 0, 100, 11, L"Window title"},
+{K::Number, L"wintitle.maxWidth", L"Longest width", L"Widest the title can get beside the tray, in pixels. Range 60 to 600 (Suggested: 220). The top bar title has its own width, Title width, in the dock settings.", L"220", {}, 60, 600, 11, L"Window title"},
+{K::Choice, L"wintitle.display", L"What to show", L"The window title, or only the app name. Works in both places.", L"title", {{L"title", L"Window title"}, {L"app", L"App name only"}}, 0, 100, 11, L"Window title"},
+{K::Text, L"wintitle.hideApps", L"Hide for these apps", L"Program names separated by commas, such as game.exe, vlc. The title hides while they are in front. Works in both places.", L"", {}, 0, 1440, 11, L"Window title"},
 {K::Check, L"moonlight.moduleOn", L"Remote connect", L"A remote connect button after the media island. Click it to pick a PC or TV and connect. Needs AI usage turned on.", L"0", {}, 0, 100, 0, L"Modules"},
 {K::Text, L"moonlight.app", L"App to open", L"The app Moonlight starts on the other PC, as it is named in Moonlight (Suggested: Desktop).", L"Desktop", {}, 0, 260, 11, L"Remote connect"},
 {K::Check, L"moonlight.nameWhileLive", L"Show the PC name while streaming", L"Shows the name of the PC beside the button while a stream is live or starting.", L"0", {}, 0, 100, 11, L"Remote connect"},
@@ -7850,6 +7955,23 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"moonlight.hideTip", L"Hide the hover tip", L"Stops the little tip that says what a click will do.", L"0", {}, 0, 100, 11, L"Remote connect"},
 {K::Text, L"moonlight.path", L"Moonlight location", L"Full path to Moonlight.exe. Leave it empty and the mod finds it by itself.", L"", {}, 0, 260, 11, L"Remote connect"},
 {K::Text, L"moonlight.tvs", L"TVs to connect", L"Name=address pairs, split by semicolons. The TVs show your screen through scrcpy. Type none to hide them.", L"Master bedroom TV=192.168.0.20:5555; Living room TV=192.168.0.17:5555", {}, 0, 1440, 11, L"Remote connect"},
+{K::Check, L"logitechBattery.showPercentage", L"Show the percent", L"The charge as a number under each device.", L"1", {}, 0, 100, 11, L"Battery dock"},
+{K::Check, L"logitechBattery.openGHubOnClick", L"A click opens G HUB", L"Click a device to open Logitech G HUB.", L"1", {}, 0, 100, 11, L"Battery dock"},
+{K::Check, L"logitechBattery.showNewDevices", L"Show new devices", L"Devices with no rule of their own show up by themselves.", L"1", {}, 0, 100, 11, L"Battery dock"},
+{K::Check, L"logitechBattery.directHidpp", L"Read batteries without G HUB", L"Reads Logitech devices straight from the receiver, so the dock works with G HUB closed.", L"1", {}, 0, 100, 11, L"Battery dock"},
+{K::Choice, L"logitechBattery.iconStyle", L"What to show", L"The battery, the device icon, or both.", L"batteryAndDevice", {{L"batteryAndDevice", L"Battery and device icon"}, {L"battery", L"Battery only"}, {L"device", L"Device and charging icon"}}, 0, 100, 11, L"Battery dock"},
+{K::Choice, L"logitechBattery.placement", L"Where it sits", L"Where the battery dock sits in the tray.", L"batteryArea", {{L"batteryArea", L"After network and volume"}, {L"beforeIcons", L"Before tray overflow"}, {L"beforeOmni", L"Before network and volume"}, {L"beforeClock", L"Before the clock"}}, 0, 100, 11, L"Battery dock"},
+{K::Choice, L"logitechBattery.colorStyle", L"Colour", L"Mocha blue to mauve, or the taskbar's own text colour.", L"mochaGradient", {{L"mochaGradient", L"Blue to mauve"}, {L"native", L"Match taskbar text colour"}}, 0, 100, 11, L"Battery dock"},
+{K::Color, L"logitechBattery.gradientStart", L"Gradient start colour", L"#RRGGBB. Mocha blue is #89B4FA.", L"#89B4FA", {}, 0, 100, 11, L"Battery dock"},
+{K::Color, L"logitechBattery.gradientEnd", L"Gradient end colour", L"#RRGGBB. Mocha mauve is #CBA6F7.", L"#CBA6F7", {}, 0, 100, 11, L"Battery dock"},
+{K::Number, L"logitechBattery.refreshSeconds", L"Check every (seconds)", L"How often the batteries are read when nothing tells the dock first. Range 30 to 300.", L"30", {}, 30, 300, 11, L"Battery dock"},
+{K::Number, L"logitechBattery.iconSize", L"Battery size", L"Size of the battery drawing, in pixels. Range 12 to 24.", L"16", {}, 12, 24, 11, L"Battery dock"},
+{K::Number, L"logitechBattery.lowBatteryPercent", L"Low battery at (%)", L"The battery turns yellow at this charge. Range 10 to 50.", L"20", {}, 10, 50, 11, L"Battery dock"},
+{K::Number, L"logitechBattery.dockGap", L"Space beside the dock", L"Pixels between the battery dock and the docks next to it. Range 1 to 24.", L"4", {}, 1, 24, 11, L"Battery dock"},
+{K::Number, L"logitechBattery.innerGap", L"Space inside the dock", L"Room at each end of the battery dock; device columns get twice that. Range 1 to 24.", L"3", {}, 1, 24, 11, L"Battery dock"},
+{K::Number, L"logitechBattery.percentSize", L"Percent text size", L"Size of the charge percentage, in pixels. Range 8 to 14.", L"12", {}, 8, 14, 11, L"Battery dock"},
+{K::Number, L"logitechBattery.deviceIconSize", L"Device icon size", L"The mouse or controller icon beside each battery, in pixels. Range 8 to 16.", L"14", {}, 8, 16, 11, L"Battery dock"},
+{K::Number, L"logitechBattery.partGap", L"Space between parts", L"Pixels between the device icon, the battery and the percentage. Range 1 to 6.", L"2", {}, 1, 6, 11, L"Battery dock"},
 {K::Check, L"appState.moduleOn", L"App marks", L"Marks each taskbar app by window state on a frame round its icon.", L"0", {}, 0, 100, 0, L"Modules"},
 {K::Text, L"appState.Frame.Offsets", L"Distance from the icon", L"Left, top, right and bottom gap between the icon and its frame, in pixels.", L"5, 5, 5, 5", {}, 0, 64, 12, L"Frame"},
 {K::Text, L"appState.Frame.CornerRadius", L"Corner radius", L"How round the frame corners are, in pixels.", L"6", {}, 0, 64, 12, L"Frame"},
@@ -8141,6 +8263,9 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"clock.textColor", L"Text colour", L"A hex colour. Leave empty to match the taskbar text.", L"", {}, 0, 100, 5, L"Clock"},
 {K::Text, L"clock.accentColor", L"Pill colour", L"Fill colour of the day, temperature and weather pills, like #D71921 for red. Leave empty to use the text colour.", L"", {}, 0, 100, 5, L"Clock"},
 {K::Text, L"clock.accentColor2", L"Pill gradient end", L"The pills blend from the pill colour into this one. Leave empty for one solid colour.", L"#CBA6F7", {}, 0, 100, 5, L"Clock"},
+{K::Choice, L"clock.chipStyle", L"Pill style", L"Mixed fills the day and temperature pills and outlines the month. Filled fills them all. Outlined draws every pill as an outline with no tail.", L"mixed", {{L"mixed", L"Mixed"}, {L"filled", L"All filled"}, {L"outlined", L"All outlined"}}, 0, 100, 5, L"Clock"},
+{K::Check, L"clock.hideBubbleTail", L"Hide the bubble tail", L"Takes the small pointer off the weather bubble. Outlined pills never have one.", L"0", {}, 0, 100, 5, L"Clock"},
+{K::Number, L"clock.pillGap", L"Gap between pills", L"Space between the day pill and the month pill, in pixels. Range 0 to 12 (Suggested: 0).", L"0", {}, 0, 12, 5, L"Clock"},
 {K::Check, L"clock.weather.enabled", L"Show weather", L"Shows the weather from Open-Meteo, a free weather site. Needs a location below.", L"0", {}, 0, 100, 5, L"Weather"},
 {K::Text, L"clock.weather.location", L"Location", L"A city, like Sydney, or a map spot, like -33.87,151.21.", L"", {}, 0, 100, 5, L"Weather"},
 {K::Check, L"clock.weather.detectLocation", L"Find my location by itself", L"When the location is empty, guesses it from your internet address. That address goes to ipwho.is, or get.geojs.io if that fails.", L"0", {}, 0, 100, 5, L"Weather"},
@@ -8288,7 +8413,13 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"layout.clockZone", L"Where it sits", L"Pick the left, centre or right part of the taskbar. Where it is today keeps its usual spot.", L"today", {{L"today", L"Where it is today"}, {L"left", L"Left"}, {L"centre", L"Centre"}, {L"right", L"Right"}}, 0, 100, 13, L"Clock"},
 {K::Number, L"layout.clockOrder", L"Place in line", L"1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.", L"0", {}, 0, 20, 13, L"Clock"},
 {K::Number, L"layout.clockNudge", L"Space on its left", L"Extra room before it, in pixels. 0 keeps the usual gap.", L"0", {}, 0, 300, 13, L"Clock"},
-{K::Check, L"layout.hideBarFill", L"Hide the taskbar fill", L"Takes away the bar behind the docks and its edge, so only the docks show with gaps between them.", L"0", {}, 0, 100, 13, L"Taskbar"}
+{K::Number, L"layout.dockGap", L"Gap between docks", L"Pixels between neighbouring docks. 0 keeps the usual gap (4, or 3 when the fill is hidden).", L"0", {}, 0, 24, 13, L"Taskbar"},
+{K::Check, L"layout.hideBarFill", L"Hide the taskbar fill", L"Takes away the bar behind the docks and its edge, so only the docks show with gaps between them.", L"0", {}, 0, 100, 13, L"Taskbar"},
+{K::Check, L"layout.swapDiff", L"Compare settings before reloading", L"A change only wakes the parts whose own settings changed, so one tweak no longer rebuilds the whole taskbar. Turn it off to wake every part on every change, as before.", L"1", {}, 0, 100, 13, L"Taskbar"},
+{K::Check, L"layout.swapCover", L"Cover the taskbar during a reload", L"When the whole mod has to reload, hides the app buttons, tray and clock with the docks and shows them together when the new taskbar is ready. Needs the AI usage module on.", L"1", {}, 0, 100, 13, L"Taskbar"},
+{K::Number, L"layout.swapFadeMs", L"Fade time after a reload, in milliseconds", L"How long the docks and covered parts take to fade back in. 0 shows them at once.", L"160", {}, 0, 2000, 13, L"Taskbar"},
+{K::Number, L"layout.swapMaxMs", L"Longest cover after a reload, in milliseconds", L"The taskbar is shown again after this long even if something is still moving.", L"4000", {}, 1000, 15000, 13, L"Taskbar"},
+{K::Number, L"layout.swapSafetyMs", L"Safety time for the cover, in milliseconds", L"The covered parts come back by themselves after this long, even if the new copy of the mod never loads.", L"20000", {}, 5000, 60000, 13, L"Taskbar"}
     };
 }
 
@@ -13503,7 +13634,11 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 Set_ApplyFrame(*w);
             }
             return 0;
-        case WM_APP_SETTINGS_ACTIVATE: ShowWindow(hwnd, SW_RESTORE); ForceForeground(hwnd); return 0;
+        case WM_APP_SETTINGS_ACTIVATE:
+            if (wParam) Set_GoPage(*w, std::clamp((int)wParam - 1, 0, kSetPageCount - 1));
+            ShowWindow(hwnd, SW_RESTORE);
+            ForceForeground(hwnd);
+            return 0;
         case WM_NCCALCSIZE:
             // No system title bar: keep the side and bottom frames, the client starts at the top edge.
             if (wParam && !w->render && !w->nativeTitle) {
@@ -14150,7 +14285,78 @@ void OpenSettingsWindow() {
  if(g_settingsThread) { if(WaitForSingleObject(g_settingsThread,0)==WAIT_TIMEOUT) return; CloseHandle(g_settingsThread); }
  g_settingsStop=false; g_settingsThread=CreateThread(nullptr,0,SettingsThread,nullptr,0,nullptr);
 }
+// Opens the settings window on one page; an open window jumps to it.
+void OpenSettingsOnPage(int page) {
+ page = std::clamp(page, 0, kSetPageCount - 1);
+ Wh_SetIntValue(L"Settings_Page", page);
+ if (HWND hwnd = g_settingsWnd) { PostMessageW(hwnd, WM_APP_SETTINGS_ACTIVATE, (WPARAM)(page + 1), 0); return; }
+ OpenSettingsWindow();
+}
+
+// Saves from a dock's right-click menu, through windhawk-cli like the settings window.
+// Each save runs on its own short thread so the taskbar never waits; unload waits for them.
+static std::mutex g_saveMx;
+static std::vector<HANDLE> g_saveThreads;
+static HANDLE g_saveStop = nullptr;
+static bool g_saveClosed = false;
+
+static DWORD WINAPI SaveSettingsThread(LPVOID param) {
+ std::unique_ptr<std::wstring> params(static_cast<std::wstring*>(param));
+ std::wstring cli = Set_CliPath();
+ if (cli.empty()) { Wh_Log(L"[Settings] windhawk-cli.exe not found, nothing saved"); return 0; }
+ HRESULT co = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+ SHELLEXECUTEINFOW info{sizeof(info)};
+ info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
+ info.lpVerb = L"runas";
+ info.lpFile = cli.c_str();
+ info.lpParameters = params->c_str();
+ info.nShow = SW_HIDE;
+ if (ShellExecuteExW(&info) && info.hProcess) {
+  HANDLE waits[2] = {info.hProcess, g_saveStop};
+  WaitForMultipleObjects(g_saveStop ? 2 : 1, waits, FALSE, 15000);
+  CloseHandle(info.hProcess);
+ } else {
+  Wh_Log(L"[Settings] could not start windhawk-cli: %u", GetLastError());
+ }
+ if (SUCCEEDED(co)) CoUninitialize();
+ return 0;
+}
+
+void SaveSettingsAsync(const std::vector<std::pair<std::wstring, std::wstring>>& values) {
+ if (values.empty()) return;
+ std::wstring params = L"--quiet mod settings set " + Set_QuoteArg(::st::kRealModId);
+ for (auto& kv : values) params += L" " + Set_QuoteArg(kv.first + L"=" + kv.second);
+ std::lock_guard<std::mutex> lock(g_saveMx);
+ if (g_saveClosed) return;
+ if (!g_saveStop) g_saveStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+ for (auto it = g_saveThreads.begin(); it != g_saveThreads.end();) {
+  if (WaitForSingleObject(*it, 0) == WAIT_OBJECT_0) { CloseHandle(*it); it = g_saveThreads.erase(it); }
+  else ++it;
+ }
+ auto* p = new std::wstring(std::move(params));
+ HANDLE t = CreateThread(nullptr, 0, SaveSettingsThread, p, 0, nullptr);
+ if (t) g_saveThreads.push_back(t);
+ else delete p;
+}
+
+static void StopSettingsSaves() {
+ std::vector<HANDLE> threads;
+ {
+  std::lock_guard<std::mutex> lock(g_saveMx);
+  g_saveClosed = true;
+  threads.swap(g_saveThreads);
+  if (g_saveStop) SetEvent(g_saveStop);
+ }
+ bool all = true;
+ for (HANDLE t : threads) {
+  if (WaitForSingleObject(t, 20000) != WAIT_OBJECT_0) all = false;
+  CloseHandle(t);
+ }
+ if (all && g_saveStop) { CloseHandle(g_saveStop); g_saveStop = nullptr; }
+}
+
 void CloseSettingsWindow() {
+ StopSettingsSaves();
  g_settingsStop=true;
  if(HWND hwnd=g_settingsWnd) PostMessageW(hwnd,WM_CLOSE,0,0);
  if(g_settingsThread) { WaitForSingleObject(g_settingsThread,15000); CloseHandle(g_settingsThread); g_settingsThread=nullptr; }
@@ -20623,7 +20829,7 @@ double WeatherAwareLeftOffset(const ModSettings& settings) {
     HWND taskbar = g_taskbarWindow.load();
     auto edge = reinterpret_cast<INT_PTR>(
         taskbar ? GetPropW(taskbar, L"WindhawkTaskbarWeatherRightDip") : nullptr);
-    return edge > 0 && edge < 2000 ? static_cast<double>(edge + 6)
+    return edge > 0 && edge < 2000 ? static_cast<double>(edge + (Wh_GetIntSetting(L"layout.dockGap") > 0 ? Wh_GetIntSetting(L"layout.dockGap") : 6))
                                   : static_cast<double>(settings.leftOffset);
 }
 
@@ -20996,7 +21202,8 @@ void ApplyReservedSpace(const ModSettings& settings) {
                L"the new base");
     }
     g_reservedMargin = settings.reserveSpace
-                           ? WeatherAwareLeftOffset(settings) + g_widgetWidth +
+                           ? WeatherAwareLeftOffset(settings) + DisplayedWidgetWidth() +
+                                 (g_islandsOn ? g_islandPadding : 0.0) +
                                  settings.reserveGap
                            : 0.0;
     double wantLeft = baseLeft + g_reservedMargin;
@@ -35729,7 +35936,7 @@ float WidgetAwareOffset(float scale) {
     if (player > 0) return (player + shift) * scale;
     auto edge = reinterpret_cast<INT_PTR>(GetPropW(taskbar, L"WindhawkTaskbarSystemInfoRightDip"));
     if (edge <= 0) return g_taskbarOffset * scale;
-    return edge > 0 ? (edge + 8 + shift) * scale : g_taskbarOffset * scale;
+    return edge > 0 ? (edge + (Wh_GetIntSetting(L"layout.dockGap") > 0 ? Wh_GetIntSetting(L"layout.dockGap") : 8) + shift) * scale : g_taskbarOffset * scale;
 }
 
 HMONITOR TaskbarMonitor() { return MonitorFromWindow(MainTaskbar(), MONITOR_DEFAULTTOPRIMARY); }
@@ -87475,7 +87682,7 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     p.GradRing(row, 10, hov, 1.5f);
     if (w.kbd && w.focus == k) p.GradRing(row, 10, 1.0f, 2.0f);
 
-    float textW = w.contentW - 2 * kSetRowPad - Set_ControlW(f) - 24;
+    float textW = Set_TextLaneW(f, row.right - row.left);
     float lh = Set_TextH(w.fLabel.get(), f.label, textW);
     float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
     float strip = f.kind == SetField::Color ? kSetChipStrip : 0;
@@ -102543,9 +102750,6 @@ void BeforeUninit() {
 // way the settings window does, and the mod reloads with the new set.
 namespace modmenu {
 
-constexpr wchar_t kLogitechMod[] = L"logitech-battery-tray";
-constexpr wchar_t kRecycleTrayMod[] = L"local@recycle-bin-tray-plus";
-
 bool Enabled() {
     return Wh_GetIntSetting(L"modules.enabled") != 0;
 }
@@ -102574,21 +102778,6 @@ void PostDock(WPARAM command, LPARAM value) {
     if (HWND dock = FindWindowW(L"SeamlessDock", nullptr)) {
         PostMessageW(dock, DockMessage(), command, value);
     }
-}
-
-// 0 = not installed, 1 = off, 2 = on.
-int OtherModState(const wchar_t* id) {
-    std::wstring path = std::wstring(L"SOFTWARE\\Windhawk\\Engine\\Mods\\") + id;
-    HKEY key = nullptr;
-    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, path.c_str(), 0, KEY_QUERY_VALUE | KEY_WOW64_64KEY,
-                      &key) != ERROR_SUCCESS) {
-        return 0;
-    }
-    DWORD value = 0, size = sizeof(value), type = 0;
-    LONG result = RegQueryValueExW(key, L"Disabled", nullptr, &type,
-                                   reinterpret_cast<BYTE*>(&value), &size);
-    RegCloseKey(key);
-    return result == ERROR_SUCCESS && type == REG_DWORD && value ? 1 : 2;
 }
 
 // Runs windhawk-cli on a tracked thread and does not wait for it: the change
@@ -102628,9 +102817,23 @@ void SaveSetting(std::wstring const& key, bool on) {
     SaveSettings({{key, on}});
 }
 
-void SetOtherMod(const wchar_t* id, bool on) {
-    RunCli(std::wstring(L"--quiet mod ") + (on ? L"enable " : L"disable ") +
-           ::stset::Set_QuoteArg(id));
+// Window title: the one switch and its place. place: 0 keep, 1 beside the tray, 2 top bar.
+// "wintitle.merged" is written with it so the old dock switch never decides again.
+void SaveWindowTitle(bool on, int place) {
+    std::wstring params = L"--quiet mod settings set " + ::stset::Set_QuoteArg(::st::kRealModId);
+    params += L" " + ::stset::Set_QuoteArg(on ? L"wintitle.moduleOn=1" : L"wintitle.moduleOn=0");
+    if (place == 1) params += L" " + ::stset::Set_QuoteArg(L"wintitle.placement=tray");
+    if (place == 2) params += L" " + ::stset::Set_QuoteArg(L"wintitle.placement=bar");
+    params += L" " + ::stset::Set_QuoteArg(L"wintitle.merged=1");
+    RunCli(std::move(params));
+}
+
+// Once, at start: moves the old pair of title switches (the tray module and the dock's own
+// title switch) into the one Window title setting. What shows now keeps showing.
+void MigrateWindowTitle() {
+    if (::Wh_GetIntSetting(L"wintitle.merged")) return;
+    int mode = ::st::TitleMode();
+    SaveWindowTitle(mode != 0, mode == 2 ? 2 : 1);
 }
 
 using Click = std::function<void()>;
@@ -102672,14 +102875,20 @@ wuxc::MenuFlyoutSubItem AddGroup(wuxc::MenuFlyoutSubItem const& menu, const wcha
     return group;
 }
 
-void AddOtherMod(wuxc::MenuFlyoutSubItem const& menu, const wchar_t* text, const wchar_t* id) {
-    int state = OtherModState(id);
-    if (!state) {
-        return;
-    }
-    bool on = state == 2;
-    std::wstring copy = id;
-    AddToggle(menu, text, on, [copy, on]() { SetOtherMod(copy.c_str(), !on); });
+// One Window title entry for both places: the switch, then where it shows.
+void AddWindowTitle(wuxc::MenuFlyoutSubItem const& menu) {
+    int mode = ::st::TitleMode();
+    bool dockOn = ::Wh_GetIntSetting(L"dock.enabled") != 0;
+    auto group = AddGroup(menu, L"Window title", L"\xE8A7");
+    AddToggle(group, L"Show window title", mode != 0, [mode]() { SaveWindowTitle(mode == 0, 0); });
+    group.Items().Append(wuxc::MenuFlyoutSeparator{});
+    auto tray = tps::MakeChoice(L"Beside the tray", mode == 1);
+    tps::AddClick(tray, [](wf::IInspectable const&, wux::RoutedEventArgs const&) { SaveWindowTitle(true, 1); });
+    group.Items().Append(tray);
+    auto bar = tps::MakeChoice(L"Middle of the top bar", mode == 2);
+    bar.IsEnabled(dockOn || mode == 2);
+    tps::AddClick(bar, [](wf::IInspectable const&, wux::RoutedEventArgs const&) { SaveWindowTitle(true, 2); });
+    group.Items().Append(bar);
 }
 
 wuxc::MenuFlyoutSubItem BuildModules(LONG_PTR dock) {
@@ -102700,25 +102909,24 @@ wuxc::MenuFlyoutSubItem BuildModules(LONG_PTR dock) {
     // Every module and folded-in part, so the menu matches the settings window (owner
     // 2026-12-08: the old list skipped the window title and every folded-in part, and
     // pointed at the separate battery and Recycle Bin mods that are now part of this one).
-    AddModule(menu, L"System stats", 0);
-    AddModule(menu, L"Media player", 1);
+    AddModule(menu, L"System info and weather", 0);
+    AddModule(menu, L"Media player and audio bars", 1);
     AddModule(menu, L"AI usage", 6);
-    AddModule(menu, L"Window title", 14);
+    AddWindowTitle(menu);
     AddModule(menu, L"Notes and to-do", 13);
     AddModule(menu, L"Focus timer", 12);
     AddModule(menu, L"Remote connect", 17);
-    AddPart(menu, L"Mouse battery", L"logitechBattery");
-    AddUtilsSetting(menu, L"Date and time", L"modules.showClock");
-    AddUtilsSetting(menu, L"Tray icons", L"modules.showTray");
-    AddModule(menu, L"Clock island", 3);
+    AddPart(menu, L"Logitech battery", L"logitechBattery");
+    AddUtilsSetting(menu, L"Show date and time", L"modules.showClock");
+    AddUtilsSetting(menu, L"Show the tray corner", L"modules.showTray");
+    AddModule(menu, L"Clock", 3);
     AddModule(menu, L"Apps dock", 2);
     // The tray's Recycle Bin sits beside the dock's one (owner 2026-12-11: it was only under
     // Tray, so the menu looked like it had lost the tray switch).
     AddPart(menu, L"Recycle Bin in the tray", L"recycleBin");
     if (dock >= 0) {
-        bool recycle = (dock & 0x10) != 0, title = (dock & 0x20) != 0;
+        bool recycle = (dock & 0x10) != 0;
         AddToggle(menu, L"Recycle Bin in the dock", recycle, [recycle]() { PostDock(3, !recycle); });
-        AddToggle(menu, L"App names in the dock", title, [title]() { PostDock(4, !title); });
     }
 
     menu.Items().Append(wuxc::MenuFlyoutSeparator{});
@@ -102738,10 +102946,11 @@ wuxc::MenuFlyoutSubItem BuildModules(LONG_PTR dock) {
     AddPart(tray, L"DSX tray fix", L"dsxTrayFix");
 
     auto bar = AddGroup(menu, L"Taskbar and previews", L"\xE90E");
-    AddModule(bar, L"Hide tooltips", 4);
+    AddModule(bar, L"Hide taskbar tooltips", 4);
     AddModule(bar, L"App marks", 16);
-    AddModule(bar, L"Preview highlight", 18);
+    AddModule(bar, L"Window preview highlight", 18);
     AddModule(bar, L"Stay up for panels", 19);
+    AddModule(bar, L"Flash sounds", 20);
     AddPart(bar, L"Preview size", L"thumbnailSize");
     AddPart(bar, L"Preview details", L"thumbnailStats");
     AddPart(bar, L"Window count badge", L"badgeCounter");
@@ -102763,7 +102972,7 @@ wuxc::MenuFlyoutSubItem BuildModules(LONG_PTR dock) {
     AddPart(pops, L"Notification look", L"notificationCenter");
     AddPart(pops, L"Notification place", L"notificationsPlacement");
     AddPart(pops, L"Panel places", L"flyoutPositions");
-    AddPart(pops, L"Action center screen", L"actionCenterDisplay");
+    AddPart(pops, L"Action centre screen", L"actionCenterDisplay");
     AddPart(pops, L"Indicator place", L"osdPosition");
     AddPart(pops, L"Pill indicators", L"osdPill");
     AddPart(pops, L"Screen brightness", L"brightness");
@@ -113794,7 +114003,7 @@ static void OnContext(int kind) {
     int cmd = ::stset::Set_TrayMenu(g_host, items, &pt);
     g_inMenu = false;
     if (cmd == 9) {
-        ::stset::OpenSettingsWindow();
+        ::stset::OpenSettingsOnPage(11);
         return;
     }
     if (kind == kFocus) {
@@ -114035,6 +114244,7 @@ using winrt::Windows::Foundation::IInspectable;
 
 constexpr UINT WM_M_CLICK = WM_APP + 61;
 constexpr UINT WM_M_CFG = WM_APP + 62;
+constexpr UINT WM_M_MENU = WM_APP + 63;
 constexpr UINT_PTR kTimerPoll = 1;
 constexpr wchar_t kHostCls[] = L"SeamlessTaskbarMoonlightHost";
 constexpr wchar_t kBoxName[] = L"SeamlessMoonlightDock";
@@ -114080,6 +114290,7 @@ static Cfg LoadCfg() {
     if (c.tvs.empty()) c.tvs = kDefaultTvs;
     int g = ::Wh_GetIntSetting(L"media.AppearanceSettings.BackgroundStyleSettings.islandGap");
     c.gap = (g >= 0 && g <= 40) ? g : 4;
+    { int lg = ::Wh_GetIntSetting(L"layout.dockGap"); if (lg > 0) c.gap = std::clamp(lg, 1, 24); }
     return c;
 }
 
@@ -114659,40 +114870,116 @@ static void Disconnect(Host& h) {
     Wh_Log(L"[Moonlight] closing the stream from %s", h.name.c_str());
 }
 
-// The PC menu: the same native menu the media player and the audio bars use, so it gets the
-// system menu look and motion. Opens under the cursor, kept clear of the taskbar.
-static void PickAndConnect() {
-    std::vector<std::wstring> names;
-    HMENU menu = CreatePopupMenu();
-    if (!menu) return;
-    // PCs first, then the TVs under a line.
+// Our glass menu under the cursor, from the host thread.
+static int ShowGlassMenu(const std::vector<::stset::SetMenuItem>& items) {
+    DPI_AWARENESS_CONTEXT old = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    POINT pt{};
+    GetCursorPos(&pt);
+    SetForegroundWindow(g_host);
+    g_inMenu = true;
+    int cmd = ::stset::Set_TrayMenu(g_host, items, &pt);
+    g_inMenu = false;
+    if (old) SetThreadDpiAwarenessContext(old);
+    return cmd;
+}
+
+// PCs first, then the TVs under a line. Row ids are base + index into names, so a poll that
+// rebuilds g_hosts while the menu is open cannot point a click at the wrong host.
+static void HostRows(std::vector<::stset::SetMenuItem>& out, std::vector<std::wstring>& names, int base,
+                     bool busyOnly) {
     for (int pass = 0; pass < 2; ++pass) {
         bool lined = false;
         for (auto& h : g_hosts) {
             if (h.serial.empty() != (pass == 0)) continue;
-            if (pass == 1 && !names.empty() && !lined) {
-                AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+            if (busyOnly && h.state == kIdle) continue;
+            if (pass == 1 && !out.empty() && !lined) {
+                out.push_back(::stset::Set_MenuSep());
                 lined = true;
             }
-            std::wstring label;
-            for (wchar_t ch : h.name) {
-                label += ch;
-                if (ch == L'&') label += L'&';
-            }
+            PCWSTR hint = h.state == kLive ? L"Live" : h.state == kConnecting ? L"Starting" : L"";
+            out.push_back(::stset::Set_MenuRow(base + (int)names.size(), h.serial.empty() ? L"\xF108" : L"\xF26C",
+                                               h.name.c_str(), false, false, hint));
             names.push_back(h.name);
-            AppendMenuW(menu, MF_STRING, names.size(), label.c_str());
         }
     }
-    if (names.empty()) AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, L"Nothing to connect to yet");
-    POINT pt{};
-    GetCursorPos(&pt);
-    g_inMenu = true;
-    UINT cmd = mod_media::fmp::TrackNativeMenu(menu, pt);
-    g_inMenu = false;
-    DestroyMenu(menu);
-    if (cmd < 1 || cmd > names.size()) return;
+}
+
+static void ConnectByName(const std::wstring& name) {
     for (auto& h : g_hosts)
-        if (SameText(h.name, names[cmd - 1])) Connect(h);
+        if (SameText(h.name, name)) {
+            Connect(h);
+            return;
+        }
+}
+
+static void DisconnectByName(const std::wstring& name) {
+    for (auto& h : g_hosts)
+        if (SameText(h.name, name) && h.state != kIdle) Disconnect(h);
+}
+
+// The PC menu: our glass menu, opened under the cursor.
+static void PickAndConnect() {
+    std::vector<std::wstring> names;
+    std::vector<::stset::SetMenuItem> items;
+    HostRows(items, names, 1, false);
+    if (names.empty()) items.push_back(::stset::Set_MenuRow(0, L"\xF05A", L"Nothing to connect to yet", false, true));
+    int cmd = ShowGlassMenu(items);
+    if (g_closing) return;
+    if (cmd >= 1 && cmd <= (int)names.size()) ConnectByName(names[cmd - 1]);
+}
+
+static void SaveMoonlight(PCWSTR key, bool on) {
+    ::stset::SaveSettingsAsync({{std::wstring(L"moonlight.") + key, on ? L"1" : L"0"}});
+}
+
+// Right-click: stop everything, connect or stop one, the look switches, and settings.
+static void OnMenu() {
+    if (g_inMenu) return;
+    Poll();
+    Cfg c = Config();
+    std::vector<std::wstring> all, busy;
+    std::vector<::stset::SetMenuItem> connect, stopOne, items;
+    HostRows(connect, all, 100, false);
+    HostRows(stopOne, busy, 200, true);
+    if (all.empty()) connect.push_back(::stset::Set_MenuRow(0, L"\xF05A", L"Nothing to connect to yet", false, true));
+    std::wstring exe = MoonlightExe(c);
+    items.push_back(::stset::Set_MenuRow(1, L"\xF04D", L"Stop all connections", false, busy.empty()));
+    items.push_back(::stset::Set_MenuSub(L"\xF1E6", L"Connect to", connect));
+    if (busy.size() >= 2) items.push_back(::stset::Set_MenuSub(L"\xF127", L"Stop one", stopOne));
+    items.push_back(::stset::Set_MenuSep());
+    items.push_back(::stset::Set_MenuRow(10, L"\xF111", L"Show a status dot", c.dot));
+    items.push_back(::stset::Set_MenuRow(11, L"\xF2BB", L"Show the PC name while streaming", c.names));
+    items.push_back(::stset::Set_MenuRow(12, L"\xF0C8", L"Light the edge while streaming", c.edgeLive));
+    items.push_back(::stset::Set_MenuRow(13, L"\xF05A", L"Show the hover tip", c.tip));
+    items.push_back(::stset::Set_MenuSep());
+    items.push_back(::stset::Set_MenuRow(20, L"\xF08E", L"Open Moonlight", false, exe.empty()));
+    items.push_back(::stset::Set_MenuRow(21, L"\xF021", L"Check the PCs and TVs again"));
+    items.push_back(::stset::Set_MenuSep());
+    items.push_back(::stset::Set_MenuRow(9, L"\xF013", L"Remote connect settings"));
+    int cmd = ShowGlassMenu(items);
+    if (g_closing || cmd <= 0) return;
+    if (cmd == 1) {
+        for (auto& h : g_hosts)
+            if (h.state != kIdle) Disconnect(h);
+    } else if (cmd >= 100 && cmd < 100 + (int)all.size()) {
+        ConnectByName(all[cmd - 100]);
+    } else if (cmd >= 200 && cmd < 200 + (int)busy.size()) {
+        DisconnectByName(busy[cmd - 200]);
+    } else if (cmd == 10) {
+        SaveMoonlight(L"statusDot", !c.dot);
+    } else if (cmd == 11) {
+        SaveMoonlight(L"nameWhileLive", !c.names);
+    } else if (cmd == 12) {
+        SaveMoonlight(L"edgeWhileLive", !c.edgeLive);
+    } else if (cmd == 13) {
+        SaveMoonlight(L"hideTip", c.tip);
+    } else if (cmd == 20) {
+        if (!exe.empty()) ShellExecuteW(nullptr, L"open", exe.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    } else if (cmd == 9) {
+        ::stset::OpenSettingsOnPage(11);
+        return;
+    }
+    if (!g_closing) Poll();
 }
 
 // One button: while anything is live or starting, a click closes it; otherwise the PC menu opens.
@@ -114713,6 +115000,9 @@ static LRESULT CALLBACK HostProc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
     switch (m) {
         case WM_M_CLICK:
             OnClick();
+            return 0;
+        case WM_M_MENU:
+            OnMenu();
             return 0;
         case WM_M_CFG:
             Poll();
@@ -114956,6 +115246,10 @@ static BtnUi BuildButton() {
     root.Tapped([](IInspectable const&, wux::Input::TappedRoutedEventArgs const& e) {
         e.Handled(true);
         if (g_host) PostMessageW(g_host, WM_M_CLICK, 0, 0);
+    });
+    root.RightTapped([](IInspectable const&, wux::Input::RightTappedRoutedEventArgs const& e) {
+        e.Handled(true);
+        if (g_host) PostMessageW(g_host, WM_M_MENU, 0, 0);
     });
 
     b.root = root;
@@ -115830,18 +116124,19 @@ static void ApplyUi() {
                     // Where the tray group started, before it packed: a dock right of the
                     // middle is inside the tray group only if it reached past this.
                     const float trayStart = anchor;
+                    const float tg = c.gap > 0 ? (float)c.gap : kTightGap;
                     if (!arranged && !traySet.empty()) {
                         std::sort(traySet.begin(), traySet.end(), [&](int x, int y) { return s.l[x] > s.l[y]; });
                         float edge = s.width - kTightSide;
                         for (int i : traySet) {
                             dx[i] = std::round(edge - s.r[i]);
-                            edge = s.l[i] + dx[i] - kTightGap;
+                            edge = s.l[i] + dx[i] - tg;
                         }
-                        anchor = edge + kTightGap;
+                        anchor = edge + tg;
                     }
                     // One gap for every pair of docks, left and right (owner, 2026-12-06:
                     // 3 to 4 px read as cramped and uneven next to the battery dock's).
-                    const float gap = kTightGap;
+                    const float gap = tg;
                     std::sort(left.begin(), left.end(), [&](int x, int y) { return s.l[x] < s.l[y]; });
                     for (size_t k = 0; k < left.size(); ++k) {
                         int i = left[k];
@@ -116043,6 +116338,7 @@ static void ReadConfig() {
         c.order[i] = std::clamp(Wh_GetIntSetting(L"layout.%sOrder", kDocks[i].key), 0, 20);
         c.nudge[i] = std::clamp(Wh_GetIntSetting(L"layout.%sNudge", kDocks[i].key), 0, 300);
     }
+    c.gap = std::clamp(Wh_GetIntSetting(L"layout.dockGap"), 0, 24);
     g_cfgAny = c.Any();
     std::lock_guard<std::mutex> lk(g_mx);
     g_cfg = c;
@@ -124991,18 +125287,96 @@ inline bool IsDock(winrt::hstring const& name) {
     return false;
 }
 
+// The stock parts that show raw while the mod is down: the app buttons, the tray chevron, the tray
+// icons and the stock clock. They are covered with the docks, on a timer that gives them back.
+inline const wchar_t* const kStock[] = {L"TaskbarFrameRepeater", L"NotifyIconStack",
+                                        L"NotificationAreaIcons", L"NotificationCenterButton"};
+inline bool IsStock(winrt::hstring const& name) {
+    for (auto n : kStock)
+        if (name == n) return true;
+    return false;
+}
+
+inline int Cfg(const wchar_t* name, int def, int lo, int hi) {
+    int v = def;
+    try { v = ::Wh_GetIntSetting(L"%s", name); } catch (...) {}
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+inline bool CoverOn() { return Cfg(L"layout.swapCover", 1, 0, 1) != 0; }
+inline int FadeMs() { return Cfg(L"layout.swapFadeMs", 160, 0, 2000); }
+inline ULONGLONG MaxMs() { return (ULONGLONG)Cfg(L"layout.swapMaxMs", 4000, 1000, 15000); }
+inline int SafetyMs() { return Cfg(L"layout.swapSafetyMs", 20000, 5000, 60000); }
+
+// True when Windhawk has the mod switched off (not reloading): then nothing new will take over,
+// so the stock parts are not covered.
+inline bool ModDisabled() {
+    std::wstring path = L"SOFTWARE\\Windhawk\\Engine\\Mods\\";
+    path += st::kRealModId;
+    bool off = false;
+    HKEY k = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, path.c_str(), 0, KEY_QUERY_VALUE | KEY_WOW64_64KEY, &k) == ERROR_SUCCESS) {
+        DWORD v = 0, cb = sizeof v, type = 0;
+        if (RegQueryValueExW(k, L"Disabled", nullptr, &type, (BYTE*)&v, &cb) == ERROR_SUCCESS && type == REG_DWORD)
+            off = v != 0;
+        RegCloseKey(k);
+    }
+    return off;
+}
+
 inline void Hide(wux::FrameworkElement const& el) {
     try {
-        wuxh::ElementCompositionPreview::GetElementVisual(el).Opacity(0.0f);
+        auto v = wuxh::ElementCompositionPreview::GetElementVisual(el);
+        v.StopAnimation(L"Opacity");
+        v.Opacity(0.0f);
+    } catch (...) {}
+}
+
+// Hidden for a limited time: the compositor itself fades the part back in after the safety time,
+// so a copy of the mod that never arrives, or a mod switched off, cannot leave the taskbar bare.
+inline void HideTimed(wux::FrameworkElement const& el) {
+    try {
+        float to = (float)std::clamp(el.Opacity(), 0.0, 1.0);
+        auto v = wuxh::ElementCompositionPreview::GetElementVisual(el);
+        v.StopAnimation(L"Opacity");
+        v.Opacity(0.0f);
+        int hold = SafetyMs(), fade = std::max(FadeMs(), 100);
+        auto a = v.Compositor().CreateScalarKeyFrameAnimation();
+        a.Duration(std::chrono::milliseconds(hold + fade));
+        a.InsertKeyFrame(0.0f, 0.0f);
+        a.InsertKeyFrame((float)hold / (float)(hold + fade), 0.0f);
+        a.InsertKeyFrame(1.0f, to);
+        v.StartAnimation(L"Opacity", a);
     } catch (...) {}
 }
 
 // Shown at the element's own Opacity (a module may keep a dock hidden on purpose), as the
 // appState module restores the elements it hid.
-inline void Show(wux::FrameworkElement const& el) {
+inline void ShowNow(wux::FrameworkElement const& el) {
     try {
         float to = (float)std::clamp(el.Opacity(), 0.0, 1.0);
-        wuxh::ElementCompositionPreview::GetElementVisual(el).Opacity(to);
+        auto v = wuxh::ElementCompositionPreview::GetElementVisual(el);
+        v.StopAnimation(L"Opacity");
+        v.Opacity(to);
+    } catch (...) {}
+}
+
+// The same, with the short fade from the Fade time setting.
+inline void Show(wux::FrameworkElement const& el) {
+    int fade = FadeMs();
+    if (fade <= 0) {
+        ShowNow(el);
+        return;
+    }
+    try {
+        float to = (float)std::clamp(el.Opacity(), 0.0, 1.0);
+        auto v = wuxh::ElementCompositionPreview::GetElementVisual(el);
+        v.StopAnimation(L"Opacity");
+        v.Opacity(0.0f);
+        auto a = v.Compositor().CreateScalarKeyFrameAnimation();
+        a.Duration(std::chrono::milliseconds(fade));
+        a.InsertKeyFrame(0.0f, 0.0f);
+        a.InsertKeyFrame(1.0f, to);
+        v.StartAnimation(L"Opacity", a);
     } catch (...) {}
 }
 
@@ -125019,7 +125393,10 @@ inline void Collect(wux::FrameworkElement const& e, std::vector<wux::FrameworkEl
             found.push_back(child);
             continue;  // a dock's own inside is the module's business
         }
-        if (name == L"TaskbarFrameRepeater") continue;  // the app buttons: nothing of ours
+        if (IsStock(name)) {
+            found.push_back(child);  // covered with the docks while a reload runs
+            continue;
+        }
         Collect(child, found, depth - 1);
     }
 }
@@ -125037,7 +125414,19 @@ inline void Track(Curtain& c) {
         }
     }
     for (auto& el : found) {
-        Hide(el);
+        bool stock = IsStock(el.Name());
+        if (stock && !CoverOn()) {
+            ShowNow(el);  // cover switched off: free what an older copy hid
+            continue;
+        }
+        if (!stock) {
+            Hide(el);
+        } else {
+            bool seen = false;
+            for (auto& it : c.items)
+                if (it.el.get() == el) seen = true;
+            if (!seen) HideTimed(el);
+        }
         float x = 0, y = 0, w = 0;
         try {
             auto p = el.TransformToVisual(c.root).TransformPoint({0.0f, 0.0f});
@@ -125090,7 +125479,7 @@ inline void CALLBACK Tick(HWND, UINT, UINT_PTR id, DWORD) {
     }
     Track(*c);  // also catches a module that set a dock's Opacity without a layout pass
     ULONGLONG now = GetTickCount64(), age = now - c->start;
-    if (age >= kMaxMs || (age >= kMinMs && now - c->lastChange >= kQuietMs)) End(c, true);
+    if (age >= MaxMs() || (age >= kMinMs && now - c->lastChange >= kQuietMs)) End(c, true);
 }
 
 inline bool BeginProc(void* p) {
@@ -125134,7 +125523,13 @@ inline bool HideProc(void* p) {
         auto root = xr.Content().try_as<wux::FrameworkElement>();
         std::vector<wux::FrameworkElement> found;
         Collect(root, found, kDepth);
-        for (auto& el : found) Hide(el);
+        bool cover = CoverOn() && st::ReadSwitch(6) && !ModDisabled();
+        for (auto& el : found) {
+            if (!IsStock(el.Name()))
+                Hide(el);
+            else if (cover)
+                HideTimed(el);
+        }
         return true;
     } catch (...) {
         return false;
@@ -125153,6 +125548,99 @@ inline void HideAll() {
         mod_ai::RunFromWindowThread(d.hWnd, HideProc, d.hWnd, 2000);
 }
 }  // namespace stcurtain
+
+// Settings diff: Windhawk tells the mod that "a setting changed" without saying which. This keeps a
+// snapshot of the mod's settings (from the registry, read only) and, on each change, lists the groups
+// (the text before the first dot) that really changed. A folded-in part reads only its own group, so a
+// part is woken only when its group changed. Without a readable snapshot every group counts as changed,
+// which is how it worked before.
+#include <map>
+#include <set>
+namespace stswap {
+inline std::map<std::wstring, unsigned long long> g_snap;
+inline std::set<std::wstring> g_changed;
+inline bool g_primed = false;  // a snapshot was read
+inline bool g_valid = false;   // g_changed is the real list of this change
+
+inline bool On() {
+    bool on = true;
+    try { on = ::Wh_GetIntSetting(L"layout.swapDiff") != 0; } catch (...) {}
+    return on;
+}
+
+inline bool Read(std::map<std::wstring, unsigned long long>& out) {
+    std::wstring path = L"SOFTWARE\\Windhawk\\Engine\\Mods\\";
+    path += st::kRealModId;
+    path += L"\\Settings";
+    HKEY k = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, path.c_str(), 0, KEY_QUERY_VALUE | KEY_WOW64_64KEY, &k) != ERROR_SUCCESS)
+        return false;
+    std::vector<wchar_t> name(16384);
+    std::vector<BYTE> data(4096);
+    bool ok = true;
+    for (DWORD i = 0;; ++i) {
+        DWORD nc = (DWORD)name.size(), type = 0, cb = (DWORD)data.size();
+        LONG r = RegEnumValueW(k, i, name.data(), &nc, nullptr, &type, data.data(), &cb);
+        if (r == ERROR_NO_MORE_ITEMS) break;
+        if (r == ERROR_MORE_DATA) {
+            data.resize((size_t)cb + 16);
+            --i;  // read this value again with room for it
+            continue;
+        }
+        if (r != ERROR_SUCCESS) {
+            ok = false;
+            break;
+        }
+        unsigned long long h = 1469598103934665603ULL;  // FNV-1a over the type and the bytes
+        h = (h ^ type) * 1099511628211ULL;
+        for (DWORD b = 0; b < cb; ++b) h = (h ^ data[b]) * 1099511628211ULL;
+        out[std::wstring(name.data(), nc)] = h;
+    }
+    RegCloseKey(k);
+    return ok;
+}
+
+inline std::wstring Group(std::wstring const& name) {
+    size_t dot = name.find(L'.');
+    return dot == std::wstring::npos ? name : name.substr(0, dot);
+}
+
+// First thing at load, before any change can arrive.
+inline void Prime() {
+    std::map<std::wstring, unsigned long long> cur;
+    if (Read(cur)) {
+        g_snap.swap(cur);
+        g_primed = true;
+    }
+    g_valid = false;
+}
+
+// First thing in a settings change: find out which groups changed since the last look.
+inline void Diff() {
+    g_changed.clear();
+    g_valid = false;
+    std::map<std::wstring, unsigned long long> cur;
+    if (!Read(cur)) return;
+    bool use = g_primed && On();
+    if (use) {
+        for (auto& [n, h] : cur) {
+            auto it = g_snap.find(n);
+            if (it == g_snap.end() || it->second != h) g_changed.insert(Group(n));
+        }
+        for (auto& [n, h] : g_snap)
+            if (!cur.count(n)) g_changed.insert(Group(n));
+        g_changed.erase(L"SettingsChangeTime");
+        g_valid = true;
+    }
+    g_snap.swap(cur);
+    g_primed = true;
+}
+
+// True when this group changed, or when nobody can tell.
+inline bool Changed(const wchar_t* group) { return !g_valid || g_changed.count(group) != 0; }
+// True when the settings are known to be the same as before the notice.
+inline bool NothingChanged() { return g_valid && g_changed.empty(); }
+}  // namespace stswap
 
 // Modules that start and stop by themselves switch in place, with no reload: only their own dock
 // comes or goes, so nothing else on the taskbar moves. Hooked modules still need the reload.
@@ -126833,6 +127321,7 @@ void StHost_ModAfterInit() {
         if (!st::g_safeMode) stbarfill::Start();
         sttray::Start();
         sttint::Start();
+        mod_utils::modmenu::MigrateWindowTitle();
         // A switch change reloads the mod; bring back the settings window it closed.
         if (::Wh_GetIntValue(L"st.reopenSettings", 0)) {
             ::Wh_SetIntValue(L"st.reopenSettings", 0);
@@ -127036,6 +127525,7 @@ BOOL StHost_ModSettingsChanged(BOOL* bReload) {
         sticons::Refresh();
         return TRUE;
     }
+    if (stswap::NothingChanged()) return TRUE;  // the same values were saved again
     bool switched = false;
     for (int i = 0; i < st::kModCount; i++) {
         if (st::ReadSwitch(i) == st::g_modOn[i]) continue;
@@ -140300,7 +140790,7 @@ static BatteryButtonSize SizeBatteryButton(bool vertical, double trayWidth, doub
     }
     // Fewer gaps (owner 2026-12-10): each column is as wide as its widest row, nothing more.
     (void)preferredWidth;
-    double width = std::max(24.0, std::ceil(naturalWidth) + 4);
+    double width = std::max(20.0, std::ceil(naturalWidth) + 2);
     double height = std::clamp(trayHeight - 8, 24.0, house::kHeight - 2.0 * house::kEdgeWidth);
     return {width, height, std::max(1.0, width - 2)};
 }
@@ -140321,9 +140811,9 @@ struct Settings {
     int criticalBatteryPercent = 10;
     bool levelColourWhileCharging = true;
     int dockGap = 4;
-    int innerGap = 6;
-    int percentSize = 10;
-    int deviceIconSize = 12;
+    int innerGap = 3;
+    int percentSize = 12;
+    int deviceIconSize = 14;
     int partGap = 2;
     bool openGHubOnClick = true;
     // The plain tray icon with just the percentage, shown only while the dock is missing.
@@ -140337,6 +140827,7 @@ static Settings g_settings;
 constexpr double kBatteryClockInset = 4;
 static double BatteryGapNear() { return g_settings.dockGap; }
 static double BatteryInnerPad() { return std::max(0, g_settings.innerGap - 1); }
+static double BatteryColumnGap() { return 2.0 * g_settings.innerGap; }
 static double BatteryGapFar() {
     // Beside the clock (the battery area spot) the clock's own inset already reads as space.
     return g_settings.position == L"batteryArea" ? g_settings.dockGap - kBatteryClockInset
@@ -140408,7 +140899,9 @@ struct DeviceView {
     Viewbox contentBox{nullptr};
     winrt::event_token click{};
     winrt::event_token loaded{};
+    winrt::event_token rightTapped{};
 };
+static void OpenBatteryMenu();
 [[clang::no_destroy]] static std::optional<std::vector<DeviceView>> g_views;
 [[clang::no_destroy]] static StackPanel g_group{nullptr};
 [[clang::no_destroy]] static Panel g_parent{nullptr};
@@ -140562,7 +141055,7 @@ static void KeepDockShape(winrt::Windows::UI::Xaml::Controls::StackPanel const& 
     Thickness edge{house::kEdgeWidth, house::kEdgeWidth, house::kEdgeWidth, house::kEdgeWidth};
     double inner = BatteryInnerPad();
     Thickness pad = g_groupVertical ? Thickness{0, inner, 0, inner} : Thickness{inner, 0, inner, 0};
-    if (p.Spacing() != g_settings.innerGap) p.Spacing(g_settings.innerGap);
+    if (p.Spacing() != BatteryColumnGap()) p.Spacing(BatteryColumnGap());
     Thickness margin = g_groupVertical ? Thickness{0, BatteryGapNear(), 0, BatteryGapFar()}
                                        : Thickness{BatteryGapNear(), 0, BatteryGapFar(), 0};
     if (g_evenSet) margin = g_evenMargin;
@@ -140635,12 +141128,13 @@ static void LoadSettings() {
     {
         int gap = Wh_GetIntSetting(L"dockGap");
         g_settings.dockGap = gap ? std::clamp(gap, 1, 24) : 4;
+        if (int lg = Wh_GetIntSetting(L"layout.dockGap"); lg > 0) g_settings.dockGap = std::clamp(lg, 1, 24);
         int inner = Wh_GetIntSetting(L"innerGap");
-        g_settings.innerGap = inner ? std::clamp(inner, 2, 24) : 6;
+        g_settings.innerGap = inner ? std::clamp(inner, 1, 24) : 3;
         int pct = Wh_GetIntSetting(L"percentSize");
-        g_settings.percentSize = pct ? std::clamp(pct, 8, 14) : 10;
+        g_settings.percentSize = pct ? std::clamp(pct, 8, 14) : 12;
         int dev = Wh_GetIntSetting(L"deviceIconSize");
-        g_settings.deviceIconSize = dev ? std::clamp(dev, 8, 16) : 12;
+        g_settings.deviceIconSize = dev ? std::clamp(dev, 8, 16) : 14;
         int pg = Wh_GetIntSetting(L"partGap");
         g_settings.partGap = pg ? std::clamp(pg, 1, 6) : 2;
     }
@@ -140799,6 +141293,7 @@ static void ClearViews() {
     if (g_views) for (auto& view : *g_views) {
         try {
             view.button.Click(view.click);
+            if (view.rightTapped.value) view.button.RightTapped(view.rightTapped);
             if (view.loaded.value) view.button.Loaded(view.loaded);
             ToolTipService::SetToolTip(view.button, nullptr);
             view.tooltip.IsOpen(false);
@@ -140978,6 +141473,10 @@ static DeviceView MakeDeviceView() {
     view.loaded = view.button.Loaded([](auto&, auto&) {
         if (!g_unloading && g_group) KeepDockShape(g_group);
     });
+    view.rightTapped = view.button.RightTapped([](auto&&, auto&& e) {
+        e.Handled(true);
+        if (!g_unloading) OpenBatteryMenu();
+    });
     view.click = view.button.Click([](auto& sender, auto&) {
         if (g_unloading || !g_settings.openGHubOnClick) return;
         WCHAR programFiles[MAX_PATH]{};
@@ -141080,7 +141579,7 @@ static void UpdateUI() {
             g_evenSet = false;
             g_groupVertical = vertical;
             g_group.Orientation(vertical ? Orientation::Vertical : Orientation::Horizontal);
-            g_group.Spacing(g_settings.innerGap);
+            g_group.Spacing(BatteryColumnGap());
             // Its own dock in the house look (owner 2026-12-06): same fill, 2 px edge, radius
             // and hover edge as every other dock, with the same gap on both sides.
             g_group.Margin(vertical ? Thickness{0, BatteryGapNear(), 0, BatteryGapFar()}
@@ -141511,6 +142010,140 @@ static void RequestDeviceRefresh() {
     if (g_eventRefresh) SetEvent(g_eventRefresh);
 }
 
+// The right-click menu. It is built on the taskbar thread from the live settings and shown on its
+// own small thread, so the taskbar never waits on it; unload ends that thread first.
+struct BatteryMenuJob {
+    std::vector<::stset::SetMenuItem> items;
+    bool percent = true, ghubClick = true, newDevices = true, direct = true;
+    std::wstring ghub;
+};
+static std::atomic<bool> g_menuBusy{false};
+static std::atomic<DWORD> g_menuThreadId{0};
+static HANDLE g_menuThread = nullptr;
+
+static std::wstring GHubPath() {
+    WCHAR programFiles[MAX_PATH]{};
+    if (!GetEnvironmentVariableW(L"ProgramW6432", programFiles, ARRAYSIZE(programFiles)))
+        GetEnvironmentVariableW(L"ProgramFiles", programFiles, ARRAYSIZE(programFiles));
+    std::wstring path = std::wstring(programFiles) + L"\\LGHUB\\lghub.exe";
+    return GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES ? path : std::wstring();
+}
+
+static void SaveBattery(PCWSTR key, const std::wstring& value) {
+    ::stset::SaveSettingsAsync({{std::wstring(L"logitechBattery.") + key, value}});
+}
+
+static const PCWSTR kStyleValues[] = {L"batteryAndDevice", L"battery", L"device"};
+static const PCWSTR kPlaceValues[] = {L"batteryArea", L"beforeIcons", L"beforeOmni", L"beforeClock"};
+static const int kPollValues[] = {30, 60, 120, 300};
+
+static void RunBatteryMenuCommand(int cmd, const BatteryMenuJob& job) {
+    if (cmd == 1) {
+        RequestDeviceRefresh();
+        if (g_nativeRefresh) SetEvent(g_nativeRefresh);
+    } else if (cmd == 2) {
+        if (!job.ghub.empty()) ShellExecuteW(nullptr, L"open", job.ghub.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    } else if (cmd == 10) {
+        SaveBattery(L"showPercentage", job.percent ? L"0" : L"1");
+    } else if (cmd == 11) {
+        SaveBattery(L"openGHubOnClick", job.ghubClick ? L"0" : L"1");
+    } else if (cmd == 12) {
+        SaveBattery(L"showNewDevices", job.newDevices ? L"0" : L"1");
+    } else if (cmd == 13) {
+        SaveBattery(L"directHidpp", job.direct ? L"0" : L"1");
+    } else if (cmd >= 50 && cmd <= 52) {
+        SaveBattery(L"iconStyle", kStyleValues[cmd - 50]);
+    } else if (cmd >= 60 && cmd <= 63) {
+        SaveBattery(L"placement", kPlaceValues[cmd - 60]);
+    } else if (cmd >= 70 && cmd <= 73) {
+        SaveBattery(L"refreshSeconds", std::to_wstring(kPollValues[cmd - 70]));
+    } else if (cmd == 9) {
+        ::stset::OpenSettingsOnPage(11);
+    }
+}
+
+static DWORD WINAPI BatteryMenuThread(LPVOID param) {
+    std::unique_ptr<BatteryMenuJob> job(static_cast<BatteryMenuJob*>(param));
+    SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    HWND owner = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC", L"", WS_POPUP, 0, 0, 1, 1,
+                                 nullptr, nullptr, nullptr, nullptr);
+    g_menuThreadId = GetCurrentThreadId();
+    int cmd = 0;
+    if (!g_unloading) {
+        POINT pt{};
+        GetCursorPos(&pt);
+        cmd = ::stset::Set_TrayMenu(owner, job->items, &pt);
+    }
+    if (owner) DestroyWindow(owner);
+    if (!g_unloading && cmd > 0) RunBatteryMenuCommand(cmd, *job);
+    g_menuThreadId = 0;
+    g_menuBusy = false;
+    return 0;
+}
+
+static void OpenBatteryMenu() {
+    if (g_unloading || g_menuBusy.exchange(true)) return;
+    auto job = std::make_unique<BatteryMenuJob>();
+    job->percent = g_settings.showPercentage;
+    job->ghubClick = g_settings.openGHubOnClick;
+    job->newDevices = g_settings.showNewDevices;
+    job->direct = g_settings.directHidpp;
+    job->ghub = GHubPath();
+    job->items.push_back(::stset::Set_MenuRow(1, L"\xF021", L"Check the batteries now"));
+    job->items.push_back(::stset::Set_MenuRow(2, L"\xF08E", L"Open G HUB", false, job->ghub.empty()));
+    job->items.push_back(::stset::Set_MenuSep());
+    job->items.push_back(::stset::Set_MenuRow(10, L"\xF295", L"Show the percent", job->percent));
+    job->items.push_back(::stset::Set_MenuRow(11, L"\xF245", L"A click opens G HUB", job->ghubClick));
+    job->items.push_back(::stset::Set_MenuRow(12, L"\xF067", L"Show new devices", job->newDevices));
+    job->items.push_back(::stset::Set_MenuRow(13, L"\xF287", L"Read batteries without G HUB", job->direct));
+    job->items.push_back(::stset::Set_MenuSep());
+    {
+        static const PCWSTR labels[] = {L"Battery and device icon", L"Battery only", L"Device and charging icon"};
+        std::vector<::stset::SetMenuItem> sub;
+        for (int i = 0; i < 3; ++i)
+            sub.push_back(::stset::Set_MenuRow(50 + i, L"", labels[i], g_settings.iconStyle == kStyleValues[i]));
+        job->items.push_back(::stset::Set_MenuSub(L"\xF03E", L"What to show", sub));
+    }
+    {
+        static const PCWSTR labels[] = {L"After network and volume", L"Before the tray arrow",
+                                        L"Before network and volume", L"Before the clock"};
+        std::vector<::stset::SetMenuItem> sub;
+        for (int i = 0; i < 4; ++i)
+            sub.push_back(::stset::Set_MenuRow(60 + i, L"", labels[i], g_settings.position == kPlaceValues[i]));
+        job->items.push_back(::stset::Set_MenuSub(L"\xF0B2", L"Where it sits", sub));
+    }
+    {
+        static const PCWSTR labels[] = {L"30 seconds", L"1 minute", L"2 minutes", L"5 minutes"};
+        std::vector<::stset::SetMenuItem> sub;
+        for (int i = 0; i < 4; ++i)
+            sub.push_back(::stset::Set_MenuRow(70 + i, L"", labels[i], g_settings.pollSeconds == kPollValues[i]));
+        job->items.push_back(::stset::Set_MenuSub(L"\xF017", L"Check every", sub));
+    }
+    job->items.push_back(::stset::Set_MenuSep());
+    job->items.push_back(::stset::Set_MenuRow(9, L"\xF013", L"Battery settings"));
+    if (g_menuThread) {
+        CloseHandle(g_menuThread);
+        g_menuThread = nullptr;
+    }
+    BatteryMenuJob* raw = job.release();
+    g_menuThread = CreateThread(nullptr, 0, BatteryMenuThread, raw, 0, nullptr);
+    if (!g_menuThread) {
+        delete raw;
+        g_menuBusy = false;
+    }
+}
+
+// Ends an open menu before unload: its loop stops on WM_QUIT.
+static void EndBatteryMenu() {
+    if (!g_menuThread) return;
+    for (int i = 0; i < 50 && WaitForSingleObject(g_menuThread, 0) == WAIT_TIMEOUT; ++i) {
+        if (DWORD id = g_menuThreadId.load()) PostThreadMessageW(id, WM_QUIT, 0, 0);
+        WaitForSingleObject(g_menuThread, 100);
+    }
+    CloseHandle(g_menuThread);
+    g_menuThread = nullptr;
+}
+
 static bool IsLogitechInterfaceChange(WPARAM event, LPARAM data) {
     if ((event != DBT_DEVICEARRIVAL && event != DBT_DEVICEREMOVECOMPLETE) || !data) return false;
     auto header = reinterpret_cast<const DEV_BROADCAST_HDR*>(data);
@@ -141623,8 +142256,9 @@ static LRESULT CALLBACK TaskbarSubclass(HWND window, UINT message,
             g_timerId = 0;
             RemoveGroup();
         } else if (!g_unloading) {
-            if (wParam == 2) RemoveGroup();
-            UpdateUIAndRetry(window, wParam == 2 || wParam == 3);
+            if (wParam == 4) LoadSettings();  // Settings changed: read them here, where the dock reads them.
+            if (wParam == 2 || wParam == 4) RemoveGroup();
+            UpdateUIAndRetry(window, wParam == 2 || wParam == 3 || wParam == 4);
         }
         return 0;
     }
@@ -142004,6 +142638,7 @@ void ModUninit() {
         SendMessageW(window, g_uiMessage, 1, 0);
         WindhawkUtils::RemoveWindowSubclassFromAnyThread(window, TaskbarSubclass);
     }
+    EndBatteryMenu();
     CloseWorkerEvents();
     if (g_taskbarModule) {
         FreeLibrary(g_taskbarModule);
@@ -142012,9 +142647,27 @@ void ModUninit() {
 }
 
 BOOL ModSettingsChanged(BOOL* bReload) {
-    // Windhawk unloads the old instance before loading the updated settings.
-    // This avoids mutating settings while the worker or UI is using them.
+    // Applied in place: the workers stop, the taskbar thread reads the new settings and rebuilds
+    // the dock, then the workers start again. Any other suite setting used to reload the whole
+    // taskbar (about 11 s). A full reload only when the display mode flips.
     *bReload = TRUE;
+    if (g_unloading || !g_stopEvent) return TRUE;
+    {
+        auto mode = SuiteMakeString(L"displayMode");
+        if ((std::wstring_view(mode.get()) == L"native") != g_settings.nativeOnly) return TRUE;
+    }
+    StopWorker();
+    if (HWND window = g_taskbar.load()) {
+        DWORD_PTR result = 0;
+        if (!SendMessageTimeoutW(window, g_uiMessage, 4, 0, SMTO_ABORTIFHUNG, 10000, &result)) return TRUE;
+    } else {
+        LoadSettings();
+    }
+    ResetEvent(g_stopEvent);
+    if (g_nativeRefresh) SetEvent(g_nativeRefresh);
+    StartWorker();
+    RequestDeviceRefresh();
+    *bReload = FALSE;
     return TRUE;
 }
 // ----- original code ends -----
@@ -168931,21 +169584,21 @@ void FixIcon(NOTIFYICONDATAW& data, bool adding) {
     if (!g_keepLastGoodIcon)
         return;
     bool hasIcon = (data.uFlags & NIF_ICON) != 0;
-    if (hasIcon && IconIsUsable(data.hIcon)) {
-        if (!g_goodIcon) {
-            g_goodIcon = CopyIcon(data.hIcon);
-            Wh_Log(L"Kept DSX's tray picture: %d", g_goodIcon != nullptr);
-        }
-        return;
-    }
+    if (hasIcon && !g_goodIcon && IconIsUsable(data.hIcon))
+        g_goodIcon = CopyIcon(data.hIcon);
     if (!hasIcon && !adding)
         return;  // a change that does not touch the picture
-    HICON use = g_goodIcon ? g_goodIcon : FallbackIcon();
+    // DSX's own pictures are the ones that go blank (it leaks drawing memory and
+    // sends half-drawn or empty ones). Hand the tray DSX's program icon every time
+    // instead, and keep the others only as stand-ins (owner, 2026-12-11: the DSX
+    // icon was invisible again after the earlier fix).
+    HICON use = FallbackIcon();
+    if (!use) use = g_goodIcon;
     if (!use)
         return;
     data.uFlags |= NIF_ICON;
     data.hIcon = use;
-    Wh_Log(L"DSX sent no usable picture; used the %s one", g_goodIcon ? L"kept" : L"program's own");
+    Wh_Log(L"DSX tray picture replaced with the program's own icon");
 }
 
 BOOL WINAPI ShellNotifyIconW_Hook(DWORD message, PNOTIFYICONDATAW in) {
@@ -193959,7 +194612,26 @@ void ModUninit() {
 }
 
 BOOL ModSettingsChanged(BOOL* bReload) {
-    *bReload = TRUE;
+    // Reload only when one of this part's own settings changed; any suite setting used to
+    // reload the whole taskbar.
+    int initialDelay = Wh_GetIntSetting(L"initialDelaySeconds");
+    int interval = Wh_GetIntSetting(L"intervalSeconds");
+    bool passive = Wh_GetIntSetting(L"passiveBroadcast") != 0;
+    std::vector<std::wstring> excluded;
+    for (int index = 0;; index++) {
+        PCWSTR setting = Wh_GetStringSetting(L"excludedProcesses[%d]", index);
+        if (!setting || !*setting) {
+            if (setting) Wh_FreeStringSetting(setting);
+            break;
+        }
+        std::wstring name = NormalizeExecutableName(setting);
+        Wh_FreeStringSetting(setting);
+        if (!name.empty()) excluded.push_back(std::move(name));
+    }
+    *bReload = (initialDelay < 1 ? 5 : initialDelay) != g_settings.initialDelaySeconds.load() ||
+               (interval < 1 ? 5 : interval) != g_settings.intervalSeconds.load() ||
+               passive != g_settings.passiveBroadcast.load() ||
+               excluded != g_settings.excludedProcessNames;
     return TRUE;
 }
 // ----- original code ends -----
@@ -221171,7 +221843,7 @@ void LoadSettings() {
     S.previews = Wh_GetIntSetting(L"previews") != 0;
     S.hoverDelay = Clamp(Wh_GetIntSetting(L"hoverDelay"), 0, 2000);
     S.hideFull = Wh_GetIntSetting(L"hideOnFullscreen") != 0;
-    S.showTitle = Overridable(L"showTitle", Wh_GetIntSetting(L"showTitle") != 0) != 0;
+    S.showTitle = ::st::TitleMode() == 2;  // one Window title setting, see st::TitleMode
     S.recycle = Overridable(L"recycleBin", Wh_GetIntSetting(L"recycleBin") != 0) != 0;
     S.place = Clamp(Overridable(L"position", PlaceSetting()), 0, 4);
     S.lineOpen = Wh_GetIntValue(L"lineOpen", 1) != 0;
@@ -225435,10 +226107,31 @@ void SetRecycleOn(bool on) {
     Rebuild(true);
 }
 
+// The title switch lives in the mod's own settings, so the dock writes it the way the
+// taskbar menu does: windhawk-cli, hidden. The change reloads the mod and the dock with it.
+void SaveTitleSetting(bool on) {
+    std::wstring cli = ::stset::Set_CliPath();
+    if (cli.empty()) {
+        Wh_Log(L"Window title: windhawk-cli.exe not found");
+        return;
+    }
+    std::wstring params = L"--quiet mod settings set " + ::stset::Set_QuoteArg(::st::kRealModId);
+    params += L" " + ::stset::Set_QuoteArg(on ? L"wintitle.moduleOn=1" : L"wintitle.moduleOn=0");
+    if (on) params += L" " + ::stset::Set_QuoteArg(L"wintitle.placement=bar");
+    params += L" " + ::stset::Set_QuoteArg(L"wintitle.merged=1");
+    SHELLEXECUTEINFOW info{sizeof(info)};
+    info.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
+    info.lpVerb = L"runas";
+    info.lpFile = cli.c_str();
+    info.lpParameters = params.c_str();
+    info.nShow = SW_HIDE;
+    if (!ShellExecuteExW(&info)) Wh_Log(L"Window title: windhawk-cli did not start (%lu)", GetLastError());
+}
+
 void SetTitleOn(bool on) {
     S.showTitle = on;
-    SetOverride(L"showTitle", on ? 1 : 0);
     UpdateTitle(true);
+    SaveTitleSetting(on);
 }
 
 // Turns the line before item i on or off. A separator after a pin is saved with the
@@ -225516,8 +226209,8 @@ void OpenDockMenu(float along) {
                              }});
     M.rows.push_back(MenuRow{L"Recycle Bin in the dock", S.recycle ? kCheck : L"", false, false,
                              [] { SetRecycleOn(!S.recycle); }});
-    M.rows.push_back(MenuRow{L"Window title on the top bar", S.showTitle ? kCheck : L"", false, false,
-                             [] { SetTitleOn(!S.showTitle); }});
+    M.rows.push_back(MenuRow{L"Window title", ::st::TitleMode() != 0 ? kCheck : L"", false, false,
+                             [] { SetTitleOn(::st::TitleMode() == 0); }});
     M.rows.push_back(MenuRow{L"", L"", true});
     M.rows.push_back(MenuRow{L"Separators", L"", false, true, nullptr});
     M.rows.push_back(MenuRow{L"Before open apps", S.lineOpen ? kCheck : L"", false, false, [] {
@@ -226963,6 +227656,39 @@ void TitleAnimTick() {
     PaintTitle();
 }
 
+// The top bar title follows the same Window title settings as the one beside the tray:
+// "What to show" and "Hide for these apps".
+bool TitleAppOnly() {
+    PCWSTR v = ::Wh_GetStringSetting(L"wintitle.display");
+    bool app = v && wcscmp(v, L"app") == 0;
+    if (v) ::Wh_FreeStringSetting(v);
+    return app;
+}
+
+bool TitleHiddenFor(HWND h) {
+    auto m = g_winMeta.find(h);
+    if (m == g_winMeta.end() || m->second.exe.empty()) return false;
+    std::wstring exe = Lower(FileName(m->second.exe));
+    PCWSTR v = ::Wh_GetStringSetting(L"wintitle.hideApps");
+    std::wstring all = v ? v : L"";
+    if (v) ::Wh_FreeStringSetting(v);
+    size_t pos = 0;
+    while (pos <= all.size()) {
+        size_t e = all.find(L',', pos);
+        if (e == std::wstring::npos) e = all.size();
+        std::wstring item = Lower(all.substr(pos, e - pos));
+        pos = e + 1;
+        while (!item.empty() && iswspace(item.back())) item.pop_back();
+        size_t s0 = 0;
+        while (s0 < item.size() && iswspace(item[s0])) s0++;
+        item = item.substr(s0);
+        if (item.empty()) continue;
+        if (item.size() < 4 || item.substr(item.size() - 4) != L".exe") item += L".exe";
+        if (item == exe) return true;
+    }
+    return false;
+}
+
 void UpdateTitle(bool force) {
     if (!g_title) return;
     RECT bar;
@@ -226982,7 +227708,11 @@ void UpdateTitle(bool force) {
         TitleApp(h);
     }
     bool desk = IsDesktop(h) || h == GetDesktopWindow();
-    std::wstring title = desk ? std::wstring() : TitleText(h, g_titleApp);
+    if (!desk && TitleHiddenFor(h)) {
+        HideTitle();
+        return;
+    }
+    std::wstring title = desk || TitleAppOnly() ? std::wstring() : TitleText(h, g_titleApp);
     std::wstring app = g_titleApp;
     if (app.empty()) app.swap(title);
     if (app.empty()) app = L"Window";  // never a blank pill
@@ -228199,6 +228929,7 @@ void Stop() {
 }  // namespace tbreveal
 
 BOOL Wh_ModInit() {
+    stswap::Prime();
     tmsuite::InitProcessNames();
     if (tmsuite::IsHelperExe()) {
         // StHost_ModInit returns FALSE when this helper was started for another mod.
@@ -228247,6 +228978,7 @@ void Wh_ModAfterInit() {
 }
 
 BOOL Wh_ModSettingsChanged(BOOL* bReload) {
+    stswap::Diff();
     if (tmsuite::g_inHelper) {
         BOOL r = FALSE;
         StHost_ModSettingsChanged(&r);
@@ -228303,6 +229035,10 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
     if (!again) {
         for (tmsuite::Part& p : tmsuite::g_parts) {
             if (!p.active || !p.appSettings) continue;
+            // The dock also draws the window title, so a window title change wakes it too.
+            if (!stswap::Changed(p.key) &&
+                !(std::wstring_view(p.key) == L"dock" && stswap::Changed(L"wintitle")))
+                continue;  // its own group did not change
             BOOL r = FALSE;
             p.appSettings(&r);
             if (r) again = TRUE;
