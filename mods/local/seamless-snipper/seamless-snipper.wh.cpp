@@ -716,6 +716,12 @@ restyled to match the rest of Snipper.
 - pointerTypeToAsk: true
   $name: "Start typing to ask"
   $description: "With the pointer showing, just type to ask without picking anything. Off, your typing stays in the app."
+- pointerForwardKeys: "pass"
+  $name: "Pass shortcuts on"
+  $description: "While the card is in front, Win shortcuts like Win+V and other apps' shortcuts still work. Off, the card keeps every key."
+  $options:
+  - pass: "Pass them on"
+  - keep: "Card keeps every key"
 - pointerTimeout: 15
   $name: "Put away after (seconds)"
   $description: "0 to 3600 (Suggested: 15). When the mouse stays still this long. 0 keeps it until you press Esc."
@@ -812,6 +818,44 @@ restyled to match the rest of Snipper.
   - Turkish: "Turkish"
   - Ukrainian: "Ukrainian"
   - Vietnamese: "Vietnamese"
+- pointerLanguage: "auto"
+  $name: "Card language"
+  $description: "The language of the card's own buttons and messages."
+  $options:
+  - auto: "Your Windows language"
+  - ar: "Arabic"
+  - bn: "Bengali"
+  - zh-CN: "Chinese (Simplified)"
+  - zh-TW: "Chinese (Traditional)"
+  - hr: "Croatian"
+  - cs: "Czech"
+  - da: "Danish"
+  - nl: "Dutch"
+  - en: "English"
+  - fi: "Finnish"
+  - fr: "French"
+  - de: "German"
+  - el: "Greek"
+  - he: "Hebrew"
+  - hi: "Hindi"
+  - hu: "Hungarian"
+  - id: "Indonesian"
+  - it: "Italian"
+  - ja: "Japanese"
+  - ko: "Korean"
+  - nb: "Norwegian"
+  - fa: "Persian"
+  - pl: "Polish"
+  - pt-BR: "Portuguese"
+  - ro: "Romanian"
+  - ru: "Russian"
+  - es: "Spanish"
+  - sv: "Swedish"
+  - ta: "Tamil"
+  - th: "Thai"
+  - tr: "Turkish"
+  - uk: "Ukrainian"
+  - vi: "Vietnamese"
 - pointerOcr: true
   $name: "Read text in pictures"
   $description: "Windows reads the text in each pick on your PC, so you can copy it and the AI gets it too."
@@ -834,6 +878,27 @@ restyled to match the rest of Snipper.
 - pointerBrowserPath: ""
   $name: "Other browser program"
   $description: "Only for Other: the full path of the browser program."
+- pointerTrayIcon: "show"
+  $name: "Tray icon"
+  $description: "Show or hide the Magic Pointer icon in the system tray. Left-click it to open the card, right-click it for its own menu."
+  $options:
+  - show: "Show"
+  - hide: "Hide"
+- pointerNativeTitleBar: "builtin"
+  $name: "Title bar"
+  $description: "Built-in draws the card's own title bar. Native Windows uses the normal Windows title bar and buttons."
+  $options:
+  - builtin: "Built-in"
+  - native: "Native Windows"
+- pointerHistory: "keep"
+  $name: "History"
+  $description: "Keep every chat with its pictures, so you can open one again and carry on where it left off."
+  $options:
+  - keep: "Keep"
+  - none: "Don't keep"
+- pointerHistoryLimit: 200
+  $name: "Chats to keep"
+  $description: "10 to 2000 (Suggested: 200). The oldest chats are removed past this."
 */
 // ==/WindhawkModSettings==
 
@@ -955,6 +1020,8 @@ static HICON Crisp_ShrinkIcon(HICON big, int factor) {
 namespace snpset {
 void OpenSettingsWindow();
 void CloseSettingsWindow();
+void OpenSettingsAt(int page);
+constexpr int kSetPointerPage = 6;  // The Magic Pointer page in the sidebar; keep in step with kSetPages.
 extern std::atomic<HWND> g_settingsWnd;
 HWND RecordingKeyWindow();
 // One tray menu row, handed to the engine's shared menu (Set_TrayMenu in settings-block.cpp).
@@ -974,6 +1041,10 @@ BOOL ToolInit();
 void ToolSettingsChanged();
 void ToolUninit();
 void Summon();
+void Dismiss();
+void OpenHistory();
+bool ShortcutsPaused();
+void SetShortcutsPaused(bool paused);
 void AskAboutImage(int width, int height, const uint32_t* px, RECT anchor);
 std::wstring HotkeyLabel();
 bool Enabled();
@@ -1075,6 +1146,13 @@ static bool IsOwnWindow(HWND hwnd) {
     DWORD pid = 0;
     GetWindowThreadProcessId(hwnd, &pid);
     return pid == GetCurrentProcessId();
+}
+
+// The Magic Pointer card is a real window on screen, so the snip screen outlines it like any other.
+static bool IsMagicPointerCard(HWND hwnd) {
+    WCHAR cls[64]{};
+    GetClassNameW(hwnd, cls, ARRAYSIZE(cls));
+    return !wcsncmp(cls, L"MagicPointerCard_", 17);
 }
 
 static bool IsCloaked(HWND hwnd) {
@@ -1631,6 +1709,7 @@ enum : UINT {
 };
 
 constexpr UINT kTrayId = 1;
+constexpr UINT kPointerTrayId = 2;  // The Magic Pointer icon, beside Snipper's own.
 constexpr UINT_PTR kTimerKeys = 1, kTimerDeferred = 2, kTimerToast = 3;
 
 static HWND g_msgWnd;
@@ -1640,6 +1719,8 @@ static HINSTANCE g_inst;
 static UINT g_taskbarCreated;
 static bool g_trayAdded;
 static HICON g_trayIcon;
+static bool g_pointerTrayAdded;
+static HICON g_pointerTrayIcon;
 static bool g_hotkeyOn[HK_COUNT + 1];  // The last one is Win + Shift + S.
 static ULONGLONG g_hookFired[HK_COUNT + 2];  // When the key guard last fired each id, to drop the hotkey twin.
 static int g_deferredMode = -1;
@@ -1804,7 +1885,9 @@ static BOOL CALLBACK CollectKid(HWND h, LPARAM lp) {
 
 static BOOL CALLBACK CollectWin(HWND h, LPARAM) {
     Overlay& o = g_ov;
-    if (o.wins.size() >= 400 || !IsWindowVisible(h) || IsIconic(h) || IsCloaked(h) || IsOwnWindow(h)) return TRUE;
+    if (o.wins.size() >= 400 || !IsWindowVisible(h) || IsIconic(h) || IsCloaked(h) ||
+        (IsOwnWindow(h) && !IsMagicPointerCard(h)))
+        return TRUE;
     LONG ex = GetWindowLongW(h, GWL_EXSTYLE);
     if (ex & WS_EX_TRANSPARENT) return TRUE;  // Click-through overlays.
     if (ex & WS_EX_LAYERED) {
@@ -9662,8 +9745,8 @@ static void EnableDarkMenus() {
     if (auto flush = (Flush)GetProcAddress(ux, MAKEINTRESOURCEA(136))) flush();
 }
 
-// A rounded square in the blue to mauve gradient with the snip glyph, drawn with GDI.
-static HICON MakeTrayIcon_Big() {
+// The glyph in the blue to mauve gradient, drawn with GDI.
+static HICON MakeTrayIcon_Big(WCHAR glyphChar) {
     int size = GetSystemMetricsForDpi(SM_CXICON, GetDpiForSystem()) * 4;
     if (size < 16) size = 16;
     BITMAPINFO bi{};
@@ -9692,7 +9775,7 @@ static HICON MakeTrayIcon_Big() {
     SetBkMode(dc, TRANSPARENT);
     SetTextColor(dc, RGB(255, 255, 255));
     RECT r{0, 0, size, size};
-    WCHAR g[2] = {(WCHAR)0xF406, 0};
+    WCHAR g[2] = {glyphChar, 0};
     DrawTextW(dc, g, 1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     GdiFlush();
     SelectObject(dc, oldFont);
@@ -9726,7 +9809,7 @@ static HICON MakeTrayIcon_Big() {
 }
 
 // Drawn at 4x and shrunk, so the icon is smooth at the size it is shown.
-static HICON MakeTrayIcon() { return Crisp_ShrinkIcon(MakeTrayIcon_Big(), 4); }
+static HICON MakeTrayIcon(WCHAR glyph) { return Crisp_ShrinkIcon(MakeTrayIcon_Big(glyph), 4); }
 
 static void UpdateTray(bool add) {
     const Config& c = g_cfg;
@@ -9738,7 +9821,7 @@ static void UpdateTray(bool add) {
         g_trayAdded = false;
         return;
     }
-    HICON icon = MakeTrayIcon();
+    HICON icon = MakeTrayIcon(0xF406);  // The snip glyph.
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_SNP_TRAY;
     nid.hIcon = icon ? icon : LoadIconW(nullptr, IDI_APPLICATION);
@@ -9755,6 +9838,36 @@ static void UpdateTray(bool add) {
     }
     if (g_trayIcon) DestroyIcon(g_trayIcon);
     g_trayIcon = icon;
+}
+
+// Magic Pointer's own tray icon: left click opens the card, right click its menu.
+static void UpdatePointerTray(bool add) {
+    NOTIFYICONDATAW nid{sizeof(nid)};
+    nid.hWnd = g_msgWnd;
+    nid.uID = kPointerTrayId;
+    // A Choice row: a value never saved reads as the default, shown.
+    if (ReadStr(L"pointerTrayIcon") == L"hide" || !magicptr::Enabled()) {
+        if (g_pointerTrayAdded) Shell_NotifyIconW(NIM_DELETE, &nid);
+        g_pointerTrayAdded = false;
+        return;
+    }
+    HICON icon = MakeTrayIcon(0xEC10);  // The sparkle that marks Magic Pointer.
+    nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
+    nid.uCallbackMessage = WM_SNP_TRAY;
+    nid.hIcon = icon ? icon : LoadIconW(nullptr, IDI_APPLICATION);
+    wcsncpy_s(nid.szTip, L"Magic Pointer", _TRUNCATE);
+    if (!g_pointerTrayAdded || add) {
+        if (g_pointerTrayAdded) Shell_NotifyIconW(NIM_DELETE, &nid);
+        g_pointerTrayAdded = Shell_NotifyIconW(NIM_ADD, &nid) != FALSE;
+        if (g_pointerTrayAdded) {
+            nid.uVersion = NOTIFYICON_VERSION_4;
+            Shell_NotifyIconW(NIM_SETVERSION, &nid);
+        }
+    } else {
+        Shell_NotifyIconW(NIM_MODIFY, &nid);
+    }
+    if (g_pointerTrayIcon) DestroyIcon(g_pointerTrayIcon);
+    g_pointerTrayIcon = icon;
 }
 
 static bool HotkeyMissing() {
@@ -9813,6 +9926,7 @@ static void ApplyConfig() {
     mk::ApplySettings(g_cfg);
     RegisterHotkeys();
     UpdateTray(false);
+    UpdatePointerTray(false);
 }
 
 static void OpenSettings() { snpset::OpenSettingsWindow(); }
@@ -9833,6 +9947,12 @@ enum : UINT {
     IDM_CANCELTIMER,
     IDM_PIN,
     IDM_TEXT,
+    IDM_POINTER_ASK,
+    IDM_POINTER_HISTORY,
+    IDM_POINTER_SNIP,
+    IDM_POINTER_PAUSE,
+    IDM_POINTER_QUIT,
+    IDM_POINTER_SETTINGS,
 };
 
 static std::wstring KeyHint(int hk) { return hk >= 0 ? g_cfg.hotkeys[hk] : std::wstring(); }
@@ -9871,6 +9991,7 @@ static void ShowTrayMenu(POINT pt) {
     if (magicptr::Enabled()) {
         items.push_back(sep);
         items.push_back(row(IDM_POINTER, L"Ask about something on screen", 0xEC10, magicptr::HotkeyLabel()));  // sparkle
+        items.push_back(row(IDM_POINTER_SETTINGS, L"Magic Pointer settings", 0xEB51));                         // settings_gear
     }
     items.push_back(sep);
     items.push_back(row(IDM_FOLDER, L"Open the snips folder", 0xEAF7));  // folder_opened
@@ -9890,6 +10011,8 @@ static void ShowTrayMenu(POINT pt) {
         OpenSettings();
     } else if (cmd == IDM_POINTER) {
         magicptr::Summon();
+    } else if (cmd == IDM_POINTER_SETTINGS) {
+        snpset::OpenSettingsAt(snpset::kSetPointerPage);  // The Magic Pointer page.
     } else if (cmd == IDM_REPEAT) {
         g_deferredMode = kDeferredRepeat;
         SetTimer(g_msgWnd, kTimerDeferred, 250, nullptr);
@@ -9902,6 +10025,44 @@ static void ShowTrayMenu(POINT pt) {
         cdown::Start(cmd == IDM_TIMER3 ? 3 : cmd == IDM_TIMER5 ? 5 : 10, MODE_REGION);
     } else if (cmd == IDM_CANCELTIMER) {
         cdown::Cancel();
+    }
+}
+
+// Magic Pointer's tray menu: its own commands, drawn by the same engine menu.
+static void ShowPointerTrayMenu(POINT pt) {
+    using snpset::TrayRow;
+    auto row = [](int id, PCWSTR label, wchar_t glyph = 0, std::wstring hint = {}, bool enabled = true) {
+        TrayRow r;
+        r.id = id;
+        r.label = label;
+        r.glyph = glyph;
+        r.hint = std::move(hint);
+        r.disabled = !enabled;
+        return r;
+    };
+    TrayRow sep;
+    sep.separator = true;
+    std::vector<TrayRow> items;
+    items.push_back(row(IDM_POINTER_ASK, L"Ask about something", 0xEC10, magicptr::HotkeyLabel()));  // sparkle
+    items.push_back(row(IDM_POINTER_HISTORY, L"History", 0xEA82));                                // history
+    items.push_back(sep);
+    items.push_back(row(IDM_POINTER_SNIP, L"Snip", 0xEC7F, KeyHint(HK_REGION)));                  // screen_cut
+    items.push_back(row(IDM_POINTER_PAUSE, magicptr::ShortcutsPaused() ? L"Resume shortcuts" : L"Pause shortcuts",
+                        0xE769));                                                                // pause
+    items.push_back(row(IDM_POINTER_QUIT, L"Quit card", 0xEA76));                                 // close
+    items.push_back(sep);
+    items.push_back(row(IDM_POINTER_SETTINGS, L"Settings", 0xEB51));                              // settings_gear
+    switch (snpset::ShowTrayMenu(g_msgWnd, items, pt)) {
+        case IDM_POINTER_ASK: magicptr::Summon(); break;
+        case IDM_POINTER_HISTORY: magicptr::OpenHistory(); break;
+        case IDM_POINTER_SETTINGS: snpset::OpenSettingsAt(snpset::kSetPointerPage); break;
+        case IDM_POINTER_SNIP:
+            // Let the menu fade out first, so it isn't in the picture.
+            g_deferredMode = MODE_REGION;
+            SetTimer(g_msgWnd, kTimerDeferred, 250, nullptr);
+            break;
+        case IDM_POINTER_PAUSE: magicptr::SetShortcutsPaused(!magicptr::ShortcutsPaused()); break;
+        case IDM_POINTER_QUIT: magicptr::Dismiss(); break;
     }
 }
 
@@ -9946,7 +10107,9 @@ static void OnHotkey(int which) {
 static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == g_taskbarCreated && g_taskbarCreated) {
         g_trayAdded = false;
+        g_pointerTrayAdded = false;
         UpdateTray(true);
+        UpdatePointerTray(true);
         return 0;
     }
     switch (msg) {
@@ -9983,6 +10146,14 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             return 0;
         case WM_SNP_TRAY:
+            if (HIWORD(lp) == kPointerTrayId) {  // Version 4 puts the icon id in the high word.
+                switch (LOWORD(lp)) {
+                    case NIN_SELECT:
+                    case NIN_KEYSELECT: magicptr::Summon(); break;
+                    case WM_CONTEXTMENU: ShowPointerTrayMenu(POINT{GET_X_LPARAM(wp), GET_Y_LPARAM(wp)}); break;
+                }
+                return 0;
+            }
             switch (LOWORD(lp)) {
                 case NIN_SELECT:
                 case NIN_KEYSELECT: OpenSettings(); break;
@@ -10080,9 +10251,18 @@ static DWORD WINAPI UiThread(LPVOID) {
             Shell_NotifyIconW(NIM_DELETE, &nid);
             g_trayAdded = false;
         }
+        if (g_pointerTrayAdded) {
+            NOTIFYICONDATAW nid{sizeof(nid)};
+            nid.hWnd = g_msgWnd;
+            nid.uID = kPointerTrayId;
+            Shell_NotifyIconW(NIM_DELETE, &nid);
+            g_pointerTrayAdded = false;
+        }
     }
     if (g_trayIcon) DestroyIcon(g_trayIcon);
     g_trayIcon = nullptr;
+    if (g_pointerTrayIcon) DestroyIcon(g_pointerTrayIcon);
+    g_pointerTrayIcon = nullptr;
     // Let running saves finish (their files matter), then drop the cards they posted.
     for (int i = 0; i < 150 && g_saveThreads > 0; i++) Sleep(100);
     HWND m = g_msgWnd;
@@ -11481,6 +11661,8 @@ constexpr UINT WM_APP_SUMMON = WM_APP + 40;
 constexpr UINT WM_APP_PREVIEW_HOVER = WM_APP + 41;
 // From Snipper's preview card and History: ask about a snip. lParam owns an AskImageMessage.
 constexpr UINT WM_APP_ASK_IMAGE = WM_APP + 42;
+// From the tray: put the card away.
+constexpr UINT WM_APP_DISMISS = WM_APP + 43;
 
 constexpr int kHotkeyActivate = 1;
 constexpr int kHotkeyEscape = 2;
@@ -12130,6 +12312,7 @@ struct Settings {
     int sensitivity = 5;
     std::wstring hotkey;
     bool typeToAsk = true;
+    bool forwardKeys = true;
     std::vector<std::wstring> excludedApps;
     bool disableInFullscreen = true;
     std::wstring glowColor;
@@ -12150,6 +12333,9 @@ struct Settings {
     std::wstring model;
     bool suggestions = false;
     std::wstring translateTo;
+    bool nativeTitleBar = false;  // The card uses the normal Windows title bar.
+    bool keepHistory = true;     // Save every chat, so one can be opened again.
+    int historyLimit = 200;      // Chats kept on disk.
 };
 
 std::wstring GetStringSetting(PCWSTR name) {
@@ -12160,11 +12346,15 @@ std::wstring GetStringSetting(PCWSTR name) {
 }
 
 std::wstring GetApiKeySetting(PCWSTR name) {
+    const std::wstring text = GetStringSetting(name);
     std::wstring key;
-    for (wchar_t c : GetStringSetting(name)) {
+    for (wchar_t c : text) {
         if (c > L' ' && c < 0x7F) {
             key += c;
         }
+    }
+    if (key.size() != text.size()) {
+        Wh_Log(L"The API key had characters that were removed");
     }
     return key;
 }
@@ -12251,6 +12441,7 @@ Settings LoadSettings() {
     s.sensitivity = sensitivity <= 0 ? 5 : std::min(sensitivity, 10);
     s.hotkey = GetStringSetting(L"pointerHotkey");
     s.typeToAsk = Wh_GetIntSetting(L"pointerTypeToAsk") != 0;
+    s.forwardKeys = GetStringSetting(L"pointerForwardKeys") != L"keep";  // Missing: on, as the default.
     // One box in Snipper's settings: names separated by semicolons.
     const std::wstring apps = GetStringSetting(L"pointerSkipApps");
     for (size_t at = 0; at <= apps.size();) {
@@ -12266,7 +12457,8 @@ Settings LoadSettings() {
     s.ripple = Wh_GetIntSetting(L"pointerRipple") != 0;
 
     s.theme = ThemeMode::Dark;  // Mocha, always.
-    s.language = L"auto";
+    s.language = GetStringSetting(L"pointerLanguage");
+    if (s.language.empty()) s.language = L"auto";
 
     const int pointerSize = Wh_GetIntSetting(L"pointerSize");
     s.pointerSize = pointerSize <= 0 ? 100 : std::clamp(pointerSize, 50, 300);
@@ -12282,6 +12474,10 @@ Settings LoadSettings() {
     s.model = GetStringSetting(L"pointerModel");
     s.suggestions = Wh_GetIntSetting(L"pointerSuggestions") != 0;
     s.translateTo = GetStringSetting(L"pointerTranslateTo");
+    s.nativeTitleBar = GetStringSetting(L"pointerNativeTitleBar") == L"native";
+    s.keepHistory = GetStringSetting(L"pointerHistory") != L"none";  // Missing: keep, as the default.
+    const int historyLimit = Wh_GetIntSetting(L"pointerHistoryLimit");
+    s.historyLimit = historyLimit <= 0 ? 200 : std::clamp(historyLimit, 10, 2000);
     if (!Enabled()) {  // Off in Snipper: nothing summons it.
         s.shake = false;
         s.hotkey.clear();
@@ -15477,6 +15673,12 @@ class HintPill {
 
     void Follow(POINT cursor) {
         if (state_ != State::Hidden) {
+            const float scale = DpiScaleAt(cursor);
+            if (fabsf(scale - scale_) > 0.01f) {  // Crossed onto a monitor with another scale.
+                scale_ = scale;
+                panel_.Configure(panel_.Dark());
+                Render();
+            }
             const POINT pos = Placement(cursor);
             panel_.Move(pos.x, pos.y);
         }
@@ -17216,7 +17418,8 @@ class ElementPicker {
         }
         stop_ = true;
         SetEvent(event_);
-        if (WaitForSingleObject(thread_, 3000) == WAIT_OBJECT_0) {
+        // A cross-process UI Automation call can be slow; give it longer before giving up.
+        if (WaitForSingleObject(thread_, 10000) == WAIT_OBJECT_0) {
             CloseHandle(thread_);
             CloseHandle(event_);
         }
@@ -18728,7 +18931,10 @@ bool ReadElementText(IUIAutomationElement* element, std::wstring& text) {
     BSTR raw = nullptr;
     if (FAILED(element->GetCurrentPatternAs(UIA_ValuePatternId, kIidIUIAutomationValuePattern,
                                             value.PutVoid())) || !value ||
-        FAILED(value->get_CurrentValue(&raw)) || !raw) return false;
+        FAILED(value->get_CurrentValue(&raw)) || !raw) {
+        SysFreeString(raw);
+        return false;
+    }
     text.assign(raw, SysStringLen(raw));
     SysFreeString(raw);
     return true;
@@ -20874,6 +21080,24 @@ std::vector<std::wstring> ParseSuggestions(const std::string& text) {
 constexpr int kSuggestionImageSize = 768;
 constexpr int kAnswerImageSize = 1536;
 
+// Holds back a trailing multi-byte sequence that the next chunk completes,
+// so a character split across two chunks isn't shown as a broken glyph.
+std::string TakeCompleteUtf8(std::string& carry, const std::string& fresh) {
+    std::string bytes = carry + fresh;
+    size_t keep = 0;
+    for (size_t i = bytes.size(); i > 0 && i + 4 > bytes.size(); i--) {
+        const unsigned char c = static_cast<unsigned char>(bytes[i - 1]);
+        if ((c & 0xC0) == 0x80) {
+            continue;
+        }
+        const size_t need = c < 0x80 ? 1 : (c & 0xE0) == 0xC0 ? 2 : (c & 0xF0) == 0xE0 ? 3 : 4;
+        keep = i - 1 + need > bytes.size() ? bytes.size() - (i - 1) : 0;
+        break;
+    }
+    carry = bytes.substr(bytes.size() - keep);
+    return bytes.substr(0, bytes.size() - keep);
+}
+
 DWORD WINAPI AiThreadProc(LPVOID param) {
     std::unique_ptr<std::shared_ptr<AiJob>> holder(
         static_cast<std::shared_ptr<AiJob>*>(param));
@@ -20942,6 +21166,9 @@ DWORD WINAPI AiThreadProc(LPVOID param) {
         const ApiEndpoint endpoint = EndpointFor(job, model);
         const std::string body = BuildRequestBody(job, model, images, step);
         std::string answer;
+        std::wstring pendingChunk;  // Batched so the card lays out at most 20 times a second.
+        std::string utf8Carry;      // The start of a character the next chunk completes.
+        double lastChunkPost = 0;
         std::string finishReason;
         std::string streamError;
         bool invalidEvent = false;
@@ -20972,7 +21199,13 @@ DWORD WINAPI AiThreadProc(LPVOID param) {
             }
             answer += text;
             if (!job.suggestions) {
-                PostAiMessage(job, AiEvent::Chunk, FromUtf8(text));
+                // One layout per chunk is quadratic on a long answer: batch them.
+                pendingChunk += FromUtf8(TakeCompleteUtf8(utf8Carry, text));
+                if (NowMs() - lastChunkPost >= 50.0) {
+                    lastChunkPost = NowMs();
+                    PostAiMessage(job, AiEvent::Chunk, std::move(pendingChunk));
+                    pendingChunk.clear();
+                }
                 return;
             }
             std::vector<std::wstring> partial = ParsePartialSuggestions(answer);
@@ -20997,6 +21230,14 @@ DWORD WINAPI AiThreadProc(LPVOID param) {
         if (result.status == 200) {
             SetStep(model, job.suggestions, step);
             sse.Finish(onEvent);
+            if (!utf8Carry.empty()) {
+                pendingChunk += FromUtf8(utf8Carry);
+                utf8Carry.clear();
+            }
+            if (!pendingChunk.empty()) {
+                PostAiMessage(job, AiEvent::Chunk, std::move(pendingChunk));
+                pendingChunk.clear();
+            }
             Wh_Log(L"%s %s: first text after %d ms, done after %d ms",
                    model.c_str(), job.suggestions ? L"suggestions" : L"answer",
                    static_cast<int>(firstText), static_cast<int>(NowMs() - start));
@@ -21365,6 +21606,88 @@ void TellDictateModifiers(bool focused) {
     }
 }
 
+// The same wall hides every other app's shortcuts while the card has the focus:
+// Win+V for the clipboard manager, any Win key another mod listens for, and
+// hotkeys other apps registered. A shortcut the card doesn't use is passed on.
+bool IsEditingKey(UINT vk) {
+    switch (vk) {
+        case VK_BACK: case VK_DELETE: case VK_LEFT: case VK_RIGHT: case VK_UP: case VK_DOWN:
+        case VK_HOME: case VK_END: case VK_PRIOR: case VK_NEXT: case VK_RETURN: case VK_TAB:
+        case VK_ESCAPE: case VK_INSERT:
+            return true;
+    }
+    return false;
+}
+
+bool IsModifierKey(UINT vk) {
+    return vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT || vk == VK_CONTROL || vk == VK_LCONTROL ||
+           vk == VK_RCONTROL || vk == VK_MENU || vk == VK_LMENU || vk == VK_RMENU || vk == VK_LWIN || vk == VK_RWIN;
+}
+
+UINT HeldModifiers() {
+    UINT mods = 0;
+    if (GetKeyState(VK_CONTROL) & 0x8000) mods |= MOD_CONTROL;
+    if ((GetKeyState(VK_LWIN) | GetKeyState(VK_RWIN)) & 0x8000) mods |= MOD_WIN;
+    if (GetKeyState(VK_SHIFT) & 0x8000) mods |= MOD_SHIFT;
+    if (GetKeyState(VK_MENU) & 0x8000) mods |= MOD_ALT;
+    return mods;
+}
+
+// True when another app has registered this key combination as a hotkey.
+bool ShortcutTaken(UINT mods, UINT vk) {
+    constexpr int kProbeId = 0xBFF0;
+    if (RegisterHotKey(nullptr, kProbeId, mods | MOD_NOREPEAT, vk)) {
+        UnregisterHotKey(nullptr, kProbeId);
+        return false;
+    }
+    return GetLastError() == ERROR_HOTKEY_ALREADY_REGISTERED;
+}
+
+bool ShouldPassOn(UINT mods, UINT vk) {
+    if (IsModifierKey(vk)) return false;
+    if (mods & MOD_WIN) return true;
+    if (!(mods & (MOD_CONTROL | MOD_ALT))) return false;  // Typing and Shift selection stay in the card.
+    if ((mods & MOD_ALT) && (vk == VK_F4 || vk == VK_SPACE)) return false;
+    if ((mods & MOD_CONTROL) && !(mods & MOD_ALT) && IsEditingKey(vk)) return false;
+    return ShortcutTaken(mods, vk);
+}
+
+void PressKeyAgain(UINT vk) {
+    INPUT in[2]{};
+    for (INPUT& i : in) {
+        i.type = INPUT_KEYBOARD;
+        i.ki.wVk = (WORD)vk;
+        i.ki.wScan = (WORD)MapVirtualKeyW(vk, MAPVK_VK_TO_VSC);
+        if (IsEditingKey(vk) && vk != VK_BACK && vk != VK_RETURN && vk != VK_TAB && vk != VK_ESCAPE)
+            i.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY;
+    }
+    in[1].ki.dwFlags |= KEYEVENTF_KEYUP;
+    SendInput(2, in, sizeof(INPUT));
+}
+
+// before: the window that was in front before the card. Returns true when the key was passed on.
+bool PassShortcutOn(HWND before, UINT mods, UINT vk) {
+    static const UINT chord = RegisterWindowMessageW(L"SeamlessShortcut.ElevatedChord");
+    // The clipboard manager opens its list for Win+V and pastes the clip back into the card.
+    if (HWND clips = FindWindowW(L"SeamlessClipboardManagerMsg", nullptr)) {
+        DWORD pid = 0;
+        GetWindowThreadProcessId(clips, &pid);
+        AllowSetForegroundWindow(pid);
+        DWORD_PTR answer = 0;
+        if (SendMessageTimeoutW(clips, chord, mods, vk, SMTO_ABORTIFHUNG, 500, &answer) && answer == 1) {
+            return true;
+        }
+    }
+    // Anything else: the window from before the card gets the focus back and the key is pressed again
+    // there, where Windows lets every app see it. Ctrl, Alt, Win and Shift are still held down.
+    HWND to = before && IsWindow(before) && IsWindowVisible(before) ? before : FindWindowW(L"Shell_TrayWnd", nullptr);
+    if (!to || !SetForegroundWindow(to)) {
+        return false;
+    }
+    PressKeyAgain(vk);
+    return true;
+}
+
 class AskCard {
   public:
     bool Create() {
@@ -21401,6 +21724,8 @@ class AskCard {
     }
 
     void Reveal() {
+        HWND front = GetForegroundWindow();
+        if (front && GetAncestor(front, GA_ROOT) != panel_.Hwnd()) before_ = front;
         panel_.Show(true);
         SetForegroundWindow(panel_.Hwnd());
         SetFocus(panel_.Hwnd());
@@ -21424,8 +21749,14 @@ class AskCard {
         ResetChips();
         InsertText(text);
         Update(now);
-        Reveal();
-        return GetForegroundWindow() == panel_.Hwnd();
+        for (int attempt = 0; attempt < 3; attempt++) {  // The foreground lock can refuse once.
+            Reveal();
+            if (GetForegroundWindow() == panel_.Hwnd()) {
+                return true;
+            }
+            Sleep(15);
+        }
+        return false;
     }
 
     void AppendTyped(const std::wstring& text, double now) {
@@ -21503,9 +21834,8 @@ class AskCard {
     }
 
     bool IsOpen() const { return open_; }
-    bool CanAddMore() const {
-        return open_ && turns_.empty() && attachments_.size() < 3;
-    }
+    // Another picture can join mid-chat; it goes with the next question.
+    bool CanAddMore() const { return open_ && attachments_.size() < 3; }
     bool IsWaiting() const {
         return chipsLoading_ || (!turns_.empty() && turns_.back().streaming &&
                                  turns_.back().text.empty());
@@ -22881,7 +23211,10 @@ class AskCard {
             return;
         }
         chromeKey_ = Key();
-        chrome_.Resize(width_, height_);
+        if (!chrome_.Resize(width_, height_)) {
+            chromeKey_ = {};
+            return;
+        }
         PaintPanelBase(chrome_, panel_, scale_);
     }
 
@@ -23393,6 +23726,15 @@ class AskCard {
         } else if (message == WM_KILLFOCUS) {
             TellDictateModifiers(false);
         }
+        if ((message == WM_KEYDOWN || message == WM_SYSKEYDOWN) && g_settings.forwardKeys &&
+            !(lParam & (1 << 30))) {  // Not a key repeat.
+            const UINT vk = (UINT)wParam;
+            const UINT mods = HeldModifiers();
+            if (ShouldPassOn(mods, vk) && PassShortcutOn(before_, mods, vk)) {
+                result = 0;
+                return true;
+            }
+        }
         switch (message) {
             case WM_NCHITTEST: {
                 POINT pt{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
@@ -23659,14 +24001,19 @@ class AskCard {
                 return false;
             }
 
-            case WM_DPICHANGED:
+            case WM_DPICHANGED: {
                 scale_ = HIWORD(wParam) / 96.0f;
+                if (const RECT* suggested = reinterpret_cast<const RECT*>(lParam)) {
+                    cardPos_ = {suggested->left, suggested->top};
+                    windowPos_ = cardPos_;
+                }
                 chromeKey_ = {};
                 underlayKey_ = {};
                 convoDirty_ = true;
                 Update(now);
                 result = 0;
                 return true;
+            }
 
             case WM_CLOSE:
                 Close();
@@ -23761,6 +24108,7 @@ class AskCard {
     bool tooltipShown_ = false;
     bool trackingMouse_ = false;
     bool focused_ = false;
+    HWND before_ = nullptr;  // The window in front before the card took the focus.
     bool caretOn_ = true;
     double caretStart_ = 0;
 };
@@ -23780,6 +24128,9 @@ ElementPicker g_picker;
 ShakeDetector g_shake;
 
 PointerState g_state = PointerState::Off;
+// "Pause shortcuts" in the tray menu: the summon key, typing and the shake do nothing, but
+// Escape still closes the card.
+std::atomic<bool> g_shortcutsPaused{false};
 HCURSOR g_currentCursor;
 bool g_addingToCard;
 bool g_revealPending;
@@ -23936,6 +24287,7 @@ bool IsTypingKey(UINT vk) {
 
 std::wstring TypedText(UINT vk, UINT modifiers, HKL layout, bool capsLock) {
     BYTE state[256] = {};
+    GetKeyboardState(state);  // The real keyboard state, so AltGr and toggles count.
     state[vk] = 0x80;
     if (modifiers & MOD_SHIFT) {
         state[VK_SHIFT] = 0x80;
@@ -24330,12 +24682,19 @@ void OnTypedKey(UINT modifiers, UINT vk, double now) {
         spaceId++;
     }
     const RECT anchor{pt.x, pt.y, pt.x + 1, pt.y + 1};
-    g_card.OpenTyped(anchor, text, now);
+    if (!g_card.OpenTyped(anchor, text, now)) {
+        Wh_Log(L"Typed-to-ask opened without focus");
+        g_card.Close();
+        return;
+    }
     DeactivatePointer(now, false);
     RequestTick();
 }
 
 void OnShake(POINT pt) {
+    if (g_shortcutsPaused) {
+        return;
+    }
     const double now = NowMs();
     if (g_state == PointerState::Off) {
         if (!CanSummonNow()) {
@@ -24376,6 +24735,10 @@ void OnRawMouseInput() {
 }
 
 void OnHotkey(int id, LPARAM lParam) {
+    // Paused from the tray: no summon and no typing, but Escape still closes the card.
+    if (g_shortcutsPaused && id != kHotkeyEscape) {
+        return;
+    }
     const double now = NowMs();
     if (id >= kHotkeyTypeFirst) {
         OnTypedKey(LOWORD(lParam), HIWORD(lParam), now);
@@ -24660,6 +25023,12 @@ LRESULT CALLBACK MessageWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM l
             OnHotkey(kHotkeyActivate, 0);
             return 0;
 
+        case WM_APP_DISMISS:
+            DeactivatePointer(NowMs(), false);
+            g_card.Close();
+            RequestTick();
+            return 0;
+
         case WM_APP_ASK_IMAGE:
             OnAskImage(std::unique_ptr<AskImageMessage>(reinterpret_cast<AskImageMessage*>(lParam)));
             return 0;
@@ -24772,6 +25141,8 @@ void UnregisterWindowClasses() {
 #endif
 
 DWORD WINAPI WorkerThreadProc(LPVOID) {
+    // Physical pixels on every monitor, like Snipper's own UI threads.
+    SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const HRESULT coInit = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     g_fonts.Init();
     g_glow = ParseGlowColor(g_settings.glowColor);
@@ -24916,6 +25287,20 @@ std::wstring HotkeyLabel() {
 void Summon() {
     if (g_messageWindow) PostMessageW(g_messageWindow, WM_APP_SUMMON, 0, 0);
 }
+
+// From Magic Pointer's tray menu: close the card and put the pointer away.
+void Dismiss() {
+    if (g_messageWindow) PostMessageW(g_messageWindow, WM_APP_DISMISS, 0, 0);
+}
+
+// From Magic Pointer's tray menu. The history work replaces the body with its own view.
+void OpenHistory() {
+    snpset::OpenSettingsAt(snpset::kSetPointerPage);  // Where the history settings live.
+}
+
+bool ShortcutsPaused() { return g_shortcutsPaused.load(); }
+
+void SetShortcutsPaused(bool paused) { g_shortcutsPaused = paused; }
 
 // From Snipper: opens the card on a snip. px is top-down BGRA; an empty anchor centres the
 // card on the monitor under the mouse.
@@ -27491,7 +27876,8 @@ namespace snpset {
 // the CLI elevated (silently where UAC prompts are off).
 
 constexpr WCHAR kSettingsClass[] = L"WindhawkSeamlessSnipperSettings";
-constexpr UINT WM_APP_SETTINGS_RELOAD = WM_APP + 1, WM_APP_SETTINGS_ACTIVATE = WM_APP + 2;
+constexpr UINT WM_APP_SETTINGS_RELOAD = WM_APP + 1, WM_APP_SETTINGS_ACTIVATE = WM_APP + 2,
+               WM_APP_SETTINGS_PAGE = WM_APP + 3;
 HANDLE g_settingsThread = nullptr;
 std::atomic<HWND> g_settingsWnd;
 std::atomic<bool> g_settingsStop;
@@ -27813,6 +28199,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"pointerFullscreen", L"Ignore shakes in fullscreen", L"Games, videos and presentations that fill the screen, borderless ones too.", L"1", {}, 0, 100, 6, L"Summon"},
 {K::Text, L"pointerSkipApps", L"Skip these apps", L"Shakes do nothing in them. Names like game.exe or window titles, split by semicolons.", L"", {}, 0, 100, 6, L"Summon"},
 {K::Check, L"pointerTypeToAsk", L"Start typing to ask", L"With the pointer showing, just type to ask without picking anything. Off, your typing stays in the app.", L"1", {}, 0, 100, 6, L"Summon"},
+{K::Choice, L"pointerForwardKeys", L"Pass shortcuts on", L"While the card is in front, Win shortcuts like Win+V and other apps' shortcuts still work. Off, the card keeps every key.", L"pass", {{L"pass", L"Pass them on"}, {L"keep", L"Card keeps every key"}}, 0, 100, 6, L"Summon"},
 {K::Number, L"pointerTimeout", L"Put away after (seconds)", L"0 to 3600 (Suggested: 15). When the mouse stays still this long. 0 keeps it until you press Esc.", L"15", {}, 0, 3600, 6, L"Summon"},
 {K::Choice, L"pointerGlow", L"Glow", L"The glow around the pointer and what you pick.", L"gradient", {{L"gradient", L"Blue to mauve, your selection colors"}, {L"accent", L"Windows accent color"}, {L"rainbow", L"Google colors"}, {L"#89B4FA", L"Blue"}, {L"#CBA6F7", L"Mauve"}}, 0, 100, 6, L"Look"},
 {K::Check, L"pointerGlass", L"Glass", L"The card and the hint get frosted glass. Off, they are solid.", L"1", {}, 0, 100, 6, L"Look"},
@@ -27826,13 +28213,18 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"pointerDim", L"Dim outside (%)", L"0 to 80 (Suggested: 50). How dark the screen gets around the area you drag.", L"50", {}, 0, 80, 6, L"Look"},
 {K::Check, L"pointerHint", L"Show the hint", L"A small bubble that says what to do when the pointer appears.", L"1", {}, 0, 100, 6, L"Look"},
 {K::Check, L"pointerHighlight", L"Outline what you point at", L"Buttons, pictures and text get an outline, so one click picks them.", L"1", {}, 0, 100, 6, L"Look"},
+{K::Choice, L"pointerNativeTitleBar", L"Title bar", L"Built-in draws the card's own title bar. Native Windows uses the normal Windows title bar and buttons.", L"builtin", {{L"builtin", L"Built-in"}, {L"native", L"Native Windows"}}, 0, 100, 6, L"Look"},
 {K::Text, L"pointerApiKey", L"AI key", L"Optional. A Gemini, ChatGPT or Claude key for answers in the card. It is kept encrypted. Type none to remove it.", L"", {}, 0, 100, 6, L"AI"},
 {K::Choice, L"pointerModel", L"Model", L"If the one you pick is busy, a faster one answers.", L"fast", {{L"fast", L"Fast, answers in a second or two"}, {L"balanced", L"Balanced, better answers, costs more"}, {L"smart", L"Smartest, slowest and costs the most"}}, 0, 100, 6, L"AI"},
 {K::Check, L"pointerSuggestions", L"Smart suggestions", L"Up to three ideas for each pick. Needs a key, and every pick is sent to the AI as soon as you make it.", L"0", {}, 0, 100, 6, L"AI"},
 {K::Choice, L"pointerTranslateTo", L"Translate to", L"For the Translate button on the card. Needs a key.", L"auto", {{L"auto", L"Your Windows language"}, {L"Arabic", L"Arabic"}, {L"Bengali", L"Bengali"}, {L"Chinese (Simplified)", L"Chinese (Simplified)"}, {L"Chinese (Traditional)", L"Chinese (Traditional)"}, {L"Croatian", L"Croatian"}, {L"Czech", L"Czech"}, {L"Danish", L"Danish"}, {L"Dutch", L"Dutch"}, {L"English", L"English"}, {L"Finnish", L"Finnish"}, {L"French", L"French"}, {L"German", L"German"}, {L"Greek", L"Greek"}, {L"Hebrew", L"Hebrew"}, {L"Hindi", L"Hindi"}, {L"Hungarian", L"Hungarian"}, {L"Indonesian", L"Indonesian"}, {L"Italian", L"Italian"}, {L"Japanese", L"Japanese"}, {L"Korean", L"Korean"}, {L"Norwegian", L"Norwegian"}, {L"Persian", L"Persian"}, {L"Polish", L"Polish"}, {L"Portuguese", L"Portuguese"}, {L"Romanian", L"Romanian"}, {L"Russian", L"Russian"}, {L"Spanish", L"Spanish"}, {L"Swedish", L"Swedish"}, {L"Tamil", L"Tamil"}, {L"Thai", L"Thai"}, {L"Turkish", L"Turkish"}, {L"Ukrainian", L"Ukrainian"}, {L"Vietnamese", L"Vietnamese"}}, 0, 100, 6, L"AI"},
+{K::Choice, L"pointerLanguage", L"Card language", L"The language of the card's own buttons and messages.", L"auto", {{L"auto", L"Your Windows language"}, {L"ar", L"Arabic"}, {L"bn", L"Bengali"}, {L"zh-CN", L"Chinese (Simplified)"}, {L"zh-TW", L"Chinese (Traditional)"}, {L"hr", L"Croatian"}, {L"cs", L"Czech"}, {L"da", L"Danish"}, {L"nl", L"Dutch"}, {L"en", L"English"}, {L"fi", L"Finnish"}, {L"fr", L"French"}, {L"de", L"German"}, {L"el", L"Greek"}, {L"he", L"Hebrew"}, {L"hi", L"Hindi"}, {L"hu", L"Hungarian"}, {L"id", L"Indonesian"}, {L"it", L"Italian"}, {L"ja", L"Japanese"}, {L"ko", L"Korean"}, {L"nb", L"Norwegian"}, {L"fa", L"Persian"}, {L"pl", L"Polish"}, {L"pt-BR", L"Portuguese"}, {L"ro", L"Romanian"}, {L"ru", L"Russian"}, {L"es", L"Spanish"}, {L"sv", L"Swedish"}, {L"ta", L"Tamil"}, {L"th", L"Thai"}, {L"tr", L"Turkish"}, {L"uk", L"Ukrainian"}, {L"vi", L"Vietnamese"}}, 0, 100, 6, L"AI"},
 {K::Check, L"pointerOcr", L"Read text in pictures", L"Windows reads the text in each pick on your PC, so you can copy it and the AI gets it too.", L"1", {}, 0, 100, 6, L"AI"},
 {K::Choice, L"pointerBrowser", L"Browser", L"Opens Gemini and Google Lens. If it is missing, your default opens.", L"default", {{L"default", L"Windows default browser"}, {L"chrome", L"Google Chrome"}, {L"edge", L"Microsoft Edge"}, {L"firefox", L"Mozilla Firefox"}, {L"brave", L"Brave"}, {L"zen", L"Zen Browser"}, {L"opera", L"Opera"}, {L"vivaldi", L"Vivaldi"}, {L"librewolf", L"LibreWolf"}, {L"waterfox", L"Waterfox"}, {L"floorp", L"Floorp"}, {L"custom", L"Other (set its program below)"}}, 0, 100, 6, L"Browser"},
-{K::Text, L"pointerBrowserPath", L"Other browser program", L"Only for Other: the full path of the browser program.", L"", {}, 0, 100, 6, L"Browser"}
+{K::Text, L"pointerBrowserPath", L"Other browser program", L"Only for Other: the full path of the browser program.", L"", {}, 0, 100, 6, L"Browser"},
+{K::Choice, L"pointerTrayIcon", L"Tray icon", L"Show or hide the Magic Pointer icon in the system tray. Left-click it to open the card, right-click it for its own menu.", L"show", {{L"show", L"Show"}, {L"hide", L"Hide"}}, 0, 100, 6, L"Tray"},
+{K::Choice, L"pointerHistory", L"History", L"Keep every chat with its pictures, so you can open one again and carry on where it left off.", L"keep", {{L"keep", L"Keep"}, {L"none", L"Don't keep"}}, 0, 100, 6, L"History"},
+{K::Number, L"pointerHistoryLimit", L"Chats to keep", L"10 to 2000 (Suggested: 200). The oldest chats are removed past this.", L"200", {}, 10, 2000, 6, L"History"}
     };
 }
 
@@ -32646,6 +33038,7 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             }
             return 0;
         case WM_APP_SETTINGS_ACTIVATE: ShowWindow(hwnd, SW_RESTORE); ForceForeground(hwnd); return 0;
+        case WM_APP_SETTINGS_PAGE: Set_GoPage(*w, (int)wParam); return 0;
         case WM_NCCALCSIZE:
             // No system title bar: keep the side and bottom frames, the client starts at the top edge.
             if (wParam && !w->render && !w->nativeTitle) {
@@ -33262,6 +33655,16 @@ DWORD WINAPI SettingsThread(void*) {
  MSG msg;
  while (g_settingsWnd && GetMessageW(&msg,nullptr,0,0)>0) { TranslateMessage(&msg); DispatchMessageW(&msg); }
  Settings_Close(); UnregisterClassW(kSettingsClass,(HINSTANCE)&__ImageBase); Set_ReleaseFactories(); CoUninitialize(); return 0;
+}
+// Opens the settings on one page, whether the window is open or not.
+void OpenSettingsAt(int page) {
+ Wh_SetIntValue(L"Settings_Page", page);
+ if (HWND hwnd=g_settingsWnd) {
+  PostMessageW(hwnd,WM_APP_SETTINGS_PAGE,(WPARAM)page,0);
+  PostMessageW(hwnd,WM_APP_SETTINGS_ACTIVATE,0,0);
+  return;
+ }
+ OpenSettingsWindow();
 }
 void OpenSettingsWindow() {
  if (HWND hwnd=g_settingsWnd) { PostMessageW(hwnd,WM_APP_SETTINGS_ACTIVATE,0,0); return; }
