@@ -4196,6 +4196,7 @@
     "layout.clockNudge": 0,
     "layout.clockOrder": 0,
     "layout.clockZone": "today",
+    "layout.dockGap": 0,
     "layout.focusNudge": 0,
     "layout.focusOrder": 0,
     "layout.focusZone": "today",
@@ -4212,6 +4213,11 @@
     "layout.quickNudge": 0,
     "layout.quickOrder": 0,
     "layout.quickZone": "today",
+    "layout.swapCover": 1,
+    "layout.swapDiff": 1,
+    "layout.swapFadeMs": 160,
+    "layout.swapMaxMs": 4000,
+    "layout.swapSafetyMs": 20000,
     "layout.sysinfoNudge": 0,
     "layout.sysinfoOrder": 0,
     "layout.sysinfoZone": "today",
@@ -5779,7 +5785,9 @@
     "wintitle.display": "title",
     "wintitle.hideApps": "",
     "wintitle.maxWidth": 220,
-    "wintitle.moduleOn": 0
+    "wintitle.merged": 0,
+    "wintitle.moduleOn": 0,
+    "wintitle.placement": "tray"
   },
   "local@seamless-wobbly-windows": {
     "borders": 1,
