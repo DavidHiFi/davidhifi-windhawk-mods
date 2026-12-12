@@ -2,7 +2,7 @@
 // @id              seamless-input
 // @name            Seamless Input
 // @description     Keyboard, mouse and text tweaks in one mod, each with its own switch.
-// @version         1.2.0
+// @version         1.2.1
 // @author          "DavidHiFi, crazyboyybs, sidlikesgrapess, Anixx, m417z, Nuzza, Enrique Bos, Lukvbp, Kitsune, aubymori, mazany, d0gkiller87, ItsProfessional, clemmyn23, Ar4ujo_009, Artistro08, Sanekx Arcs, rockinggreninja-bot"
 // @github          https://github.com/DavidHiFi
 // @license         GPL-3.0
@@ -21872,7 +21872,7 @@ void RestartExplorer() {
 // Mode question) and start it from its own folder with the given options.
 static const wchar_t kPsToggleObs[] = LR"PS(
 $ErrorActionPreference = 'SilentlyContinue'
-$markers = @("$env:APPDATA\obs-studio\.sentinel", "$env:APPDATA\obs-studio\safe_mode")
+$markers = @("$env:APPDATA\obs-studio-rust\.sentinel", "$env:APPDATA\obs-studio-rust\safe_mode", "$env:APPDATA\obs-studio\.sentinel", "$env:APPDATA\obs-studio\safe_mode")
 $running = @(Get-Process obs64)
 if ($running.Count -gt 0) {
     & (Join-Path $env:WINDIR 'System32\taskkill.exe') /F /T /IM obs64.exe | Out-Null
@@ -21881,18 +21881,23 @@ if ($running.Count -gt 0) {
     return
 }
 $dirs = New-Object System.Collections.Generic.List[string]
-foreach ($k in 'HKLM:\SOFTWARE\OBS Studio', 'HKLM:\SOFTWARE\WOW6432Node\OBS Studio', 'HKCU:\SOFTWARE\OBS Studio') {
+foreach ($k in 'HKLM:\SOFTWARE\OBS-Studio-Rust', 'HKLM:\SOFTWARE\WOW6432Node\OBS-Studio-Rust', 'HKCU:\SOFTWARE\OBS-Studio-Rust', 'HKLM:\SOFTWARE\OBS Studio', 'HKLM:\SOFTWARE\WOW6432Node\OBS Studio', 'HKCU:\SOFTWARE\OBS Studio') {
     $v = (Get-ItemProperty -LiteralPath $k).'(default)'
     if ($v) { $dirs.Add((Join-Path $v 'bin\64bit')) }
 }
 foreach ($r in $env:ProgramW6432, $env:ProgramFiles, ${env:ProgramFiles(x86)}) {
+    if ($r) { $dirs.Add((Join-Path $r 'OBS-Studio-Rust\bin\64bit')) }
+}
+if ($env:LOCALAPPDATA) { $dirs.Add((Join-Path $env:LOCALAPPDATA 'OBS-Studio-Rust\bin\64bit')) }
+foreach ($r in $env:ProgramW6432, $env:ProgramFiles, ${env:ProgramFiles(x86)}) {
     if ($r) { $dirs.Add((Join-Path $r 'obs-studio\bin\64bit')) }
 }
 foreach ($d in Get-PSDrive -PSProvider FileSystem) {
+    $dirs.Add((Join-Path $d.Root 'OBS-Studio-Rust\bin\64bit'))
     $dirs.Add((Join-Path $d.Root 'obs-studio\bin\64bit'))
 }
 $dir = $dirs | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'obs64.exe') } | Select-Object -First 1
-if (-not $dir) { Offer-Download 'OBS Studio' {{URL}}; return }
+if (-not $dir) { Offer-Download 'OBS-Studio-Rust' {{URL}}; return }
 foreach ($m in $markers) { Remove-Item -LiteralPath $m -Recurse -Force }
 $opts = {{OPTS}}
 $exe = Join-Path $dir 'obs64.exe'
@@ -21903,7 +21908,7 @@ else { Start-Process -FilePath $exe -WorkingDirectory $dir }
 void ToggleObs(const std::wstring& opts, std::wstring url) {
     Wh_Log(L"Toggling OBS");
     if (url.empty()) {
-        url = L"https://obsproject.com/download";
+        url = L"https://obs-rust.com/";
     }
     std::wstring script = std::wstring(kPsOfferDownload) + kPsToggleObs;
     ReplaceAll(script, L"{{URL}}", PsQuote(url));
