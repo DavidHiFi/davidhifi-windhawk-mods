@@ -2,7 +2,7 @@
 // @id              seamless-wobbly-windows
 // @name            Seamless Wobbly Windows
 // @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
-// @version         1.2.28
+// @version         1.2.29
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -89,7 +89,7 @@ title bar to move a window without the wobble.
 - Turn off the other wobble mods (Wobbly Windows, Window Wobble) before using
   this one.
 
-## What's new in 1.2.28
+## What's new in 1.2.29
 
 - Dragging a glass window no longer turns its body into a ragged patchwork of
   two shades. The colour glow under the glass lifts some of the picture a
