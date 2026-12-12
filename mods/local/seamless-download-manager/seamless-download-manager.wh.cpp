@@ -2,7 +2,7 @@
 // @id              seamless-download-manager
 // @name            Seamless Download Manager
 // @description     A fast tray download manager: downloads in parts, resumes where it stopped, takes browser links
-// @version         1.1.4
+// @version         1.1.5
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-download-manager
@@ -89,10 +89,34 @@ DavidHiFi, released under GPL-3.0.
 /*
 - settingsGlass: true
   $name: "Blurred windows"
-  $description: "On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save."
+  $description: "Off gives this window a solid background."
+- typingCaret: true
+  $name: Gradient typing cursor
+  $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
+- typingCaretGradient: true
+  $name: Typing cursor gradient
+  $description: On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).
+- typingCaretTop: "#89B4FA"
+  $name: Typing cursor top color
+  $description: In hexadecimal, like #89B4FA.
+- typingCaretBottom: "#CBA6F7"
+  $name: Typing cursor bottom color
+  $description: In hexadecimal, like #CBA6F7.
+- typingCaretWidth: 2
+  $name: Typing cursor width
+  $description: "1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling."
+- typingCaretGap: 3
+  $name: Typing cursor gap
+  $description: "2 to 4 (Suggested: 3). The space between the typing cursor and the text, in DIP at 100% scaling. Centered boxes ignore it."
+- typingCaretBlink: true
+  $name: Typing cursor blink
+  $description: On, the typing cursor fades in and out calmly. Off, it stays solid. It stays solid when Windows animation effects are off.
+- typingCaretBlinkMs: 1150
+  $name: Typing cursor blink time
+  $description: "400 to 3000 (Suggested: 1150). Milliseconds for one full fade in and out."
 - nativeSettingsTitleBar: false
   $name: "Native Windows title bar"
-  $description: "Use the Windows title bar and window buttons for this settings window. Applies when you save."
+  $description: "Use the normal Windows title bar and buttons on this window."
 - settingsTrayIcon: true
   $name: "Tray icon"
   $description: "Click it to open your downloads. Right-click it for more. When off, closing the window keeps downloads running and your browser can still open it."
@@ -1730,6 +1754,7 @@ struct SetMenuLevel {
     float lvProg = 1, lvAlpha = 1;
     ULONGLONG lvStart = 0;
     bool lvAnim = false, lvClosing = false;
+    int shownAlpha = -1;             // Window alpha last applied; set only after a frame is presented.
 };
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
@@ -1755,6 +1780,37 @@ struct SetMenuSession {
     bool closing = false;
     int pendingLevel = -1, pendingItem = -1;  // Hover timer: open (item >= 0) or close a submenu after a delay.
 };
+
+// The typing caret every engine edit box draws (gradient bar, calm blink, gap to the text).
+// One source: rice-caret-win32.h.txt. Settings: the "Typing cursor" rows.
+struct SetCaretOpts {
+    bool on = true;             // false: leave the system caret alone
+    bool gradient = true;       // false: solid `top`
+    COLORREF top = RGB(0x89, 0xB4, 0xFA);
+    COLORREF bottom = RGB(0xCB, 0xA6, 0xF7);
+    int width = 2;              // DIPs, 1 to 4
+    int gap = 3;                // DIPs, 2 to 4; ignored for ES_CENTER
+    bool blink = true;
+    int cycleMs = 1150;         // 400 to 3000
+    bool blinkWhenReducedMotion = false;  // Windows "animation effects" off: solid unless true
+    COLORREF bg = CLR_INVALID;  // colour the bar fades into; CLR_INVALID samples the box
+};
+
+struct SetCaretState {
+    SetCaretOpts o;
+    bool focused = false, haveLast = false, centred = false, blinking = false;
+    ULONGLONG t0 = 0;
+    RECT last{};
+    int lastA = 255;
+    HRGN rgn0 = nullptr, rgn1 = nullptr;
+    int rw = 0, rh = 0;
+    HFONT font = nullptr;
+    UINT dpi = 0;
+    int lineH = 0, em = 0, ascent = 0, capH = 0;
+    int origLeft = -1;
+};
+constexpr UINT_PTR kSetCaretSub = 0x52C1, kSetCaretTimer = 0x52C2;
+constexpr UINT kSetCaretTickMs = 33;
 
 struct SetField {
     enum Kind { Choice, Number, Text, Hotkey, Check, Color };
@@ -1814,8 +1870,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"sdm.sound", L"Play a sound when a download ends", L"One sound every two seconds at most, so big batches stay quiet.", L"1", {}, 0, 100, 3, L"Sounds"},
 {K::Text, L"sdm.soundDone", L"When it finishes", L"A .wav file. Empty plays the Windows sound.", L"", {}, 0, 100, 3, L"Sounds"},
 {K::Text, L"sdm.soundFail", L"When it fails", L"A .wav file. Empty plays the Windows sound.", L"", {}, 0, 100, 3, L"Sounds"},
-{K::Check, L"settingsGlass", L"Blurred windows", L"On, the settings window is see-through glass with Windows acrylic behind it. Off, it is solid. Applies when you save.", L"1", {}, 0, 100, 4, L"Windows"},
-{K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the Windows title bar and window buttons for this settings window. Applies when you save.", L"0", {}, 0, 100, 4, L"Windows"},
+{K::Check, L"settingsGlass", L"Blurred windows", L"Off gives this window a solid background.", L"1", {}, 0, 100, 4, L"Windows"},
+{K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 4, L"Windows"},
 {K::Check, L"settingsTrayIcon", L"Tray icon", L"Click it to open your downloads. Right-click it for more. When off, closing the window keeps downloads running and your browser can still open it.", L"1", {}, 0, 100, 4, L"Windows"},
 {K::Hotkey, L"openHotkey", L"Shortcut key", L"Opens your downloads from anywhere. Leave it empty for none.", L"Ctrl+Alt+D", {}, 0, 100, 4, L"Windows"},
 {K::Check, L"finishPopup", L"Pop-up when a download finishes", L"A small card in the corner with Open and Show in folder. It never takes focus and stays away while a game is full screen.", L"1", {}, 0, 100, 4, L"Windows"},
@@ -1854,6 +1910,8 @@ constexpr float kSetFootBtnH = 36, kSetFootPad = 8, kSetFootH = kSetFootBtnH + 2
 constexpr float kSetGlassTint = 0.55f, kSetNativeFade = 56;
 constexpr float kSetEdgeW = 2, kSetRadius = 16;
 constexpr float kSetFlowGap = 24, kSetFlowColMin = 460, kSetFlowMaxW = 2400, kSetFlowText = 160;
+constexpr float kSetCaretW = 2, kSetCaretGap = 3, kSetCaretBlink = 1150;
+constexpr float kSetColorBoxW = 120;  // The hex box with its swatch: room for #RRGGBBAA and the caret.
 constexpr ULONGLONG kSetApplyDelayMs = 600, kSetResetArmMs = 4000;
 constexpr UINT_PTR kSetApplyTimerId = 0x5E80;
 constexpr int kSetChipCount = 10;
@@ -1896,6 +1954,10 @@ struct SetWindow {
     HWND hwnd = nullptr, edit = nullptr, owner = nullptr;
     HFONT editFont = nullptr;
     HBRUSH editBrush = nullptr;
+    DWORD editCaret = 0, editSelA = 0, editSelB = 0, editAnchor = 0;
+    float editScroll = 0, caretA = -1;
+    UINT64 editTick = 0, editClickAt = 0;
+    bool editDrag = false;
     std::vector<SetField> fields = Set_MakeFields();
     std::vector<SetItem> items;
     UINT dpi = 96;
@@ -2285,8 +2347,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
     } else {
         rt->SetTransform(D2D1::Matrix3x2F::Identity());
     }
-    // The window alpha fades the acrylic glass with the content; a D2D layer would fade only the content.
-    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)std::lround(std::clamp(alpha, 0.0f, 1.0f) * 255.0f), LWA_ALPHA);
+    (void)alpha;  // The window alpha is applied after EndDraw (Set_MenuApplyAlpha), never mid-frame.
     const bool faded = false;
     // Dark Mocha over the acrylic blur; DWM rounds the window.
     auto tint = gradient({0, 0}, {0, h}, D2DColor(mocha::base, 0.80f), D2DColor(mocha::base, 0.84f));
@@ -2303,12 +2364,10 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
         }
         bool hot = ((int)i == lv.hover || (int)i == lv.open) && !m.disabled;
         if (hot) {
-            // The hover look of every card: a faint blue to mauve wash and the 2 px gradient ring.
+            // The hover look of every row: the menu's own fill and the 2 px blue to mauve ring, nothing else.
             float ringW = kSetEdgeW, rad = std::min(12.0f, (r.bottom - r.top) / 2);
             D2D1_ROUNDED_RECT rr{{r.left + ringW / 2, r.top + ringW / 2, r.right - ringW / 2, r.bottom - ringW / 2}, rad, rad};
-            auto fill = gradient({r.left, r.top}, {r.right, r.bottom}, D2DColor(mocha::blue, 0.08f), D2DColor(mocha::mauve, 0.08f));
-            if (fill) rt->FillRoundedRectangle(rr, fill.get());
-            auto ring = accent(r, 0.75f);
+            auto ring = accent(r, 1.0f);
             if (ring) rt->DrawRoundedRectangle(rr, ring.get(), ringW);
         }
         UINT32 col = m.disabled ? mocha::overlay0 : mocha::text;
@@ -2346,6 +2405,21 @@ static int Set_MenuIndexOf(HWND hwnd) {
         for (size_t i = 0; i < s->levels.size(); i++)
             if (s->levels[i] && s->levels[i]->hwnd == hwnd) return (int)i;
     return -1;
+}
+
+static void Set_MenuApplyAlpha(SetMenuSession& s, SetMenuLevel& lv) {
+    if (!lv.hwnd) return;
+    int a = (int)std::lround(std::clamp(s.alpha * lv.lvAlpha, 0.0f, 1.0f) * 255.0f);
+    if (a == lv.shownAlpha) return;
+    lv.shownAlpha = a;
+    SetLayeredWindowAttributes(lv.hwnd, 0, (BYTE)a, LWA_ALPHA);
+}
+
+static void Set_MenuInvalidateRow(SetMenuLevel& lv, int i) {
+    if (!lv.hwnd || i < 0 || (size_t)i >= lv.top.size()) return;
+    RECT r{0, (LONG)std::floor(lv.top[(size_t)i] * lv.scale) - 1, (LONG)std::ceil(lv.wDip * lv.scale),
+           (LONG)std::ceil((lv.top[(size_t)i] + lv.height[(size_t)i]) * lv.scale) + 1};
+    InvalidateRect(lv.hwnd, &r, FALSE);
 }
 
 static void Set_MenuInvalidate() {
@@ -2401,7 +2475,8 @@ static void Set_MenuLevelStep(SetMenuSession& s) {
         else l.lvProg = 1.0f - (1.0f - t) * (1.0f - t);
         l.lvAlpha = s.motionStyle == 3 && !l.lvClosing ? 1.0f : l.lvProg;
         Set_MenuPlace(s, l);
-        if (l.hwnd) InvalidateRect(l.hwnd, nullptr, FALSE);
+        Set_MenuApplyAlpha(s, l);
+        if (l.hwnd && s.motionStyle == 2) InvalidateRect(l.hwnd, nullptr, FALSE);
         if (t >= 1.0f) l.lvAnim = false;
         return l.lvAnim;
     };
@@ -2618,6 +2693,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 dead->rt->BeginDraw();
                 Set_MenuPaint(*s, *dead);
                 dead->rt->EndDraw();
+                Set_MenuApplyAlpha(*s, *dead);
             }
             EndPaint(hwnd, &ps);
             return 0;
@@ -2634,8 +2710,17 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             BeginPaint(hwnd, &ps);
             if (lv.rt) {
                 lv.rt->BeginDraw();
+                // Only the dirty rows are redrawn; the rest of the frame stays as it was.
+                D2D1_RECT_F clip{ps.rcPaint.left / lv.scale, ps.rcPaint.top / lv.scale, ps.rcPaint.right / lv.scale,
+                                 ps.rcPaint.bottom / lv.scale};
+                const bool part = lv.shownAlpha >= 0 && !IsRectEmpty(&ps.rcPaint);
+                if (part) lv.rt->PushAxisAlignedClip(clip, D2D1_ANTIALIAS_MODE_ALIASED);
                 Set_MenuPaint(*s, lv);
-                if (lv.rt->EndDraw() == D2DERR_RECREATE_TARGET) {
+                if (part) lv.rt->PopAxisAlignedClip();
+                HRESULT drawn = lv.rt->EndDraw();
+                if (SUCCEEDED(drawn)) Set_MenuApplyAlpha(*s, lv);
+                if (drawn == D2DERR_RECREATE_TARGET) {
+                    lv.shownAlpha = -1;
                     RECT rc;
                     GetClientRect(hwnd, &rc);
                     lv.rt.reset();
@@ -2662,16 +2747,17 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             int i = Set_MenuItemAt(lv, (short)LOWORD(lParam) / lv.scale, (short)HIWORD(lParam) / lv.scale);
             if (i >= 0 && !Set_MenuSelectable((*lv.items)[(size_t)i])) i = -1;
             if (i != lv.hover) {
+                Set_MenuInvalidateRow(lv, lv.hover);
                 lv.hover = i;
+                Set_MenuInvalidateRow(lv, i);
                 Set_MenuHoverChanged((size_t)li, i);
-                Set_MenuInvalidate();
             }
             return 0;
         }
         case WM_MOUSELEAVE:
             if (lv.hover != -1 && lv.open != lv.hover) {
+                Set_MenuInvalidateRow(lv, lv.hover);
                 lv.hover = -1;
-                InvalidateRect(hwnd, nullptr, FALSE);
             }
             return 0;
         case WM_LBUTTONUP:
@@ -2705,6 +2791,9 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
                 for (auto& l : s->levels) Set_MenuPlace(*s, *l);
                 for (auto& l : s->dying) Set_MenuPlace(*s, *l);
+                // A level shows only after its first full frame (shownAlpha >= 0); until then its paint applies it.
+                for (auto& l : s->levels) if (l->shownAlpha >= 0) Set_MenuApplyAlpha(*s, *l);
+                for (auto& l : s->dying) if (l->shownAlpha >= 0) Set_MenuApplyAlpha(*s, *l);
                 if (t >= 1.0f) {
                     KillTimer(hwnd, kSetMenuTimerFade);
                     if (s->closing) {
@@ -2712,7 +2801,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                         return 0;
                     }
                 }
-                Set_MenuInvalidate();
+                if (s->motionStyle == 2) Set_MenuInvalidate();
             } else if (wParam == kSetMenuTimerLevel) {
                 Set_MenuLevelStep(*s);
             } else if (wParam == kSetMenuTimerPoll) {
@@ -2898,7 +2987,57 @@ static bool Set_KeyEnds(PCWSTR key, PCWSTR end) {
     return a >= b && _wcsicmp(key + a - b, end) == 0;
 }
 
+static void Set_AddCaretFields(SetWindow& w) {
+    int glass = -1;
+    for (size_t i = 0; i < w.fields.size(); i++) {
+        if (Set_KeyEnds(w.fields[i].key, L"typingCaret")) return;
+        if (Set_KeyEnds(w.fields[i].key, L"settingsGlass")) glass = (int)i;
+    }
+    if (glass < 0) return;
+    const int page = w.fields[glass].page;
+    size_t at = 0;
+    for (size_t i = 0; i < w.fields.size(); i++)
+        if (w.fields[i].page == page) at = i + 1;
+    struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
+    static const Row rows[] = {
+        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"1", 0, 100},
+        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"1", 0, 100},
+        {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
+        {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
+        {SetField::Number, L"typingCaretWidth", L"Typing cursor width", L"1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling.", L"2", 1, 4},
+        {SetField::Number, L"typingCaretGap", L"Typing cursor gap", L"2 to 4 (Suggested: 3). The space between the typing cursor and the text, in DIP at 100% scaling. Centered boxes ignore it.", L"3", 2, 4},
+        {SetField::Check, L"typingCaretBlink", L"Typing cursor blink", L"On, the typing cursor fades in and out calmly. Off, it stays solid. It stays solid when Windows animation effects are off.", L"1", 0, 100},
+        {SetField::Number, L"typingCaretBlinkMs", L"Typing cursor blink time", L"400 to 3000 (Suggested: 1150). Milliseconds for one full fade in and out.", L"1150", 400, 3000},
+    };
+    static std::wstring keys[std::size(rows)];
+    std::wstring base = w.fields[glass].key;
+    base.resize(base.size() - 13);  // "...settingsGlass" -> "..."
+    std::vector<SetField> add;
+    for (size_t i = 0; i < std::size(rows); i++) {
+        keys[i] = base + rows[i].name;
+        add.push_back(SetField{rows[i].kind, keys[i].c_str(), rows[i].label, rows[i].desc, rows[i].def, {},
+                               rows[i].min, rows[i].max, page, L"Typing cursor"});
+    }
+    w.fields.insert(w.fields.begin() + at, add.begin(), add.end());
+}
+
+static void Set_AddUpdateFields(SetWindow& w);
+
+static int Set_UpdField(const SetField& f);
+
+static void Set_AddUpdateItems(SetWindow& w);
+
+static std::wstring Set_UpdStatus();
+
+static void Set_UpdCheckNow(SetWindow& w);
+
+static void Set_UpdStep(SetWindow& w);
+
+static D2D1_RECT_F Set_UpdRect(const SetWindow& w);
+
 static void Set_AddStandardFields(SetWindow& w) {
+    Set_AddCaretFields(w);
+    Set_AddUpdateFields(w);
     int glass = -1;
     for (size_t i = 0; i < w.fields.size(); i++) {
         if (Set_KeyEnds(w.fields[i].key, L"settingsAutoApply")) return;
@@ -3090,23 +3229,42 @@ static float Set_ControlW(const SetField& f) {
         case SetField::Number: return f.max - f.min <= 100 ? 150 + 12 + 64 : 96;
         case SetField::Text: return Set_FitOr(f, 280);
         case SetField::Hotkey: return Set_FitOr(f, 220);
-        case SetField::Color: return 362;
+        case SetField::Color: return kSetColorBoxW + 12 + kSetChipCount * 26 - 6;
     }
     return 100;
 }
 
 // Control width clamped to a card's actual width so text never gets squeezed or clipped.
+static float Set_TrackW(float rowW) {
+    return std::clamp(rowW - 2 * kSetRowPad - 24 - kSetFlowText - 64 - 12, 60.0f, 150.0f);
+}
+
+static int Set_ChipsFit(float rowW) {
+    float room = rowW - 2 * kSetRowPad - 24 - kSetFlowText - kSetColorBoxW - 12;
+    return std::clamp((int)std::floor((room + 6) / 26), 0, kSetChipCount);
+}
+
 static float Set_ControlWFor(const SetField& f, float rowW) {
-    float w = Set_ControlW(f);
+    float c = Set_ControlW(f);
     if (f.kind == SetField::Choice || f.kind == SetField::Text || f.kind == SetField::Hotkey) {
-        float cap = std::max(130.0f, std::floor(rowW * 0.48f));
-        w = std::min(w, cap);
+        c = std::min(c, std::max(130.0f, std::floor(rowW * 0.48f)));
+    } else if (f.kind == SetField::Number && f.max - f.min <= 100) {
+        c = Set_TrackW(rowW) + 12 + 64;
+    } else if (f.kind == SetField::Color) {
+        int n = Set_ChipsFit(rowW);
+        c = kSetColorBoxW + (n > 0 ? 12 + n * 26 - 6 : 0);
     }
-    return w;
+    // The words always keep their smallest lane, even in a very narrow row.
+    c = std::min(c, std::max(60.0f, rowW - 2 * kSetRowPad - 24 - 120));
+    return c;
 }
 
 // The page scrolls under the floating footer, so the view is the full height; contentH carries
 // a bottom margin (Set_FootClear) so the last row can rise above the footer.
+static float Set_TextLaneW(const SetField& f, float rowW) {
+    return std::max(120.0f, rowW - 2 * kSetRowPad - Set_ControlWFor(f, rowW) - 24);
+}
+
 static float Set_ViewH(const SetWindow& w) { return w.ch; }
 static float Set_FootClear() { return kSetFootH + kSetFootGap + 18; }
 
@@ -3368,7 +3526,7 @@ static void Set_Reflow(SetWindow& w) {
             }
         }
         if (tryCols >= 3 && narrow < tryCols) continue;
-        if (narrow >= 2 || (narrow == 1 && rows >= 6)) {
+        if (narrow >= 2 || (narrow == 1 && rows >= 4)) {
             cols = tryCols;
             colW = cw;
         }
@@ -3393,7 +3551,12 @@ static void Set_Reflow(SetWindow& w) {
         it.y = y;
         if (it.type == SetItem::Row && it.field >= 0 && it.field < (int)w.fields.size()) {
             const SetField& f = w.fields[it.field];
-            float extra = it.h - std::max(kSetRowMin, Set_RowTextH(w, f, oldW));  // A mod's own additions.
+            // A mod's own additions. A page built with the old width rule (a mod's own Set_BuildPage
+            // before 2.7.15) measured with less room, so either measure counts as no addition.
+            float oldTextW = std::max(1.0f, oldW - 2 * kSetRowPad - Set_ControlW(f) - 24);
+            float oldH = 28 + Set_TextH(w.fLabel.get(), f.label, oldTextW) +
+                         ((f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, oldTextW) + 3 : 0);
+            float extra = it.h - std::max({kSetRowMin, Set_RowTextH(w, f, oldW), oldH});
             it.h = std::max(kSetRowMin, Set_RowTextH(w, f, width)) + std::max(0.0f, extra);
         }
         y += it.h + (it.type == SetItem::Group ? 6 : kSetRowGap);
@@ -3473,9 +3636,11 @@ static void Set_TidyAbout(SetWindow& w) {
         for (size_t k = i; k < keep.size(); k++) keep[k].y -= gone;
         lift += gone;
     }
-    if (lift <= 0) return;
-    w.items = std::move(keep);
-    w.contentH -= lift;
+    if (lift > 0) {
+        w.items = std::move(keep);
+        w.contentH -= lift;
+    }
+    Set_AddUpdateItems(w);
 }
 
 static void Set_Layout(SetWindow& w) {
@@ -3710,6 +3875,573 @@ static void Set_DrawSecret(SetPaint& p, SetWindow& w, const std::wstring& s, con
 }
 
 static void Set_DrawCard(SetPaint& p, const D2D1_RECT_F& row, float hov);
+
+static auto& Set_Upd() {
+    struct S {
+        SRWLOCK lock = SRWLOCK_INIT;
+        std::atomic<bool> busy{false};
+        bool ran = false, failed = false;
+        int others = 0;     // Other installed mods with a newer version in the list.
+        std::wstring mine;  // This mod's newer version; empty when up to date.
+        std::atomic<HWND> notify{nullptr};
+        ULONGLONG spin0 = 0;
+        HWND opened = nullptr;  // The window the automatic check last ran for.
+        bool turning = false;   // The arrow turned on the last tick.
+    };
+    static S s;
+    return s;
+}
+
+static DWORD Set_UpdGet(PCWSTR name, DWORD def, PCWSTR sub = nullptr) {
+    std::wstring key = L"Software\\DavidHiFi\\Updates";
+    if (sub) key += std::wstring(L"\\") + sub;
+    DWORD v = def, cb = sizeof(v);
+    if (RegGetValueW(HKEY_CURRENT_USER, key.c_str(), name, RRF_RT_REG_DWORD, nullptr, &v, &cb) != ERROR_SUCCESS) v = def;
+    return v;
+}
+
+static void Set_UpdPut(PCWSTR name, DWORD v, PCWSTR sub = nullptr) {
+    std::wstring key = L"Software\\DavidHiFi\\Updates";
+    if (sub) key += std::wstring(L"\\") + sub;
+    HKEY k = nullptr;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, key.c_str(), 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr) == ERROR_SUCCESS) {
+        RegSetValueExW(k, name, 0, REG_DWORD, (const BYTE*)&v, sizeof(v));
+        RegCloseKey(k);
+    }
+}
+
+static ULONGLONG Set_UpdNowSec() {
+    FILETIME ft;
+    GetSystemTimeAsFileTime(&ft);
+    return (((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime) / 10000000ull;
+}
+
+static std::wstring Set_UpdSelfId() {
+    std::wstring id = WH_MOD_ID;
+    return id.find(L'@') == std::wstring::npos ? L"local@" + id : id;
+}
+
+static std::wstring Set_UpdInstalled(const std::wstring& id) {
+    std::wstring key = L"SOFTWARE\\Windhawk\\Engine\\Mods\\" + id;
+    WCHAR buf[64] = {};
+    DWORD cb = sizeof(buf);
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, key.c_str(), L"Version", RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY, nullptr, buf, &cb) !=
+        ERROR_SUCCESS)
+        return {};
+    return buf;
+}
+
+static bool Set_UpdHasWorkshop() {
+    HKEY k = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-workshop", 0,
+                      KEY_READ | KEY_WOW64_64KEY, &k) != ERROR_SUCCESS)
+        return false;
+    RegCloseKey(k);
+    return true;
+}
+
+static bool Set_UpdNewer(const std::wstring& a, const std::wstring& b) {
+    size_t i = 0, j = 0;
+    while (i < a.size() || j < b.size()) {
+        unsigned long long x = 0, y = 0;
+        for (int n = 0; i < a.size() && iswdigit(a[i]); i++, n++)
+            if (n < 15) x = x * 10 + (a[i] - L'0');
+        for (int n = 0; j < b.size() && iswdigit(b[j]); j++, n++)
+            if (n < 15) y = y * 10 + (b[j] - L'0');
+        if (x != y) return x > y;
+        while (i < a.size() && !iswdigit(a[i])) i++;
+        while (j < b.size() && !iswdigit(b[j])) j++;
+    }
+    return false;
+}
+
+static bool Set_UpdParse(const std::wstring& file, std::vector<std::pair<std::wstring, std::wstring>>& out) {
+    HANDLE h = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER size{};
+    std::string s;
+    if (GetFileSizeEx(h, &size) && size.QuadPart > 0 && size.QuadPart < (16 << 20)) {
+        s.resize((size_t)size.QuadPart);
+        DWORD got = 0;
+        if (!ReadFile(h, s.data(), (DWORD)s.size(), &got, nullptr)) got = 0;
+        s.resize(got);
+    }
+    CloseHandle(h);
+    size_t m = s.find("\"mods\"");
+    while (m != std::string::npos) {
+        size_t c = s.find_first_not_of(" \t\r\n", m + 6);
+        if (c != std::string::npos && s[c] == ':') {
+            c = s.find_first_not_of(" \t\r\n", c + 1);
+            if (c != std::string::npos && s[c] == '[') {
+                m = c;
+                break;
+            }
+        }
+        m = s.find("\"mods\"", m + 6);
+    }
+    if (m == std::string::npos) return false;
+    size_t end = m;
+    bool str = false;
+    for (int depth = 0; end < s.size(); end++) {
+        char ch = s[end];
+        if (str) {
+            if (ch == '\\') end++;
+            else if (ch == '"') str = false;
+        } else if (ch == '"') {
+            str = true;
+        } else if (ch == '[' || ch == '{') {
+            depth++;
+        } else if ((ch == ']' || ch == '}') && --depth == 0) {
+            break;
+        }
+    }
+    auto value = [&](size_t from, size_t to, const char* key, size_t& at) -> std::string {
+        std::string k = std::string("\"") + key + "\"";
+        for (size_t p = s.find(k, from); p != std::string::npos && p < to; p = s.find(k, p + 1)) {
+            if (p > 0 && s[p - 1] == '\\') continue;
+            size_t c = s.find_first_not_of(" \t\r\n", p + k.size());
+            if (c == std::string::npos || s[c] != ':') continue;
+            size_t q = s.find_first_not_of(" \t\r\n", c + 1);
+            if (q == std::string::npos || s[q] != '"') continue;
+            size_t e = s.find('"', q + 1);
+            if (e == std::string::npos || e > to) return {};
+            at = p;
+            return s.substr(q + 1, e - q - 1);
+        }
+        return {};
+    };
+    size_t pos = m;
+    while (pos < end) {
+        size_t at = 0;
+        std::string id = value(pos, end, "id", at);
+        if (id.empty()) break;
+        size_t next = 0, after = at + 4;
+        std::string nextId = value(after, end, "id", next);
+        size_t stop = nextId.empty() ? end : next;
+        size_t vat = 0;
+        std::string ver = value(after, stop, "version", vat);
+        if (!ver.empty() && id.size() < 120 && ver.size() < 40)
+            out.push_back({std::wstring(id.begin(), id.end()), std::wstring(ver.begin(), ver.end())});
+        pos = stop;
+    }
+    return !out.empty();
+}
+
+static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
+    const bool download = arg != nullptr;
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)(void*)&Set_UpdWorker, &self);
+    auto& u = Set_Upd();
+    WCHAR dir[MAX_PATH] = {};
+    ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\DavidHiFi\\Updates", dir, MAX_PATH);
+    std::wstring folder = dir, file = folder + L"\\feed.json";
+    bool fetched = false;
+    if (download) {
+        HRESULT co = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        CreateDirectoryW(folder.substr(0, folder.find_last_of(L'\\')).c_str(), nullptr);
+        CreateDirectoryW(folder.c_str(), nullptr);
+        if (HMODULE um = LoadLibraryExW(L"urlmon.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32)) {
+            using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
+            if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
+                WCHAR url[200];
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/feed.json?t=%llu",
+                           Set_UpdNowSec());
+                std::wstring part = file + L".part";
+                std::vector<std::pair<std::wstring, std::wstring>> probe;
+                if (SUCCEEDED(down(nullptr, url, part.c_str(), 0, nullptr)) && Set_UpdParse(part, probe))
+                    fetched = MoveFileExW(part.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+                DeleteFileW(part.c_str());
+            }
+            FreeLibrary(um);
+        }
+        if (SUCCEEDED(co)) CoUninitialize();
+        if (fetched) {
+            ULONGLONG now = Set_UpdNowSec();
+            HKEY k = nullptr;
+            if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Updates", 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k,
+                                nullptr) == ERROR_SUCCESS) {
+                RegSetValueExW(k, L"LastCheck", 0, REG_QWORD, (const BYTE*)&now, sizeof(now));
+                RegCloseKey(k);
+            }
+        }
+    }
+    std::vector<std::pair<std::wstring, std::wstring>> list;
+    bool ok = Set_UpdParse(file, list) && (!download || fetched);
+    std::wstring self_id = Set_UpdSelfId(), mine;
+    int others = 0;
+    for (auto& [id, ver] : list) {
+#ifdef WH_MOD_VERSION
+        std::wstring have = id == self_id ? std::wstring(WH_MOD_VERSION) : Set_UpdInstalled(id);
+#else
+        std::wstring have = Set_UpdInstalled(id);
+#endif
+        if (have.empty() || !Set_UpdNewer(ver, have)) continue;
+        if (id == self_id) mine = ver;
+        else others++;
+    }
+    AcquireSRWLockExclusive(&u.lock);
+    if (ok || download) {
+        u.ran = ok || u.ran;
+        u.failed = !ok;
+        if (ok) {
+            u.mine = mine;
+            u.others = others;
+        }
+    }
+    ReleaseSRWLockExclusive(&u.lock);
+    u.busy = false;
+    if (HWND n = u.notify.load()) InvalidateRect(n, nullptr, FALSE);
+    if (self) FreeLibraryAndExitThread(self, 0);
+    return 0;
+}
+
+static void Set_UpdRun(bool download) {
+    auto& u = Set_Upd();
+    if (u.busy.exchange(true)) return;
+    if (download) u.spin0 = GetTickCount64();
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)(void*)&Set_UpdWorker, &self);
+    HANDLE t = CreateThread(nullptr, 0, Set_UpdWorker, download ? (LPVOID)1 : nullptr, 0, nullptr);
+    if (t) {
+        CloseHandle(t);
+        return;
+    }
+    if (self) FreeLibrary(self);
+    u.busy = false;
+}
+
+static void Set_UpdCheckNow(SetWindow& w) {
+    Set_Upd().notify = w.hwnd;
+    Set_UpdRun(true);
+    Set_Invalidate(w);
+}
+
+static bool Set_UpdSpinning() {
+    auto& u = Set_Upd();
+    return u.spin0 && (u.busy || GetTickCount64() - u.spin0 < 900);
+}
+
+static std::wstring Set_UpdStatus() {
+    auto& u = Set_Upd();
+    if (Set_UpdSpinning()) return L"Checking for updates...";
+    AcquireSRWLockShared(&u.lock);
+    std::wstring s;
+    if (!u.mine.empty()) s = L"Update ready: " + u.mine;
+    else if (u.failed && !u.ran) s = L"Couldn't check. Try again later";
+    else if (!u.ran) s = L"Check for updates";
+    else if (u.others == 1) s = L"Up to date. 1 other mod can update";
+    else if (u.others > 1) s = L"Up to date. " + std::to_wstring(u.others) + L" other mods can update";
+    else s = u.failed ? L"Couldn't check. Try again later" : L"Up to date";
+    ReleaseSRWLockShared(&u.lock);
+    return s;
+}
+
+static bool Set_UpdReady() {
+    auto& u = Set_Upd();
+    AcquireSRWLockShared(&u.lock);
+    bool r = !u.mine.empty();
+    ReleaseSRWLockShared(&u.lock);
+    return r;
+}
+
+static int Set_UpdField(const SetField& f) {
+    if (Set_KeyEnds(f.key, L"UpdateAuto")) return 0;
+    if (Set_KeyEnds(f.key, L"UpdateEvery")) return 1;
+    if (Set_KeyEnds(f.key, L"UpdateInstall")) return 2;
+    return -1;
+}
+
+static DWORD Set_UpdFieldReg(int kind) {
+    if (kind == 0) return Set_UpdGet(L"Auto", 1) ? 1 : 0;
+    if (kind == 1) return std::min<DWORD>(Set_UpdGet(L"Every", 1), 2);
+    return Set_UpdGet(Set_UpdSelfId().c_str(), 0, L"Install") ? 1 : 0;
+}
+
+static void Set_AddUpdateFields(SetWindow& w) {
+    for (const auto& f : w.fields)
+        if (Set_UpdField(f) >= 0) return;
+    SetField f{};
+    f.page = -1;  // Set_TidyAbout places them on About, under Updates.
+    f.group = L"Updates";
+    f.kind = SetField::Check;
+    f.key = L"settingsUpdateAuto";
+    f.label = L"Check for updates by itself";
+    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.def = L"1";
+    w.fields.push_back(f);
+    f.kind = SetField::Choice;
+    f.key = L"settingsUpdateEvery";
+    f.label = L"How often to check";
+    f.desc = L"";
+    f.def = L"1";
+    f.options = {{L"0", L"Every time settings open"}, {L"1", L"Once a day"}, {L"2", L"Once a week"}};
+    w.fields.push_back(f);
+    if (Set_UpdHasWorkshop()) {
+        f.kind = SetField::Check;
+        f.key = L"settingsUpdateInstall";
+        f.label = L"Install updates by itself";
+        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.def = L"0";
+        f.options.clear();
+        w.fields.push_back(f);
+    }
+}
+
+static void Set_UpdStep(SetWindow& w) {
+    auto& u = Set_Upd();
+    if (!w.hwnd || w.render) return;
+    u.notify = w.hwnd;
+    for (size_t i = 0; i < w.fields.size(); i++) {
+        SetField& f = w.fields[i];
+        int kind = Set_UpdField(f);
+        if (kind < 0) continue;
+        if (f.cur != f.value && !f.value.empty()) {  // Changed in the window: store it.
+            DWORD v = (DWORD)_wtoi(f.cur.c_str());
+            if (kind == 0) Set_UpdPut(L"Auto", v ? 1 : 0);
+            else if (kind == 1) Set_UpdPut(L"Every", std::min<DWORD>(v, 2));
+            else Set_UpdPut(Set_UpdSelfId().c_str(), v ? 1 : 0, L"Install");
+            f.value = f.cur;
+            continue;
+        }
+        std::wstring reg = std::to_wstring(Set_UpdFieldReg(kind));
+        if (f.value != reg) {  // Fresh from Windhawk (which reads 0) or changed by another mod.
+            f.value = f.cur = reg;
+            if (f.kind == SetField::Check) w.knob[(int)i] = reg == L"1" ? 1.0f : 0.0f;
+            Set_Invalidate(w);
+        }
+    }
+    if (u.opened != w.hwnd) {
+        u.opened = w.hwnd;
+        bool due = false;
+        if (Set_UpdGet(L"Auto", 1)) {
+            ULONGLONG last = 0;
+            DWORD cb = sizeof(last);
+            if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Updates", L"LastCheck", RRF_RT_REG_QWORD, nullptr, &last,
+                             &cb) != ERROR_SUCCESS)
+                last = 0;
+            DWORD every = std::min<DWORD>(Set_UpdGet(L"Every", 1), 2);
+            ULONGLONG gap = every == 0 ? 0 : every == 1 ? 86400ull : 7 * 86400ull, now = Set_UpdNowSec();
+            due = every == 0 || last == 0 || now < last || now - last >= gap;
+        }
+        Set_UpdRun(due);
+    }
+    bool spin = Set_UpdSpinning();
+    if (spin || u.turning) Set_Invalidate(w);  // One more frame after it stops, to show the answer.
+    u.turning = spin;
+}
+
+static void Set_DrawUpdArrow(SetPaint& p, D2D1_POINT_2F c, float r, float turn, UINT32 col) {
+    SetCom<ID2D1Factory> fac;
+    p.rt->GetFactory(fac.put());
+    if (!fac) return;
+    SetCom<ID2D1PathGeometry> geo;
+    SetCom<ID2D1StrokeStyle> round;
+    D2D1_STROKE_STYLE_PROPERTIES sp = D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND,
+                                                                  D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND);
+    fac->CreateStrokeStyle(sp, nullptr, 0, round.put());
+    if (FAILED(fac->CreatePathGeometry(geo.put()))) return;
+    const float a0 = -0.87f, a1 = 4.19f;  // About 290 degrees, the gap at the top.
+    D2D1_POINT_2F s{c.x + r * cosf(a0), c.y + r * sinf(a0)}, e{c.x + r * cosf(a1), c.y + r * sinf(a1)};
+    SetCom<ID2D1GeometrySink> sink;
+    if (FAILED(geo->Open(sink.put()))) return;
+    sink->BeginFigure(s, D2D1_FIGURE_BEGIN_HOLLOW);
+    sink->AddArc(D2D1::ArcSegment(e, D2D1::SizeF(r, r), 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_LARGE));
+    sink->EndFigure(D2D1_FIGURE_END_OPEN);
+    // The head, pointing on round the circle.
+    float tx = -sinf(a1), ty = cosf(a1), nx = cosf(a1), ny = sinf(a1);
+    D2D1_POINT_2F tip{e.x + tx * 2.0f, e.y + ty * 2.0f};
+    sink->BeginFigure({tip.x - tx * 4.5f + nx * 3.5f, tip.y - ty * 4.5f + ny * 3.5f}, D2D1_FIGURE_BEGIN_HOLLOW);
+    sink->AddLine(tip);
+    sink->AddLine({tip.x - tx * 4.5f - nx * 3.5f, tip.y - ty * 4.5f - ny * 3.5f});
+    sink->EndFigure(D2D1_FIGURE_END_OPEN);
+    sink->Close();
+    D2D1_MATRIX_3X2_F old;
+    p.rt->GetTransform(&old);
+    p.rt->SetTransform(D2D1::Matrix3x2F::Rotation(turn, c) * old);
+    p.rt->DrawGeometry(geo.get(), p.B(col), 2.0f, round.get());
+    p.rt->SetTransform(old);
+}
+
+static void Set_DrawUpdate(SetPaint& p, SetWindow& w, float textA) {
+    D2D1_RECT_F d = Set_RailDock(w), b = Set_UpdRect(w);
+    float hov = Set_GlowOf(w, 46);
+    const float rad = Set_Rad(b);
+    p.Round(b, rad, kSetBoxFill);
+    p.Edge(b, rad, mocha::surface1, 1 - hov);
+    p.GradRing(b, rad, hov);
+    bool spin = Set_UpdSpinning(), ready = Set_UpdReady();
+    float turn = spin ? (float)((GetTickCount64() - Set_Upd().spin0) % 900) * 0.4f : 0.0f;
+    Set_DrawUpdArrow(p, {(b.left + b.right) / 2, (b.top + b.bottom) / 2}, 7.0f, turn,
+                     ready ? mocha::blue : hov > 0.5f ? mocha::text : mocha::subtext1);
+    if (textA <= 0.003f) return;
+    const float tx = b.right + 10, right = d.left + w.railW - 12;
+#ifdef WH_MOD_VERSION
+    p.Text(w.fSmall.get(), std::wstring(L"Version ") + WH_MOD_VERSION, {tx, b.top - 1, right, b.top + 17}, mocha::subtext1, textA);
+#endif
+    p.Text(w.fSmall.get(), Set_UpdStatus(), {tx, b.top + 17, right, b.bottom + 1}, ready ? mocha::blue : mocha::overlay1, textA);
+}
+
+static D2D1_RECT_F Set_UpdRect(const SetWindow& w) {
+    D2D1_RECT_F d = Set_RailDock(w);
+    return {d.left + 12, d.bottom - 50, d.left + 48, d.bottom - 14};
+}
+
+static void Set_AddUpdateItems(SetWindow& w) {
+    if (w.page != kSetAboutPage) return;
+    float y = 0;
+    for (const auto& it : w.items) y = std::max(y, it.y + it.h + kSetRowGap);
+    const float start = y;
+    bool head = false;
+    for (size_t k = 0; k < w.fields.size(); k++) {
+        const SetField& f = w.fields[k];
+        if (Set_UpdField(f) < 0) continue;
+        if (!head) {
+            SetItem g;
+            g.type = SetItem::Group;
+            g.text = L"Updates";
+            g.y = y + 14;
+            g.h = 22;
+            y = g.y + g.h + 6;
+            w.items.push_back(g);
+            head = true;
+        }
+        SetItem it;
+        it.type = SetItem::Row;
+        it.field = (int)k;
+        it.y = y;
+        it.h = std::max(kSetRowMin, Set_RowTextH(w, f, w.contentW));
+        y += it.h + kSetRowGap;
+        w.items.push_back(it);
+    }
+    if (!head) return;
+    SetItem l;
+    l.type = SetItem::Link;
+    l.y = y;
+    l.h = 56;
+    l.text = L"Check for updates now";
+    l.sub = Set_UpdStatus();
+    l.url = L"upd:check";
+    l.icon = L"none";
+    y += l.h + kSetRowGap;
+    w.items.push_back(l);
+    w.contentH += y - start;
+}
+
+static float Set_CaretAlpha(const SetWindow& w) {
+    if (!Set_Anim(w)) return 1;
+    float t = std::fmod((float)(GetTickCount64() - w.editTick), kSetCaretBlink) / kSetCaretBlink;
+    auto ease = [](float x) { return x * x * (3 - 2 * x); };
+    if (t < 0.18f) return 1;
+    if (t < 0.50f) return 1 - ease((t - 0.18f) / 0.32f);
+    if (t < 0.68f) return 0;
+    return ease((t - 0.68f) / 0.32f);
+}
+
+static D2D1_RECT_F Set_EditArea(const SetField& f, const D2D1_RECT_F& box) {
+    float left = box.left + (f.kind == SetField::Color ? 25 : f.kind == SetField::Number ? 4 : 7);
+    return {left, box.top, box.right - (f.kind == SetField::Number ? 4 : 5), box.bottom};
+}
+
+static SetCom<IDWriteTextLayout> Set_EditLayout(const std::wstring& s, IDWriteTextFormat* fmt, float h) {
+    SetCom<IDWriteTextLayout> lay;
+    if (!g_setDw || !fmt) return lay;
+    if (FAILED(g_setDw->CreateTextLayout(s.c_str(), (UINT32)s.size(), fmt, 8192, h, lay.put()))) return lay;
+    lay->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+    lay->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+    lay->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+    return lay;
+}
+
+static float Set_EditOriginX(SetWindow& w, const D2D1_RECT_F& area, IDWriteTextLayout* lay, bool center) {
+    DWRITE_TEXT_METRICS m{};
+    lay->GetMetrics(&m);
+    const float lead = kSetCaretW + kSetCaretGap, room = area.right - area.left - 2 * lead;
+    const float textW = m.widthIncludingTrailingWhitespace;
+    if (textW <= room) {
+        w.editScroll = 0;
+        return area.left + lead + (center ? (room - textW) / 2 : 0);
+    }
+    float cx = 0, cy = 0;
+    DWRITE_HIT_TEST_METRICS hm{};
+    lay->HitTestTextPosition(w.editCaret, FALSE, &cx, &cy, &hm);
+    if (cx - w.editScroll > room) w.editScroll = cx - room;
+    if (cx - w.editScroll < 0) w.editScroll = cx;
+    w.editScroll = std::clamp(w.editScroll, 0.0f, textW - room);
+    return area.left + lead - w.editScroll;
+}
+
+static void Set_DrawEditText(SetPaint& p, SetWindow& w, const D2D1_RECT_F& area, IDWriteTextFormat* fmt, bool center) {
+    if (!w.edit) return;
+    std::wstring s = Set_WindowText(w.edit);
+    const float h = area.bottom - area.top;
+    SetCom<IDWriteTextLayout> lay = Set_EditLayout(s, fmt, h);
+    if (!lay) return;
+    w.editCaret = std::min<DWORD>(w.editCaret, (DWORD)s.size());
+    float x0 = Set_EditOriginX(w, area, lay.get(), center);
+    p.rt->PushAxisAlignedClip(area, D2D1_ANTIALIAS_MODE_ALIASED);
+    DWORD a = std::min<DWORD>(w.editSelA, (DWORD)s.size()), b = std::min<DWORD>(w.editSelB, (DWORD)s.size());
+    if (b > a) {
+        UINT32 n = 0;
+        lay->HitTestTextRange(a, b - a, 0, 0, nullptr, 0, &n);
+        std::vector<DWRITE_HIT_TEST_METRICS> hm(std::max<UINT32>(n, 1));
+        if (SUCCEEDED(lay->HitTestTextRange(a, b - a, 0, 0, hm.data(), (UINT32)hm.size(), &n)))
+            for (UINT32 i = 0; i < n; i++) {
+                float mid = (area.top + area.bottom) / 2;
+                D2D1_RECT_F r{x0 + hm[i].left, mid - 10, x0 + hm[i].left + hm[i].width, mid + 10};
+                p.Round(r, 3, mocha::blue, 0.32f);
+            }
+    }
+    p.rt->DrawTextLayout({x0, area.top}, lay.get(), p.B(mocha::text), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+    float ca = GetFocus() == w.edit || w.render ? Set_CaretAlpha(w) : 0;
+    w.caretA = ca;
+    if (ca > 0.01f) {
+        float cx = 0, cy = 0;
+        DWRITE_HIT_TEST_METRICS hm{};
+        lay->HitTestTextPosition(w.editCaret, FALSE, &cx, &cy, &hm);
+        float x = x0 + cx - kSetCaretW / 2;
+        if (w.editCaret == 0) x = x0 - kSetCaretGap - kSetCaretW;  // The gap before the first letter.
+        else if (w.editCaret >= s.size()) x = x0 + cx + kSetCaretGap;  // And after the last.
+        float mid = (area.top + area.bottom) / 2, ch = std::min(h - 4, 13 * 1.3f);
+        D2D1_RECT_F bar{x, mid - ch / 2, x + kSetCaretW, mid + ch / 2};
+        SetCom<ID2D1GradientStopCollection> stops;
+        D2D1_GRADIENT_STOP gs[2] = {{0, D2DColor(mocha::blue, ca * p.fade)}, {1, D2DColor(mocha::mauve, ca * p.fade)}};
+        SetCom<ID2D1LinearGradientBrush> gb;
+        if (SUCCEEDED(p.rt->CreateGradientStopCollection(gs, 2, stops.put())) &&
+            SUCCEEDED(p.rt->CreateLinearGradientBrush({{x, bar.top}, {x, bar.bottom}}, stops.get(), gb.put())))
+            p.rt->FillRoundedRectangle(D2D1::RoundedRect(bar, kSetCaretW / 2, kSetCaretW / 2), gb.get());
+        else
+            p.Round(bar, kSetCaretW / 2, mocha::blue, ca);
+    }
+    p.rt->PopAxisAlignedClip();
+}
+
+static DWORD Set_EditPosAt(SetWindow& w, float x) {
+    if (w.editing < 0 || !w.edit) return 0;
+    const SetItem* it = Set_ItemOfField(w, w.editing);
+    if (!it) return 0;
+    const SetField& f = w.fields[w.editing];
+    D2D1_RECT_F area = Set_EditArea(f, Set_Parts(f, Set_RowRect(w, *it)).box);
+    std::wstring s = Set_WindowText(w.edit);
+    IDWriteTextFormat* fmt = f.kind == SetField::Number ? w.fValueC.get() : w.fValue.get();
+    SetCom<IDWriteTextLayout> lay = Set_EditLayout(s, fmt, area.bottom - area.top);
+    if (!lay) return 0;
+    float x0 = Set_EditOriginX(w, area, lay.get(), f.kind == SetField::Number);
+    BOOL trailing = FALSE, inside = FALSE;
+    DWRITE_HIT_TEST_METRICS hm{};
+    lay->HitTestPoint(x - x0, (area.bottom - area.top) / 2, &trailing, &inside, &hm);
+    return std::min<DWORD>(hm.textPosition + (trailing ? hm.length : 0), (DWORD)s.size());
+}
+
+static void Set_EditSelect(SetWindow& w, DWORD anchor, DWORD caret) {
+    if (!w.edit) return;
+    SendMessageW(w.edit, EM_SETSEL, anchor, caret);
+    w.editCaret = caret;
+    w.editSelA = std::min(anchor, caret);
+    w.editSelB = std::max(anchor, caret);
+    w.editTick = GetTickCount64();
+    Set_Invalidate(w);
+}
 
 static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     const SetField& f = w.fields[it.field];
@@ -4086,11 +4818,11 @@ static void Set_DrawViewSwitch(SetPaint& p, SetWindow& w, const D2D1_RECT_F& r, 
     p.Round(r, rad, mocha::mantle, 0.9f);
     D2D1_RECT_F on = Set_ViewSwitchPart(r, list ? 1 : 0);
     on = {on.left + 3, on.top + 3, on.right - 3, on.bottom - 3};
-    p.GradFill(on, (on.bottom - on.top) / 2, 0.85f);
+    p.Edge(on, (on.bottom - on.top) / 2, mocha::lavender, 1);  // Chosen half: the lavender edge.
     p.Edge(r, rad, mocha::surface1, 1.0f - hov);
     p.GradRing(r, rad, hov);
-    p.Glyph(w.fIconS.get(), 0xF0E2, Set_ViewSwitchPart(r, 0), list ? mocha::subtext0 : mocha::crust);  // Grid
-    p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::crust : mocha::subtext0);  // List
+    p.Glyph(w.fIconS.get(), 0xF0E2, Set_ViewSwitchPart(r, 0), list ? mocha::subtext0 : mocha::text);  // Grid
+    p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::text : mocha::subtext0);  // List
 }
 
 static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
@@ -4164,7 +4896,7 @@ static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
 static void Set_DrawDock(SetPaint& p, SetWindow& w, const D2D1_RECT_F& d, float rad, float fill, float glow) {
     p.Round({d.left, d.top + 3, d.right, d.bottom + 5}, rad + 2, mocha::crust, w.glass ? 0.28f : 0.5f);
     p.Round(d, rad, mocha::mantle, fill);  // Hover lights only the edge: a wash showed as a blue blob down the left.
-    p.Edge(d, rad, mocha::surface1, 0.75f * (1 - glow));
+    p.Edge(d, rad, mocha::surface1, 1 - glow);
     p.GradRing(d, rad, glow);
 }
 
@@ -4173,8 +4905,8 @@ static void Set_DrawPanelIcon(SetPaint& p, const D2D1_RECT_F& r, float open, UIN
     float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
     D2D1_RECT_F box{cx - 9, cy - 7.5f, cx + 9, cy + 7.5f};
     p.Round({box.left + 1, box.top + 1, box.left + 6.5f, box.bottom - 1}, 1.5f, c, 0.25f + 0.35f * open);
-    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(box, 3, 3), p.B(c), 1.5f);
-    p.rt->DrawLine({box.left + 6.5f, box.top + 0.75f}, {box.left + 6.5f, box.bottom - 0.75f}, p.B(c), 1.5f);
+    p.rt->DrawRoundedRectangle(D2D1::RoundedRect(box, 3, 3), p.B(c), 2.0f);
+    p.rt->DrawLine({box.left + 6.5f, box.top + 1}, {box.left + 6.5f, box.bottom - 1}, p.B(c), 2.0f);
 }
 
 static void Set_DrawMark(SetPaint& p, IDWriteTextFormat* glyph, const D2D1_RECT_F& r, float a);
@@ -4211,9 +4943,9 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
     D2D1_RECT_F tb = Set_RailToggleRect(w);
     float th = Set_GlowOf(w, 42);
     const float tr = Set_Rad(tb);
-    p.Round(tb, tr, mocha::surface0, 0.45f + 0.25f * th);
-    p.GradFill(tb, tr, 0.16f * th);
-    p.GradRing(tb, tr, 0.9f * th);
+    p.Round(tb, tr, kSetBoxFill);
+    p.Edge(tb, tr, mocha::surface1, 1 - th);
+    p.GradRing(tb, tr, th);
     if (w.kbd && w.focus == -20) p.GradRing(tb, tr, 1);
     Set_DrawPanelIcon(p, tb, open, th > 0.5f ? mocha::text : mocha::subtext1);
 
@@ -4228,32 +4960,21 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F r = Set_RailRect(w, i);
         if (i == kSetAboutPage) {
             float ly = std::round(r.top - (kSetAboutGap + kSetRailPitch - kSetRailItem) / 2);
-            p.Fill({r.left + 6, ly, r.right - 6, ly + 1}, mocha::surface1, 0.7f);
+            p.Round({r.left + 6, ly - 1, r.right - 6, ly + 1}, 1, mocha::surface1);
         }
         float hov = Set_GlowOf(w, 100 + i);
         bool act = i == w.page;
         const float rr = Set_Rad(r);
-        if (act) {
-            p.GradFill(r, rr, 0.22f);
-            p.GradRing(r, rr, 0.5f);
-            D2D1_RECT_F bar{r.left, r.top + 8, r.left + 3, r.bottom - 8};
-            p.GradFill({bar.left, bar.top, bar.left + 3, bar.bottom}, 1.5f, 1);
-        } else {
-            p.Round(r, rr, mocha::surface0, 0.28f);
-            p.Edge(r, rr, mocha::surface2, 0.5f * (1 - hov));
-            p.GradFill(r, rr, 0.10f * hov);
-            p.GradRing(r, rr, 0.8f * hov);
-        }
+        p.Round(r, rr, mocha::surface0, 0.28f);  // Chosen page: the lavender edge (one selected look).
+        p.Edge(r, rr, act ? mocha::lavender : mocha::surface1, 1 - hov);
+        p.GradRing(r, rr, hov);
         if (w.kbd && w.focus == -10 - i) p.GradRing(r, rr, 1);
         UINT32 c = act ? mocha::text : mocha::subtext1;
         // The glyph sits in a fixed 44-wide slot, so it stays centered in the collapsed rail.
         p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? mocha::blue : mocha::subtext0);
         p.Text(w.fValue.get(), kSetPages[i].name, {r.left + 50, r.top, r.left + w.railW - 24, r.bottom}, c, textA);
     }
-#ifdef WH_MOD_VERSION
-    p.Text(w.fSmall.get(), std::wstring(L"Version ") + WH_MOD_VERSION,
-           {d.left + 18, d.bottom - 34, d.left + w.railW - 12, d.bottom - 12}, mocha::overlay1, textA);
-#endif
+    Set_DrawUpdate(p, w, textA);
     p.rt->PopAxisAlignedClip();
 }
 
@@ -4263,7 +4984,7 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     // The same see-through mantle as the rail dock, so the blurred rows under the pill read as
     // real glass instead of a near-solid bar.
     p.Round(d, rad, mocha::mantle, w.render ? 1.0f : (w.glass ? 0.58f : 0.85f));
-    p.Edge(d, rad, mocha::overlay0, 0.9f * (1 - w.footGlow));
+    p.Edge(d, rad, mocha::surface1, 1 - w.footGlow);
     p.GradRing(d, rad, w.footGlow);
     UINT32 sc;
     std::wstring status = Set_FooterStatus(w, &sc);
@@ -4275,7 +4996,7 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
         p.Round(b, brad, mocha::base, 0.98f);
-        p.Edge(b, brad, mocha::overlay0, 0.78f * (1 - hov));
+        p.Edge(b, brad, mocha::surface1, 1 - hov);
         p.GradRing(b, brad, hov);
         p.Text(w.fButton.get(), i == 2 && Set_AutoApplyOn(w) ? L"Apply" : names[i], b, mocha::text,
                w.saving ? 0.5f : 1.0f);
@@ -4347,9 +5068,8 @@ static void Set_DrawDrop(SetPaint& p, SetWindow& w, int sel, const D2D1_RECT_F& 
         if (i >= n) break;
         D2D1_RECT_F it{r.left + 4, r.top + 4 + v * kSetDropItem, right, r.top + 4 + (v + 1) * kSetDropItem};
         bool sel = f.cur == f.options[i].first;
-        if (i == hover) {  // Dark hover: a faint wash and a soft ring, never a bright block.
-            p.GradFill(it, Set_Rad(it, kSetRadius - 4), 0.08f);  // Inset 4 in a 16 corner: 12.
-            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 0.75f);
+        if (i == hover) {  // The edge alone, never a fill (inset 4 in a 16 corner: 12).
+            p.GradRing(it, Set_Rad(it, kSetRadius - 4), 1);
         }
         p.Text(w.fValue.get(), f.options[i].second, {it.left + 10, it.top, it.right - 28, it.bottom}, sel ? mocha::blue : mocha::text);
         if (sel) p.Glyph(w.fIconS.get(), 0xE73E, {it.right - 28, it.top, it.right - 6, it.bottom}, mocha::blue);
@@ -4422,7 +5142,7 @@ static void Set_DrawCaption(SetPaint& p, SetWindow& w) {
         float hov = Set_GlowOf(w, 20 + i);
         if (w.capDown == i + 1) hov = 1;
         if (i == 2) p.Fill(b, mocha::red, 0.92f * hov);
-        else p.Fill(b, mocha::surface0, 0.85f * hov);
+        else p.GradRing(b, Set_Rad(b), hov);
         UINT32 c = i == 2 && hov > 0.5f ? mocha::crust : (w.active ? mocha::text : mocha::overlay1);
         WCHAR glyph = i == 0 ? 0xE921 : i == 1 ? (w.hwnd && IsZoomed(w.hwnd) ? 0xE923 : 0xE922) : 0xE8BB;
         p.Glyph(w.fCapGlyph.get(), glyph, b, c);
@@ -4506,7 +5226,8 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         place(0, rise);
         cp.Text(w.fTitle.get(), kSetPages[w.page].name, {w.contentX, 36, w.contentX + w.contentW, 72}, mocha::text);
         place(1, rise);
-        cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
+        if (kSetPages[w.page].intro && *kSetPages[w.page].intro)
+            cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
         for (size_t i = 0; i < w.items.size(); i++) {
             const SetItem& it = w.items[i];
             if (it.y + it.h < w.scrollY - 20 || it.y > w.scrollY + viewH + 20) continue;
@@ -4638,6 +5359,12 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         return h;
     }
     if (x < dock.right + kSetDockGap) {
+        if (Set_In(Set_UpdRect(w), x, y)) {  // The update arrow rides the toggle's click (a = 1).
+            h.kind = SetHit::RailToggle;
+            h.a = 1;
+            h.id = 46;
+            return h;
+        }
         if (Set_In(Set_RailToggleRect(w), x, y)) {
             h.kind = SetHit::RailToggle;
             h.id = 42;
@@ -4745,6 +5472,10 @@ static void Set_RailDragTo(SetWindow& w, float x) {
 }
 
 static void Set_ToggleRail(SetWindow& w) {
+    if (w.hover.kind == SetHit::RailToggle && w.hover.a == 1 && GetKeyState(VK_LBUTTON) < 0) {
+        Set_UpdCheckNow(w);  // A click on the update arrow.
+        return;
+    }
     w.railCollapsed = !w.railCollapsed;
     if (!w.railCollapsed && w.railCur < kSetRailMini) w.railCur = kSetRailMini;
     Set_Invalidate(w);
@@ -4868,14 +5599,337 @@ static void Set_CommitEdit(SetWindow& w, bool apply) {
 
 static void Set_PlaceEdit(SetWindow& w) {
     if (w.editing < 0 || !w.edit) return;
-    const SetItem* it = Set_ItemOfField(w, w.editing);
-    if (!it) return;
-    SetParts pt = Set_Parts(w.fields[w.editing], Set_RowRect(w, *it));
-    float left = pt.box.left + (w.fields[w.editing].kind == SetField::Color ? 30 : 10), right = pt.box.right - 8;
-    float mid = (pt.box.top + pt.box.bottom) / 2 - w.scrollY + kSetCapH;
+    // The native box only holds the text (Set_DrawEditText draws it): parked just outside the
+    // client area, where the window clips it away, but still shown so it keeps the focus (2.7.15).
     float s = w.dpi / 96.0f;
-    SetWindowPos(w.edit, HWND_TOP, (int)(left * s), (int)((mid - 10) * s), (int)((right - left) * s), (int)(20 * s),
+    SetWindowPos(w.edit, HWND_BOTTOM, -(int)(400 * s), -(int)(40 * s), (int)(300 * s), (int)(20 * s),
                  SWP_NOACTIVATE | SWP_SHOWWINDOW);
+}
+
+static int Set_CaretPx(HWND h, int dips) {
+    UINT d = GetDpiForWindow(h);
+    return (int)std::lround(dips * (d ? d : 96) / 96.0);
+}
+
+static void Set_CaretMetrics(HWND h, SetCaretState* s) {
+    HFONT f = (HFONT)SendMessageW(h, WM_GETFONT, 0, 0);
+    UINT d = GetDpiForWindow(h);
+    if (s->lineH && f == s->font && d == s->dpi) return;
+    s->font = f;
+    s->dpi = d;
+    HDC dc = GetDC(h);
+    HGDIOBJ old = f ? SelectObject(dc, f) : nullptr;
+    TEXTMETRICW tm{};
+    GetTextMetricsW(dc, &tm);
+    s->lineH = tm.tmHeight;
+    s->ascent = tm.tmAscent;
+    s->em = std::max<int>(1, tm.tmHeight - tm.tmInternalLeading);
+    GLYPHMETRICS gm{};
+    const MAT2 id = {{0, 1}, {0, 0}, {0, 0}, {0, 1}};
+    s->capH = GetGlyphOutlineW(dc, L'H', GGO_METRICS, &gm, 0, nullptr, &id) != GDI_ERROR && gm.gmBlackBoxY > 0
+                  ? (int)gm.gmBlackBoxY : (int)std::lround(s->em * 0.7);
+    if (old) SelectObject(dc, old);
+    ReleaseDC(h, dc);
+}
+
+static void Set_CaretMargin(HWND h, SetCaretState* s) {
+    if (s->centred) return;
+    if (s->origLeft < 0) s->origLeft = LOWORD(SendMessageW(h, EM_GETMARGINS, 0, 0));
+    int need = Set_CaretPx(h, s->o.gap + s->o.width) + 1;
+    SendMessageW(h, EM_SETMARGINS, EC_LEFTMARGIN, MAKELPARAM(s->o.on ? std::max(need, s->origLeft) : s->origLeft, 0));
+}
+
+static int Set_CaretAlpha(const SetCaretState* s) {
+    if (!s->blinking) return 255;
+    double p = (double)((GetTickCount64() - s->t0) % (ULONGLONG)s->o.cycleMs) / s->o.cycleMs, v, t;
+    if (p < 0.18) v = 1;
+    else if (p < 0.50) { t = (p - 0.18) / 0.32; v = 1 - t * t * (3 - 2 * t); }
+    else if (p < 0.68) v = 0;
+    else { t = (p - 0.68) / 0.32; v = t * t * (3 - 2 * t); }
+    return (int)(v * 255 + 0.5);
+}
+
+static bool Set_CaretIsSpace(WCHAR c) { return c == L' ' || c == 0xA0; }
+
+static bool Set_CaretCalc(HWND h, SetCaretState* s, RECT* out) {
+    LONG st = GetWindowLongW(h, GWL_STYLE);
+    if ((st & (WS_DISABLED | ES_READONLY)) || !IsWindowVisible(h)) return false;
+    DWORD a = 0, b = 0;
+    SendMessageW(h, EM_GETSEL, (WPARAM)&a, (LPARAM)&b);
+    if (a != b) return false;
+    Set_CaretMetrics(h, s);
+    RECT cr;
+    GetClientRect(h, &cr);
+    int w = std::max(1, Set_CaretPx(h, s->o.width)), gap = Set_CaretPx(h, s->o.gap);
+    // The characters either side of the caret, from its own line (0 = the line edge).
+    WCHAR buf[258], prev = 0, next = 0;
+    LRESULT line = SendMessageW(h, EM_LINEFROMCHAR, a, 0), ls = SendMessageW(h, EM_LINEINDEX, line, 0);
+    *(WORD*)buf = 256;
+    int n = (int)SendMessageW(h, EM_GETLINE, line, (LPARAM)buf), rel = (int)a - (int)ls;
+    LRESULT p = SendMessageW(h, EM_POSFROMCHAR, a, 0);
+    if (p == -1) {
+        // Some EDIT controls return -1 for the index just past the last character,
+        // so take the last character's position plus its width (or the left margin).
+        if (a == 0) {
+            p = MAKELONG(LOWORD(SendMessageW(h, EM_GETMARGINS, 0, 0)), 0);
+        } else {
+            LRESULT q = SendMessageW(h, EM_POSFROMCHAR, a - 1, 0);
+            if (q == -1) return false;
+            WCHAR last = (rel > 0 && rel <= n) ? buf[rel - 1] : L' ';
+            HDC dc = GetDC(h);
+            HFONT f = (HFONT)SendMessageW(h, WM_GETFONT, 0, 0);
+            HGDIOBJ old = f ? SelectObject(dc, f) : nullptr;
+            SIZE sz{};
+            GetTextExtentPoint32W(dc, &last, 1, &sz);
+            if (old) SelectObject(dc, old);
+            ReleaseDC(h, dc);
+            p = MAKELONG((short)LOWORD(q) + sz.cx, HIWORD(q));
+        }
+    }
+    int x = (short)LOWORD(p), y = (short)HIWORD(p), left;
+    if (rel > n || (n == 256 && rel >= n)) { prev = next = L'x'; }  // Past the 256 characters read: mid-word.
+    else {
+        if (rel > 0) prev = buf[rel - 1];
+        if (rel < n) next = buf[rel];
+    }
+    if (s->centred) {
+        left = x - w / 2;
+    } else if (Set_CaretIsSpace(prev)) {
+        LRESULT q = SendMessageW(h, EM_POSFROMCHAR, a - 1, 0);
+        left = (((short)LOWORD(q)) + x) / 2 - w / 2;      // centred in the space behind
+    } else if (Set_CaretIsSpace(next)) {
+        LRESULT q = SendMessageW(h, EM_POSFROMCHAR, a + 1, 0);
+        left = (x + (short)LOWORD(q)) / 2 - w / 2;        // centred in the space ahead
+    } else if (!prev) {
+        left = x - gap - w;                               // before the first letter or the cue banner
+    } else if (!next) {
+        left = x + gap;                                   // after the last letter
+    } else {
+        left = x - w / 2;                                 // between two letters
+    }
+    int hgt = std::min<int>({(int)std::lround(s->em * 1.3), s->lineH, (int)cr.bottom});
+    int top = y + s->ascent - s->capH / 2 - hgt / 2;      // centred on the capital letters
+    top = std::clamp(top, 0, std::max(0, (int)cr.bottom - hgt));
+    left = std::clamp(left, 0, std::max(0, (int)cr.right - w));
+    if (y + s->lineH <= 0 || y >= cr.bottom) return false;
+    *out = {left, top, left + w, top + hgt};
+    return true;
+}
+
+static void Set_CaretDraw(HWND h, SetCaretState* s, HDC dc) {
+    RECT bar;
+    int a = Set_CaretAlpha(s);
+    if (!a || !Set_CaretCalc(h, s, &bar)) return;
+    int w = bar.right - bar.left, hgt = bar.bottom - bar.top;
+    RECT cr;
+    GetClientRect(h, &cr);
+    COLORREF bg = s->o.bg;
+    if (a < 255 && bg == CLR_INVALID) {
+        bg = GetPixel(dc, bar.left > 2 ? 1 : std::max(0, (int)cr.right - 2), (bar.top + bar.bottom) / 2);
+        if (bg == CLR_INVALID) bg = RGB(0x1E, 0x1E, 0x2E);
+    }
+    if (!s->rgn0 || s->rw != w || s->rh != hgt) {          // The rounded shape, rebuilt only on a size change.
+        if (s->rgn0) DeleteObject(s->rgn0);
+        s->rgn0 = CreateRoundRectRgn(0, 0, w + 1, hgt + 1, w, w);
+        if (!s->rgn1) s->rgn1 = CreateRectRgn(0, 0, 1, 1);
+        s->rw = w;
+        s->rh = hgt;
+    }
+    CombineRgn(s->rgn1, s->rgn0, nullptr, RGN_COPY);
+    OffsetRgn(s->rgn1, bar.left, bar.top);
+    int saved = SaveDC(dc);
+    IntersectClipRect(dc, 0, 0, cr.right, cr.bottom);
+    ExtSelectClipRgn(dc, s->rgn1, RGN_AND);
+    HBRUSH br = (HBRUSH)GetStockObject(DC_BRUSH);
+    for (int i = 0; i < hgt; i++) {
+        double t = s->o.gradient && hgt > 1 ? (double)i / (hgt - 1) : 0;
+        int c[3];
+        for (int k = 0; k < 3; k++) {
+            int from = (s->o.top >> (8 * k)) & 255, to = (s->o.bottom >> (8 * k)) & 255;
+            c[k] = (int)std::lround(from + (to - from) * t);
+            if (a < 255) c[k] = (int)std::lround(((bg >> (8 * k)) & 255) + (c[k] - (int)((bg >> (8 * k)) & 255)) * (a / 255.0));
+        }
+        SetDCBrushColor(dc, RGB(c[0], c[1], c[2]));
+        RECT r = {bar.left, bar.top + i, bar.right, bar.top + i + 1};
+        FillRect(dc, &r, br);
+    }
+    RestoreDC(dc, saved);
+    s->lastA = a;
+}
+
+static void Set_CaretRefresh(HWND h, SetCaretState* s, bool restart) {
+    if (restart) s->t0 = GetTickCount64();
+    RECT nb{}, r;
+    bool ok = s->focused && s->o.on && Set_CaretCalc(h, s, &nb);
+    bool moved = !ok || !s->haveLast || !EqualRect(&nb, &s->last);
+    if (s->haveLast && moved) { r = s->last; InflateRect(&r, 1, 1); InvalidateRect(h, &r, TRUE); }
+    if (ok && (moved || restart)) { r = nb; InflateRect(&r, 1, 1); InvalidateRect(h, &r, TRUE); }
+    s->haveLast = ok;
+    if (ok) s->last = nb;
+}
+
+static void Set_CaretFocus(HWND h, SetCaretState* s, bool on) {
+    s->focused = on;
+    KillTimer(h, kSetCaretTimer);
+    if (on) {
+        BOOL anim = TRUE;
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &anim, 0);
+        s->blinking = s->o.blink && (anim || s->o.blinkWhenReducedMotion);
+        s->o.cycleMs = std::clamp(s->o.cycleMs, 400, 3000);
+        if (s->blinking) SetTimer(h, kSetCaretTimer, kSetCaretTickMs, nullptr);
+    }
+    Set_CaretRefresh(h, s, true);
+}
+
+static LRESULT CALLBACK Set_CaretProc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR ref) {
+    SetCaretState* s = (SetCaretState*)ref;
+    if (msg == WM_NCDESTROY) {
+        KillTimer(h, kSetCaretTimer);
+        RemoveWindowSubclass(h, Set_CaretProc, kSetCaretSub);
+        LRESULT r = DefSubclassProc(h, msg, wp, lp);
+        if (s->rgn0) DeleteObject(s->rgn0);
+        if (s->rgn1) DeleteObject(s->rgn1);
+        delete s;
+        return r;
+    }
+    if (!s->o.on) return DefSubclassProc(h, msg, wp, lp);
+    switch (msg) {
+        case WM_SETFOCUS: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            HideCaret(h);  // After the default handling, which shows the system caret.
+            Set_CaretFocus(h, s, true);
+            return r;
+        }
+        case WM_KILLFOCUS: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            Set_CaretFocus(h, s, false);
+            return r;
+        }
+        case WM_PAINT: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            if (s->focused) {
+                HDC dc = GetDC(h);
+                Set_CaretDraw(h, s, dc);
+                ReleaseDC(h, dc);
+            }
+            return r;
+        }
+        case WM_PRINTCLIENT: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            if (s->focused) Set_CaretDraw(h, s, (HDC)wp);
+            return r;
+        }
+        case WM_TIMER:
+            if (wp == kSetCaretTimer) {
+                Set_CaretRefresh(h, s, false);
+                if (s->haveLast && std::abs(Set_CaretAlpha(s) - s->lastA) >= 3) {
+                    RECT r = s->last;
+                    InflateRect(&r, 1, 1);
+                    InvalidateRect(h, &r, TRUE);
+                }
+                return 0;
+            }
+            break;
+        case WM_SETFONT: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            s->lineH = 0;
+            if (s->focused) HideCaret(h);  // The new caret the font change made.
+            Set_CaretMargin(h, s);
+            Set_CaretRefresh(h, s, false);
+            return r;
+        }
+        case WM_KEYDOWN: case WM_KEYUP: case WM_CHAR: case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_LBUTTONDBLCLK:
+        case WM_MOUSEMOVE: case WM_SETTEXT: case WM_CUT: case WM_PASTE: case WM_CLEAR: case WM_UNDO:
+        case EM_SETSEL: case EM_REPLACESEL: case WM_ENABLE: case WM_SIZE: case WM_VSCROLL: case WM_HSCROLL:
+        case WM_MOUSEWHEEL: case WM_IME_COMPOSITION: case EM_SETREADONLY: case EM_SCROLLCARET: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            if (s->focused) {
+                Set_CaretRefresh(h, s, msg != WM_MOUSEMOVE && msg != WM_KEYUP && msg != WM_SIZE);
+                if (msg == WM_ENABLE || msg == EM_SETREADONLY) HideCaret(h);
+            }
+            return r;
+        }
+    }
+    return DefSubclassProc(h, msg, wp, lp);
+}
+
+static void Set_CaretUpdate(HWND h, const SetCaretOpts* o) {
+    DWORD_PTR ref = 0;
+    if (!h || !GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
+    SetCaretState* s = (SetCaretState*)ref;
+    s->o = *o;
+    s->o.width = std::clamp(s->o.width, 1, 4);
+    s->o.gap = std::clamp(s->o.gap, 2, 4);
+    s->o.cycleMs = std::clamp(s->o.cycleMs, 400, 3000);
+    Set_CaretMargin(h, s);
+    if (s->focused) Set_CaretFocus(h, s, true);
+}
+
+static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
+    DWORD_PTR ref = 0;
+    SetCaretOpts defaults;
+    if (!h || GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref)) { Set_CaretUpdate(h, o ? o : &defaults); return h != nullptr; }
+    SetCaretState* s = new SetCaretState();
+    if (o) s->o = *o;
+    s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
+    if (!SetWindowSubclass(h, Set_CaretProc, kSetCaretSub, (DWORD_PTR)s)) { delete s; return false; }
+    Set_CaretUpdate(h, &s->o);
+    if (GetFocus() == h) {  // Attached while the box already has focus.
+        HideCaret(h);
+        Set_CaretFocus(h, s, true);
+    }
+    return true;
+}
+
+static void Set_CaretDetach(HWND h) {
+    DWORD_PTR ref = 0;
+    if (!h || !GetWindowSubclass(h, Set_CaretProc, kSetCaretSub, &ref) || !ref) return;
+    SetCaretState* s = (SetCaretState*)ref;
+    SetCaretOpts off = s->o;
+    off.on = false;
+    Set_CaretUpdate(h, &off);
+    ShowCaret(h);
+    KillTimer(h, kSetCaretTimer);
+    s->focused = false;
+    InvalidateRect(h, nullptr, TRUE);
+}
+
+static const SetField* Set_CaretFieldOf(const SetWindow& w, PCWSTR key) {
+    for (const auto& f : w.fields)
+        if (Set_KeyEnds(f.key, key)) return &f;
+    return nullptr;
+}
+
+static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
+    SetCaretOpts o;
+    auto on = [&](PCWSTR key, bool def) {
+        const SetField* f = Set_CaretFieldOf(w, key);
+        return f ? f->cur != L"0" && !f->cur.empty() : def;
+    };
+    auto num = [&](PCWSTR key, int def, int lo, int hi) {
+        const SetField* f = Set_CaretFieldOf(w, key);
+        return f && !f->cur.empty() ? std::clamp(_wtoi(f->cur.c_str()), lo, hi) : def;
+    };
+    auto col = [&](PCWSTR key, COLORREF def) {
+        const SetField* f = Set_CaretFieldOf(w, key);
+        UINT32 rgb;
+        if (!f || !Set_ParseHex(f->cur, rgb)) return def;
+        return RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
+    };
+    o.on = on(L"typingCaret", true);
+    o.gradient = on(L"typingCaretGradient", true);
+    o.top = col(L"typingCaretTop", o.top);
+    o.bottom = col(L"typingCaretBottom", o.bottom);
+    o.width = num(L"typingCaretWidth", 2, 1, 4);
+    o.gap = num(L"typingCaretGap", 3, 2, 4);
+    o.blink = on(L"typingCaretBlink", true);
+    o.cycleMs = num(L"typingCaretBlinkMs", 1150, 400, 3000);
+    return o;
+}
+
+static void Set_CaretOnEdit(SetWindow& w) {
+    SetCaretOpts o = Set_CaretOptsOf(w);
+    Set_CaretAttach(w.edit, &o);
 }
 
 static LRESULT CALLBACK Set_EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR) {
@@ -4900,7 +5954,23 @@ static LRESULT CALLBACK Set_EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 break;
         }
     }
-    return DefSubclassProc(hwnd, msg, wParam, lParam);
+    LRESULT r = DefSubclassProc(hwnd, msg, wParam, lParam);
+    // Anything that can change the words or the selection: read them back and repaint the drawn box.
+    if (w && w->edit == hwnd && w->editing >= 0 &&
+        (msg == WM_CHAR || msg == WM_KEYDOWN || msg == WM_PASTE || msg == WM_CUT || msg == WM_CLEAR || msg == WM_UNDO ||
+         msg == EM_SETSEL || msg == EM_REPLACESEL || msg == WM_SETTEXT || msg == WM_SETFOCUS || msg == WM_IME_COMPOSITION)) {
+        DWORD a = 0, b = 0;
+        SendMessageW(hwnd, EM_GETSEL, (WPARAM)&a, (LPARAM)&b);
+        if (a == b) w->editCaret = a;  // The caret follows the end that moved.
+        else if (b != w->editSelB) w->editCaret = b;
+        else if (a != w->editSelA) w->editCaret = a;
+        w->editSelA = a;
+        w->editSelB = b;
+        if (!w->editDrag) w->editAnchor = w->editCaret == a ? b : a;  // Shift+click grows from here.
+        w->editTick = GetTickCount64();
+        Set_Invalidate(*w);
+    }
+    return r;
 }
 
 static void Set_BeginEdit(SetWindow& w, int k) {
@@ -4910,12 +5980,10 @@ static void Set_BeginEdit(SetWindow& w, int k) {
     SetField& f = w.fields[k];
     if (w.edit) DestroyWindow(w.edit);
     if (w.editFont) DeleteObject(w.editFont);
-    DWORD style = WS_CHILD | ES_AUTOHSCROLL | (f.kind == SetField::Number ? ES_NUMBER | ES_CENTER : 0);
-    // Over the extended frame GDI text would come out see-through; a layered child keeps it solid.
-    w.edit = CreateWindowExW(w.glass ? WS_EX_LAYERED : 0, L"EDIT", L"", style, 0, 0, 10, 10, w.hwnd, nullptr,
-                             GetModuleHandleW(nullptr), nullptr);
+    // A plain hidden holder for the text: the window draws the box itself (Set_DrawEditText).
+    DWORD style = WS_CHILD | ES_AUTOHSCROLL | (f.kind == SetField::Number ? ES_NUMBER : 0);
+    w.edit = CreateWindowExW(0, L"EDIT", L"", style, 0, 0, 10, 10, w.hwnd, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (!w.edit) return;
-    if (w.glass) SetLayeredWindowAttributes(w.edit, 0, 255, LWA_ALPHA);
     int base = std::clamp(500, 100, 900);
     w.editFont = CreateFontW(-MulDiv(13, w.dpi, 96), 0, 0, 0, base, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
                              CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, w.family.c_str());
@@ -4923,7 +5991,11 @@ static void Set_BeginEdit(SetWindow& w, int k) {
     SendMessageW(w.edit, EM_SETLIMITTEXT, f.kind == SetField::Number ? 6 : f.kind == SetField::Color ? 7 : 260, 0);
     SetWindowTextW(w.edit, f.kind == SetField::Number ? Set_FieldValue(f).c_str() : f.cur.c_str());
     SetWindowSubclass(w.edit, Set_EditProc, 1, 0);
+    Set_CaretOnEdit(w);
     w.editing = k;
+    w.editScroll = 0;
+    w.editSelA = w.editSelB = w.editCaret = 0;
+    w.editDrag = false;
     Set_PlaceEdit(w);
     if (!w.render) SetFocus(w.edit);
     SendMessageW(w.edit, EM_SETSEL, 0, -1);
@@ -5282,6 +6354,7 @@ static VOID CALLBACK Set_ApplyTimerProc(HWND hwnd, UINT, UINT_PTR id, DWORD) {
 }
 
 static void Set_AutoApplyStep(SetWindow& w) {
+    Set_UpdStep(w);
     ULONGLONG now = GetTickCount64();
     if (w.resetArm && now - w.resetArm > kSetResetArmMs) {
         w.resetArm = 0;
@@ -5386,6 +6459,7 @@ static bool Set_Tick(SetWindow& w) {
     step(w.railGlow, inRail ? 1.0f : 0.0f, 0.25f);
     step(w.footGlow, inFoot ? 1.0f : 0.0f, 0.25f);
     Set_AutoApplyStep(w);
+    if (w.editing >= 0 && w.edit && fabsf(Set_CaretAlpha(w) - w.caretA) > 0.06f) moved = true;  // Caret blink.
     return moved;
 }
 
@@ -5795,6 +6869,11 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             }
             w->mouseX = x;
             w->mouseY = y;
+            if (w->editDrag) {
+                if (wParam & MK_LBUTTON) Set_EditSelect(*w, w->editAnchor, Set_EditPosAt(*w, x));
+                else w->editDrag = false;
+                return 0;
+            }
             if (w->autoScroll) {
                 Set_AutoScrollMove(*w, (wParam & MK_MBUTTON) != 0);
                 return 0;
@@ -5849,10 +6928,32 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 Set_AutoScrollStop(*w);
                 return 0;
             }
-            if (!w->render) SetFocus(hwnd);
-            w->kbd = false;
             float x = dipX(lParam), y = dipY(lParam);
             SetHit h = Set_Hit(*w, x, y);
+            if (w->editing >= 0 && w->edit && w->openSel < 0 && h.kind == SetHit::Control && h.a == w->editing) {
+                const SetItem* eit = Set_ItemOfField(*w, w->editing);  // A click in the box being typed in
+                const SetField& ef = w->fields[w->editing];               // moves the caret, a drag selects,
+                D2D1_RECT_F ea = eit ? Set_EditArea(ef, Set_Parts(ef, Set_RowRect(*w, *eit)).box) : D2D1_RECT_F{};
+                if (eit && x >= ea.left - 4 && x <= ea.right + 4) {        // a double-click selects it all.
+                    UINT64 now = GetTickCount64();
+                    DWORD pos = Set_EditPosAt(*w, x);
+                    if (now - w->editClickAt <= GetDoubleClickTime()) {
+                        Set_EditSelect(*w, 0, (DWORD)Set_WindowText(w->edit).size());
+                        w->editClickAt = 0;
+                    } else {
+                        DWORD anchor = (wParam & MK_SHIFT) ? w->editAnchor : pos;
+                        w->editAnchor = anchor;
+                        Set_EditSelect(*w, anchor, pos);
+                        w->editDrag = true;
+                        w->editClickAt = now;
+                        SetCapture(hwnd);
+                    }
+                    if (!w->render) SetFocus(w->edit);
+                    return 0;
+                }
+            }
+            if (!w->render) SetFocus(hwnd);
+            w->kbd = false;
             if (w->openSel >= 0) {  // The popup eats the click, whatever it hits.
                 if (h.kind == SetHit::Drop) Set_Choose(*w, h.a, h.b);
                 else Set_ClosePopup(*w);
@@ -5914,6 +7015,11 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
         case WM_LBUTTONUP:
         case WM_CAPTURECHANGED:
+            if (w->editDrag) {  // The end of a drag-select in the typing box.
+                w->editDrag = false;
+                if (msg == WM_LBUTTONUP && GetCapture() == hwnd) ReleaseCapture();
+                return 0;
+            }
             if (msg == WM_CAPTURECHANGED && w->autoScroll && (HWND)lParam != hwnd) Set_AutoScrollStop(*w);
             if (w->capDown) {
                 int b = w->capDown - 1;

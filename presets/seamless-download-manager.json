@@ -11,7 +11,15 @@
         "openHotkey": "Ctrl+Alt+D",
         "settingsGlass": 1,
         "settingsTrayIcon": 1,
-        "trayProgress": 1
+        "trayProgress": 1,
+        "typingCaret": 1,
+        "typingCaretBlink": 1,
+        "typingCaretBlinkMs": 1150,
+        "typingCaretBottom": "#CBA6F7",
+        "typingCaretGap": 3,
+        "typingCaretGradient": 1,
+        "typingCaretTop": "#89B4FA",
+        "typingCaretWidth": 2
       }
     }
   ]
