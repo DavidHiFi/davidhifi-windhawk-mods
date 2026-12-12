@@ -2,7 +2,7 @@
 // @id              seamless-snipper
 // @name            Seamless Snipper
 // @description     Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it
-// @version         0.9.1
+// @version         0.9.2
 // @author          DavidHiFi, Jaex, ShareX contributors, Rono
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -221,7 +221,9 @@ suggestions (off by default) sends each pick as soon as you make it. Google
 Lens uploads the pick to Google. Free Gemini keys may be used by Google to
 improve its products, so keep private content off the free tier. Temporary
 pictures go to %LOCALAPPDATA%\SeamlessSnipper\Temp, which only your account
-can open, and they are deleted within 30 minutes.
+can open, and they are deleted within 30 minutes. Chats you ask in the card
+are kept in %LOCALAPPDATA%\SeamlessSnipper\History (turn it off in the
+settings); they never include your key.
 
 Shakes are ignored while a game, video or presentation fills the screen, and in
 the apps you list in the settings.
@@ -24300,6 +24302,7 @@ class AskCard {
         text_.Draw(surface_, HeadingFont(), Tr(Str::HistoryTitle),
                    {pad + SI(8), pad, width_ - pad - SI(34), pad + SI(28)},
                    DT_SINGLELINE | DT_VCENTER | DT_LEFT, palette_.text);
+        DrawButton(kHitClose, Glyph::Close);
         if (historyList_.empty()) {
             const std::wstring empty =
                 g_settings.history ? Tr(Str::HistoryEmpty) : Tr(Str::HistoryOff);
