@@ -2,7 +2,7 @@
 // @id              acrylic-color-glows-plus
 // @name            Acrylic Color Glows Plus
 // @description     Animated light effects behind every glass window, including Seamless glass
-// @version         0.6.1
+// @version         0.6.2
 // @author          DavidHiFi, HaVeN80
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -2698,7 +2698,11 @@ static void ElevateOnceIfNeeded() {
     if (!GetModuleFileNameW(nullptr, self, ARRAYSIZE(self))) {
         return;
     }
-    std::wstring parameters = L"-windhawk-tool-mod \"local@acrylic-color-glows-plus\"";
+    // Both switches, the way Windhawk starts a tool mod: with only the first one
+    // the copy acts as a launcher, starts a second copy and pops a "Running the
+    // mod failed" box at every sign-in.
+    std::wstring parameters =
+        L"-windhawk-tool-mod \"local@acrylic-color-glows-plus\" -tool-mod \"local@acrylic-color-glows-plus\"";
     SHELLEXECUTEINFOW info{sizeof(info)};
     info.fMask = SEE_MASK_FLAG_NO_UI;
     info.lpVerb = L"runas";
