@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-wobbly-windows",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "borders": 1,
         "bypassKey": "shift",

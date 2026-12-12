@@ -805,11 +805,11 @@
     "version": "0.5.67"
   },
   "local@seamless-wobbly-windows": {
-    "disabled": false,
+    "disabled": true,
     "include": "*|windhawk.exe",
     "exclude": "dwm.exe|sihost.exe|RuntimeBroker.exe|StartMenuExperienceHost.exe|ShellExperienceHost.exe|SearchHost.exe|TextInputHost.exe|NVDisplay.Container.exe",
     "architecture": "",
-    "version": "1.2.27"
+    "version": "1.2.28"
   },
   "local@seamless-workshop": {
     "disabled": false,
