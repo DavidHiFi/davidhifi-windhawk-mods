@@ -2,7 +2,7 @@
 // @id              seamless-wobbly-windows
 // @name            Seamless Wobbly Windows
 // @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
-// @version         1.2.27
+// @version         1.2.28
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -88,6 +88,19 @@ title bar to move a window without the wobble.
 - Nothing is loaded into dwm.exe. The effect runs inside each app.
 - Turn off the other wobble mods (Wobbly Windows, Window Wobble) before using
   this one.
+
+## What's new in 1.2.28
+
+- Dragging a glass window no longer turns its body into a ragged patchwork of
+  two shades. The colour glow under the glass lifts some of the picture a
+  little past the point where the copy switches between the picture and the
+  live blur, pixel by pixel. Those lifted pixels now settle on the glass
+  colour itself, so the whole body moves as one even sheet.
+- The drag follows your hand more smoothly, especially on high-refresh
+  screens. The copy's rest spot glides to the window's place instead of
+  jumping in whole-pixel steps, the bounce from your speed is the same at
+  every screen refresh rate, and the sheet no longer snaps flat during slow
+  drags.
 
 ## What's new in 1.2.27
 
@@ -3889,7 +3902,7 @@ struct Mesh {
         }
         // Runaway guard: a NaN or a sheet far off its spot drops flat at rest.
         if (!finite || !(maxDisp < 1.0e5f) || !(maxVel < 1.0e7f)) return true;
-        return maxDisp < 2.5f && maxVel < 20.0f;
+        return maxDisp < 0.5f && maxVel < 5.0f;
     }
 
     // The original's stepping, unchanged: the frame's own time, split into
@@ -7108,6 +7121,46 @@ static void SmoothGlassGrain(Canvas& c, int maxBright) {
     Wh_Log(L"glass: smoothed %zu specks", changed);
 }
 
+// The glow under a glass window lifts the capture's glass pixels a little
+// (about +10, +11, +20 at the orb's heart). Those sit past the shader's key
+// tolerance, so they showed the capture while their neighbours showed the
+// live blur: a ragged two-tone patchwork with per-pixel flips. Pixels near
+// the key, never darker than it (the lift only brightens), in a neighbourhood
+// that is mostly glass, take the exact key colour instead. Dark paint, text
+// and icons (far from the key, or at an edge) are left alone.
+static void FlattenGlassLift(Canvas& c, const float key[3]) {
+    const int x0 = c.P, y0 = c.P, x1 = c.w - c.P, y1 = c.h - c.P;
+    if (x1 - x0 < 8 || y1 - y0 < 8) return;
+    const int kr = (int)(key[0] * 255.0f + 0.5f), kg = (int)(key[1] * 255.0f + 0.5f),
+              kb = (int)(key[2] * 255.0f + 0.5f);
+    const int lim = 28;   // 0.11 in 0..1 colour, the orb lift's reach
+    const int lim2 = lim * lim;
+    std::vector<uint8_t> nearKey((size_t)c.w * c.h, 0);
+    for (int y = y0; y < y1; ++y)
+        for (int x = x0; x < x1; ++x) {
+            const uint32_t px = c.px[(size_t)y * c.w + x];
+            if ((px >> 24) != 255) continue;
+            const int r = (int)((px >> 16) & 255), g = (int)((px >> 8) & 255),
+                      b = (int)(px & 255);
+            if (r < kr - 2 || g < kg - 2 || b < kb - 2) continue;
+            const int dr = r - kr, dg = g - kg, db = b - kb;
+            if (dr * dr + dg * dg + db * db <= lim2) nearKey[(size_t)y * c.w + x] = 1;
+        }
+    const uint32_t keyPx = 0xFF000000u | ((uint32_t)kr << 16) | ((uint32_t)kg << 8) | (uint32_t)kb;
+    size_t flat = 0;
+    for (int y = y0 + 1; y < y1 - 1; ++y)
+        for (int x = x0 + 1; x < x1 - 1; ++x) {
+            const size_t i = (size_t)y * c.w + x;
+            if (!nearKey[i]) continue;
+            int n = 0;
+            for (int dy = -1; dy <= 1; ++dy)
+                for (int dx = -1; dx <= 1; ++dx)
+                    n += nearKey[(size_t)(y + dy) * c.w + x + dx];
+            if (n >= 7) { c.px[i] = keyPx; ++flat; }
+        }
+    Wh_Log(L"glass: flattened %zu lifted pixels to the key", flat);
+}
+
 static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     const HWND hwnd = rq.hwnd;
     const Settings cfg = SnapshotSettings();
@@ -7314,6 +7367,11 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     };
     GlowProp glowProp;    // before reveal: it outlives the uncloak
 
+    if (wantGlass && !solidLook && !canvas.realAlpha && (liveGlass || evenGlass || glow.on)) {
+        float key[3];
+        if (FindGlowKey(canvas, MonitorScale(canvas.vis), key, &glass))
+            FlattenGlassLift(canvas, key);
+    }
     if (cfg.glassSmooth && wantGlass && !solidLook && (liveGlass || evenGlass))
         for (int pass = 0; pass < cfg.glassSmoothPasses; ++pass)
             SmoothGlassGrain(canvas, cfg.glassSmoothMax);
@@ -7357,6 +7415,20 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     } reveal{hwnd, hide};
 
     RECT lastRect = now;
+    float smX = restX(lastRect), smY = restY(lastRect);   // smoothed rest origin
+    double lastKickT = NowSeconds();
+    double lastPresentT = 0.0;
+    double frameInterval = 1.0 / 60.0;
+    {   // the dragged window monitor's refresh, for the one-present guard below
+        HMONITOR hm = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        MONITORINFOEXW mi{ sizeof(mi) };
+        if (hm && GetMonitorInfoW(hm, &mi)) {
+            DEVMODEW dm{};  dm.dmSize = sizeof(dm);
+            if (EnumDisplaySettingsW(mi.szDevice, ENUM_CURRENT_SETTINGS, &dm)
+                && dm.dmDisplayFrequency > 0)
+                frameInterval = 1.0 / dm.dmDisplayFrequency;
+        }
+    }
     double lastT = NowSeconds();
     double lastChange = lastT;
     double lastMoveT = lastT;
@@ -7405,15 +7477,20 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
             const float frameDt = (float)std::max(t - lastMoveT, 1e-4);
             const float rawVx = (r.left - lastRect.left) / frameDt;
             const float rawVy = (r.top - lastRect.top) / frameDt;
-            const float a = 0.35f;
+            const float a = 1.0f - expf(-frameDt / 0.038f);   // 38 ms, as before at 60 Hz
             const float vxs = a * rawVx + (1 - a) * prevVx;
             const float vys = a * rawVy + (1 - a) * prevVy;
-            mesh.MoveRest(restX(r), restY(r));
             if (kick) {
-                if (prevVx * vxs < 0 || prevVy * vys < 0) {
+                const float speed = sqrtf(vxs * vxs + vys * vys);
+                const bool reversing = (prevVx * vxs < 0 || prevVy * vys < 0);
+                if (reversing && speed > 80.0f && t - lastKickT > 0.06) {
                     mesh.Kick(vxs, vys);
-                } else if (sqrtf(vxs * vxs + vys * vys) > 80.0f) {
-                    mesh.Kick(vxs * 0.4f, vys * 0.4f);    // as the original, every moved frame
+                    lastKickT = t;
+                } else if (!reversing && speed > 80.0f) {
+                    // The original's per-frame kick, scaled by time so its strength
+                    // is the same at every refresh rate (identical at 60 Hz).
+                    const float sKick = 0.4f * std::min((float)dt * 60.0f, 1.0f);
+                    mesh.Kick(vxs * sKick, vys * sKick);
                 }
             }
             prevVx = vxs; prevVy = vys;
@@ -7421,11 +7498,28 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
             lastMoveT = t;
             lastChange = t;
             changed = true;
+        } else {
+            const float decay = expf(-dt / 0.038f);
+            prevVx *= decay;  prevVy *= decay;
         }
-        const bool moving = mesh.Advance(dt);
-        if (changed || moving || glow.Due()) {
+        // Glide the rest spot to the window's place (12 ms) in two half steps, so
+        // whole-pixel rect steps and bursts arrive as smooth motion, not teleports.
+        const float aS = dt > 0.0f ? 1.0f - expf(-dt / 0.012f) : 1.0f;
+        const float px0 = smX, py0 = smY;
+        smX += (restX(r) - smX) * aS;  smY += (restY(r) - smY) * aS;
+        if (fabsf(restX(r) - smX) < 0.01f) smX = restX(r);
+        if (fabsf(restY(r) - smY) < 0.01f) smY = restY(r);
+        mesh.MoveRest(px0, py0);
+        bool moving = mesh.Advance(dt * 0.5f);
+        mesh.MoveRest(smX, smY);
+        moving = mesh.Advance(dt * 0.5f) || moving;
+        const bool wantDraw = changed || moving || glow.Due();
+        if (wantDraw && lastPresentT > 0.0 && t - lastPresentT < frameInterval * 0.9) {
+            DwmFlush();    // a present already landed this refresh: pace, present next slot
+        } else if (wantDraw) {
             const DrawResult dr = draw();
             if (dr == DrawResult::DeviceLost) { lostDevice = true; return false; }
+            lastPresentT = NowSeconds();
         } else {
             DwmFlush();    // holding still: wait a frame without drawing
         }
@@ -7500,6 +7594,7 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     }
 
     // One exact frame at rest, then the window comes back underneath it.
+    mesh.MoveRest(restX(lastRect), restY(lastRect));
     mesh.Snap();
     // An even glass lands under the flat colour read at the grab, then the live
     // blur goes. A busy one has no flat colour: the live blur stays until the
