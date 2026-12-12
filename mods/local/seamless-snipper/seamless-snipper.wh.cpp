@@ -2,7 +2,7 @@
 // @id              seamless-snipper
 // @name            Seamless Snipper
 // @description     Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it
-// @version         0.8.2
+// @version         0.9.1
 // @author          DavidHiFi, Jaex, ShareX contributors, Rono
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -896,9 +896,33 @@ restyled to match the rest of Snipper.
   $options:
   - keep: "Keep"
   - none: "Don't keep"
-- pointerHistoryLimit: 200
-  $name: "Chats to keep"
-  $description: "10 to 2000 (Suggested: 200). The oldest chats are removed past this."
+- pointerHistoryResume: "resume"
+  $name: "Reopen the last chat"
+  $description: "When you summon the card again with no new snip. Start fresh always opens a new chat."
+  $options:
+  - resume: "Carry on the last chat"
+  - fresh: "Start fresh"
+- pointerHistoryResumeMin: 10
+  $name: "Reopen it within (minutes)"
+  $description: "0 to 1440 (Suggested: 10). 0 only reopens from the list."
+- pointerHistoryKeep: 200
+  $name: "Keep at most"
+  $description: "1 to 10000 chats (Suggested: 200). The oldest go first."
+- pointerHistoryDays: 30
+  $name: "Keep for (days)"
+  $description: "0 to 3650 (Suggested: 30). 0 keeps them until the count limit."
+- pointerHistorySize: 500
+  $name: "Keep at most (MB)"
+  $description: "50 to 10000 (Suggested: 500). Pictures are the big part; the oldest go first."
+- pointerHistoryPictures: true
+  $name: "Save pictures"
+  $description: "The snips you asked about, as PNG files beside each chat. Off keeps only the text."
+- pointerHistoryLog: true
+  $name: "Write a log"
+  $description: "A small log of requests and errors, next to the chats. It never holds your key or your pictures."
+- pointerHistorySearch: ""
+  $name: "Search"
+  $description: "Filters the list below. Empty shows every chat."
 */
 // ==/WindhawkModSettings==
 
@@ -8110,7 +8134,7 @@ static void ShowToast(SaveJob* raw) {
 #include <deque>
 #include <unordered_set>
 
-static HICON MakeTrayIcon();
+static HICON MakeTrayIcon(WCHAR glyph);
 static void Snip(int mode);
 
 // The live window corner radius: the custom-corner-radius mod's value, 8 when it is off.
@@ -9323,7 +9347,7 @@ static void Open() {
     g_hwnd = h;
     g_w.dpi = GetDpiForWindow(h);
     ApplyMaterial(h);
-    g_w.icon = MakeTrayIcon();
+    g_w.icon = MakeTrayIcon(0xF406);  // The snip glyph, as the tray icon.
     if (g_w.icon) {
         SendMessageW(h, WM_SETICON, ICON_SMALL, (LPARAM)g_w.icon);
         SendMessageW(h, WM_SETICON, ICON_BIG, (LPARAM)g_w.icon);
@@ -11663,6 +11687,8 @@ constexpr UINT WM_APP_PREVIEW_HOVER = WM_APP + 41;
 constexpr UINT WM_APP_ASK_IMAGE = WM_APP + 42;
 // From the tray: put the card away.
 constexpr UINT WM_APP_DISMISS = WM_APP + 43;
+// From the settings window: reopen a saved chat. lParam owns a std::wstring id.
+constexpr UINT WM_APP_HISTORY = WM_APP + 44;
 
 constexpr int kHotkeyActivate = 1;
 constexpr int kHotkeyEscape = 2;
@@ -12334,8 +12360,14 @@ struct Settings {
     bool suggestions = false;
     std::wstring translateTo;
     bool nativeTitleBar = false;  // The card uses the normal Windows title bar.
-    bool keepHistory = true;     // Save every chat, so one can be opened again.
-    int historyLimit = 200;      // Chats kept on disk.
+    bool history = true;          // Save every chat, so one can be opened again.
+    bool historyResume = true;    // Reopen the last chat when the card is summoned empty.
+    int historyResumeMin = 10;    // Only within this many minutes (0: never by itself).
+    int historyKeep = 200;        // Chats kept on disk.
+    int historyDays = 30;         // Days kept (0: until the count limit).
+    int historySizeMb = 500;      // Total size limit, pictures included.
+    bool historyPictures = true;  // Save the snips beside each chat.
+    bool historyLog = true;       // Write the small log file.
 };
 
 std::wstring GetStringSetting(PCWSTR name) {
@@ -12475,9 +12507,16 @@ Settings LoadSettings() {
     s.suggestions = Wh_GetIntSetting(L"pointerSuggestions") != 0;
     s.translateTo = GetStringSetting(L"pointerTranslateTo");
     s.nativeTitleBar = GetStringSetting(L"pointerNativeTitleBar") == L"native";
-    s.keepHistory = GetStringSetting(L"pointerHistory") != L"none";  // Missing: keep, as the default.
-    const int historyLimit = Wh_GetIntSetting(L"pointerHistoryLimit");
-    s.historyLimit = historyLimit <= 0 ? 200 : std::clamp(historyLimit, 10, 2000);
+    s.history = GetStringSetting(L"pointerHistory") != L"none";  // Missing: keep, as the default.
+    s.historyResume = GetStringSetting(L"pointerHistoryResume") != L"fresh";
+    s.historyResumeMin = std::clamp((int)Wh_GetIntSetting(L"pointerHistoryResumeMin"), 0, 1440);
+    const int historyKeep = Wh_GetIntSetting(L"pointerHistoryKeep");
+    s.historyKeep = historyKeep <= 0 ? 200 : std::clamp(historyKeep, 1, 10000);
+    s.historyDays = std::clamp((int)Wh_GetIntSetting(L"pointerHistoryDays"), 0, 3650);
+    const int historySize = Wh_GetIntSetting(L"pointerHistorySize");
+    s.historySizeMb = historySize <= 0 ? 500 : std::clamp(historySize, 50, 10000);
+    s.historyPictures = Wh_GetIntSetting(L"pointerHistoryPictures") != 0;
+    s.historyLog = Wh_GetIntSetting(L"pointerHistoryLog") != 0;
     if (!Enabled()) {  // Off in Snipper: nothing summons it.
         s.shake = false;
         s.hotkey.clear();
@@ -12618,7 +12657,16 @@ bool UseDarkTheme() { return true; }
     X(ErrCouldntReach, L"Couldn't reach {0}. Check your internet connection (error {1}).") \
     X(ErrStreaming, L"{0} returned a streaming error.") \
     X(LensSearching, L"Searching with Google Lens…") \
-    X(LensUploadFailed, L"Couldn't upload automatically. The image is on your clipboard: paste it at lens.google.com.")
+    X(LensUploadFailed, L"Couldn't upload automatically. The image is on your clipboard: paste it at lens.google.com.") \
+    X(HistoryTitle, L"History") \
+    X(HistoryEmpty, L"No chats yet.") \
+    X(HistoryOff, L"History is off. Turn it on in the settings.") \
+    X(HistoryNoQuestion, L"(no question)") \
+    X(HistoryClear, L"Clear all chats") \
+    X(HistoryClearAgain, L"Press again to delete every chat") \
+    X(HistoryRestored, L"Chat reopened. Ask a follow-up to carry on.") \
+    X(HistoryMissing, L"That chat is no longer on disk.") \
+    X(HistoryTurns, L"{0} turns · {1} pictures")
 
 enum class Str : uint16_t {
 #define X(id, text) id,
@@ -13985,6 +14033,7 @@ enum class Glyph : wchar_t {  // Codicons (nf-cod-*).
     Camera = 0xEADA,
     Text = 0xEB7E,
     Translate = 0xEB01,
+    History = 0xEA82,
 };
 
 void DrawGlyph(Surface& s,
@@ -13999,9 +14048,15 @@ void DrawGlyph(Surface& s,
         HFONT font = g_fonts.Icons(px);
         const LONG x = lroundf(cx);
         const LONG y = lroundf(cy);
-        const RECT rc{x - px, y - px, x + px, y + px};
-        text.Draw(s, font, std::wstring(1, static_cast<wchar_t>(glyph)), rc,
-                  DT_CENTER | DT_VCENTER | DT_SINGLELINE, c);
+        // FiraCode spaces every glyph at 0.6 em, but a codicon's ink is up to a
+        // full em wide. Lay the glyph out from its left edge in a two-em box,
+        // so the box always holds the whole ink and GDI never centres (and
+        // clips) the narrow advance.
+        const wchar_t ch = static_cast<wchar_t>(glyph);
+        const int advance = std::max(1, text.Width(font, &ch, 1));
+        const RECT rc{x - advance / 2, y - px, x - advance / 2 + px * 2, y + px};
+        text.Draw(s, font, std::wstring(1, ch), rc,
+                  DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOCLIP, c);
         return;
     }
     Icon icon = Icon::Copy;
@@ -14024,6 +14079,9 @@ void DrawGlyph(Surface& s,
             break;
         case Glyph::Translate:
             icon = Icon::Translate;
+            break;
+        case Glyph::History:
+            icon = Icon::Search;
             break;
         case Glyph::Copy:
         case Glyph::Text:
@@ -14238,7 +14296,10 @@ void SetDwmAttribute(HWND hwnd, DWORD attribute, const void* value, DWORD size) 
 }
 
 void ConfigurePixelWindow(HWND hwnd, const Color* glass) {
-    const DWORD nonClient = 1;  // DWMNCRP_DISABLED.
+    // A real caption is a normal window: DWM draws the title bar, so its non-client area
+    // stays on. Everything else is a layer that draws its own shape.
+    const bool caption = (GetWindowLongPtrW(hwnd, GWL_STYLE) & WS_CAPTION) != 0;
+    const DWORD nonClient = caption ? 2 : 1;  // DWMNCRP_ENABLED, DWMNCRP_DISABLED.
     SetDwmAttribute(hwnd, 2 /* DWMWA_NCRENDERING_POLICY */, &nonClient, sizeof(nonClient));
     const BOOL noTransitions = TRUE;
     SetDwmAttribute(hwnd, 3 /* DWMWA_TRANSITIONS_FORCEDISABLED */, &noTransitions, sizeof(noTransitions));
@@ -14252,17 +14313,35 @@ void ConfigurePixelWindow(HWND hwnd, const Color* glass) {
     }
     if (auto setAttribute = GetSetWindowCompositionAttribute()) {
         auto channel = [](float v) { return static_cast<DWORD>(v * 255.0f + 0.5f); };
-        AccentPolicy policy{glass ? 4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */ : 0, 0,
-                            glass ? 0x01000000 | channel(glass->b) << 16 |
-                                        channel(glass->g) << 8 | channel(glass->r)
-                                  : 0,
+        // A caption window takes the house tint in the accent itself (crust at 0.55) and
+        // the body paints none, so caption and body are one sheet of glass.
+        AccentPolicy policy{caption || glass ? 4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */ : 0, 0,
+                            caption ? static_cast<DWORD>(0x8C11111B)
+                            : glass ? 0x01000000 | channel(glass->b) << 16 |
+                                          channel(glass->g) << 8 | channel(glass->r)
+                                    : 0,
                             0};
         WindowCompositionAttributeData data{19 /* WCA_ACCENT_POLICY */, &policy,
                                             sizeof(policy)};
         setAttribute(hwnd, &data);
     }
+    if (caption) {
+        // Caption and body are one sheet: the frame is extended over the whole window and
+        // the caption takes the accent colour instead of one of its own.
+        MARGINS margins{-1, -1, -1, -1};
+        DwmExtendFrameIntoClientArea(hwnd, &margins);
+        const COLORREF none = 0xFFFFFFFE;  // DWMWA_COLOR_NONE
+        SetDwmAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, &none, sizeof(none));
+        const BOOL darkMode = UseDarkTheme() ? TRUE : FALSE;
+        SetDwmAttribute(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &darkMode, sizeof(darkMode));
+    }
     if (IsWindows11()) {
-        const DWORD corners = glass ? 2 : 1;  // DWMWCP_ROUND, DWMWCP_DONOTROUND.
+        // A window that draws its own rounded edge must not be rounded by DWM as well: its
+        // fixed-radius mask has no smoothing and cuts the drawn curve, letting the shadow
+        // under the card show at the corners. The toast card does the same.
+        // A real caption is the one window shape DWM owns; our own corner is never rounded.
+        const bool caption = (GetWindowLongPtrW(hwnd, GWL_STYLE) & WS_CAPTION) != 0;
+        const DWORD corners = caption ? 2 : 1;  // DWMWCP_ROUND, DWMWCP_DONOTROUND.
         SetDwmAttribute(hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &corners, sizeof(corners));
     }
 }
@@ -14430,9 +14509,20 @@ class GlassPanel {
 
     void Show(bool activate) {
         panel_.Show(activate);
-        underlay_.Show();
-        SetWindowPos(underlay_.Hwnd(), panel_.Hwnd(), 0, 0, 0, 0,
-                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        if (underlayEnabled_) {
+            underlay_.Show();
+            SetWindowPos(underlay_.Hwnd(), panel_.Hwnd(), 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+    }
+
+    void ShowUnderlay(bool show) {
+        underlayEnabled_ = show;
+        if (!show) {
+            underlay_.Hide();
+        } else if (panel_.Visible()) {
+            underlay_.Show();
+        }
     }
 
     void Hide() {
@@ -14456,6 +14546,7 @@ class GlassPanel {
     LayeredWindow underlay_;
     Backdrop backdrop_ = Backdrop::None;
     bool dark_ = false;
+    bool underlayEnabled_ = true;
     int x_ = 0;
     int y_ = 0;
     int margin_ = 0;
@@ -14491,6 +14582,10 @@ void PaintPanelBase(Surface& s, const GlassPanel& panel, float scale) {
     const float h = static_cast<float>(s.Height());
     const bool dark = panel.Dark();
     const float radius = panel.Radius(scale);
+    if (panel.Hwnd() && (GetWindowLongPtrW(panel.Hwnd(), GWL_STYLE) & WS_CAPTION)) {
+        // A caption window: the accent carries the glass tint and DWM owns the edge.
+        return;
+    }
     if (panel.Material() == Backdrop::Blur) {
         FillRoundRect(s, 0, 0, w, h, radius, GlassTint(dark));
     } else {
@@ -14564,16 +14659,21 @@ void PaintPanelUnderlay(Surface& s,
             const float hue = g_glow.rainbow
                 ? FastAtan2(py - cy, (px - cx) * (b - t) / (r - l)) / (2 * kPi) + phase : 0;
             const Color color = g_glow.At(hue);
+            // The shadow is the card's own base, never pure black: black under a rounded
+            // corner reads as a hole in the glass.
+            const Color base = dark ? Rgb(24, 24, 37) : Rgb(244, 245, 248);  // mantle
             uint32_t noise = static_cast<uint32_t>(x) * 0x9E3779B9u ^ static_cast<uint32_t>(y) * 0x85EBCA6Bu;
             noise ^= noise >> 16;
             noise *= 0x7FEB352Du;
             noise ^= noise >> 15;
             const float threshold = ((noise & 65535) + 0.5f) / 65536.0f;
             const uint32_t alpha = static_cast<uint32_t>(a * 255 + threshold);
-            auto channel = [&](float c) {
-                return std::min(alpha, static_cast<uint32_t>(Clamp01(c * light * outside) * 255 + threshold));
+            auto channel = [&](float glowChannel, float baseChannel) {
+                const float v = glowChannel * light * outside + baseChannel * shadowAlpha * outside;
+                return std::min(alpha, static_cast<uint32_t>(Clamp01(v) * 255 + threshold));
             };
-            row[x] = (alpha << 24) | (channel(color.r) << 16) | (channel(color.g) << 8) | channel(color.b);
+            row[x] = (alpha << 24) | (channel(color.r, base.r) << 16) |
+                     (channel(color.g, base.g) << 8) | channel(color.b, base.b);
         }
     }
 }
@@ -18177,6 +18277,801 @@ std::wstring Lowercase(std::wstring text) {
     for (wchar_t& c : text) c = towlower(c);
     return text;
 }
+////////////////////////////////////////////////////////////////////////////////
+// Chat history on disk
+
+// Every chat is one JSON file in %LOCALAPPDATA%\SeamlessSnipper\History\chats:
+// line 1 is a small summary the lists read, line 2 the whole chat. Pictures sit
+// beside it as PNGs named after the chat. Nothing here ever holds the AI key.
+
+constexpr size_t kHistorySummaryBytes = 4096;
+constexpr size_t kHistoryMaxFileBytes = 64u << 20;
+constexpr size_t kHistoryLogBytes = 512 * 1024;
+constexpr int kHistoryPictureSide = 1536;  // The size the AI is sent, so a reopen matches.
+
+struct HistoryPicture {
+    std::wstring file;  // Relative to the History folder, e.g. pics\...-0.png.
+    int width = 0;
+    int height = 0;
+    std::wstring text;  // The element's own text, when one was selected.
+    std::wstring ocr;   // Text read from the picture.
+};
+
+struct HistoryTurn {
+    bool fromUser = false;
+    std::wstring text;
+    bool error = false;
+    std::wstring errorText;
+    uint64_t time = 0;
+};
+
+struct HistoryEvent {
+    uint64_t time = 0;
+    std::wstring kind;
+    std::wstring detail;
+};
+
+struct HistoryChat {
+    std::wstring id;
+    uint64_t started = 0;
+    uint64_t updated = 0;
+    std::wstring provider;
+    std::wstring model;
+    std::wstring title;
+    bool finished = false;
+    bool dismissed = false;
+    std::vector<HistoryPicture> pictures;
+    std::vector<HistoryTurn> turns;
+    std::vector<HistoryEvent> events;
+};
+
+struct HistorySummary {
+    std::wstring id;
+    uint64_t started = 0;
+    uint64_t updated = 0;
+    std::wstring title;
+    std::wstring model;
+    int turns = 0;
+    int pictures = 0;
+    bool finished = false;
+    bool dismissed = false;
+    uint64_t bytes = 0;  // The JSON file plus the picture bytes written in its summary.
+};
+
+std::mutex g_historyMutex;
+std::once_flag g_historyRootOnce;
+std::wstring g_historyRoot;
+
+std::wstring HistoryRoot() {
+    std::call_once(g_historyRootOnce, [] {
+        WCHAR local[MAX_PATH]{};
+        if (FAILED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA | CSIDL_FLAG_DONT_VERIFY,
+                                    nullptr, SHGFP_TYPE_CURRENT, local)) ||
+            !local[0]) {
+            return;
+        }
+        const std::wstring root = std::wstring(local) + L"\\SeamlessSnipper\\History";
+        if (!ProtectDirectoryForCurrentUser(root) ||
+            !ProtectDirectoryForCurrentUser(root + L"\\chats") ||
+            !ProtectDirectoryForCurrentUser(root + L"\\pics")) {
+            return;
+        }
+        g_historyRoot = root;
+    });
+    return g_historyRoot;
+}
+
+// Milliseconds since 1970, for the times written into history files. NowMs()
+// is a tick count and cannot be compared with a file from yesterday.
+uint64_t HistoryNow() {
+    FILETIME ft{};
+    GetSystemTimeAsFileTime(&ft);
+    ULARGE_INTEGER value{};
+    value.LowPart = ft.dwLowDateTime;
+    value.HighPart = ft.dwHighDateTime;
+    return value.QuadPart / 10000 - 11644473600000ull;
+}
+
+std::wstring HistoryIdNew() {
+    SYSTEMTIME t{};
+    GetLocalTime(&t);
+    static std::atomic<unsigned> sequence{0};
+    WCHAR id[64]{};
+    swprintf_s(id, L"%04u%02u%02u-%02u%02u%02u-%u-%u", t.wYear, t.wMonth, t.wDay,
+               t.wHour, t.wMinute, t.wSecond, (unsigned)GetCurrentProcessId(),
+               (unsigned)++sequence);
+    return id;
+}
+
+bool IsHistoryId(const std::wstring& id) {
+    if (id.empty() || id.size() > 80) {
+        return false;
+    }
+    for (wchar_t c : id) {
+        if (!iswalnum(c) && c != L'-' && c != L'_') {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool ReadWholeFile(const std::wstring& path, std::string& out, size_t maxBytes) {
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                              nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+    LARGE_INTEGER size{};
+    bool ok = GetFileSizeEx(file, &size) && size.QuadPart >= 0 &&
+              static_cast<uint64_t>(size.QuadPart) <= maxBytes;
+    if (ok) {
+        out.resize(static_cast<size_t>(size.QuadPart));
+        DWORD read = 0;
+        ok = out.empty() || (ReadFile(file, out.data(), static_cast<DWORD>(out.size()), &read,
+                                     nullptr) && read == out.size());
+    }
+    CloseHandle(file);
+    return ok;
+}
+
+bool WriteWholeFile(const std::wstring& path, const char* data, size_t size) {
+    const std::wstring part = path + L".part";
+    HANDLE file = CreateFileW(part.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                              FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+    DWORD written = 0;
+    const bool ok = size == 0 ||
+                    (WriteFile(file, data, static_cast<DWORD>(size), &written, nullptr) &&
+                     written == size);
+    CloseHandle(file);
+    if (!ok) {
+        DeleteFileW(part.c_str());
+        return false;
+    }
+    return MoveFileExW(part.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+}
+
+struct HistoryJsonWriter {
+    std::string out = "{";
+    bool first = true;
+
+    void Key(PCWSTR key) {
+        if (!first) {
+            out += ',';
+        }
+        first = false;
+        AppendJsonString(out, ToUtf8(std::wstring(key)));
+        out += ':';
+    }
+    void Str(PCWSTR key, const std::wstring& value) {
+        Key(key);
+        AppendJsonString(out, ToUtf8(value));
+    }
+    void Num(PCWSTR key, uint64_t value) {
+        Key(key);
+        out += std::to_string(value);
+    }
+    void Bool(PCWSTR key, bool value) {
+        Key(key);
+        out += value ? "true" : "false";
+    }
+    void Raw(PCWSTR key, const std::string& json) {
+        Key(key);
+        out += json;
+    }
+    std::string Done() {
+        out += '}';
+        return std::move(out);
+    }
+};
+
+std::string HistoryPicturesJson(const std::vector<HistoryPicture>& pictures) {
+    std::string out = "[";
+    for (size_t i = 0; i < pictures.size(); i++) {
+        if (i) {
+            out += ',';
+        }
+        HistoryJsonWriter w;
+        w.Str(L"file", pictures[i].file);
+        w.Num(L"width", pictures[i].width);
+        w.Num(L"height", pictures[i].height);
+        w.Str(L"text", pictures[i].text);
+        w.Str(L"ocr", pictures[i].ocr);
+        out += w.Done();
+    }
+    out += ']';
+    return out;
+}
+
+std::string HistoryTurnsJson(const std::vector<HistoryTurn>& turns) {
+    std::string out = "[";
+    for (size_t i = 0; i < turns.size(); i++) {
+        if (i) {
+            out += ',';
+        }
+        HistoryJsonWriter w;
+        w.Bool(L"fromUser", turns[i].fromUser);
+        w.Str(L"text", turns[i].text);
+        w.Bool(L"error", turns[i].error);
+        w.Str(L"errorText", turns[i].errorText);
+        w.Num(L"time", turns[i].time);
+        out += w.Done();
+    }
+    out += ']';
+    return out;
+}
+
+std::string HistoryEventsJson(const std::vector<HistoryEvent>& events) {
+    std::string out = "[";
+    for (size_t i = 0; i < events.size(); i++) {
+        if (i) {
+            out += ',';
+        }
+        HistoryJsonWriter w;
+        w.Num(L"time", events[i].time);
+        w.Str(L"kind", events[i].kind);
+        w.Str(L"detail", events[i].detail);
+        out += w.Done();
+    }
+    out += ']';
+    return out;
+}
+
+std::string HistorySummaryJson(const HistoryChat& chat) {
+    HistoryJsonWriter w;
+    w.Str(L"id", chat.id);
+    w.Num(L"started", chat.started);
+    w.Num(L"updated", chat.updated);
+    w.Str(L"title", chat.title);
+    w.Str(L"provider", chat.provider);
+    w.Str(L"model", chat.model);
+    w.Num(L"turns", chat.turns.size());
+    w.Num(L"pictures", chat.pictures.size());
+    w.Bool(L"finished", chat.finished);
+    w.Bool(L"dismissed", chat.dismissed);
+    return w.Done();
+}
+
+std::string HistoryBodyJson(const HistoryChat& chat) {
+    HistoryJsonWriter w;
+    w.Raw(L"pictures", HistoryPicturesJson(chat.pictures));
+    w.Raw(L"turns", HistoryTurnsJson(chat.turns));
+    w.Raw(L"events", HistoryEventsJson(chat.events));
+    return w.Done();
+}
+
+std::wstring JsonText(const Json& object, const char* key) {
+    const Json* value = object.Get(key);
+    return value && value->IsString() ? FromUtf8(value->string) : std::wstring();
+}
+
+uint64_t JsonCount(const Json& object, const char* key) {
+    const Json* value = object.Get(key);
+    return value && value->type == Json::Type::Number && value->number > 0
+               ? static_cast<uint64_t>(value->number)
+               : 0;
+}
+
+bool JsonFlag(const Json& object, const char* key) {
+    const Json* value = object.Get(key);
+    return value && value->type == Json::Type::Bool && value->boolean;
+}
+
+bool ReadHistoryLines(const std::wstring& path, std::string& summary, std::string& body) {
+    std::string bytes;
+    if (!ReadWholeFile(path, bytes, kHistoryMaxFileBytes)) {
+        return false;
+    }
+    const size_t end = bytes.find('\n');
+    if (end == std::string::npos) {
+        return false;
+    }
+    summary = bytes.substr(0, end);
+    body = bytes.substr(end + 1);
+    return !summary.empty() && !body.empty();
+}
+
+bool ParseHistorySummary(const std::string& line, HistorySummary& out) {
+    Json root;
+    if (!ParseJson(line, root)) {
+        return false;
+    }
+    out.id = JsonText(root, "id");
+    out.started = JsonCount(root, "started");
+    out.updated = JsonCount(root, "updated");
+    out.title = JsonText(root, "title");
+    out.model = JsonText(root, "model");
+    out.turns = static_cast<int>(JsonCount(root, "turns"));
+    out.pictures = static_cast<int>(JsonCount(root, "pictures"));
+    out.finished = JsonFlag(root, "finished");
+    out.dismissed = JsonFlag(root, "dismissed");
+    return !out.id.empty() && IsHistoryId(out.id);
+}
+
+bool LoadHistorySummary(const std::wstring& path, HistorySummary& out) {
+    std::string summary, body;
+    if (!ReadHistoryLines(path, summary, body) || !ParseHistorySummary(summary, out)) {
+        return false;
+    }
+    WIN32_FILE_ATTRIBUTE_DATA data{};
+    if (GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &data)) {
+        out.bytes += (static_cast<uint64_t>(data.nFileSizeHigh) << 32) | data.nFileSizeLow;
+    }
+    return true;
+}
+
+std::vector<HistorySummary> ListHistoryChats() {
+    std::vector<HistorySummary> list;
+    const std::wstring root = HistoryRoot();
+    if (root.empty()) {
+        return list;
+    }
+    std::lock_guard<std::mutex> lock(g_historyMutex);
+    WIN32_FIND_DATAW data{};
+    HANDLE find = FindFirstFileW((root + L"\\chats\\*.json").c_str(), &data);
+    if (find == INVALID_HANDLE_VALUE) {
+        return list;
+    }
+    do {
+        if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            continue;
+        }
+        HistorySummary summary;
+        if (LoadHistorySummary(root + L"\\chats\\" + data.cFileName, summary)) {
+            list.push_back(std::move(summary));
+        }
+    } while (FindNextFileW(find, &data));
+    FindClose(find);
+    std::sort(list.begin(), list.end(),
+              [](const HistorySummary& a, const HistorySummary& b) {
+                  return a.updated != b.updated ? a.updated > b.updated : a.id > b.id;
+              });
+    return list;
+}
+
+void HistoryLog(PCWSTR kind, const std::wstring& detail);  // Defined below with the log helpers.
+
+bool SaveHistoryChat(const HistoryChat& chat) {
+    const std::wstring root = HistoryRoot();
+    if (root.empty() || !IsHistoryId(chat.id)) {
+        return false;
+    }
+    const std::string bytes =
+        HistorySummaryJson(chat) + "\n" + HistoryBodyJson(chat) + "\n";
+    bool ok;
+    {
+        std::lock_guard<std::mutex> lock(g_historyMutex);
+        ok = WriteWholeFile(root + L"\\chats\\" + chat.id + L".json", bytes.data(),
+                            bytes.size());
+    }
+    if (!ok) {
+        HistoryLog(L"save", L"failed for " + chat.id);
+    }
+    return ok;
+}
+
+bool LoadHistoryChat(const std::wstring& id, HistoryChat& out) {
+    const std::wstring root = HistoryRoot();
+    if (root.empty() || !IsHistoryId(id)) {
+        return false;
+    }
+    std::string summaryLine, bodyLine;
+    if (!ReadHistoryLines(root + L"\\chats\\" + id + L".json", summaryLine, bodyLine)) {
+        return false;
+    }
+    Json summary, body;
+    if (!ParseJson(summaryLine, summary) || !ParseJson(bodyLine, body)) {
+        return false;
+    }
+    out = HistoryChat();
+    out.id = JsonText(summary, "id");
+    out.started = JsonCount(summary, "started");
+    out.updated = JsonCount(summary, "updated");
+    out.title = JsonText(summary, "title");
+    out.provider = JsonText(summary, "provider");
+    out.model = JsonText(summary, "model");
+    out.finished = JsonFlag(summary, "finished");
+    out.dismissed = JsonFlag(summary, "dismissed");
+    if (const Json* pictures = body.Get("pictures")) {
+        for (const Json& item : pictures->items) {
+            HistoryPicture picture;
+            picture.file = JsonText(item, "file");
+            picture.width = static_cast<int>(JsonCount(item, "width"));
+            picture.height = static_cast<int>(JsonCount(item, "height"));
+            picture.text = JsonText(item, "text");
+            picture.ocr = JsonText(item, "ocr");
+            out.pictures.push_back(std::move(picture));
+        }
+    }
+    if (const Json* turns = body.Get("turns")) {
+        for (const Json& item : turns->items) {
+            HistoryTurn turn;
+            turn.fromUser = JsonFlag(item, "fromUser");
+            turn.text = JsonText(item, "text");
+            turn.error = JsonFlag(item, "error");
+            turn.errorText = JsonText(item, "errorText");
+            turn.time = JsonCount(item, "time");
+            out.turns.push_back(std::move(turn));
+        }
+    }
+    if (const Json* events = body.Get("events")) {
+        for (const Json& item : events->items) {
+            HistoryEvent event;
+            event.time = JsonCount(item, "time");
+            event.kind = JsonText(item, "kind");
+            event.detail = JsonText(item, "detail");
+            out.events.push_back(std::move(event));
+        }
+    }
+    return !out.id.empty();
+}
+
+bool DeleteHistoryChat(const std::wstring& id) {
+    const std::wstring root = HistoryRoot();
+    if (root.empty() || !IsHistoryId(id)) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(g_historyMutex);
+    bool any = DeleteFileW((root + L"\\chats\\" + id + L".json").c_str()) != 0;
+    WIN32_FIND_DATAW data{};
+    HANDLE find = FindFirstFileW((root + L"\\pics\\" + id + L"-*.png").c_str(), &data);
+    if (find != INVALID_HANDLE_VALUE) {
+        do {
+            if (!(data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) &&
+                DeleteFileW((root + L"\\pics\\" + data.cFileName).c_str())) {
+                any = true;
+            }
+        } while (FindNextFileW(find, &data));
+        FindClose(find);
+    }
+    return any;
+}
+
+int ClearHistoryChats() {
+    int removed = 0;
+    for (const HistorySummary& entry : ListHistoryChats()) {
+        if (DeleteHistoryChat(entry.id)) {
+            removed++;
+        }
+    }
+    HistoryLog(L"clear", L"deleted " + std::to_wstring(removed) + L" chats");
+    return removed;
+}
+
+// Deletes chats over the count, age or size limit. Runs after a save; the
+// listing is newest first, so the oldest go.
+void PruneHistory() {
+    const int keep = std::clamp(static_cast<int>(Wh_GetIntSetting(L"pointerHistoryKeep")), 1, 10000);
+    const int days = std::clamp(static_cast<int>(Wh_GetIntSetting(L"pointerHistoryDays")), 0, 3650);
+    const int maxMb = std::clamp(static_cast<int>(Wh_GetIntSetting(L"pointerHistorySize")), 50, 10000);
+    const std::vector<HistorySummary> list = ListHistoryChats();
+    const uint64_t now = HistoryNow();
+    const uint64_t cutoff = days > 0 ? now - static_cast<uint64_t>(days) * 86400000ull : 0;
+    const uint64_t maxBytes = static_cast<uint64_t>(maxMb) * 1024ull * 1024ull;
+    uint64_t total = 0;
+    int removed = 0;
+    for (size_t i = 0; i < list.size(); i++) {
+        total += list[i].bytes;
+        const bool overCount = i >= static_cast<size_t>(keep);
+        const bool overAge = cutoff > 0 && list[i].updated < cutoff;
+        const bool overSize = total > maxBytes;
+        if ((overCount || overAge || overSize) && DeleteHistoryChat(list[i].id)) {
+            removed++;
+        }
+    }
+    if (removed) {
+        HistoryLog(L"prune", L"removed " + std::to_wstring(removed) + L" chats");
+    }
+}
+
+// Keeps key-shaped words out of the log and the saved error text.
+std::wstring HistoryScrub(const std::wstring& text) {
+    std::wstring out;
+    out.reserve(text.size());
+    for (size_t i = 0; i < text.size();) {
+        const wchar_t c = text[i];
+        if (iswalnum(c) || c == L'-' || c == L'_' || c == L'.') {
+            size_t end = i;
+            while (end < text.size() && (iswalnum(text[end]) || text[end] == L'-' ||
+                                        text[end] == L'_' || text[end] == L'.')) {
+                end++;
+            }
+            const std::wstring token = text.substr(i, end - i);
+            const bool keyLike =
+                token.size() >= 20 &&
+                (token.rfind(L"sk-", 0) == 0 || token.rfind(L"AIza", 0) == 0);
+            out += keyLike ? L"<key>" : token;
+            i = end;
+        } else {
+            out += c;
+            i++;
+        }
+    }
+    return out;
+}
+
+std::wstring HistoryClip(std::wstring text, size_t max) {
+    if (text.size() > max) {
+        text.resize(max);
+        text += L"…";
+    }
+    return text;
+}
+
+void HistoryLog(PCWSTR kind, const std::wstring& detail) {
+    if (Wh_GetIntSetting(L"pointerHistoryLog") == 0) {
+        return;
+    }
+    const std::wstring root = HistoryRoot();
+    if (root.empty()) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(g_historyMutex);
+    const std::wstring path = root + L"\\magic-pointer.log";
+    WIN32_FILE_ATTRIBUTE_DATA data{};
+    if (GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &data) &&
+        ((static_cast<uint64_t>(data.nFileSizeHigh) << 32) | data.nFileSizeLow) >
+            kHistoryLogBytes) {
+        MoveFileExW(path.c_str(), (path + L".old").c_str(), MOVEFILE_REPLACE_EXISTING);
+    }
+    SYSTEMTIME now{};
+    GetLocalTime(&now);
+    WCHAR stamp[40]{};
+    swprintf_s(stamp, L"%04u-%02u-%02u %02u:%02u:%02u", now.wYear, now.wMonth,
+               now.wDay, now.wHour, now.wMinute, now.wSecond);
+    const std::wstring line = std::wstring(stamp) + L"  " + kind + L"  " +
+                              HistoryClip(HistoryScrub(detail), 300) + L"\r\n";
+    const std::string bytes = ToUtf8(line);
+    HANDLE file = CreateFileW(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ, nullptr,
+                              OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        return;
+    }
+    DWORD written = 0;
+    WriteFile(file, bytes.data(), static_cast<DWORD>(bytes.size()), &written, nullptr);
+    CloseHandle(file);
+}
+
+// Writes one picture (downscaled to 1536) and returns its name inside the
+// History folder, empty on failure.
+std::wstring SaveHistoryPicture(const std::wstring& chatId, int index, const Image& image,
+                                int& width, int& height) {
+    const std::wstring root = HistoryRoot();
+    if (root.empty() || !IsHistoryId(chatId) || image.Empty()) {
+        return {};
+    }
+    const Image scaled = DownscaleImage(image, kHistoryPictureSide);
+    std::vector<uint8_t> png;
+    if (!EncodePng(scaled, png) || png.size() > MAXDWORD) {
+        return {};
+    }
+    const std::wstring name =
+        std::wstring(L"pics\\") + chatId + L"-" + std::to_wstring(index) + L".png";
+    std::lock_guard<std::mutex> lock(g_historyMutex);
+    if (!WriteWholeFile(root + L"\\" + name, reinterpret_cast<const char*>(png.data()),
+                        png.size())) {
+        return {};
+    }
+    width = scaled.width;
+    height = scaled.height;
+    return name;
+}
+
+bool DecodePictureFile(const std::wstring& path, Image& out) {
+    ComPtr<IWICImagingFactory> factory;
+    ComPtr<IWICBitmapDecoder> decoder;
+    ComPtr<IWICBitmapFrameDecode> frame;
+    ComPtr<IWICFormatConverter> converter;
+    if (FAILED(CoCreateInstance(kClsidWICImagingFactory1, nullptr, CLSCTX_INPROC_SERVER,
+                                kIidIWICImagingFactory, factory.PutVoid())) ||
+        FAILED(factory->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ,
+                                                 WICDecodeMetadataCacheOnDemand,
+                                                 decoder.Put())) ||
+        FAILED(decoder->GetFrame(0, frame.Put())) ||
+        FAILED(factory->CreateFormatConverter(converter.Put())) ||
+        FAILED(converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppBGRA,
+                                    WICBitmapDitherTypeNone, nullptr, 0,
+                                    WICBitmapPaletteTypeCustom))) {
+        return false;
+    }
+    UINT width = 0, height = 0;
+    if (FAILED(converter->GetSize(&width, &height)) || !width || !height ||
+        static_cast<uint64_t>(width) * height > 120000000ull) {
+        return false;
+    }
+    out.width = static_cast<int>(width);
+    out.height = static_cast<int>(height);
+    out.pixels.resize(static_cast<size_t>(width) * height);
+    return SUCCEEDED(converter->CopyPixels(nullptr, width * 4,
+                                          static_cast<UINT>(out.pixels.size() * 4),
+                                          reinterpret_cast<BYTE*>(out.pixels.data())));
+}
+
+bool LoadHistoryPicture(const std::wstring& file, Image& out) {
+    const std::wstring root = HistoryRoot();
+    return !root.empty() && !file.empty() && DecodePictureFile(root + L"\\" + file, out);
+}
+
+std::wstring HistoryWhenText(uint64_t ms) {
+    if (!ms) {
+        return L"";
+    }
+    ULARGE_INTEGER value{};
+    value.QuadPart = (ms + 11644473600000ull) * 10000ull;
+    FILETIME ft{value.LowPart, value.HighPart};
+    SYSTEMTIME utc{}, local{};
+    if (!FileTimeToSystemTime(&ft, &utc) ||
+        !SystemTimeToTzSpecificLocalTime(nullptr, &utc, &local)) {
+        return L"";
+    }
+    SYSTEMTIME now{};
+    GetLocalTime(&now);
+    WCHAR buffer[96]{};
+    if (local.wYear == now.wYear && local.wMonth == now.wMonth && local.wDay == now.wDay) {
+        swprintf_s(buffer, L"%02u:%02u", local.wHour, local.wMinute);
+        return buffer;
+    }
+    WCHAR date[64]{};
+    if (!GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &local, L"d MMM yyyy", date,
+                         ARRAYSIZE(date), nullptr)) {
+        return L"";
+    }
+    swprintf_s(buffer, L"%s %02u:%02u", date, local.wHour, local.wMinute);
+    return buffer;
+}
+
+std::wstring HistoryTitle(const std::wstring& text) {
+    std::wstring title = Trim(text);
+    const size_t newline = title.find_first_of(L"\r\n");
+    if (newline != std::wstring::npos) {
+        title.resize(newline);
+    }
+    if (title.size() > 80) {
+        title.resize(80);
+        title += L"…";
+    }
+    return title;
+}
+
+std::wstring HistorySizeText(uint64_t bytes) {
+    WCHAR text[40]{};
+    if (bytes >= (1ull << 20)) {
+        swprintf_s(text, L"%.1f MB", bytes / 1048576.0);
+    } else {
+        swprintf_s(text, L"%u KB", static_cast<unsigned>((bytes + 1023) / 1024));
+    }
+    return text;
+}
+
+std::wstring HistorySummaryText(const HistorySummary& entry) {
+    std::wstring text = HistoryWhenText(entry.updated);
+    if (!entry.model.empty()) {
+        text += L" · " + entry.model;
+    }
+    text += L" · " + TrFormat(Str::HistoryTurns, std::to_wstring(entry.turns / 2),
+                             std::to_wstring(entry.pictures));
+    if (entry.bytes) {
+        text += L" · " + HistorySizeText(entry.bytes);
+    }
+    return text;
+}
+
+// The newest chat worth reopening by itself: it has turns, was not closed
+// with the X, and is inside the window (0 means never).
+bool RecentHistoryChat(HistoryChat& chat, uint64_t windowMs) {
+    if (windowMs == 0) {
+        return false;
+    }
+    const std::vector<HistorySummary> list = ListHistoryChats();
+    const uint64_t now = HistoryNow();
+    for (const HistorySummary& entry : list) {
+        if (entry.dismissed || entry.turns == 0) {
+            continue;
+        }
+        if (entry.updated < now && now - entry.updated > windowMs) {
+            return false;
+        }
+        return LoadHistoryChat(entry.id, chat);
+    }
+    return false;
+}
+
+bool HistoryContains(const std::wstring& id, const std::wstring& needle) {
+    HistoryChat chat;
+    if (!LoadHistoryChat(id, chat)) {
+        return false;
+    }
+    if (Lowercase(chat.title).find(needle) != std::wstring::npos) {
+        return true;
+    }
+    for (const HistoryTurn& turn : chat.turns) {
+        if (Lowercase(turn.text).find(needle) != std::wstring::npos) {
+            return true;
+        }
+    }
+    for (const HistoryPicture& picture : chat.pictures) {
+        if (Lowercase(picture.text + L" " + picture.ocr).find(needle) != std::wstring::npos) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The settings page list: the whole chat is searched only when a filter is typed.
+std::vector<HistorySummary> HistoryForList(const std::wstring& filter, size_t max) {
+    std::vector<HistorySummary> list = ListHistoryChats();
+    const std::wstring typed = Trim(filter);
+    if (typed.empty()) {
+        if (list.size() > max) {
+            list.resize(max);
+        }
+        return list;
+    }
+    const std::wstring needle = Lowercase(typed);
+    std::vector<HistorySummary> found;
+    for (const HistorySummary& entry : list) {
+        if (found.size() >= max) {
+            break;
+        }
+        if (Lowercase(entry.title).find(needle) != std::wstring::npos ||
+            Lowercase(entry.model).find(needle) != std::wstring::npos ||
+            HistoryContains(entry.id, needle)) {
+            found.push_back(entry);
+        }
+    }
+    return found;
+}
+
+std::wstring HistoryChatText(const HistoryChat& chat) {
+    std::wstring text;
+    for (const HistoryTurn& turn : chat.turns) {
+        text += turn.fromUser ? L"You: " : L"Answer: ";
+        text += turn.text;
+        if (turn.error && !turn.errorText.empty()) {
+            text += L"\n(" + turn.errorText + L")";
+        }
+        text += L"\n\n";
+    }
+    return Trim(text);
+}
+
+bool CopyHistoryChat(const std::wstring& id, HWND owner) {
+    HistoryChat chat;
+    return LoadHistoryChat(id, chat) && CopyTextToClipboard(owner, HistoryChatText(chat));
+}
+
+bool ExportHistoryChat(const std::wstring& id, std::wstring& outPath) {
+    HistoryChat chat;
+    const std::wstring root = HistoryRoot();
+    if (!LoadHistoryChat(id, chat) || root.empty()) {
+        return false;
+    }
+    std::wstring text = L"# " + (chat.title.empty() ? chat.id : chat.title) + L"\n\n";
+    text += L"Saved " + HistoryWhenText(chat.started) + L" · " +
+            (chat.model.empty() ? chat.provider : chat.model) + L"\n\n";
+    for (const HistoryTurn& turn : chat.turns) {
+        text += turn.fromUser ? L"## You\n\n" : L"## Answer\n\n";
+        text += turn.text + L"\n\n";
+        if (turn.error && !turn.errorText.empty()) {
+            text += L"> " + turn.errorText + L"\n\n";
+        }
+    }
+    for (const HistoryPicture& picture : chat.pictures) {
+        if (!picture.text.empty()) {
+            text += L"Selected text:\n\n" + picture.text + L"\n\n";
+        }
+        if (!picture.ocr.empty()) {
+            text += L"Text in the picture:\n\n" + picture.ocr + L"\n\n";
+        }
+    }
+    const std::wstring folder = root + L"\\exports";
+    ProtectDirectoryForCurrentUser(folder);
+    outPath = folder + L"\\" + chat.id + L".md";
+    const std::string bytes = ToUtf8(text);
+    return WriteWholeFile(outPath, bytes.data(), bytes.size());
+}
 
 std::wstring FileNameOf(const std::wstring& path) {
     const size_t slash = path.find_last_of(L"\\/");
@@ -21695,6 +22590,7 @@ class AskCard {
             return false;
         }
         ChangeWindowMessageFilterEx(panel_.Hwnd(), WM_COPYDATA, MSGFLT_ALLOW, nullptr);
+        ApplyTitleBar();
         return true;
     }
 
@@ -21743,6 +22639,14 @@ class AskCard {
     }
 
     bool OpenTyped(const RECT& anchor, const std::wstring& text, double now) {
+        if (text.empty() && g_settings.historyResume) {
+            HistoryChat chat;
+            if (RecentHistoryChat(chat, static_cast<uint64_t>(g_settings.historyResumeMin) *
+                                           60000ull) &&
+                Restore(chat, now)) {
+                return GetForegroundWindow() == panel_.Hwnd();
+            }
+        }
         if (!Begin(anchor, now)) {
             return false;
         }
@@ -21799,10 +22703,11 @@ class AskCard {
         }
     }
 
-    void Close() {
+    void Close(bool dismissed = false) {
         if (!open_) {
             return;
         }
+        FinishRecord(dismissed);
         CancelChat();
         CancelSuggestions();
         if (browserJob_) {
@@ -21830,10 +22735,20 @@ class AskCard {
         status_.clear();
         hover_ = pressed_ = kHitNone;
         cardHotTo_ = cardHotFrom_ = 0.0f;
+        record_ = HistoryChat();
+        recordOpen_ = false;
+        historyOpen_ = false;
+        historyList_.clear();
+        historyRows_.clear();
+        historyScroll_ = 0;
+        historyPick_ = 0;
+        historyClearArmed_ = false;
         OnCardClosed();
     }
 
     bool IsOpen() const { return open_; }
+    // The settings window and the tray reopen a saved chat through the message window.
+    bool RestoreChat(const HistoryChat& chat, double now) { return Restore(chat, now); }
     // Another picture can join mid-chat; it goes with the next question.
     bool CanAddMore() const { return open_ && attachments_.size() < 3; }
     bool IsWaiting() const {
@@ -21846,6 +22761,9 @@ class AskCard {
     void OnSettingsChanged(double now) {
         if (!open_) {
             return;
+        }
+        if (!g_settings.history && recordOpen_) {
+            FinishRecord(false);  // History was turned off: keep what was written.
         }
         Restyle();
         if (turns_.empty() && !chipsLoading_) {
@@ -21860,6 +22778,10 @@ class AskCard {
         }
         double next = 1e9;
         bool render = false;
+        if (historyOpen_ && historyClearArmed_ && now - historyClearAt_ > 4000) {
+            historyClearArmed_ = false;
+            render = true;
+        }
 
         if (now - openTime_ < kAppearMs + 20) {
             render = true;
@@ -21937,10 +22859,16 @@ class AskCard {
             switch (message->event) {
                 case AiEvent::Chunk:
                     turn.text += message->text;
+                    if (recordOpen_ && NowMs() - recordSavedAt_ >= 2000) {
+                        SaveRecord();
+                    }
                     break;
                 case AiEvent::Done:
                     turn.streaming = false;
                     chatJob_.reset();
+                    HistoryLog(L"answer", record_.id + L" " +
+                                              std::to_wstring(turn.text.size()) + L" chars");
+                    SaveRecord();
                     break;
                 case AiEvent::Error:
                     turn.streaming = false;
@@ -21951,6 +22879,9 @@ class AskCard {
                         turn.errorText = message->text;
                     }
                     chatJob_.reset();
+                    HistoryLog(L"error", record_.id + L" " + turn.text + L" " +
+                                             turn.errorText);
+                    SaveRecord();
                     break;
                 case AiEvent::Note:
                     SetStatus(message->text, now);
@@ -22005,6 +22936,7 @@ class AskCard {
         if (!found || !open_) {
             return;
         }
+        SaveRecord();  // The OCR text is part of the saved chat.
         if (turns_.empty() && !chipsLoading_ && !HasAiKey()) {
             ResetChips();  // Offers to copy the text.
         }
@@ -22040,6 +22972,7 @@ class AskCard {
     enum Hit {
         kHitNone = 0,
         kHitClose,
+        kHitHistory,
         kHitCopy,
         kHitCopyText,
         kHitLens,
@@ -22049,8 +22982,11 @@ class AskCard {
         kHitSend,
         kHitInput,
         kHitConvo,
-        kHitChip = 100,        // + chip index.
-        kHitCopyAnswer = 200,  // + turn index.
+        kHitChip = 100,          // + chip index.
+        kHitCopyAnswer = 200,    // + turn index.
+        kHitThumb = 300,         // + attachment index.
+        kHitHistoryClear = 10000,
+        kHitHistoryItem = 10001,  // + index in the history list.
     };
 
     struct HitRect {
@@ -22103,10 +23039,46 @@ class AskCard {
 
     void Restyle() {
         palette_ = MakePalette(UseDarkTheme());
+        ApplyTitleBar();
         panel_.Configure(palette_.dark);
         chromeKey_ = {};
         underlayKey_ = {};
         convoDirty_ = true;
+    }
+
+    // The card's own header, or a real Windows caption over the same glass.
+    void ApplyTitleBar() {
+        HWND hwnd = panel_.Hwnd();
+        if (!hwnd) {
+            return;
+        }
+        LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+        style = g_settings.nativeTitleBar ? (style | WS_CAPTION | WS_SYSMENU)
+                                         : (style & ~(WS_CAPTION | WS_SYSMENU));
+        SetWindowLongPtrW(hwnd, GWL_STYLE, style);
+        LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        if (!g_settings.nativeTitleBar && !(ex & WS_EX_LAYERED)) {
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);  // UpdateLayeredWindow needs it.
+        }
+        SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+                     SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        panel_.ShowUnderlay(!g_settings.nativeTitleBar);
+    }
+
+    // The window rect's offset from the body's top-left (the caption and border in native mode).
+    POINT FrameOffset() const {
+        POINT offset{};
+        HWND hwnd = panel_.Hwnd();
+        if (!hwnd || !g_settings.nativeTitleBar) {
+            return offset;
+        }
+        const DWORD style = static_cast<DWORD>(GetWindowLongPtrW(hwnd, GWL_STYLE));
+        const DWORD exStyle = static_cast<DWORD>(GetWindowLongPtrW(hwnd, GWL_EXSTYLE));
+        RECT rc{0, 0, 0, 0};
+        AdjustWindowRectExForDpi(&rc, style, FALSE, exStyle,
+                                 static_cast<UINT>(lroundf(scale_ * 96.0f)));
+        offset = {rc.left, rc.top};
+        return offset;
     }
 
     void Attach(Attachment attachment) {
@@ -22114,6 +23086,144 @@ class AskCard {
         attachment.ocrPending =
             g_settings.ocr && StartOcr(g_messageWindow, attachment.id, attachment.image);
         attachments_.push_back(std::move(attachment));
+        if (recordOpen_) {
+            AddRecordPicture(attachments_.size() - 1);
+        }
+    }
+
+    ////////////////////////////////////////////////////////////////////////
+    // Chat history
+
+    void AddRecordPicture(size_t index) {
+        if (!recordOpen_ || index >= attachments_.size()) {
+            return;
+        }
+        const Attachment& attachment = attachments_[index];
+        HistoryPicture picture;
+        picture.text = attachment.text;
+        picture.ocr = attachment.ocrText;
+        if (g_settings.historyPictures && attachment.image && !attachment.image->Empty()) {
+            picture.file = SaveHistoryPicture(record_.id,
+                                              static_cast<int>(record_.pictures.size()),
+                                              *attachment.image, picture.width,
+                                              picture.height);
+        }
+        record_.pictures.push_back(std::move(picture));
+    }
+
+    void StartRecord(const std::wstring& model) {
+        record_ = HistoryChat();
+        recordOpen_ = g_settings.history;
+        if (!recordOpen_) {
+            return;
+        }
+        record_.id = HistoryIdNew();
+        record_.started = record_.updated = HistoryNow();
+        record_.provider = AssistantName();
+        record_.model = model;
+        for (size_t i = 0; i < attachments_.size(); i++) {
+            AddRecordPicture(i);
+        }
+        HistoryLog(L"chat", record_.id + L" " + record_.model);
+    }
+
+    // Copies the live chat into record_ and writes it. `final` marks the chat
+    // finished; `dismissed` means the X was used, so it is not reopened.
+    void SaveRecord(bool final = false, bool dismissed = false) {
+        if (!recordOpen_) {
+            return;
+        }
+        record_.updated = HistoryNow();
+        if (final) {
+            record_.finished = true;
+            record_.dismissed = dismissed;
+        }
+        for (size_t i = 0; i < record_.pictures.size() && i < attachments_.size(); i++) {
+            record_.pictures[i].text = attachments_[i].text;
+            record_.pictures[i].ocr = attachments_[i].ocrText;
+        }
+        std::vector<HistoryTurn> saved;
+        for (size_t i = 0; i < turns_.size(); i++) {
+            HistoryTurn turn;
+            turn.fromUser = turns_[i].fromUser;
+            turn.text = turns_[i].text;
+            turn.error = turns_[i].error;
+            turn.errorText = HistoryScrub(turns_[i].errorText);
+            turn.time = i < record_.turns.size() ? record_.turns[i].time : record_.updated;
+            saved.push_back(std::move(turn));
+        }
+        record_.turns = std::move(saved);
+        if (record_.title.empty()) {
+            for (const HistoryTurn& turn : record_.turns) {
+                if (turn.fromUser && !Trim(turn.text).empty()) {
+                    record_.title = HistoryTitle(turn.text);
+                    break;
+                }
+            }
+        }
+        recordSavedAt_ = NowMs();
+        SaveHistoryChat(record_);
+        if (final) {
+            recordOpen_ = false;
+            PruneHistory();
+        }
+    }
+
+    void FinishRecord(bool dismissed) {
+        if (!recordOpen_) {
+            return;
+        }
+        HistoryLog(L"close", record_.id + (dismissed ? L" dismissed" : L" kept"));
+        SaveRecord(true, dismissed);
+    }
+
+    bool Restore(const HistoryChat& chat, double now) {
+        RECT anchor{};
+        POINT pt{};
+        if (GetCursorPos(&pt)) {
+            const RECT monitor = MonitorRectAt(pt, true);
+            const POINT center = RectCenter(monitor);
+            anchor = {center.x - 1, center.y - 1, center.x + 1, center.y + 1};
+        }
+        if (!Begin(anchor, now)) {
+            return false;
+        }
+        attachments_.clear();
+        turns_.clear();
+        for (const HistoryPicture& picture : chat.pictures) {
+            Attachment attachment;
+            Image image;
+            if (!picture.file.empty() && LoadHistoryPicture(picture.file, image)) {
+                attachment.image = std::make_shared<const Image>(std::move(image));
+            } else {
+                attachment.image = std::make_shared<const Image>();
+            }
+            attachment.text = picture.text;
+            attachment.ocrText = picture.ocr;
+            attachment.id = ++g_lastAttachmentId;
+            attachments_.push_back(std::move(attachment));
+        }
+        for (const HistoryTurn& turn : chat.turns) {
+            CardTurn cardTurn;
+            cardTurn.fromUser = turn.fromUser;
+            cardTurn.text = turn.text;
+            cardTurn.error = turn.error;
+            cardTurn.errorText = turn.errorText;
+            turns_.push_back(std::move(cardTurn));
+        }
+        record_ = chat;
+        record_.dismissed = false;
+        recordOpen_ = g_settings.history;
+        recordSavedAt_ = now;
+        input_.clear();
+        caret_ = anchor_ = 0;
+        convoDirty_ = true;
+        stickToBottom_ = true;
+        SetStatus(Tr(Str::HistoryRestored), now);
+        SaveRecord();
+        Update(now);
+        Reveal();
+        return true;
     }
 
     bool HasPendingOcr() const {
@@ -22319,6 +23429,8 @@ class AskCard {
                 turns_.back().errorText = Tr(Str::StoppedEarly);
             }
             convoDirty_ = true;
+            HistoryLog(L"stop", record_.id);
+            SaveRecord();
         }
     }
 
@@ -22355,6 +23467,14 @@ class AskCard {
 
         turns_.push_back({true, question, false, false});
         turns_.push_back({false, L"", true, false});
+        if (!recordOpen_) {
+            StartRecord(job->model);
+        }
+        SaveRecord();
+        if (recordOpen_) {
+            HistoryLog(L"ask", record_.id + L" " + job->model + L" " +
+                                   std::to_wstring(attachments_.size()) + L" pictures");
+        }
         if (!keepInput) {
             input_.clear();
             caret_ = anchor_ = 0;
@@ -22380,7 +23500,15 @@ class AskCard {
     }
 
     void Activate(int hit, double now) {
-        if (hit >= kHitCopyAnswer) {
+        if (hit >= kHitHistoryItem) {
+            OpenHistoryAt(hit - kHitHistoryItem, now);
+            return;
+        }
+        if (hit == kHitHistoryClear) {
+            ClearHistoryPressed(now);
+            return;
+        }
+        if (hit >= kHitCopyAnswer && hit < kHitThumb) {
             const size_t turn = static_cast<size_t>(hit - kHitCopyAnswer);
             if (turn < turns_.size()) {
                 SetStatus(CopyTextToClipboard(panel_.Hwnd(), turns_[turn].text)
@@ -22414,7 +23542,14 @@ class AskCard {
         } else {
             switch (hit) {
                 case kHitClose:
-                    Close();
+                    if (historyOpen_) {
+                        CloseHistory(now);
+                    } else {
+                        Close(true);
+                    }
+                    return;
+                case kHitHistory:
+                    ToggleHistory(now);
                     return;
                 case kHitCopy:
                     CopyImage(now);
@@ -22558,6 +23693,9 @@ class AskCard {
     }
 
     bool HandleKey(WPARAM key, double now) {
+        if (historyOpen_) {
+            return HandleHistoryKey(key, now);
+        }
         const bool ctrl = GetKeyState(VK_CONTROL) & 0x8000;
         const bool shift = GetKeyState(VK_SHIFT) & 0x8000;
         if (answerFocused_) {
@@ -23012,10 +24150,203 @@ class AskCard {
         }
     }
 
+    void LayoutHistory() {
+        width_ = SI(400);
+        for (RECT& rc : buttonRects_) {
+            rc = {};
+        }
+        const int pad = SI(12);
+        const int rowHeight = SI(48);
+        const int headerHeight = SI(34);
+        const int footerHeight = SI(30);
+        const int visible = 6;
+        const int count = static_cast<int>(historyList_.size());
+        const int rows = std::min(count, visible);
+        height_ = pad + headerHeight + std::max(1, rows) * rowHeight + footerHeight + pad;
+        historyRows_.clear();
+        for (int i = 0; i < rows; i++) {
+            const int index = i + historyScroll_;
+            const RECT rc{pad, pad + headerHeight + i * rowHeight, width_ - pad,
+                          pad + headerHeight + (i + 1) * rowHeight - SI(4)};
+            historyRows_.push_back(rc);
+            hits_.push_back({rc, kHitHistoryItem + index});
+        }
+        buttonRects_[kHitClose] = {width_ - pad - SI(26), pad - SI(2), width_ - pad + SI(2),
+                                   pad + SI(26)};
+        hits_.push_back({buttonRects_[kHitClose], kHitClose});
+        historyClearRect_ = {pad + SI(4), height_ - pad - SI(24),
+                             pad + SI(4) + (historyClearArmed_ ? SI(230) : SI(120)),
+                             height_ - pad - SI(2)};
+        if (count > 0) {
+            hits_.push_back({historyClearRect_, kHitHistoryClear});
+        }
+    }
+
+    void OpenHistory(double now) {
+        historyOpen_ = true;
+        historyScroll_ = 0;
+        historyPick_ = 0;
+        historyClearArmed_ = false;
+        answerFocused_ = false;
+        historyList_ = ListHistoryChats();
+        Update(now);
+    }
+
+    void CloseHistory(double now) {
+        historyOpen_ = false;
+        historyList_.clear();
+        historyRows_.clear();
+        historyScroll_ = 0;
+        historyPick_ = 0;
+        historyClearArmed_ = false;
+        hover_ = kHitNone;
+        Update(now);
+    }
+
+    void ToggleHistory(double now) {
+        if (historyOpen_) {
+            CloseHistory(now);
+        } else {
+            OpenHistory(now);
+        }
+    }
+
+    void ScrollHistory(int rows) {
+        const int count = static_cast<int>(historyList_.size());
+        const int shown = std::max(1, static_cast<int>(historyRows_.size()));
+        const int maxFirst = std::max(0, count - shown);
+        historyScroll_ = std::clamp(historyScroll_ + rows, 0, maxFirst);
+        historyPick_ = std::clamp(historyPick_, historyScroll_, historyScroll_ + shown - 1);
+        Update(NowMs());
+    }
+
+    void OpenHistoryAt(int index, double now) {
+        if (index < 0 || index >= static_cast<int>(historyList_.size())) {
+            return;
+        }
+        HistoryChat chat;
+        if (!LoadHistoryChat(historyList_[index].id, chat)) {
+            CloseHistory(now);
+            SetStatus(Tr(Str::HistoryMissing), now);
+            Update(now);
+            return;
+        }
+        historyOpen_ = false;
+        historyList_.clear();
+        historyRows_.clear();
+        Restore(chat, now);
+    }
+
+    void ClearHistoryPressed(double now) {
+        if (!historyClearArmed_ || now - historyClearAt_ > 4000) {
+            historyClearArmed_ = true;
+            historyClearAt_ = now;
+            Update(now);
+            return;
+        }
+        ClearHistoryChats();
+        historyClearArmed_ = false;
+        historyList_ = ListHistoryChats();
+        historyScroll_ = 0;
+        Update(now);
+    }
+
+    bool HandleHistoryKey(WPARAM key, double now) {
+        const int count = static_cast<int>(historyList_.size());
+        const int shown = std::max(1, static_cast<int>(historyRows_.size()));
+        switch (key) {
+            case VK_ESCAPE:
+                CloseHistory(now);
+                return true;
+            case VK_UP:
+                if (count) {
+                    historyPick_ = std::max(0, historyPick_ - 1);
+                    if (historyPick_ < historyScroll_) {
+                        historyScroll_ = historyPick_;
+                    }
+                    Update(now);
+                }
+                return true;
+            case VK_DOWN:
+                if (count) {
+                    historyPick_ = std::min(count - 1, historyPick_ + 1);
+                    if (historyPick_ >= historyScroll_ + shown) {
+                        historyScroll_ = historyPick_ - shown + 1;
+                    }
+                    Update(now);
+                }
+                return true;
+            case VK_PRIOR:
+                ScrollHistory(-shown);
+                return true;
+            case VK_NEXT:
+                ScrollHistory(shown);
+                return true;
+            case VK_HOME:
+                ScrollHistory(-count);
+                return true;
+            case VK_END:
+                ScrollHistory(count);
+                return true;
+            case VK_RETURN:
+                OpenHistoryAt(historyPick_, now);
+                return true;
+        }
+        return false;
+    }
+
+    void DrawHistoryList(double now) {
+        const int pad = SI(12);
+        text_.Draw(surface_, HeadingFont(), Tr(Str::HistoryTitle),
+                   {pad + SI(8), pad, width_ - pad - SI(34), pad + SI(28)},
+                   DT_SINGLELINE | DT_VCENTER | DT_LEFT, palette_.text);
+        if (historyList_.empty()) {
+            const std::wstring empty =
+                g_settings.history ? Tr(Str::HistoryEmpty) : Tr(Str::HistoryOff);
+            text_.Draw(surface_, BodyFont(), empty,
+                       {pad + SI(8), pad + SI(44), width_ - pad - SI(8), pad + SI(96)},
+                       DT_WORDBREAK | DT_LEFT, palette_.secondary);
+        }
+        for (size_t i = 0; i < historyRows_.size(); i++) {
+            const int index = static_cast<int>(i) + historyScroll_;
+            const HistorySummary& entry = historyList_[index];
+            const int id = kHitHistoryItem + index;
+            if (hover_ == id || historyPick_ == index) {
+                HoverBox(historyRows_[i], id);
+            }
+            const RECT& rc = historyRows_[i];
+            const RECT title{rc.left + SI(10), rc.top + SI(3), rc.right - SI(10),
+                             rc.top + SI(23)};
+            const RECT sub{rc.left + SI(10), rc.top + SI(23), rc.right - SI(10),
+                           rc.bottom - SI(2)};
+            text_.Draw(surface_, BodyFont(),
+                       entry.title.empty() ? Tr(Str::HistoryNoQuestion) : entry.title,
+                       title, DT_SINGLELINE | DT_LEFT | DT_END_ELLIPSIS, palette_.text);
+            text_.Draw(surface_, SmallFont(), HistorySummaryText(entry), sub,
+                       DT_SINGLELINE | DT_LEFT | DT_END_ELLIPSIS, palette_.secondary);
+        }
+        if (!historyList_.empty()) {
+            const std::wstring count =
+                std::to_wstring(historyPick_ + 1) + L" / " + std::to_wstring(historyList_.size());
+            const RECT rc{width_ - pad - SI(70), height_ - pad - SI(24), width_ - pad - SI(4),
+                          height_ - pad - SI(2)};
+            text_.Draw(surface_, SmallFont(), count, rc,
+                       DT_SINGLELINE | DT_RIGHT | DT_VCENTER, palette_.secondary);
+            text_.Draw(surface_, SmallFont(),
+                       historyClearArmed_ ? Tr(Str::HistoryClearAgain) : Tr(Str::HistoryClear),
+                       historyClearRect_, DT_SINGLELINE | DT_LEFT | DT_VCENTER,
+                       historyClearArmed_ ? palette_.error : palette_.secondary);
+        }
+    }
+
     void Layout() {
+        hits_.clear();
+        if (historyOpen_) {
+            LayoutHistory();
+            return;
+        }
         width_ = SI(400);
         const int pad = SI(12);
-        hits_.clear();
 
         int x = pad;
         const int headerTop = pad;
@@ -23023,6 +24354,7 @@ class AskCard {
         thumbRects_.clear();
         for (size_t i = 0; i < attachments_.size(); i++) {
             thumbRects_.push_back({x, headerTop, x + thumbSize, headerTop + thumbSize});
+            hits_.push_back({thumbRects_.back(), kHitThumb + static_cast<int>(i)});
             x += thumbSize + SI(8);
         }
         addRect_ = {};
@@ -23032,7 +24364,11 @@ class AskCard {
         }
         const bool hasKey = HasAiKey();
         const bool hasImage = !attachments_.empty();
-        std::vector<int> buttons{kHitClose};
+        std::vector<int> buttons;
+        if (!g_settings.nativeTitleBar) {
+            buttons.push_back(kHitClose);  // The Windows caption has its own X.
+        }
+        buttons.push_back(kHitHistory);
         if (hasKey) {
             buttons.push_back(kHitGemini);
         }
@@ -23051,9 +24387,11 @@ class AskCard {
         const int count = static_cast<int>(buttons.size());
         const int right = width_ - pad + SI(4);
         const int used = std::max<int>(x - SI(8), addRect_.right);
-        const int gaps = SI(6) + SI(2) * (count - 2);
+        const int gaps = g_settings.nativeTitleBar
+                             ? (count > 1 ? SI(2) * (count - 1) : 0)
+                             : SI(6) + SI(2) * (count - 2);
         const int buttonSize =
-            std::clamp((right - used - SI(6) - gaps) / count, SI(26), SI(32));
+            count > 0 ? std::clamp((right - used - SI(6) - gaps) / count, SI(24), SI(32)) : 0;
         int bx = right - buttonSize;
         const int by = headerTop - SI(4);
         for (RECT& rc : buttonRects_) {
@@ -23231,17 +24569,32 @@ class AskCard {
         return true;
     }
 
-    // One hover frame per box: surface0 fill and the 2px blue to mauve edge, mauve while pressed.
-    void HoverBox(const RECT& rc, int id) {
+    // One edge per box: the 2px rest edge, the blue to mauve gradient fading in
+    // over 150 ms on hover (the same fade as the card frame), mauve while pressed.
+    float HoverHot(int id) const {
+        if (id == pressed_) {
+            return 0.0f;
+        }
+        if (id != hover_) {
+            return 0.0f;
+        }
+        return Clamp01(static_cast<float>((frameNow_ - hoverStart_) / kEdgeFadeMs));
+    }
+
+    void EdgeBox(const RECT& rc, int id, bool fill) {
         const float l = static_cast<float>(rc.left);
         const float t = static_cast<float>(rc.top);
         const float r = static_cast<float>(rc.right);
         const float b = static_cast<float>(rc.bottom);
-        const bool down = pressed_ == id;
-        FillRoundRect(surface_, l, t, r, b, S(8),
-                      down ? palette_.subtlePressed : palette_.subtleHover);
-        PaintEdge(surface_, l, t, r, b, S(8), scale_, down ? 0.0f : 1.0f, g_edgeTo);
+        if (fill) {
+            FillRoundRect(surface_, l, t, r, b, S(8),
+                          pressed_ == id ? palette_.subtlePressed : palette_.subtleHover);
+        }
+        PaintEdge(surface_, l, t, r, b, S(8), scale_, HoverHot(id),
+                  pressed_ == id ? g_edgeTo : palette_.controlBorder);
     }
+
+    void HoverBox(const RECT& rc, int id) { EdgeBox(rc, id, true); }
 
     void DrawButton(int id, Glyph glyph) {
         const RECT& rc = buttonRects_[id];
@@ -23249,9 +24602,7 @@ class AskCard {
             return;
         }
         const bool hovered = hover_ == id;
-        if (hovered) {
-            HoverBox(rc, id);
-        }
+        EdgeBox(rc, id, hovered);
         DrawGlyph(surface_, text_, glyph, (rc.left + rc.right) * 0.5f,
                   (rc.top + rc.bottom) * 0.5f, scale_,
                   hovered ? palette_.text : palette_.secondary);
@@ -23274,7 +24625,9 @@ class AskCard {
             const float b = static_cast<float>(rc.bottom);
             DrawImageRounded(surface_, attachment.thumb, l, t, r, b, S(8),
                              palette_.controlFill);
-            PaintEdge(surface_, l, t, r, b, S(8), scale_, 0.0f, palette_.controlBorder);
+            PaintEdge(surface_, l, t, r, b, S(8), scale_,
+                      hover_ == kHitThumb + static_cast<int>(i) ? 1.0f : 0.0f,
+                      palette_.controlBorder);
             if (attachment.ocrPending) {
                 const float sweep = static_cast<float>(fmod(now / 1300.0, 1.0));
                 const float lineY = t - S(8) + (b - t + S(16)) * sweep;
@@ -23302,6 +24655,7 @@ class AskCard {
             if (hovered) {
                 HoverBox(addRect_, kHitAdd);
             } else {
+                PaintEdge(surface_, l, t, r, b, S(8), scale_, 0.0f, palette_.controlBorder);
                 StrokeRoundRectDashed(surface_, l + S(1), t + S(1), r - S(1), b - S(1),
                                       S(8) - S(1), S(1.2f), S(4), WithAlpha(color, 0.75f));
             }
@@ -23410,9 +24764,7 @@ class AskCard {
                 }
                 case ConvoItem::Kind::CopyButton: {
                     const bool hovered = hover_ == kHitCopyAnswer + item.turn;
-                    if (hovered) {
-                        HoverBox(visible, hover_);
-                    }
+                    EdgeBox(visible, hover_, hovered);
                     const Color color = hovered ? palette_.text : palette_.secondary;
                     const float cy = (rc.top + rc.bottom) * 0.5f;
                     if (cy > convoRect_.top && cy < convoRect_.bottom) {
@@ -23490,6 +24842,9 @@ class AskCard {
         } else if (hover_ == kHitSend) {
             FillRoundRect(surface_, sl, st, sr, sb, S(8), palette_.subtleHover);
         }
+        PaintEdge(surface_, sl, st, sr, sb, S(8), scale_,
+                  hover_ == kHitSend ? 1.0f : 0.0f,
+                  enabled ? WithAlpha(palette_.onAccent, 0.45f) : palette_.controlBorder);
         DrawGlyph(surface_, text_, Glyph::Send, (sl + sr) * 0.5f, (st + sb) * 0.5f,
                   scale_ * 0.875f, enabled ? palette_.onAccent : palette_.tertiary);
     }
@@ -23539,9 +24894,7 @@ class AskCard {
             }
             const int id = kHitChip + static_cast<int>(i);
             const bool hovered = hover_ == id;
-            if (hovered) {
-                HoverBox(rc, id);
-            }
+            EdgeBox(rc, id, hovered);
             const Chip& chip = chips_[i];
             const Color iconColor = hovered ? palette_.text : palette_.secondary;
             switch (chip.action) {
@@ -23571,6 +24924,9 @@ class AskCard {
     }
 
     void DrawTooltip() {
+        if (hover_ >= kHitHistoryClear) {
+            return;
+        }
         std::wstring tooltip;
         switch (hover_) {
             case kHitClose:
@@ -23593,6 +24949,9 @@ class AskCard {
                 break;
             case kHitAdd:
                 tooltip = Tr(Str::AddSelection);
+                break;
+            case kHitHistory:
+                tooltip = Tr(Str::HistoryTitle);
                 break;
         }
         if (tooltip.empty() || !tooltipShown_) {
@@ -23625,40 +24984,52 @@ class AskCard {
         if (!open_ || suspended_ || width_ <= 0) {
             return;
         }
+        frameNow_ = now;
         const double eased = EaseOutCubic((now - openTime_) / kAppearMs);
         const int rise = static_cast<int>((1.0 - eased) * S(8));
         RenderBase();
-        if (!surface_.Resize(width_, height_)) {
+        if (!chrome_.Valid() || !surface_.Resize(width_, height_)) {
             return;
         }
         for (int y = 0; y < height_; y++) {
             memcpy(surface_.Row(y), chrome_.Row(y), static_cast<size_t>(width_) * 4);
         }
         const float hot = CardHot(now);
-        if (hot > 0.004f) {
+        if (!g_settings.nativeTitleBar && hot > 0.004f) {
             PaintEdge(surface_, 0, 0, static_cast<float>(width_), static_cast<float>(height_),
                       panel_.Radius(scale_), scale_, hot);
         }
 
-        DrawThumbnails(now);
-        DrawButton(kHitClose, Glyph::Close);
-        DrawButton(kHitGemini, Glyph::OpenInNew);
-        DrawButton(kHitLens, Glyph::Camera);
-        DrawButton(kHitTranslate, Glyph::Translate);
-        DrawButton(kHitCopy, Glyph::Copy);
-        DrawButton(kHitCopyText, Glyph::Text);
+        if (historyOpen_) {
+            DrawHistoryList(now);
+        } else {
+            DrawThumbnails(now);
+            if (!g_settings.nativeTitleBar) {
+                DrawButton(kHitClose, Glyph::Close);
+            }
+            DrawButton(kHitHistory, Glyph::History);
+            DrawButton(kHitGemini, Glyph::OpenInNew);
+            DrawButton(kHitLens, Glyph::Camera);
+            DrawButton(kHitTranslate, Glyph::Translate);
+            DrawButton(kHitCopy, Glyph::Copy);
+            DrawButton(kHitCopyText, Glyph::Text);
 
-        if (!turns_.empty() && convo_.Valid()) {
-            DrawConversation(now);
+            if (!turns_.empty() && convo_.Valid()) {
+                DrawConversation(now);
+            }
+            if (!statusText_.empty()) {
+                text_.Draw(surface_, SmallFont(), statusText_, statusRect_, DT_WORDBREAK,
+                           statusIsHint_ ? palette_.secondary : palette_.text);
+            }
+            DrawInput();
+            DrawChips(now);
+            DrawTooltip();
         }
-        if (!statusText_.empty()) {
-            text_.Draw(surface_, SmallFont(), statusText_, statusRect_, DT_WORDBREAK,
-                       statusIsHint_ ? palette_.secondary : palette_.text);
-        }
-        DrawInput();
-        DrawChips(now);
-        DrawTooltip();
 
+        if (g_settings.nativeTitleBar) {
+            PresentCaptioned(eased);
+            return;
+        }
         panel_.Present(surface_, windowPos_.x, windowPos_.y + rise,
                        static_cast<BYTE>(eased * 255.0 + 0.5));
 
@@ -23669,6 +25040,39 @@ class AskCard {
         } else {
             panel_.SetUnderlayAlpha(underlayAlpha);
         }
+    }
+
+    // Native caption: a normal window (DWM draws the title bar), the body blitted in.
+    void PresentCaptioned(double eased) {
+        HWND hwnd = panel_.Hwnd();
+        if (!hwnd) {
+            return;
+        }
+        const POINT offset = FrameOffset();
+        const DWORD style = static_cast<DWORD>(GetWindowLongPtrW(hwnd, GWL_STYLE));
+        const DWORD exStyle = static_cast<DWORD>(GetWindowLongPtrW(hwnd, GWL_EXSTYLE));
+        RECT rc{0, 0, width_, height_};
+        AdjustWindowRectExForDpi(&rc, style, FALSE, exStyle,
+                                 static_cast<UINT>(lroundf(scale_ * 96.0f)));
+        SetWindowPos(hwnd, nullptr, windowPos_.x + offset.x, windowPos_.y + offset.y,
+                     rc.right - rc.left, rc.bottom - rc.top,
+                     SWP_NOZORDER | SWP_NOACTIVATE);
+        if (eased < 1.0) {
+            LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            if (!(ex & WS_EX_LAYERED)) {
+                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED);
+            }
+            SetLayeredWindowAttributes(hwnd, 0, static_cast<BYTE>(eased * 255.0 + 0.5), LWA_ALPHA);
+        } else {
+            // The fade is over: an unlayered window keeps the acrylic material intact.
+            LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            if (ex & WS_EX_LAYERED) {
+                SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex & ~WS_EX_LAYERED);
+            }
+        }
+        InvalidateRect(hwnd, nullptr, FALSE);
+        UpdateWindow(hwnd);
     }
 
     ////////////////////////////////////////////////////////////////////////
@@ -23739,6 +25143,9 @@ class AskCard {
             case WM_NCHITTEST: {
                 POINT pt{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
                 ScreenToClient(hwnd, &pt);
+                if (g_settings.nativeTitleBar && pt.y < 0) {
+                    return false;  // The Windows caption owns its buttons.
+                }
                 result = HitTest(pt) != kHitNone ? HTCLIENT : HTCAPTION;
                 return true;
             }
@@ -23763,8 +25170,30 @@ class AskCard {
             case WM_NCRBUTTONDOWN:
             case WM_NCRBUTTONUP:
             case WM_NCLBUTTONDBLCLK:
+                if (g_settings.nativeTitleBar) {
+                    return false;  // The Windows caption keeps its system menu and double-click.
+                }
                 result = 0;
                 return true;
+
+            case WM_PAINT: {
+                PAINTSTRUCT ps;
+                HDC dc = BeginPaint(hwnd, &ps);
+                if (g_settings.nativeTitleBar && surface_.Valid()) {
+                    RECT rc;
+                    GetClientRect(hwnd, &rc);
+                    FillRect(dc, &rc, static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));
+                    const int w = std::min<int>(width_, rc.right - rc.left);
+                    const int h = std::min<int>(height_, rc.bottom - rc.top);
+                    if (w > 0 && h > 0) {
+                        BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+                        GdiAlphaBlend(dc, 0, 0, w, h, surface_.Dc(), 0, 0, w, h, blend);
+                    }
+                }
+                EndPaint(hwnd, &ps);
+                result = 0;
+                return true;
+            }
 
             case WM_CONTEXTMENU: {
                 POINT screen{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
@@ -23939,7 +25368,10 @@ class AskCard {
                 return false;
 
             case WM_MOUSEWHEEL:
-                if (!turns_.empty()) {
+                if (historyOpen_) {
+                    ScrollHistory(-GET_WHEEL_DELTA_WPARAM(wParam) * SI(48) / WHEEL_DELTA / SI(48));
+                    Present(now);
+                } else if (!turns_.empty()) {
                     ScrollBy(-GET_WHEEL_DELTA_WPARAM(wParam) * SI(48) / WHEEL_DELTA);
                     Present(now);
                 }
@@ -23991,8 +25423,9 @@ class AskCard {
                 const WINDOWPOS* pos = reinterpret_cast<const WINDOWPOS*>(lParam);
                 if (!(pos->flags & SWP_NOMOVE) && open_ &&
                     (pos->x != panel_.X() || pos->y != panel_.Y())) {
+                    const POINT offset = FrameOffset();
                     panel_.FollowPanel(pos->x, pos->y);
-                    cardPos_ = {pos->x, pos->y};
+                    cardPos_ = {pos->x - offset.x, pos->y - offset.y};
                     windowPos_ = cardPos_;
                     dragged_ = true;
                     openTime_ = std::min(openTime_, now - kAppearMs - 1);
@@ -24004,7 +25437,8 @@ class AskCard {
             case WM_DPICHANGED: {
                 scale_ = HIWORD(wParam) / 96.0f;
                 if (const RECT* suggested = reinterpret_cast<const RECT*>(lParam)) {
-                    cardPos_ = {suggested->left, suggested->top};
+                    const POINT offset = FrameOffset();
+                    cardPos_ = {suggested->left - offset.x, suggested->top - offset.y};
                     windowPos_ = cardPos_;
                 }
                 chromeKey_ = {};
@@ -24052,6 +25486,21 @@ class AskCard {
     uint32_t chatId_ = 0;
     uint32_t suggestionsId_ = 0;
 
+    // The chat as it is kept on disk, in step with turns_ as it happens.
+    HistoryChat record_;
+    bool recordOpen_ = false;
+    double recordSavedAt_ = 0;
+
+    // The history list drawn over the card.
+    bool historyOpen_ = false;
+    std::vector<HistorySummary> historyList_;
+    std::vector<RECT> historyRows_;
+    int historyScroll_ = 0;
+    int historyPick_ = 0;
+    bool historyClearArmed_ = false;
+    double historyClearAt_ = 0;
+    RECT historyClearRect_{};
+
     std::wstring input_;
     int caret_ = 0;
     int anchor_ = 0;  // The other end of the text selection.
@@ -24070,7 +25519,7 @@ class AskCard {
     int height_ = 0;
     std::vector<RECT> thumbRects_;
     RECT addRect_{};
-    RECT buttonRects_[kHitTranslate + 1] = {};
+    RECT buttonRects_[kHitHistory + 1] = {};
     RECT convoRect_{};
     RECT statusRect_{};
     RECT inputRect_{};
@@ -24102,6 +25551,7 @@ class AskCard {
     int hover_ = kHitNone;
     int pressed_ = kHitNone;
     double hoverStart_ = 0;
+    double frameNow_ = 0;
     float cardHotFrom_ = 0.0f;
     float cardHotTo_ = 0.0f;
     double cardHotStart_ = 0;
@@ -24489,6 +25939,27 @@ struct AskImageMessage {
 
 // A finished snip handed over by Snipper: the card opens on it, or takes it as one more
 // picture when a card is already open and has room.
+void OnHistoryOpen(const std::wstring& id) {
+    const double now = NowMs();
+    DeactivatePointer(now, false);
+    HistoryChat chat;
+    if (!LoadHistoryChat(id, chat)) {
+        HistoryLog(L"restore", L"missing chat " + id);
+        return;
+    }
+    if (g_card.RestoreChat(chat, now)) {
+        RequestTick();
+    }
+}
+
+// Used by the settings window and the tray menu. Safe from any thread.
+void OpenHistoryChat(const std::wstring& id) {
+    if (!g_messageWindow || id.empty()) {
+        return;
+    }
+    PostOwned(g_messageWindow, WM_APP_HISTORY, std::make_unique<std::wstring>(id));
+}
+
 void OnAskImage(std::unique_ptr<AskImageMessage> message) {
     if (!message || message->image.Empty()) {
         return;
@@ -24674,13 +26145,6 @@ void OnTypedKey(UINT modifiers, UINT vk, double now) {
     g_frame.HideNow();
     g_pill.HideNow();
     g_ripple.Stop();
-    int spaceId = kHotkeyTypeFirst + 256;
-    for (const UINT spaceModifiers : {0u, static_cast<UINT>(MOD_SHIFT)}) {
-        if (RegisterHotKey(g_messageWindow, spaceId, spaceModifiers, VK_SPACE)) {
-            g_typingHotkeys.push_back(spaceId);
-        }
-        spaceId++;
-    }
     const RECT anchor{pt.x, pt.y, pt.x + 1, pt.y + 1};
     if (!g_card.OpenTyped(anchor, text, now)) {
         Wh_Log(L"Typed-to-ask opened without focus");
@@ -25033,6 +26497,14 @@ LRESULT CALLBACK MessageWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM l
             OnAskImage(std::unique_ptr<AskImageMessage>(reinterpret_cast<AskImageMessage*>(lParam)));
             return 0;
 
+        case WM_APP_HISTORY: {
+            std::unique_ptr<std::wstring> id(reinterpret_cast<std::wstring*>(lParam));
+            if (id) {
+                OnHistoryOpen(*id);
+            }
+            return 0;
+        }
+
         case WM_TIMER:
             if (wParam == kShakePollingTimer && g_shakePollingWindow) {
                 if (GetForegroundWindow() != g_shakePollingWindow) {
@@ -25345,6 +26817,8 @@ BOOL ToolInit() {
         DeleteOldLensPages(false);
     }
 
+    PruneHistory();  // Old chats go once per mod start, before anything new is written.
+
     g_workerReadyEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     if (!g_workerReadyEvent) {
         return FALSE;
@@ -25384,6 +26858,7 @@ void ToolUninit() {
     }
     DeleteExpiredGeminiFiles(true);
     DeleteOldLensPages(true);
+    HistoryLog(L"stop", L"the mod stopped");
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -28224,7 +29699,14 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"pointerBrowserPath", L"Other browser program", L"Only for Other: the full path of the browser program.", L"", {}, 0, 100, 6, L"Browser"},
 {K::Choice, L"pointerTrayIcon", L"Tray icon", L"Show or hide the Magic Pointer icon in the system tray. Left-click it to open the card, right-click it for its own menu.", L"show", {{L"show", L"Show"}, {L"hide", L"Hide"}}, 0, 100, 6, L"Tray"},
 {K::Choice, L"pointerHistory", L"History", L"Keep every chat with its pictures, so you can open one again and carry on where it left off.", L"keep", {{L"keep", L"Keep"}, {L"none", L"Don't keep"}}, 0, 100, 6, L"History"},
-{K::Number, L"pointerHistoryLimit", L"Chats to keep", L"10 to 2000 (Suggested: 200). The oldest chats are removed past this.", L"200", {}, 10, 2000, 6, L"History"}
+{K::Choice, L"pointerHistoryResume", L"Reopen the last chat", L"When you summon the card again with no new snip. Start fresh always opens a new chat.", L"resume", {{L"resume", L"Carry on the last chat"}, {L"fresh", L"Start fresh"}}, 0, 100, 7, L"History"},
+{K::Number, L"pointerHistoryResumeMin", L"Reopen it within (minutes)", L"0 to 1440 (Suggested: 10). 0 only reopens from the list.", L"10", {}, 0, 1440, 7, L"History"},
+{K::Number, L"pointerHistoryKeep", L"Keep at most", L"1 to 10000 chats (Suggested: 200). The oldest go first.", L"200", {}, 1, 10000, 7, L"Keeping"},
+{K::Number, L"pointerHistoryDays", L"Keep for (days)", L"0 to 3650 (Suggested: 30). 0 keeps them until the count limit.", L"30", {}, 0, 3650, 7, L"Keeping"},
+{K::Number, L"pointerHistorySize", L"Keep at most (MB)", L"50 to 10000 (Suggested: 500). Pictures are the big part; the oldest go first.", L"500", {}, 50, 10000, 7, L"Keeping"},
+{K::Check, L"pointerHistoryPictures", L"Save pictures", L"The snips you asked about, as PNG files beside each chat. Off keeps only the text.", L"1", {}, 0, 100, 7, L"Keeping"},
+{K::Check, L"pointerHistoryLog", L"Write a log", L"A small log of requests and errors, next to the chats. It never holds your key or your pictures.", L"1", {}, 0, 100, 7, L"Keeping"},
+{K::Text, L"pointerHistorySearch", L"Search", L"Filters the list below. Empty shows every chat.", L"", {}, 0, 100, 7, L"Chats"}
     };
 }
 
@@ -28240,11 +29722,13 @@ static const SetPageInfo kSetPages[] = {
 {L"Drawing", L"The drawing bar, where it sits, and how each tool looks.", 0xE70F},
 {L"Look", L"Selection colors and this window.", 0xE771},
 {L"Magic Pointer", L"Point at anything on screen and ask AI about it, search it or copy its text.", 0xE7C9},
+{L"History", L"Every chat you asked Magic Pointer, kept on this PC.", 0xEA82},
 {L"About", L"Version, credits, support and links.", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
 // About sits apart at the end of the sidebar, as in Seamless Dictate.
 constexpr int kSetAboutPage = kSetPageCount - 1;
+constexpr int kSetHistoryPage = kSetAboutPage - 1;
 constexpr float kSetAboutGap = 17;
 
 // All sizes are DIPs; the render target does the scaling.
@@ -29689,6 +31173,65 @@ static D2D1_RECT_F Set_RowRect(const SetWindow& w, const SetItem& it) {
 }
 
 // Lays out the current page's items for the current width.
+static ULONGLONG g_setHistoryClearAt = 0;
+
+static void Set_Layout(SetWindow& w);
+
+static int Set_FieldIndex(const SetWindow& w, PCWSTR key) {
+    for (size_t i = 0; i < w.fields.size(); i++) {
+        if (wcscmp(w.fields[i].key, key) == 0) return (int)i;
+    }
+    return -1;
+}
+
+static void Set_HistoryRefresh() {
+    if (!g_setWin) return;
+    Set_Layout(*g_setWin);
+    Set_Invalidate(*g_setWin);
+}
+
+// Rows after the settings on the History page: one link per saved chat, then
+// the clear-all link. A chat's link opens its menu (Set_HistoryMenu).
+static void Set_BuildHistoryPage(SetWindow& w, float& y) {
+    const int search = Set_FieldIndex(w, L"pointerHistorySearch");
+    const std::wstring filter = search >= 0 ? w.fields[search].cur : L"";
+    const std::vector<magicptr::HistorySummary> chats =
+        magicptr::HistoryForList(filter, 200);
+    auto group = [&](const std::wstring& text) {
+        SetItem g;
+        g.type = SetItem::Group;
+        g.text = text;
+        g.y = y + 14;
+        g.h = 22;
+        y = g.y + g.h + 6;
+        w.items.push_back(g);
+    };
+    auto link = [&](const std::wstring& text, const std::wstring& sub,
+                    const std::wstring& url) {
+        SetItem it;
+        it.type = SetItem::Link;
+        it.text = text;
+        it.sub = sub;
+        it.url = url;
+        it.y = y;
+        it.h = 56;
+        y += it.h + kSetRowGap;
+        w.items.push_back(it);
+    };
+    group(chats.empty() ? L"Chats"
+                        : (std::to_wstring(chats.size()) + L" chats, newest first"));
+    for (const magicptr::HistorySummary& entry : chats) {
+        link(entry.title.empty() ? L"(no question)" : entry.title,
+             magicptr::HistorySummaryText(entry), L"ptrhist:menu:" + entry.id);
+    }
+    group(L"Everything");
+    const bool armed = g_setHistoryClearAt &&
+                       GetTickCount64() - g_setHistoryClearAt <= 4000;
+    link(armed ? L"Press again to delete every chat" : L"Clear all chats",
+         L"Deletes every saved chat, picture and export. It asks once more.",
+         L"ptrhist:clear");
+}
+
 static void Set_BuildPage(SetWindow& w) {
     w.items.clear();
     const float space = Set_RailSpace(w), avail = w.cw - space;
@@ -29733,6 +31276,9 @@ static void Set_BuildPage(SetWindow& w) {
         it.h = std::max(kSetRowMin, 28 + lh + dh);
         y += it.h + kSetRowGap;
         w.items.push_back(it);
+    }
+    if (w.page == kSetHistoryPage) {
+        Set_BuildHistoryPage(w, y);
     }
     if (w.page == kSetAboutPage) {
         auto add = [&](SetItem::Type t, float h, PCWSTR text, PCWSTR sub, PCWSTR url) {
@@ -31881,6 +33427,10 @@ static void Set_CommitEdit(SetWindow& w, bool apply) {
         }
     }
     if (!w.render && w.hwnd) SetFocus(w.hwnd);
+    if (apply && wcscmp(f.key, L"pointerHistorySearch") == 0) {
+        Set_Layout(w);
+        Set_PlaceEdit(w);
+    }
     Set_Invalidate(w);
 }
 
@@ -32367,9 +33917,70 @@ static void Set_HistStep(SetWindow& w, int dir) {
     Set_Invalidate(w);
 }
 
+static void Set_HistoryMenu(const std::wstring& id);
+
+static void Set_HistoryLink(const std::wstring& what) {
+    if (!g_setWin) return;
+    if (what == L"clear") {
+        const ULONGLONG now = GetTickCount64();
+        if (!g_setHistoryClearAt || now - g_setHistoryClearAt > 4000) {
+            g_setHistoryClearAt = now;
+            Set_HistoryRefresh();
+            return;
+        }
+        g_setHistoryClearAt = 0;
+        const int removed = magicptr::ClearHistoryChats();
+        const std::wstring done =
+            std::to_wstring(removed) + (removed == 1 ? L" chat deleted" : L" chats deleted");
+        Set_SetStatus(*g_setWin, done.c_str());
+        Set_HistoryRefresh();
+        return;
+    }
+    if (what.rfind(L"menu:", 0) == 0) {
+        Set_HistoryMenu(what.substr(5));
+    }
+}
+
+static void Set_HistoryMenu(const std::wstring& id) {
+    if (!g_setWin) return;
+    POINT pt{};
+    GetCursorPos(&pt);
+    std::vector<SetMenuItem> rows;
+    rows.push_back(Set_MenuRow(1, L"\uEB14", L"Open in the card"));
+    rows.push_back(Set_MenuRow(2, L"\uEBCC", L"Copy the chat"));
+    rows.push_back(Set_MenuRow(3, L"\uEAF7", L"Save as a text file"));
+    rows.push_back(Set_MenuSep());
+    rows.push_back(Set_MenuRow(4, L"\uEA76", L"Delete this chat…"));
+    const int picked = Set_TrayMenu(g_setWin->hwnd, rows, &pt);
+    if (picked == 1) {
+        magicptr::OpenHistoryChat(id);
+    } else if (picked == 2) {
+        const bool ok = magicptr::CopyHistoryChat(id, g_setWin->hwnd);
+        Set_SetStatus(*g_setWin, ok ? L"The chat is on your clipboard."
+                                    : L"Couldn't read that chat.");
+    } else if (picked == 3) {
+        std::wstring path;
+        const bool ok = magicptr::ExportHistoryChat(id, path);
+        const std::wstring done = ok ? (L"Saved to " + path) : L"Couldn't save that chat.";
+        Set_SetStatus(*g_setWin, done.c_str());
+    } else if (picked == 4) {
+        std::vector<SetMenuItem> confirm;
+        confirm.push_back(Set_MenuRow(1, L"\uEA76", L"Delete it"));
+        confirm.push_back(Set_MenuRow(2, L"\uEA76", L"Keep it"));
+        if (Set_TrayMenu(g_setWin->hwnd, confirm, &pt) == 1) {
+            magicptr::DeleteHistoryChat(id);
+        }
+    }
+    Set_HistoryRefresh();
+}
+
 static void Set_OpenLink(PCWSTR url) {
     if (url && wcscmp(url, L"upd:check") == 0) {
         if (g_setWin) Set_UpdCheckNow(*g_setWin);
+        return;
+    }
+    if (url && wcsncmp(url, L"ptrhist:", 8) == 0) {
+        Set_HistoryLink(url + 8);
         return;
     }
 #ifdef SCM_HARNESS
