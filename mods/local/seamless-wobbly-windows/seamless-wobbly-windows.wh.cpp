@@ -2,7 +2,7 @@
 // @id              seamless-wobbly-windows
 // @name            Seamless Wobbly Windows
 // @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
-// @version         1.2.29
+// @version         1.2.30
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -88,6 +88,15 @@ title bar to move a window without the wobble.
 - Nothing is loaded into dwm.exe. The effect runs inside each app.
 - Turn off the other wobble mods (Wobbly Windows, Window Wobble) before using
   this one.
+
+## What's new in 1.2.30
+
+- Dragging with the mouse no longer speckles some windows. When a window
+  wakes up as you grab it, the screen picture taken at the grab and the
+  picture used for the drag copy disagree, and patching a few colours from
+  the screen picture left the rest in capture colours beside them. Those
+  windows now show the plain drag copy, even all over, including after the
+  window wakes up.
 
 ## What's new in 1.2.29
 
@@ -7291,13 +7300,23 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
             else Wh_Log(L"glass: no screen picture, dark glass %.3f %.3f %.3f kept live", key[0], key[1], key[2]);
         } else if (LooksSolid(canvas, glass) || !FindGlowKey(canvas, MonitorScale(canvas.vis), key, &glass))
             solidLook = true;
-        else if (PatchGlassFromShot(canvas, glass, key))
-            solidLook = patched = true;
+        else {
+            // A successful patch speckles a real-mouse drag: the screen picture
+            // predates the window's activation repaint, so patched pixels swap
+            // colours pixel by pixel against unpatched neighbours. Undo it and
+            // take the plain copy. A refused patch (mostly glass) leaves the
+            // canvas untouched for the live-blur path below.
+            const std::vector<uint32_t> before = canvas.px;
+            if (PatchGlassFromShot(canvas, glass, key)) {
+                canvas.px = before;
+                solidLook = patched = true;
+            }
+        }
     }
     if (solidLook) {
         dev.SetGlow(nullptr);
         Wh_Log(L"glass: plain copy, %s", unseen ? L"no screen picture"
-                                         : patched ? L"small glass filled from the screen" : L"paints solid");
+                                         : patched ? L"plain copy, screen patch skipped" : L"paints solid");
     } else if (canvas.realAlpha) {
         // The window paints its own see-through layer: the copy keeps it as it
         // is, and only what lies under it (the glass's tint over the live
