@@ -3060,7 +3060,7 @@
     },
     {
       "id": "local@seamless-taskbar",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "SettingsWindow.nativeSettingsTitleBar": 1,
         "SettingsWindow.settingsGlass": 1,

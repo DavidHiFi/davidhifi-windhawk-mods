@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-12T18:45:46+08:00",
+  "generatedAt": "2026-12-12T19:54:35+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 47,
-    "enabled": 46,
+    "enabled": 47,
     "local": 41
   },
   "mods": [
@@ -366,7 +366,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-taskbar/seamless-taskbar.wh.cpp",
-      "enabled": false,
+      "enabled": true,
       "category": "Taskbar"
     },
     {
