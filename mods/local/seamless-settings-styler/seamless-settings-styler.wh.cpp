@@ -2,7 +2,7 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.2.10
+// @version         2.2.11
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -2750,6 +2750,10 @@ const Theme g_themeSeamlessMocha = {{
         L"Background@OpenCompactOverlayLeft:=<SolidColorBrush Color=\"$Popup\"/>",
         L"BorderThickness@OpenOverlayLeft=0,0,$EW,0",
         L"BorderThickness@OpenCompactOverlayLeft=0,0,$EW,0"}},
+    ThemeTargetStyles{L"Microsoft.UI.Xaml.Controls.NavigationView#PermanentNavigationView > Grid#RootGrid > Grid > SplitView#RootSplitView", {
+        L"BorderThickness=0",
+        L"BorderBrush:=<SolidColorBrush Color=\"Transparent\"/>",
+        L"CornerRadius=0"}},
     ThemeTargetStyles{L"SplitView#RootSplitView > Grid > Grid#ContentRoot", {
         L"Background:=<SolidColorBrush Color=\"Transparent\"/>"}},
     ThemeTargetStyles{L"Grid#ContentRoot > Border > Grid#ContentGrid > ContentControl#HeaderContent", {
@@ -2759,11 +2763,15 @@ const Theme g_themeSeamlessMocha = {{
     ThemeTargetStyles{L"Grid#AppTitleBar", {
         L"Background:=<SolidColorBrush Color=\"Transparent\"/>"}},
     ThemeTargetStyles{L"Border#AppTitleBarBackground", {
-        L"Background:=<SolidColorBrush Color=\"Transparent\"/>"}},
+        L"Background:=<SolidColorBrush Color=\"Transparent\"/>",
+        L"BorderThickness=0",
+        L"BorderBrush:=<SolidColorBrush Color=\"Transparent\"/>"}},
     ThemeTargetStyles{L"Grid#TitleBar", {
         L"Background:=<SolidColorBrush Color=\"Transparent\"/>"}},
     ThemeTargetStyles{L"Border#TitleBarBackground", {
-        L"Background:=<SolidColorBrush Color=\"Transparent\"/>"}},
+        L"Background:=<SolidColorBrush Color=\"Transparent\"/>",
+        L"BorderThickness=0",
+        L"BorderBrush:=<SolidColorBrush Color=\"Transparent\"/>"}},
     ThemeTargetStyles{L"SplitView#RootSplitView > Grid > Grid#ContentRoot > Border > Grid#ContentGrid", {
         L"Background:=<SolidColorBrush Color=\"$ContentFill\"/>",
         L"BorderThickness=0",
@@ -3252,7 +3260,10 @@ const Theme g_themeSeamlessMochaSidebar = {{
         L"FocusVisualPrimaryThickness=$EW",
         L"FocusVisualSecondaryThickness=0"}},
     ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem > Grid#NVIRootGrid > Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Grid#LayoutRoot > Grid#PresenterContentRootGrid > Grid#ContentGrid > Border#IconColumn", {
-        L"Width=$IconW"}},
+        L"Width=$IconW",
+        L"MinWidth=$IconW",
+        L"Padding=0,0,0,0",
+        L"Margin=0,0,0,0"}},
 }, {
 }, {
 }};
@@ -3260,10 +3271,13 @@ const Theme g_themeSeamlessMochaSidebar = {{
 const Theme g_themeSeamlessMochaIcons = {{
     ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem > Grid#NVIRootGrid > Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Grid#LayoutRoot@PointerStates > Grid#PresenterContentRootGrid > Grid#ContentGrid > Border#IconColumn > Viewbox#IconBox > Border > ContentPresenter#Icon", {
         L"FontFamily=Segoe Fluent Icons",
-        L"FontSize=16",
+        L"FontSize=20",
         L"Width=Auto",
         L"Height=Auto",
-        L"Margin=0",
+        L"Margin=0,0,0,0",
+        L"Padding=0,0,0,0",
+        L"MinWidth=0",
+        L"MinHeight=0",
         L"HorizontalAlignment=Center",
         L"VerticalAlignment=Center",
         L"Foreground@Normal:=<SolidColorBrush Color=\"$Sub\"/>",
@@ -3274,11 +3288,23 @@ const Theme g_themeSeamlessMochaIcons = {{
         L"Foreground@PressedSelected:=$Grad"}},
     ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem > Grid#NVIRootGrid > Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Grid#LayoutRoot@PointerStates > Grid#PresenterContentRootGrid > Grid#ContentGrid > Border#IconColumn > Viewbox#IconBox", {
         L"Stretch=Uniform",
+        L"StretchDirection=DownOnly",
+        L"Width=28",
+        L"Height=28",
         L"HorizontalAlignment=Center",
         L"VerticalAlignment=Center"}},
     ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem > Grid#NVIRootGrid > Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Grid#LayoutRoot@PointerStates > Grid#PresenterContentRootGrid > Grid#ContentGrid > Border#IconColumn > Viewbox#IconBox > Border", {
         L"Width=Auto",
-        L"Height=Auto"}},
+        L"Height=Auto",
+        L"Margin=0,0,0,0",
+        L"Padding=0,0,0,0",
+        L"BorderThickness=0",
+        L"CornerRadius=0"}},
+    ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem > Grid#NVIRootGrid > Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Grid#LayoutRoot@PointerStates > Grid#PresenterContentRootGrid > Grid#ContentGrid > Border#IconColumn > Viewbox#IconBox > Border > ContentPresenter#Icon > TextBlock", {
+        L"FontFamily=Segoe Fluent Icons",
+        L"FontSize=20",
+        L"Margin=0,0,0,0",
+        L"Padding=0,0,0,0"}},
     ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem[1]", {
         L"Content=>sst1",
         L"ToolTipService.ToolTip={{sst1}}"}},
@@ -10662,6 +10688,10 @@ void ApplyGlyph(wux::FrameworkElement item) {
         // A page we have no glyph for: give it back its own icon.
         if (g_iconProp) {
             auto own = item.GetValue(g_iconProp);
+            icon.Margin(wux::Thickness{});
+            icon.Padding(wux::Thickness{});
+            icon.HorizontalAlignment(wux::HorizontalAlignment::Center);
+            icon.VerticalAlignment(wux::VerticalAlignment::Center);
             if (icon.Content() != own) {
                 icon.Content(own);
             }
@@ -10673,6 +10703,10 @@ void ApplyGlyph(wux::FrameworkElement item) {
         winrt::unbox_value_or<bool>(item.GetValue(g_isSelectedProp), false);
     wchar_t glyph[2] = {selected ? g->selected : g->rest, 0};
     auto current = winrt::unbox_value_or<winrt::hstring>(icon.Content(), L"");
+    icon.Margin(wux::Thickness{});
+    icon.Padding(wux::Thickness{});
+    icon.HorizontalAlignment(wux::HorizontalAlignment::Center);
+    icon.VerticalAlignment(wux::VerticalAlignment::Center);
     if (current != glyph) {
         icon.Content(winrt::box_value(winrt::hstring(glyph)));
         // 2.2.4: some glyphs kept the narrow size of the stock icon and drew
