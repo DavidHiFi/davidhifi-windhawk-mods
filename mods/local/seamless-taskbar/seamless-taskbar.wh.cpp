@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.73
+// @version         0.5.74
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -94,6 +94,13 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.74
+
+- The notes button stays on the left of the AI usage gauges. Both docks asked for the
+  first spot in the tray, so whichever rebuilt last ended up first. The AI usage dock
+  now takes the spot after the notes dock, and the notes dock keeps the first spot,
+  whichever loads last.
 
 ## What's new in 0.5.71
 
@@ -69554,7 +69561,21 @@ static int ResolveTrayInsertIndex(Panel const& tray, FrameworkElement const& roo
         case TilePosition::TrayLeftOfClock: anchorName = L"NotificationCenterButton"; break;
         case TilePosition::TrayLeftOfNetwork: anchorName = L"ControlCenterButton"; break;
         case TilePosition::TrayRightOfHiddenIcons: anchorName = L"NotifyIconStack"; after = true; break;
-        default: return 0;
+        default: {
+            // Far left of the tray, but after the widgets dock (SeamlessWidgetsD:
+            // focus, notes, title pills) when it is there. Both docks asked for
+            // column 0, so whichever rebuilt last ended up first and the notes
+            // button landed to the right of the AI gauges (owner, 2026-12-13).
+            // The widgets dock inserts at 0 and shifts this dock right, so the
+            // notes stay first whichever of the two loads or rebuilds last.
+            auto widgets = FindChildByName(tray, L"SeamlessWidgetsD");
+            auto wchild = widgets ? DirectChildOfPanel(tray, widgets) : nullptr;
+            if (!wchild) return 0;
+            if (grid) return Grid::GetColumn(wchild) + std::max(1, Grid::GetColumnSpan(wchild));
+            uint32_t windex = 0;
+            if (!tray.Children().IndexOf(wchild, windex)) return 0;
+            return (int)windex + 1;
+        }
     }
     auto anchor = FindChildByName(tray, anchorName);
     if (!anchor) anchor = FindChildByName(root, anchorName);

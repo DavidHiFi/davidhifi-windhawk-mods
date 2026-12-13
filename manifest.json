@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-13T09:31:47+08:00",
+  "generatedAt": "2026-12-13T09:51:14+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 48,
@@ -361,7 +361,7 @@
       "name": "Seamless Taskbar",
       "author": "DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.5.73",
+      "version": "0.5.74",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
