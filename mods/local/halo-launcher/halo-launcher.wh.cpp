@@ -9260,7 +9260,6 @@ DWORD WINAPI ThreadProc(void*) {
     int code = g_engine.exitCode;
     if (code && !g_unloading) {
         Wh_Log(L"Ending the process with %d so it starts fresh", code);
-        RelaunchSelf(code);
         ExitProcess(code);
     }
     return 0;
