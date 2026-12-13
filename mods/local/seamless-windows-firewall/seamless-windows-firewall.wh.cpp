@@ -2,7 +2,7 @@
 // @id              seamless-windows-firewall
 // @name            Seamless Windows Firewall
 // @description     Block or allow any app's internet in one click, from the tray icon or a shortcut
-// @version 1.3.6
+// @version 1.3.7
 // @author          DavidHiFi, Ashix
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -75,12 +75,29 @@ Change or clear any of them in the settings.
   the apps your own firewall rules block. Change those in Windows Defender
   Firewall.
 
-## What's new in 1.3.5
+## What's new in 1.3.7
+
+- The right-click menu hand-off now works the way Windhawk's helper actually
+  starts: the short-lived copy forwards the request right away instead of
+  waiting to become a second copy of the mod, and the panel takes the sender
+  from the sending window itself instead of trusting the message.
+- If the panel or its control window can't be made, the mod says so and stops
+  (or leaves the right-click menu off) instead of looking switched on.
+- Turning the right-click menu off now removes it from both places it can be
+  written, and a menu that only partly writes is taken back down instead of
+  left half there. Program files on a network share work in the menu too.
+- Tab now walks down one settings column at a time, and the settings column
+  stays on screen at the smallest window size.
+
+## What's new in 1.3.6
 
 - The tray shield is back and reads clearly at tray size: a gradient plate
   with a white shield, drawn eight times bigger and shrunk down.
 - App icons in the panel are pulled at four times the size they show at and
   shrunk down, so they come out sharp instead of stretched and blurry.
+- The caret in the Cycle Mode number boxes is the house caret: a rounded bar
+  that fades from blue to mauve, clear of the digits. Gradient, colors, width
+  and blinking are in Settings under Cycle Mode, Typing caret.
 
 ## What's new in 1.3.4
 
@@ -125,10 +142,6 @@ Change or clear any of them in the settings.
   policy blocks another tool left behind, so it needs no restart.
 - Two rows in the tray menu: turn Windows Defender off or back on in one click,
   and jump straight to the Defender page.
-
-## What's new in 1.3.5
-
-- The caret in the Cycle Mode number boxes is the house caret: a rounded bar that fades from blue to mauve, clear of the digits. Gradient, colors, width and blinking are in Settings under Cycle Mode, Typing caret.
 
 ## What's new in 1.2.13
 
@@ -904,6 +917,7 @@ static HANDLE g_uiThread = nullptr;
 static DWORD g_uiThreadId = 0;
 static HANDLE g_uiReadyEvent = nullptr;
 static std::atomic<bool> g_uiWindowFailed{false};  // Set by the UI thread when its window could not be made.
+static std::atomic<bool> g_uiCtrlFailed{false};    // Set by the UI thread when the control window could not be made.
 
 static HWND g_hWnd = nullptr;
 static HWND g_hCtrlWnd = nullptr;
@@ -3431,7 +3445,8 @@ static void ShutdownCycleEngine() {
     g_cycleStopping = true;
     g_cycleCv.notify_all();
     if (g_cycleThread) {
-        WaitForSingleObject(g_cycleThread, 3000);
+        if (WaitForSingleObject(g_cycleThread, 3000) != WAIT_OBJECT_0)
+            Wh_Log(L"Cycle thread did not stop in time; closing its handle anyway.");
         CloseHandle(g_cycleThread);
         g_cycleThread = nullptr;
     }
@@ -5510,7 +5525,8 @@ static void ListenWatchStop() {
             g_listenStop = true;
         }
         g_listenCv.notify_all();
-        WaitForSingleObject(g_listenThread, 10000);
+        if (WaitForSingleObject(g_listenThread, 10000) != WAIT_OBJECT_0)
+            Wh_Log(L"Connection watch thread did not stop in time; closing its handle anyway.");
         CloseHandle(g_listenThread);
         g_listenThread = nullptr;
     }
@@ -9872,56 +9888,93 @@ static LRESULT CALLBACK FloatingWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
 // Right-click menu for program files (took over from Sordum's Firewall App
 // Blocker menu, 1.2.5). Explorer runs
 //   "<Windhawk>\windhawk-mod.exe" -windhawk-tool-mod "<id>" -swf-block "<file>"
-// Windhawk loads this mod into that normal-rights copy. TryForwardContextMenuRequest
-// (called at the top of WhTool_ModInit, outside the loader lock) catches the command
-// there, hands it to the running elevated copy and ends that copy at once.
+// Windhawk loads this mod into that normal-rights copy. While the elevated copy
+// lives, the tool header waits on its mutex and this copy exits before ModInit
+// ever runs, so a constructor that only parses and starts a thread catches the
+// command as the mod loads and hands it to the running copy. That thread sends
+// inside the header's 3000 ms runway; if no elevated copy is alive, ModInit
+// returns FALSE through the same once-only sender instead.
 // ============================================================================
 
 constexpr ULONG_PTR kCtxCopyTag = 0x53574631;  // 'SWF1'
 constexpr UINT WM_APP_CTX_DONE = WM_APP + 120;
 constexpr wchar_t kCtxKey[] = L"Software\\Classes\\exefile\\shell\\SeamlessFirewall";
 
-// Runs at the top of WhTool_ModInit (outside the loader lock, unlike a global
-// constructor), in the short-lived copy Explorer starts for a menu click. Parses
-// the -swf- verb, hands it to the running elevated copy and reports true so init
-// returns FALSE and this copy never starts the tool itself.
-static bool TryForwardContextMenuRequest() {
-        const wchar_t* cmd = GetCommandLineW();
-        if (!cmd || !wcsstr(cmd, L"-windhawk-tool-mod \"" WH_MOD_ID L"\"")) return false;
-        const wchar_t* a = wcsstr(cmd, L" -swf-");
-        if (!a) return false;
-        a += 6;
-        wchar_t verb = 0;
-        if (!wcsncmp(a, L"block", 5)) {
-            verb = L'B';
-            a += 5;
-        } else if (!wcsncmp(a, L"allow", 5)) {
-            verb = L'A';
-            a += 5;
-        } else if (!wcsncmp(a, L"open", 4)) {
-            verb = L'O';
-            a += 4;
-        }
-        if (verb) {
-            while (*a == L' ') a++;
-            std::wstring path;
-            if (*a == L'"') {
-                const wchar_t* e = wcschr(a + 1, L'"');
-                path.assign(a + 1, e ? e : a + 1 + wcslen(a + 1));
-            } else {
-                path = a;
-            }
-            while (!path.empty() && path.back() == L' ') path.pop_back();
-            std::wstring msg(1, verb);
-            msg += L'|' + std::to_wstring(GetCurrentProcessId()) + L'|' + path;
-            if (HWND target = FindWindowExW(HWND_MESSAGE, nullptr, kCtrlWndClass, nullptr)) {
-                COPYDATASTRUCT cds{kCtxCopyTag, (DWORD)((msg.size() + 1) * sizeof(wchar_t)), (void*)msg.c_str()};
-                DWORD_PTR res = 0;
-                SendMessageTimeoutW(target, WM_COPYDATA, 0, (LPARAM)&cds, SMTO_ABORTIFHUNG | SMTO_BLOCK, 5000, &res);
-            }
-        }
-        return true;
+// The forwarder. The constructor below runs under the loader lock, so it only
+// parses the command line and starts a thread; the thread does the sending.
+// Sending carries this process's own message-only window as wParam, so the
+// receiver can take the pid from the actual sender window rather than trusting
+// the payload.
+static std::atomic<bool> g_ctxForwardClaimed{false};
+static wchar_t g_ctxVerb = 0;
+static std::wstring g_ctxPath;
+
+static bool CtxParseForwardArgs() {
+    const wchar_t* cmd = GetCommandLineW();
+    if (!cmd || !wcsstr(cmd, L"-windhawk-tool-mod \"" WH_MOD_ID L"\"")) return false;
+    const wchar_t* a = wcsstr(cmd, L" -swf-");
+    if (!a) return false;
+    a += 6;
+    if (!wcsncmp(a, L"block", 5)) {
+        g_ctxVerb = L'B';
+        a += 5;
+    } else if (!wcsncmp(a, L"allow", 5)) {
+        g_ctxVerb = L'A';
+        a += 5;
+    } else if (!wcsncmp(a, L"open", 4)) {
+        g_ctxVerb = L'O';
+        a += 4;
+    } else {
+        return false;
+    }
+    while (*a == L' ') a++;
+    if (*a == L'"') {
+        const wchar_t* e = wcschr(a + 1, L'"');
+        g_ctxPath.assign(a + 1, e ? e : a + 1 + wcslen(a + 1));
+    } else {
+        g_ctxPath = a;
+    }
+    while (!g_ctxPath.empty() && g_ctxPath.back() == L' ') g_ctxPath.pop_back();
+    return true;
 }
+
+static bool CtxDoForward() {  // Once only, from any thread. True when a request was handed off.
+    if (!g_ctxVerb) return false;
+    if (g_ctxForwardClaimed.exchange(true)) return true;  // The spawned thread has it.
+    HWND target = FindWindowExW(HWND_MESSAGE, nullptr, kCtrlWndClass, nullptr);
+    if (!target) return true;  // No elevated copy alive; ModInit will stop this copy.
+    WNDCLASSEXW swc{sizeof(swc)};
+    swc.hInstance = GetModuleHandleW(nullptr);
+    swc.lpszClassName = L"SeamlessFirewallCtxSender";
+    RegisterClassExW(&swc);
+    HWND mine = CreateWindowExW(0, L"SeamlessFirewallCtxSender", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr,
+                                GetModuleHandleW(nullptr), nullptr);
+    std::wstring msg(1, g_ctxVerb);
+    msg += L'|' + std::to_wstring(GetCurrentProcessId()) + L'|' + g_ctxPath;
+    COPYDATASTRUCT cds{kCtxCopyTag, (DWORD)((msg.size() + 1) * sizeof(wchar_t)), (void*)msg.c_str()};
+    DWORD_PTR res = 0;
+    // Stay inside the header's 3000 ms mutex runway so this copy still exits by
+    // itself instead of becoming a second tool process.
+    SendMessageTimeoutW(target, WM_COPYDATA, (WPARAM)mine, (LPARAM)&cds, SMTO_ABORTIFHUNG | SMTO_BLOCK, 2000, &res);
+    if (mine) DestroyWindow(mine);
+    return true;
+}
+
+static DWORD WINAPI CtxForwardThread(LPVOID) {
+    CtxDoForward();
+    return 0;
+}
+
+struct ContextMenuForwarder {
+    ContextMenuForwarder() {
+        if (CtxParseForwardArgs()) CreateThread(nullptr, 0, CtxForwardThread, nullptr, 0, nullptr);
+    }
+};
+static ContextMenuForwarder g_contextMenuForwarder;
+
+// Top of WhTool_ModInit: the no-elevated-copy path. Returns true when this copy
+// only carried a menu request, so init returns FALSE and it never starts the tool.
+static bool TryForwardContextMenuRequest() { return CtxDoForward(); }
 
 struct CtxJob {
     wchar_t verb = 0;
@@ -9973,16 +10026,29 @@ static void ContextMenuSync(bool on) {
         on = false;
     }
     if (!on) {
-        if (had) {
-            RegDeleteTreeW(root, kCtxKey);
+        // Clear both hives: the menu may have been written by an elevated copy
+        // (HKLM) or a normal-rights one (HKCU), and a write the other hive
+        // cannot make simply fails and leaves the other hive's copy alone.
+        bool removed = false;
+        for (HKEY hive : {HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER}) {
+            HKEY probe2 = nullptr;
+            if (RegOpenKeyExW(hive, kCtxKey, 0, KEY_READ, &probe2) == ERROR_SUCCESS) {
+                RegCloseKey(probe2);
+                if (RegDeleteTreeW(hive, kCtxKey) == ERROR_SUCCESS) removed = true;
+                else Wh_Log(L"Right-click menu: could not remove the menu entries (%lu).", GetLastError());
+            }
+        }
+        if (removed || had) {
             SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
             LogAudit(L"Right-click menu removed.");
         }
         return;
     }
+    int writeFailures = 0;
     auto setSz = [&](const std::wstring& sub, const wchar_t* name, const std::wstring& val, DWORD type = REG_SZ) {
-        RegSetKeyValueW(root, (std::wstring(kCtxKey) + sub).c_str(), name, type, val.c_str(),
-                        (DWORD)((val.size() + 1) * sizeof(wchar_t)));
+        if (RegSetKeyValueW(root, (std::wstring(kCtxKey) + sub).c_str(), name, type, val.c_str(),
+                            (DWORD)((val.size() + 1) * sizeof(wchar_t))) != ERROR_SUCCESS)
+            writeFailures++;
     };
     const std::wstring base = L"\"" + exe + L"\" -windhawk-tool-mod \"" WH_MOD_ID L"\" ";
     setSz(L"", L"MUIVerb", L"Seamless Windows Firewall");
@@ -9998,9 +10064,17 @@ static void ContextMenuSync(bool on) {
     setSz(L"\\shell\\3_Open", L"MUIVerb", L"Open the firewall panel");
     setSz(L"\\shell\\3_Open", L"Icon", L"%SystemRoot%\\System32\\FirewallControlPanel.dll,0", REG_EXPAND_SZ);
     DWORD sepBefore = 0x20;  // ECF_SEPARATORBEFORE
-    RegSetKeyValueW(root, (std::wstring(kCtxKey) + L"\\shell\\3_Open").c_str(), L"CommandFlags", REG_DWORD, &sepBefore,
-                    sizeof(sepBefore));
+    if (RegSetKeyValueW(root, (std::wstring(kCtxKey) + L"\\shell\\3_Open").c_str(), L"CommandFlags", REG_DWORD, &sepBefore,
+                        sizeof(sepBefore)) != ERROR_SUCCESS)
+        writeFailures++;
     setSz(L"\\shell\\3_Open\\command", nullptr, base + L"-swf-open");
+    if (writeFailures) {
+        // A half-written menu is worse than none: take it all back down.
+        Wh_Log(L"Right-click menu: %d entries could not be written, menu left off.", writeFailures);
+        RegDeleteTreeW(root, kCtxKey);
+        SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
+        return;
+    }
     if (!had) {
         SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
         LogAudit(L"Right-click menu added.");
@@ -10244,13 +10318,21 @@ static bool CtxSenderIsOurs(DWORD pid, wchar_t verb, const std::wstring& path) {
 }
 
 // A request from the menu: only from Windhawk's own helper, only right after a
-// real click or key press, and only while the menu setting is on.
-static void ContextMenuRequest(const std::wstring& s) {
+// real click or key press, and only while the menu setting is on. The pid comes
+// from the sender window the OS names, and the payload pid must match it, so a
+// forged payload cannot borrow a real helper's pid.
+static void ContextMenuRequest(const std::wstring& s, HWND senderHwnd) {
+    DWORD pid = 0;
+    if (!senderHwnd || !GetWindowThreadProcessId(senderHwnd, &pid) || !pid) return;  // Fail closed.
     if (s.size() < 3 || s[1] != L'|') return;
     wchar_t verb = s[0];
     size_t bar = s.find(L'|', 2);
     if (bar == std::wstring::npos) return;
-    DWORD pid = (DWORD)wcstoul(s.substr(2, bar - 2).c_str(), nullptr, 10);
+    DWORD payloadPid = (DWORD)wcstoul(s.substr(2, bar - 2).c_str(), nullptr, 10);
+    if (payloadPid != pid) {
+        LogAudit(L"Right-click request ignored (sender mismatch): " + s.substr(bar + 1));
+        return;
+    }
     std::wstring path = s.substr(bar + 1);
     bool on = false;
     Direction dir = Direction::FullyOffline;
@@ -10273,7 +10355,10 @@ static void ContextMenuRequest(const std::wstring& s) {
     }
     if (verb != L'B' && verb != L'A') return;
     std::wstring low = ToLower(path);
-    if (path.size() < 8 || path[1] != L':' || low.compare(low.size() - 4, 4, L".exe") != 0 ||
+    // A drive path, a UNC path or a \\?\ long path; anything else is not a program file.
+    bool rooted = path.size() >= 2 &&
+                  ((path[1] == L':' && iswalpha(path[0])) || (path[0] == L'\\' && path[1] == L'\\'));
+    if (path.size() < 8 || !rooted || low.compare(low.size() - 4, 4, L".exe") != 0 ||
         GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES) {
         LogAudit(L"Right-click request ignored (not a program file): " + path);
         return;
@@ -10336,7 +10421,7 @@ static LRESULT CALLBACK ControlWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARA
             return FALSE;
         std::wstring s((const wchar_t*)cds->lpData, cds->cbData / sizeof(wchar_t));
         while (!s.empty() && s.back() == 0) s.pop_back();
-        ContextMenuRequest(s);
+        ContextMenuRequest(s, (HWND)wParam);
         return TRUE;
     }
     if (msg == WM_APP_CTX_DONE) {
@@ -10408,12 +10493,21 @@ static DWORD WINAPI UiThreadProc(LPVOID) {
     cwc.lpfnWndProc = ControlWndProc;
     cwc.hInstance = GetModuleHandleW(nullptr);
     cwc.lpszClassName = kCtrlWndClass;
-    RegisterClassExW(&cwc);
+    bool ctrlClassOk = RegisterClassExW(&cwc) != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS;
+    if (!ctrlClassOk) {
+        Wh_Log(L"The control window class could not be made (%lu); the right-click menu stays off.", GetLastError());
+        g_uiCtrlFailed = true;
+    }
 
-    g_hCtrlWnd = CreateWindowExW(0, kCtrlWndClass, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, cwc.hInstance, nullptr);
-    // The right-click menu's helper runs with normal rights; let its hand-off through.
-    if (g_hCtrlWnd) ChangeWindowMessageFilterEx(g_hCtrlWnd, WM_COPYDATA, MSGFLT_ALLOW, nullptr);
-    else Wh_Log(L"The control window could not be made (%lu); the right-click menu stays off.", GetLastError());
+    if (ctrlClassOk) {
+        g_hCtrlWnd = CreateWindowExW(0, kCtrlWndClass, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, cwc.hInstance, nullptr);
+        // The right-click menu's helper runs with normal rights; let its hand-off through.
+        if (g_hCtrlWnd) ChangeWindowMessageFilterEx(g_hCtrlWnd, WM_COPYDATA, MSGFLT_ALLOW, nullptr);
+        else {
+            Wh_Log(L"The control window could not be made (%lu); the right-click menu stays off.", GetLastError());
+            g_uiCtrlFailed = true;
+        }
+    }
 
     RECT initRc{};
     ComputeTargetRect(0.0, initRc);
@@ -10457,6 +10551,7 @@ static DWORD WINAPI UiThreadProc(LPVOID) {
     if (g_hookFg) { UnhookWinEvent(g_hookFg); g_hookFg = nullptr; }
     if (g_hookCreate) { UnhookWinEvent(g_hookCreate); g_hookCreate = nullptr; }
 
+    ListenCloseBox();  // Free any waiting connection asks instead of leaking them with the thread.
     if (g_hCtrlWnd) { DestroyWindow(g_hCtrlWnd); g_hCtrlWnd = nullptr; }
     ClearIconCache();
     UnregisterClassW(kWndClass, wc.hInstance);
@@ -11678,14 +11773,31 @@ BOOL WhTool_ModInit() {
         if (g_uiReadyEvent) { CloseHandle(g_uiReadyEvent); g_uiReadyEvent = nullptr; }
         return FALSE;
     }
-    if (g_uiReadyEvent) {
-        WaitForSingleObject(g_uiReadyEvent, 5000);
+    if (!g_uiReadyEvent) {
+        // No ready signal to wait on: stop the UI thread instead of reporting success blind.
+        Wh_Log(L"Could not make the UI ready signal (%lu); the mod will stop.", GetLastError());
+        if (g_uiThreadId) PostThreadMessageW(g_uiThreadId, WM_QUIT, 0, 0);
+        WaitForSingleObject(g_uiThread, 5000);
+        CloseHandle(g_uiThread);
+        g_uiThread = nullptr;
+        return FALSE;
+    }
+    {
+        DWORD readyWait = WaitForSingleObject(g_uiReadyEvent, 5000);
         CloseHandle(g_uiReadyEvent);
         g_uiReadyEvent = nullptr;
+        if (readyWait != WAIT_OBJECT_0) {
+            Wh_Log(L"The UI thread did not start in time; the mod will stop.");
+            if (g_uiThreadId) PostThreadMessageW(g_uiThreadId, WM_QUIT, 0, 0);
+            WaitForSingleObject(g_uiThread, 5000);
+            CloseHandle(g_uiThread);
+            g_uiThread = nullptr;
+            return FALSE;
+        }
     }
     if (g_uiWindowFailed.load()) return FALSE;  // The UI thread already logged why.
     StartCycleEngine();
-    ContextMenuSync(g_settings.contextMenu);
+    ContextMenuSync(g_settings.contextMenu && !g_uiCtrlFailed.load());
     swfdef::RequestRefresh();
     swfdef::StartIfWanted();
     LogAudit(L"Seamless Windows Firewall started.");
@@ -13491,7 +13603,11 @@ static D2D1_RECT_F Set_RowRect(const SetWindow& w, const SetItem& it) {
 static void Set_BuildPage(SetWindow& w) {
     w.items.clear();
     const float space = Set_RailSpace(w), avail = w.cw - space;
-    w.contentW = std::clamp(avail - 2 * kSetPadX, 420.0f, kSetMaxW);
+    // The 420 floor holds only while the window has room for it; at minimum
+    // width with the rail open, a smaller floor keeps the column on screen
+    // instead of spilling past the window edge.
+    const float floorW = std::min(420.0f, std::max(240.0f, avail - 2 * kSetPadX));
+    w.contentW = std::clamp(avail - 2 * kSetPadX, floorW, kSetMaxW);
     w.contentX = space + std::max(kSetPadX, (avail - w.contentW) / 2);
     float introH = Set_TextH(w.fIntro.get(), kSetPages[w.page].intro, w.contentW);
     float y = 36 + 36 + 4 + introH + 24;
@@ -16549,11 +16665,21 @@ static bool Set_Tick(SetWindow& w) {
 
 // ---- Keyboard focus ----------------------------------------------------------------
 
-// Focus order: the page's rows, then Reset, Cancel, Save (-1, -2, -3).
+// Focus order: the page's rows, then Reset, Cancel, Save (-1, -2, -3). In a
+// multi-column page the rows are walked down one column at a time, the way
+// they read on screen, instead of zig-zagging between columns in document order.
 static std::vector<int> Set_FocusOrder(const SetWindow& w) {
-    std::vector<int> order;
+    std::vector<const SetItem*> rows;
     for (auto& it : w.items)
-        if (it.type == SetItem::Row) order.push_back(it.field);
+        if (it.type == SetItem::Row) rows.push_back(&it);
+    if (w.colW > 0) {
+        std::stable_sort(rows.begin(), rows.end(), [](const SetItem* a, const SetItem* b) {
+            if (fabsf(a->x - b->x) > 0.5f) return a->x < b->x;
+            return a->y < b->y;
+        });
+    }
+    std::vector<int> order;
+    for (auto* it : rows) order.push_back(it->field);
     for (int i = 0; i < 3; i++)
         if (Set_FootShown(w, i)) order.push_back(-1 - i);
     return order;
