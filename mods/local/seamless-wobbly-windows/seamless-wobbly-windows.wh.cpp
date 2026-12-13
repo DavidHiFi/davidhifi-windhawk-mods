@@ -2,7 +2,7 @@
 // @id              seamless-wobbly-windows
 // @name            Seamless Wobbly Windows
 // @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
-// @version         1.2.30
+// @version         1.2.31
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -88,6 +88,12 @@ title bar to move a window without the wobble.
 - Nothing is loaded into dwm.exe. The effect runs inside each app.
 - Turn off the other wobble mods (Wobbly Windows, Window Wobble) before using
   this one.
+
+## What's new in 1.2.31
+
+- Dragging a see-through window can no longer crash the program that owns it
+  (Steam crashed this way). The screen picture was freed and then read once
+  more; it is now freed after its last use.
 
 ## What's new in 1.2.30
 
@@ -7381,7 +7387,6 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
         }
     }
     if (wantGlass && glow.on && glow.cb.fill[3] <= 0.5f) return;
-    std::vector<uint32_t>().swap(glass.px);
     auto draw = [&] {
         glow.Update(dev);
         return ov.Draw(mesh);
@@ -7393,6 +7398,8 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
         if (FindGlowKey(canvas, MonitorScale(canvas.vis), key, &glass))
             FlattenGlassLift(canvas, key);
     }
+    // Freed only after the last read of the screen picture above.
+    std::vector<uint32_t>().swap(glass.px);
     if (cfg.glassSmooth && wantGlass && !solidLook && (liveGlass || evenGlass))
         for (int pass = 0; pass < cfg.glassSmoothPasses; ++pass)
             SmoothGlassGrain(canvas, cfg.glassSmoothMax);
