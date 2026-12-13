@@ -7400,8 +7400,6 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     }
     // Freed only after the last read of the screen picture above.
     std::vector<uint32_t>().swap(glass.px);
-    glass.ok = false;
-    glass.w = glass.h = 0;
     if (cfg.glassSmooth && wantGlass && !solidLook && (liveGlass || evenGlass))
         for (int pass = 0; pass < cfg.glassSmoothPasses; ++pass)
             SmoothGlassGrain(canvas, cfg.glassSmoothMax);

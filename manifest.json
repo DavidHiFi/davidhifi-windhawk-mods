@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-14T02:14:35+08:00",
+  "generatedAt": "2026-12-14T02:24:06+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 48,
-    "enabled": 45,
+    "enabled": 46,
     "local": 42
   },
   "mods": [
@@ -87,12 +87,12 @@
       "name": "Halo Launcher",
       "author": "DavidHiFi, David Ravelo",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.6.42",
+      "version": "0.6.43",
       "license": "MIT",
       "origin": "local",
       "upstream": "https://windhawk.net/mods/spotlight-launcher",
       "source": "mods/local/halo-launcher/halo-launcher.wh.cpp",
-      "enabled": false,
+      "enabled": true,
       "category": "Windows and menus"
     },
     {

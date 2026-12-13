@@ -2,7 +2,7 @@
 // @id              halo-launcher
 // @name            Halo Launcher
 // @description     Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module
-// @version         0.6.42
+// @version         0.6.43
 // @author          DavidHiFi, David Ravelo
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -68,6 +68,10 @@ Every key in that list can be changed on the Keys page of the settings.
   the Built-in page of the settings.
 - Content search: type content: and the words, and Halo finds files whose text
   holds them, showing the words around the match.
+
+## What's new in 0.6.43
+
+- The typing cursor in the search box is now a thin blue to mauve bar with rounded ends and a calm fade, and it keeps a small gap from the first letter and from the grey hint text. Width, gap, both colours, the gradient and the blink are settings on the Look page, under Typing cursor.
 
 ## What's new in 0.6.41
 
@@ -263,6 +267,30 @@ Every key in that list can be changed on the Keys page of the settings.
 - emojiKeyword: "e"
   $name: "Word for emoji"
   $description: "Type this, a space and part of an emoji name."
+- caretGradient: true
+  $name: "Gradient typing cursor"
+  $description: "The search box cursor fades from the top colour to the bottom colour. Off, it is one solid colour (the top one)."
+- caretTopColor: "#89B4FA"
+  $name: "Cursor top colour"
+  $description: "A colour like #89B4FA (Suggested: #89B4FA)."
+- caretBottomColor: "#CBA6F7"
+  $name: "Cursor bottom colour"
+  $description: "A colour like #CBA6F7 (Suggested: #CBA6F7)."
+- caretWidth: 2
+  $name: "Cursor width"
+  $description: "1 to 4 pixels (Suggested: 2)."
+- caretGap: 3
+  $name: "Cursor gap"
+  $description: "2 to 4 pixels of room between the cursor and the letters or the hint text (Suggested: 3)."
+- caretBlink: true
+  $name: "Cursor blink"
+  $description: "A calm fade in and out. Off, the cursor stays on."
+- caretBlinkMs: 1150
+  $name: "Cursor blink length"
+  $description: "400 to 3000 milliseconds for one fade (Suggested: 1150). Longer is slower."
+- caretBlinkReduced: false
+  $name: "Blink when Windows reduces motion"
+  $description: "Windows can ask apps to hold still. Off, the cursor stays on then. On, it still blinks."
 - soundSet: Halo
   $name: "Sound set"
   $description: "The sounds for opening, closing and picking a result."
@@ -876,6 +904,12 @@ struct State {
     bool previewOn = false;
     bool movedByKeys = false;  // arrows or Tab moved the selection since the last edit
     bool caretOn = true;
+    ULONGLONG caretStart = 0;  // the fade restarts from solid at every move or keystroke
+    int caretShownQ = -1;      // the fade step last drawn, so the timer only redraws on a change
+    // Typing cursor look (settings): the gold standard bar, see rice "Typing caret".
+    bool caretGradient = true, caretBlink = true, caretBlinkReduced = false;
+    UINT caretTop = 0x89b4fa, caretBottom = 0xcba6f7;
+    int caretWidth = 2, caretGap = 3, caretBlinkMs = 1150;
     int hoverRow = -1;
     POINT lastMouse{-1, -1};
     bool selecting = false;
@@ -999,6 +1033,74 @@ bool SetBool(const wchar_t* key, bool def) {
     auto it = g.set.find(key);
     if (it == g.set.end()) return def;
     return EqualsNoCase(it->second, L"True") || it->second == L"1";
+}
+
+// "#RRGGBB" only. False, and rgb untouched, for anything else.
+bool ParseHex7(const std::wstring& text, UINT& rgb) {
+    if (text.size() != 7 || text[0] != L'#') return false;
+    UINT v = 0;
+    for (size_t i = 1; i < 7; i++) {
+        WCHAR c = text[i];
+        int d = c >= L'0' && c <= L'9' ? c - L'0' : c >= L'a' && c <= L'f' ? c - L'a' + 10 : c >= L'A' && c <= L'F' ? c - L'A' + 10 : -1;
+        if (d < 0) return false;
+        v = v * 16 + (UINT)d;
+    }
+    rgb = v;
+    return true;
+}
+
+// ---------------------------------------------------------------- typing cursor
+//
+// The gold standard bar (rice, "Typing caret"): a thin rounded bar, blue to mauve from top to
+// bottom, that fades calmly (1.15 s ease-in-out: full to 18 %, gone from 50 to 68 %, full at 100 %)
+// and starts solid again on every move or keystroke. Halo draws its own search box, so there is
+// no system caret to hide.
+
+void CaretRestart() {
+    g.caretOn = true;
+    g.caretStart = GetTickCount64();
+    g.caretShownQ = -1;
+}
+
+// Whether the bar fades at all: the setting, and Windows not asking apps to hold still
+// (unless the owner turned that on).
+bool CaretBlinks() {
+    if (!g.caretBlink) return false;
+    BOOL anim = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &anim, 0);
+    return anim || g.caretBlinkReduced;
+}
+
+// CSS ease-in-out, cubic-bezier(0.42, 0, 0.58, 1): progress in, eased progress out.
+float CaretEase(float x) {
+    x = std::clamp(x, 0.0f, 1.0f);
+    float t = x;
+    for (int i = 0; i < 8; i++) {  // solve bezier x(t) = x by Newton steps
+        float u = 1 - t;
+        float bx = 3 * u * u * t * 0.42f + 3 * u * t * t * 0.58f + t * t * t;
+        float dx = 3 * u * u * 0.42f + 6 * u * t * (0.58f - 0.42f) + 3 * t * t * (1 - 0.58f);
+        if (std::fabs(dx) < 1e-5f) break;
+        t = std::clamp(t - (bx - x) / dx, 0.0f, 1.0f);
+    }
+    float u = 1 - t;
+    return 3 * u * t * t + t * t * t;  // y(t) with y1 = 0, y2 = 1
+}
+
+// 0 to 1: how strongly the bar shows right now.
+float HaloCaretAlpha() {
+    if (!CaretBlinks()) return 1;
+    ULONGLONG cycle = (ULONGLONG)std::clamp(g.caretBlinkMs, 400, 3000);
+    float t = (float)((GetTickCount64() - g.caretStart) % cycle) / (float)cycle;
+    if (t < 0.18f) return 1;
+    if (t < 0.50f) return 1 - CaretEase((t - 0.18f) / 0.32f);
+    if (t < 0.68f) return 0;
+    return CaretEase((t - 0.68f) / 0.32f);
+}
+
+// A fade needs frames; a steady bar needs none.
+void StartCaretTimer() {
+    if (!g.wnd) return;
+    SetTimer(g.wnd, kTimerCaret, CaretBlinks() ? 40 : 1000, nullptr);
 }
 
 // ---------------------------------------------------------------- the engine, inside this process
@@ -1916,7 +2018,8 @@ float CaretX(int pos) {
 void KeepCaretVisible() {
     float width = QueryRight() - QueryLeft();
     float x = CaretX(g.caret);
-    if (x - g.scrollX > width - 2) g.scrollX = x - width + 2;
+    float room = 2 + (float)(g.caretGap + g.caretWidth);  // the bar sits its gap past the last letter
+    if (x - g.scrollX > width - room) g.scrollX = x - width + room;
     if (x - g.scrollX < 0) g.scrollX = x;
     if (g.scrollX < 0) g.scrollX = 0;
 }
@@ -1955,9 +2058,9 @@ void TextChanged(bool notify) {
     g.movedByKeys = false;
     LocalQueryChanged();
     if (notify) Send({L"q", g.text});
-    g.caretOn = true;
+    CaretRestart();
     if (g.visible) {
-        SetTimer(g.wnd, kTimerCaret, GetCaretBlinkTime() == INFINITE ? 530 : GetCaretBlinkTime(), nullptr);
+        StartCaretTimer();
         Render();
     }
 }
@@ -2006,7 +2109,7 @@ void MoveCaret(int pos, bool extend) {
     g.caret = std::clamp(pos, 0, (int)g.text.size());
     if (!extend) g.anchor = g.caret;
     KeepCaretVisible();
-    g.caretOn = true;
+    CaretRestart();
     Render();
 }
 
@@ -2099,6 +2202,123 @@ float TextHeight(const std::wstring& s, IDWriteTextFormat* f, float width) {
     if (!s.empty() && f && SUCCEEDED(g.dwrite->CreateTextLayout(s.c_str(), (UINT32)s.size(), f, width, 10000, &l)))
         l->GetMetrics(&m);
     return m.height;
+}
+
+// How far the first letter's ink starts right of where its box starts (a letter's own side
+// room), so the gap is measured to what you see. 0 to 4.
+float FirstInkOffset(const std::wstring& s) {
+    if (s.empty() || !g.fQuery) return 0;
+    ComPtr<IDWriteTextLayout> l;
+    DWRITE_OVERHANG_METRICS om{};
+    if (FAILED(g.dwrite->CreateTextLayout(s.c_str(), 1, g.fQuery.Get(), 1000, 1000, &l)) ||
+        FAILED(l->GetOverhangMetrics(&om)))
+        return 0;
+    return std::clamp(-om.left, 0.0f, 4.0f);
+}
+
+// A space's width in the search font, for centring the cursor inside a space.
+float QuerySpaceWidth() {
+    static IDWriteTextFormat* cachedFor = nullptr;
+    static float cached = 0;
+    if (cachedFor != g.fQuery.Get() || cached <= 0) {
+        cachedFor = g.fQuery.Get();
+        cached = 0;
+        ComPtr<IDWriteTextLayout> l;
+        DWRITE_TEXT_METRICS m{};
+        if (g.fQuery && SUCCEEDED(g.dwrite->CreateTextLayout(L" ", 1, g.fQuery.Get(), 1000, 1000, &l)) &&
+            SUCCEEDED(l->GetMetrics(&m)))
+            cached = m.widthIncludingTrailingWhitespace;
+    }
+    return cached;
+}
+
+// Cap height of the search font in DIPs, for centring the bar on the capital letters.
+float QueryCapHeight() {
+    float fs = g.fQuery ? g.fQuery->GetFontSize() : 16;
+    float cap = fs * 0.7f;
+    if (!g.fQuery) return cap;
+    ComPtr<IDWriteFontCollection> fc;
+    WCHAR fam[100] = L"";
+    UINT32 idx = 0;
+    BOOL has = FALSE;
+    ComPtr<IDWriteFontFamily> ff;
+    ComPtr<IDWriteFont> font;
+    g.fQuery->GetFontCollection(&fc);
+    g.fQuery->GetFontFamilyName(fam, 100);
+    if (fc && SUCCEEDED(fc->FindFamilyName(fam, &idx, &has)) && has && SUCCEEDED(fc->GetFontFamily(idx, &ff)) &&
+        SUCCEEDED(ff->GetFirstMatchingFont(g.fQuery->GetFontWeight(), g.fQuery->GetFontStretch(),
+                                           g.fQuery->GetFontStyle(), &font))) {
+        DWRITE_FONT_METRICS fm{};
+        font->GetMetrics(&fm);
+        if (fm.capHeight > 0 && fm.designUnitsPerEm > 0) cap = fm.capHeight * fs / fm.designUnitsPerEm;
+    }
+    return cap;
+}
+
+// The typing cursor: where it sits, then the bar itself. Spots (all measured to the letters'
+// ink, with the gap setting): before the first letter or the hint text, centred on the
+// boundary inside a word, centred inside a space, the gap past the last letter. textY and
+// lineH are the search line's top and height. Hidden while text is selected, when the window
+// is not the one in front, or at the dark end of the fade.
+void DrawQueryCaret(float textY, float lineH, const std::wstring& hint) {
+    if (HasSelection() || GetForegroundWindow() != g.wnd) return;
+    float alpha = HaloCaretAlpha();
+    g.caretShownQ = (int)std::lround(alpha * 32);
+    if (alpha < 0.01f) return;
+    const float w = (float)g.caretWidth, gap = (float)g.caretGap, s = g.lay.s;
+    float origin = QueryLeft() - g.scrollX;
+    float left;
+    if (g.text.empty()) {
+        // In front of the hint, which stays where it is; with no hint, where the first letter will go.
+        left = (hint.empty() ? QueryLeft() : QueryLeft() + 5 + FirstInkOffset(hint)) - gap - w;
+    } else {
+        float x = origin + CaretX(g.caret);
+        wchar_t prev = g.caret > 0 ? g.text[g.caret - 1] : 0;
+        wchar_t next = g.caret < (int)g.text.size() ? g.text[g.caret] : 0;
+        // A space can be narrower than gap + bar: next to one the bar centres in it.
+        float sp = std::clamp((QuerySpaceWidth() - w) / 2, 0.0f, gap);
+        if (!prev) left = x + FirstInkOffset(g.text) - gap - w;
+        else if (iswspace(prev)) left = x - sp - w;
+        else if (next && !iswspace(next)) left = x - w / 2;
+        else if (next) left = x + sp;
+        else left = x + gap;
+    }
+    left = std::round(left * s) / s;
+    // 1.3 x the font size, centred on the capitals, never taller than the line.
+    float fs = g.fQuery ? g.fQuery->GetFontSize() : 16;
+    float h = std::min(std::round(fs * 1.3f), lineH);
+    float baseline = lineH * 0.78f;
+    if (g.queryLayout) {
+        DWRITE_LINE_METRICS lm[2]{};
+        UINT32 n = 0;
+        if (SUCCEEDED(g.queryLayout->GetLineMetrics(lm, 2, &n)) && n > 0 && lm[0].baseline > 0) baseline = lm[0].baseline;
+    }
+    float top = textY + baseline - QueryCapHeight() / 2 - h / 2;
+    top = std::clamp(top, textY, std::max(textY, textY + lineH - h));
+    top = std::round(top * s) / s;
+    D2D1_RECT_F bar = D2D1::RectF(left, top, left + w, top + h);
+    D2D1_ROUNDED_RECT rr = D2D1::RoundedRect(bar, w / 2, w / 2);
+    // The bar may sit in the margin left of the text, so it gets its own clip.
+    g.rt->PushAxisAlignedClip(D2D1::RectF(std::min(16.0f, left - 1), textY - 2, QueryRight() + gap + w, textY + lineH + 2),
+                              D2D1_ANTIALIAS_MODE_ALIASED);
+    ComPtr<ID2D1LinearGradientBrush> grad;
+    if (g.caretGradient) {
+        ComPtr<ID2D1GradientStopCollection> stops;
+        D2D1_GRADIENT_STOP gs[2] = {{0, Rgb(g.caretTop)}, {1, Rgb(g.caretBottom)}};
+        if (SUCCEEDED(g.rt->CreateGradientStopCollection(gs, 2, &stops)) && stops)
+            g.rt->CreateLinearGradientBrush(
+                D2D1::LinearGradientBrushProperties(D2D1::Point2F(left, top), D2D1::Point2F(left, top + h)),
+                stops.Get(), &grad);
+    }
+    if (grad) {
+        grad->SetOpacity(alpha);
+        g.rt->FillRoundedRectangle(rr, grad.Get());
+    } else {
+        // Solid fallback: the top colour.
+        g.brush->SetColor(Rgb(g.caretTop, alpha));
+        g.rt->FillRoundedRectangle(rr, g.brush.Get());
+    }
+    g.rt->PopAxisAlignedClip();
 }
 
 // Flow's own magnifier (its shape is a ring with a round-ended handle in a 24 unit box).
@@ -2283,8 +2503,9 @@ void Render() {
         std::wstring sug = g.text + selItem->suggestion.substr(g.text.size());
         DrawStr(sug, g.fQuery.Get(), D2D1::RectF(QueryLeft(), textY, 100000, textY + lineH + 4), Rgb(cGlyph));
     }
+    std::wstring caretHint;
     if (g.text.empty() && SetBool(L"ShowPlaceholder", true)) {
-        std::wstring hint;
+        std::wstring& hint = caretHint;
         if (g.greetingEnabled) hint = GreetingText();
         if (hint.empty()) {
             hint = SetStr(L"PlaceholderText");
@@ -2301,13 +2522,9 @@ void Render() {
         }
         g.brush->SetColor(Rgb(cText));
         g.rt->DrawTextLayout(D2D1::Point2F(QueryLeft() - g.scrollX, textY), g.queryLayout.Get(), g.brush.Get());
-        if (g.caretOn && GetForegroundWindow() == g.wnd) {
-            float cx = std::round((QueryLeft() + CaretX(g.caret) - g.scrollX) * L.s) / L.s;
-            g.brush->SetColor(Rgb(cText));
-            g.rt->FillRectangle(D2D1::RectF(cx, textY + 1, cx + std::max(px, 1.0f), textY + lineH - 1), g.brush.Get());
-        }
     }
     g.rt->PopAxisAlignedClip();
+    DrawQueryCaret(textY, lineH, caretHint);
 
     // Clock and date, only while the box is empty. The AI button takes the right end,
     // so the clock steps left while it is on.
@@ -2761,7 +2978,7 @@ void ShowLauncher(bool selectAll) {
         g.anchor = 0;
         g.caret = (int)g.text.size();
     }
-    g.caretOn = true;
+    CaretRestart();
     if (!was && !g.text.empty()) LocalQueryChanged();  // Halo's own lists follow the kept text
     if (!was) {
         g.quiet = g.quietNext;
@@ -2800,7 +3017,7 @@ void ShowLauncher(bool selectAll) {
     if (!was)
         Trace(L"shown%s, foreground %s", g.quiet ? L" quietly" : L"",
               GetForegroundWindow() == g.wnd ? L"ours" : L"NOT ours");
-    SetTimer(g.wnd, kTimerCaret, GetCaretBlinkTime() == INFINITE ? 530 : GetCaretBlinkTime(), nullptr);
+    StartCaretTimer();
     Render();
 }
 
@@ -3150,6 +3367,24 @@ void LoadSettings() {
     s = Wh_GetStringSetting(L"fontWeight");
     g.fontWeight = s && *s ? s : L"Medium";
     Wh_FreeStringSetting(s);
+    // 0.6.36: the typing cursor. A bad colour or an out of range number falls back to the default.
+    g.caretGradient = Wh_GetIntSetting(L"caretGradient") != 0;
+    g.caretBlink = Wh_GetIntSetting(L"caretBlink") != 0;
+    g.caretBlinkReduced = Wh_GetIntSetting(L"caretBlinkReduced") != 0;
+    g.caretWidth = std::clamp(Wh_GetIntSetting(L"caretWidth"), 1, 4);
+    g.caretGap = std::clamp(Wh_GetIntSetting(L"caretGap"), 2, 4);
+    g.caretBlinkMs = std::clamp(Wh_GetIntSetting(L"caretBlinkMs"), 400, 3000);
+    {
+        UINT top = 0x89b4fa, bottom = 0xcba6f7;
+        s = Wh_GetStringSetting(L"caretTopColor");
+        if (s) ParseHex7(s, top);
+        Wh_FreeStringSetting(s);
+        s = Wh_GetStringSetting(L"caretBottomColor");
+        if (s) ParseHex7(s, bottom);
+        Wh_FreeStringSetting(s);
+        g.caretTop = top;
+        g.caretBottom = bottom;
+    }
     // 0.6.20: the greeting, the sound sets and Halo's own result modules.
     g.greetingEnabled = Wh_GetIntSetting(L"greetingEnabled") != 0;
     s = Wh_GetStringSetting(L"greetingName");
@@ -3443,7 +3678,7 @@ void OnLine(const std::string& raw) {
     } else if (op == L"caret") {
         // A shortcut's words: caret after them, nothing selected.
         g.caret = g.anchor = (int)g.text.size();
-        g.caretOn = true;
+        CaretRestart();
         Render();
     } else if (op == L"vis") {
         Trace(L"engine vis %s sel %s (text '%s', %d results)", field(1).c_str(), field(2).c_str(), g.text.c_str(),
@@ -8654,8 +8889,10 @@ LRESULT CALLBACK LauncherProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (wp == kTimerFrame) {
                 Render();
             } else if (wp == kTimerCaret) {
-                g.caretOn = !g.caretOn;
-                if (!g.animating && !g.busy) Render();
+                // The cursor fades: redraw only when the fade moved a visible step.
+                if (g.visible && !g.animating && !g.busy && !HasSelection() && CaretBlinks() &&
+                    GetForegroundWindow() == hwnd && (int)std::lround(HaloCaretAlpha() * 32) != g.caretShownQ)
+                    Render();
             } else if (wp == kTimerTrim) {
                 KillTimer(hwnd, kTimerTrim);
                 Halo_Trim();
@@ -9260,6 +9497,7 @@ DWORD WINAPI ThreadProc(void*) {
     int code = g_engine.exitCode;
     if (code && !g_unloading) {
         Wh_Log(L"Ending the process with %d so it starts fresh", code);
+        RelaunchSelf(code);
         ExitProcess(code);
     }
     return 0;
@@ -10569,6 +10807,14 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"flow:PlaceholderText", L"Hint", L"Leave it empty for \"Type here to search\".", L"", {}, 0, 100, 1, L"Empty box"},
 {K::Check, L"greetingEnabled", L"Greeting", L"The empty search box says good morning, afternoon, evening or night, with the name below.", L"1", {}, 0, 100, 1, L"Empty box"},
 {K::Text, L"greetingName", L"Name in the greeting", L"Leave it empty to use your Windows account name.", L"", {}, 0, 100, 1, L"Empty box"},
+{K::Check, L"caretGradient", L"Gradient typing cursor", L"The search box cursor fades from the top colour to the bottom colour. Off, it is one solid colour (the top one).", L"1", {}, 0, 100, 3, L"Typing cursor"},
+{K::Color, L"caretTopColor", L"Cursor top colour", L"A colour like #89B4FA (Suggested: #89B4FA).", L"#89B4FA", {}, 0, 100, 3, L"Typing cursor"},
+{K::Color, L"caretBottomColor", L"Cursor bottom colour", L"A colour like #CBA6F7 (Suggested: #CBA6F7).", L"#CBA6F7", {}, 0, 100, 3, L"Typing cursor"},
+{K::Number, L"caretWidth", L"Cursor width", L"1 to 4 pixels (Suggested: 2).", L"2", {}, 1, 4, 3, L"Typing cursor"},
+{K::Number, L"caretGap", L"Cursor gap", L"2 to 4 pixels of room between the cursor and the letters or the hint text (Suggested: 3).", L"3", {}, 2, 4, 3, L"Typing cursor"},
+{K::Check, L"caretBlink", L"Cursor blink", L"A calm fade in and out. Off, the cursor stays on.", L"1", {}, 0, 100, 3, L"Typing cursor"},
+{K::Number, L"caretBlinkMs", L"Cursor blink length", L"400 to 3000 milliseconds for one fade (Suggested: 1150). Longer is slower.", L"1150", {}, 400, 3000, 3, L"Typing cursor"},
+{K::Check, L"caretBlinkReduced", L"Blink when Windows reduces motion", L"Windows can ask apps to hold still. Off, the cursor stays on then. On, it still blinks.", L"0", {}, 0, 100, 3, L"Typing cursor"},
 {K::Check, L"flow:UseAnimation", L"Open animation", L"", L"1", {}, 0, 100, 3, L"Motion and sound"},
 {K::Choice, L"flow:AnimationSpeed", L"Animation speed", L"", L"Medium", {{L"Slow", L"Slow"}, {L"Medium", L"Medium"}, {L"Fast", L"Fast"}, {L"Custom", L"Your own length (below)"}}, 0, 100, 3, L"Motion and sound"},
 {K::Number, L"flow:CustomAnimationLength", L"Your own length", L"100 to 1000 milliseconds (Suggested: 360). Used when the speed is \"Your own length\".", L"360", {}, 100, 1000, 3, L"Motion and sound"},
