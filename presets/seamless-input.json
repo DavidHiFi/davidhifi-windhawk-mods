@@ -117,7 +117,7 @@
         "keyClick.volumeDownHotkey": "",
         "keyClick.volumeStep": 25,
         "keyClick.volumeUpHotkey": "",
-        "keyboardWheel.enabled": 0,
+        "keyboardWheel.enabled": 1,
         "keyboardWheel.fastKey": "none",
         "keyboardWheel.fastPercent": 300,
         "keyboardWheel.glide": 94,

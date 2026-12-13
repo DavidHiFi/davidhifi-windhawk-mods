@@ -984,6 +984,6 @@
     "include": "*|windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "",
-    "version": "1.2.0"
+    "version": "1.2.1"
   }
 }
