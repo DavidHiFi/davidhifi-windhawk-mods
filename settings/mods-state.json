@@ -357,7 +357,7 @@
     "version": "2.2.44"
   },
   "local@zoomit": {
-    "disabled": false,
+    "disabled": true,
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-uiaccess.exe",
     "exclude": "",
     "architecture": "",
@@ -910,7 +910,7 @@
     "version": "1.0.12"
   },
   "local@seamless-tools": {
-    "disabled": false,
+    "disabled": true,
     "include": "windhawk.exe|windhawk-mod.exe|explorer.exe|RuntimeBroker.exe|CredentialUIBroker.exe",
     "exclude": "",
     "architecture": "",
