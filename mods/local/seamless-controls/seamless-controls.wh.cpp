@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Seamless Look
 // @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
-// @version         2.1.3
+// @version         2.1.4
 // @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le, rounk-ctrl, namazso
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -101,6 +101,18 @@ when the one before passes the call on.
   by rounk-ctrl. The theme engine research is from [SecureUxTheme](https://github.com/namazso/SecureUxTheme)
   and [ThemeToolSharp](https://github.com/namazso/ThemeToolSharp) by namazso, LGPL-2.1. Catppuccin Windows
   themes and cursors are by [niivu](https://www.deviantart.com/niivu).
+
+## What's new in 2.1.4
+
+- Open and Save windows get the house typing cursor in the File name box: a rounded
+  blue to mauve bar with a slow fade, a few pixels in front of the first letter.
+  Width, gap, colours, fade and fade time are in Explorer extras.
+
+## What's new in 2.1.2
+
+- Open and Save windows get the house typing cursor: a rounded blue to mauve bar
+  with a slow fade, sitting a few pixels in front of the first letter. Width, gap,
+  colours, fade and fade time are all in Explorer extras.
 
 ## What's new in 2.1.3
 
@@ -281,6 +293,36 @@ when the one before passes the call on.
   - ColumnHeaderPressed: "45475A"
     $name: "Column header pressed fill"
     $description: "Fill across the whole column header while it is clicked. A six-digit colour such as 45475A, or empty for none."
+  - TypingCaret: true
+    $name: "Blue to mauve typing cursor"
+    $description: "The File name box and other boxes in Open and Save windows show a rounded blue to mauve cursor instead of the thin black one."
+  - TypingCaretBlink: true
+    $name: "Typing cursor fades"
+    $description: "The cursor fades out and back in slowly. Off, it stays solid."
+  - TypingCaretWidth: "2"
+    $name: "Typing cursor width"
+    $description: "How wide the cursor is, in pixels at 100% scale."
+    $options:
+    - "1": "1"
+    - "2": "2"
+    - "3": "3"
+    - "4": "4"
+  - TypingCaretGap: "3"
+    $name: "Gap before the first letter"
+    $description: "Space between the cursor and the first letter or the grey hint text."
+    $options:
+    - "2": "2"
+    - "3": "3"
+    - "4": "4"
+  - TypingCaretTop: "89B4FA"
+    $name: "Typing cursor top colour"
+    $description: "A six-digit colour such as 89B4FA."
+  - TypingCaretBottom: "CBA6F7"
+    $name: "Typing cursor bottom colour"
+    $description: "A six-digit colour such as CBA6F7. Make it the same as the top for a solid cursor."
+  - TypingCaretSpeed: "1150"
+    $name: "Typing cursor fade time"
+    $description: "One fade out and back in, in milliseconds (400 to 3000)."
   $name: "Explorer extras"
 - DeleteBoxSection:
   - Enabled: true
@@ -6645,7 +6687,7 @@ static VOID DrawFooterDock(HWND root, HWND target, HDC dc)
         }
         HGDIOBJ old = SelectObject(mem, bmp);
         RECT rr = {0, 0, w, h};
-        BOOL ok = SeamlessDock::Draw(factory.Get(), mem, rr, g_Dpi, SeamlessDock::kEdgeHouse, SeamlessDock::kFillNone);
+        BOOL ok = SeamlessDock::Draw(factory.Get(), mem, rr, g_Dpi, SeamlessDock::kEdgeHouse, SeamlessDock::kFillNone, 12.f);
         SelectObject(mem, old);
         if (!ok) {
             DeleteObject(bmp);
@@ -6730,6 +6772,260 @@ static BOOL CanRemap(HWND edit)
     BOOL ok = EditColours(edit, probe, &bg, &fg);
     DeleteDC(probe);
     return ok;
+}
+
+// 2.1.2: the gold-standard typing caret in the Open and Save window's File name box (and the
+// other dialog boxes EditProc paints). Drawn after PaintEdit, straight onto the box, never into
+// the copy PaintEdit recolours. The state hangs off the box in kCaretProp.
+struct RiceCaretOpts {
+    bool on = true;             // false: leave the system caret alone
+    bool gradient = true;       // false: solid `top`
+    COLORREF top = RGB(0x89, 0xB4, 0xFA);
+    COLORREF bottom = RGB(0xCB, 0xA6, 0xF7);
+    int width = 2;              // DIPs, 1 to 4
+    int gap = 3;                // DIPs, 2 to 4; ignored for ES_CENTER
+    bool blink = true;
+    int cycleMs = 1150;         // 400 to 3000
+    bool blinkWhenReducedMotion = false;  // Windows "animation effects" off: solid unless true
+    COLORREF bg = CLR_INVALID;  // colour the bar fades into; CLR_INVALID samples the box
+};
+
+struct RiceCaretState {
+    RiceCaretOpts o;
+    bool focused = false, haveLast = false, centred = false, blinking = false;
+    ULONGLONG t0 = 0;
+    RECT last{};
+    int lastA = 255;
+    HRGN rgn0 = nullptr, rgn1 = nullptr;
+    int rw = 0, rh = 0;
+    HFONT font = nullptr;
+    UINT dpi = 0;
+    int lineH = 0, em = 0, ascent = 0, capH = 0;
+    int origLeft = -1;
+};
+
+constexpr UINT_PTR kRiceCaretTimer = 0x52C2;
+constexpr UINT kRiceCaretTickMs = 33;
+
+static int RiceCaret_Px(HWND h, int dips) {
+    UINT d = GetDpiForWindow(h);
+    return (int)std::lround(dips * (d ? d : 96) / 96.0);
+}
+
+// Line metrics of the box's font, measured once per font and DPI.
+static void RiceCaret_Metrics(HWND h, RiceCaretState* s) {
+    HFONT f = (HFONT)SendMessageW(h, WM_GETFONT, 0, 0);
+    UINT d = GetDpiForWindow(h);
+    if (s->lineH && f == s->font && d == s->dpi) return;
+    s->font = f;
+    s->dpi = d;
+    HDC dc = GetDC(h);
+    HGDIOBJ old = f ? SelectObject(dc, f) : nullptr;
+    TEXTMETRICW tm{};
+    GetTextMetricsW(dc, &tm);
+    s->lineH = tm.tmHeight;
+    s->ascent = tm.tmAscent;
+    s->em = std::max<int>(1, tm.tmHeight - tm.tmInternalLeading);
+    GLYPHMETRICS gm{};
+    const MAT2 id = {{0, 1}, {0, 0}, {0, 0}, {0, 1}};
+    s->capH = GetGlyphOutlineW(dc, L'H', GGO_METRICS, &gm, 0, nullptr, &id) != GDI_ERROR && gm.gmBlackBoxY > 0
+                  ? (int)gm.gmBlackBoxY : (int)std::lround(s->em * 0.7);
+    if (old) SelectObject(dc, old);
+    ReleaseDC(h, dc);
+}
+
+// Left margin: room for the bar, the gap and one pixel of edge in front of the first letter.
+static void RiceCaret_Margin(HWND h, RiceCaretState* s) {
+    if (s->centred) return;
+    if (s->origLeft < 0) s->origLeft = LOWORD(SendMessageW(h, EM_GETMARGINS, 0, 0));
+    int need = RiceCaret_Px(h, s->o.gap + s->o.width) + 1;
+    SendMessageW(h, EM_SETMARGINS, EC_LEFTMARGIN, MAKELPARAM(s->o.on ? std::max(need, s->origLeft) : s->origLeft, 0));
+}
+
+// 0 to 255: the calm fade. Full 0 to 18% of the cycle, gone 50 to 68%, full again at 100%.
+static int RiceCaret_Opacity(const RiceCaretState* s) {
+    if (!s->blinking) return 255;
+    double p = (double)((GetTickCount64() - s->t0) % (ULONGLONG)s->o.cycleMs) / s->o.cycleMs, v, t;
+    if (p < 0.18) v = 1;
+    else if (p < 0.50) { t = (p - 0.18) / 0.32; v = 1 - t * t * (3 - 2 * t); }
+    else if (p < 0.68) v = 0;
+    else { t = (p - 0.68) / 0.32; v = t * t * (3 - 2 * t); }
+    return (int)(v * 255 + 0.5);
+}
+
+static bool RiceCaret_IsSpace(WCHAR c) { return c == L' ' || c == 0xA0; }
+
+// Where the bar goes, in client pixels. False when no bar should show.
+static bool RiceCaret_Calc(HWND h, RiceCaretState* s, RECT* out) {
+    LONG st = GetWindowLongW(h, GWL_STYLE);
+    if ((st & (WS_DISABLED | ES_READONLY)) || !IsWindowVisible(h)) return false;
+    DWORD a = 0, b = 0;
+    SendMessageW(h, EM_GETSEL, (WPARAM)&a, (LPARAM)&b);
+    if (a != b) return false;
+    RiceCaret_Metrics(h, s);
+    RECT cr;
+    GetClientRect(h, &cr);
+    int w = std::max(1, RiceCaret_Px(h, s->o.width)), gap = RiceCaret_Px(h, s->o.gap);
+    // The characters either side of the caret, from its own line (0 = the line edge).
+    WCHAR buf[258], prev = 0, next = 0;
+    LRESULT line = SendMessageW(h, EM_LINEFROMCHAR, a, 0), ls = SendMessageW(h, EM_LINEINDEX, line, 0);
+    *(WORD*)buf = 256;
+    int n = (int)SendMessageW(h, EM_GETLINE, line, (LPARAM)buf), rel = (int)a - (int)ls;
+    LRESULT p = SendMessageW(h, EM_POSFROMCHAR, a, 0);
+    if (p == -1) {
+        // Some EDIT controls return -1 for the index just past the last character,
+        // so take the last character's position plus its width (or the left margin).
+        if (a == 0) {
+            p = MAKELONG(LOWORD(SendMessageW(h, EM_GETMARGINS, 0, 0)), 0);
+        } else {
+            LRESULT q = SendMessageW(h, EM_POSFROMCHAR, a - 1, 0);
+            if (q == -1) return false;
+            WCHAR last = (rel > 0 && rel <= n) ? buf[rel - 1] : L' ';
+            HDC dc = GetDC(h);
+            HFONT f = (HFONT)SendMessageW(h, WM_GETFONT, 0, 0);
+            HGDIOBJ old = f ? SelectObject(dc, f) : nullptr;
+            SIZE sz{};
+            GetTextExtentPoint32W(dc, &last, 1, &sz);
+            if (old) SelectObject(dc, old);
+            ReleaseDC(h, dc);
+            p = MAKELONG((short)LOWORD(q) + sz.cx, HIWORD(q));
+        }
+    }
+    int x = (short)LOWORD(p), y = (short)HIWORD(p), left;
+    if (rel > n || (n == 256 && rel >= n)) { prev = next = L'x'; }  // Past the 256 characters read: mid-word.
+    else {
+        if (rel > 0) prev = buf[rel - 1];
+        if (rel < n) next = buf[rel];
+    }
+    if (s->centred) {
+        left = x - w / 2;
+    } else if (RiceCaret_IsSpace(prev)) {
+        LRESULT q = SendMessageW(h, EM_POSFROMCHAR, a - 1, 0);
+        left = (((short)LOWORD(q)) + x) / 2 - w / 2;      // centred in the space behind
+    } else if (RiceCaret_IsSpace(next)) {
+        LRESULT q = SendMessageW(h, EM_POSFROMCHAR, a + 1, 0);
+        left = (x + (short)LOWORD(q)) / 2 - w / 2;        // centred in the space ahead
+    } else if (!prev) {
+        left = x - gap - w;                               // before the first letter or the cue banner
+    } else if (!next) {
+        left = x + gap;                                   // after the last letter
+    } else {
+        left = x - w / 2;                                 // between two letters
+    }
+    int hgt = std::min<int>({(int)std::lround(s->em * 1.3), s->lineH, (int)cr.bottom});
+    int top = y + s->ascent - s->capH / 2 - hgt / 2;      // centred on the capital letters
+    top = std::clamp(top, 0, std::max(0, (int)cr.bottom - hgt));
+    left = std::clamp(left, 0, std::max(0, (int)cr.right - w));
+    if (y + s->lineH <= 0 || y >= cr.bottom) return false;
+    *out = {left, top, left + w, top + hgt};
+    return true;
+}
+
+static void RiceCaret_Draw(HWND h, RiceCaretState* s, HDC dc) {
+    RECT bar;
+    int a = RiceCaret_Opacity(s);
+    if (!a || !RiceCaret_Calc(h, s, &bar)) return;
+    int w = bar.right - bar.left, hgt = bar.bottom - bar.top;
+    RECT cr;
+    GetClientRect(h, &cr);
+    COLORREF bg = s->o.bg;
+    if (a < 255 && bg == CLR_INVALID) {
+        bg = GetPixel(dc, bar.left > 2 ? 1 : std::max(0, (int)cr.right - 2), (bar.top + bar.bottom) / 2);
+        if (bg == CLR_INVALID) bg = RGB(0x1E, 0x1E, 0x2E);
+    }
+    if (!s->rgn0 || s->rw != w || s->rh != hgt) {          // The rounded shape, rebuilt only on a size change.
+        if (s->rgn0) DeleteObject(s->rgn0);
+        s->rgn0 = CreateRoundRectRgn(0, 0, w + 1, hgt + 1, w, w);
+        if (!s->rgn1) s->rgn1 = CreateRectRgn(0, 0, 1, 1);
+        s->rw = w;
+        s->rh = hgt;
+    }
+    CombineRgn(s->rgn1, s->rgn0, nullptr, RGN_COPY);
+    OffsetRgn(s->rgn1, bar.left, bar.top);
+    int saved = SaveDC(dc);
+    IntersectClipRect(dc, 0, 0, cr.right, cr.bottom);
+    ExtSelectClipRgn(dc, s->rgn1, RGN_AND);
+    HBRUSH br = (HBRUSH)GetStockObject(DC_BRUSH);
+    for (int i = 0; i < hgt; i++) {
+        double t = s->o.gradient && hgt > 1 ? (double)i / (hgt - 1) : 0;
+        int c[3];
+        for (int k = 0; k < 3; k++) {
+            int from = (s->o.top >> (8 * k)) & 255, to = (s->o.bottom >> (8 * k)) & 255;
+            c[k] = (int)std::lround(from + (to - from) * t);
+            if (a < 255) c[k] = (int)std::lround(((bg >> (8 * k)) & 255) + (c[k] - (int)((bg >> (8 * k)) & 255)) * (a / 255.0));
+        }
+        SetDCBrushColor(dc, RGB(c[0], c[1], c[2]));
+        RECT r = {bar.left, bar.top + i, bar.right, bar.top + i + 1};
+        FillRect(dc, &r, br);
+    }
+    RestoreDC(dc, saved);
+    s->lastA = a;
+}
+
+// Moves the bar: repaints the old and new spots. restart = show it solid again (a keystroke or click).
+static void RiceCaret_Refresh(HWND h, RiceCaretState* s, bool restart) {
+    if (restart) s->t0 = GetTickCount64();
+    RECT nb{}, r;
+    bool ok = s->focused && s->o.on && RiceCaret_Calc(h, s, &nb);
+    bool moved = !ok || !s->haveLast || !EqualRect(&nb, &s->last);
+    if (s->haveLast && moved) { r = s->last; InflateRect(&r, 1, 1); InvalidateRect(h, &r, TRUE); }
+    if (ok && (moved || restart)) { r = nb; InflateRect(&r, 1, 1); InvalidateRect(h, &r, TRUE); }
+    s->haveLast = ok;
+    if (ok) s->last = nb;
+}
+
+static void RiceCaret_Focus(HWND h, RiceCaretState* s, bool on) {
+    s->focused = on;
+    KillTimer(h, kRiceCaretTimer);
+    if (on) {
+        BOOL anim = TRUE;
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &anim, 0);
+        s->blinking = s->o.blink && (anim || s->o.blinkWhenReducedMotion);
+        s->o.cycleMs = std::clamp(s->o.cycleMs, 400, 3000);
+        if (s->blinking) SetTimer(h, kRiceCaretTimer, kRiceCaretTickMs, nullptr);
+    }
+    RiceCaret_Refresh(h, s, true);
+}
+
+static RiceCaretOpts g_caretOpts;
+static const WCHAR kCaretProp[] = L"SeamlessFlyouts_DialogCaret";
+
+// The text inset with room in front of the first letter for the bar and its gap.
+static int CaretRoom()
+{
+    if (!g_caretOpts.on)
+        return 0;
+    UINT d = g_Dpi ? g_Dpi : USER_DEFAULT_SCREEN_DPI;
+    return MulDiv(std::clamp(g_caretOpts.gap, 2, 4) + std::clamp(g_caretOpts.width, 1, 4), d, USER_DEFAULT_SCREEN_DPI);
+}
+
+static RiceCaretState* CaretOf(HWND edit, BOOL create)
+{
+    auto* s = (RiceCaretState*)GetPropW(edit, kCaretProp);
+    if (!s && create && g_caretOpts.on) {
+        s = new RiceCaretState();
+        s->o = g_caretOpts;
+        s->o.width = std::clamp(s->o.width, 1, 4);
+        s->o.gap = std::clamp(s->o.gap, 2, 4);
+        s->o.cycleMs = std::clamp(s->o.cycleMs, 400, 3000);
+        s->o.bg = RGB(0x18, 0x18, 0x25);  // Mantle, the fill PaintEdit puts behind the text.
+        s->centred = (GetWindowLongW(edit, GWL_STYLE) & ES_CENTER) != 0;
+        SetPropW(edit, kCaretProp, (HANDLE)s);
+    }
+    return s;
+}
+
+static VOID CaretFree(HWND edit)
+{
+    auto* s = (RiceCaretState*)RemovePropW(edit, kCaretProp);
+    if (!s)
+        return;
+    KillTimer(edit, kRiceCaretTimer);
+    if (s->rgn0)
+        DeleteObject(s->rgn0);
+    if (s->rgn1)
+        DeleteObject(s->rgn1);
+    delete s;
 }
 
 static BOOL PaintEdit(HWND edit)
@@ -6861,20 +7157,44 @@ static int PillTextInset()
 
 static VOID InsetEditText(HWND edit)
 {
-    SendMessageW(edit, EM_SETMARGINS, EC_LEFTMARGIN, MAKELPARAM(PillTextInset(), 0));
+    SendMessageW(edit, EM_SETMARGINS, EC_LEFTMARGIN, MAKELPARAM(PillTextInset() + CaretRoom(), 0));
 }
 
 static LRESULT CALLBACK EditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
 {
     if (uMsg == WM_NCDESTROY) {
         RemovePropW(hWnd, kPartProp);
+        CaretFree(hWnd);
         return DefSubclassProc(hWnd, uMsg, wParam, lParam);
     }
     if (!g_settings.Unload) {
         if (uMsg == WM_ERASEBKGND && CanRemap(hWnd))
             return 1;
-        if (uMsg == WM_PAINT && !wParam && PaintEdit(hWnd))
+        if (uMsg == WM_PAINT && !wParam && PaintEdit(hWnd)) {
+            // The bar goes on top of the finished box, while it has focus.
+            if (RiceCaretState* cs = CaretOf(hWnd, FALSE); cs && cs->focused) {
+                HDC cdc = GetDC(hWnd);
+                RiceCaret_Draw(hWnd, cs, cdc);
+                ReleaseDC(hWnd, cdc);
+            }
             return 0;
+        }
+        if (uMsg == WM_TIMER && wParam == kRiceCaretTimer) {
+            if (RiceCaretState* cs = CaretOf(hWnd, FALSE)) {
+                RiceCaret_Refresh(hWnd, cs, false);
+                if (cs->haveLast && std::abs(RiceCaret_Opacity(cs) - cs->lastA) >= 3) {
+                    RECT cr2 = cs->last;
+                    InflateRect(&cr2, 1, 1);
+                    InvalidateRect(hWnd, &cr2, FALSE);
+                }
+            } else {
+                KillTimer(hWnd, kRiceCaretTimer);
+            }
+            return 0;
+        }
+    } else if (uMsg == WM_TIMER && wParam == kRiceCaretTimer) {
+        KillTimer(hWnd, kRiceCaretTimer);
+        return 0;
     }
     HWND saved = t_part;
     t_part = hWnd;
@@ -6885,6 +7205,36 @@ static LRESULT CALLBACK EditProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
     if (uMsg == WM_SETFONT)  // A new font resets the margins.
         InsetEditText(hWnd);
     HWND combo = GetParent(hWnd);
+    // The typing caret: the system one hides while the bar shows.
+    if (RiceCaretState* cs = CaretOf(hWnd, uMsg == WM_SETFOCUS)) {
+        switch (uMsg) {
+            case WM_SETFOCUS:
+                HideCaret(hWnd);  // After the default handling, which shows the system caret.
+                RiceCaret_Focus(hWnd, cs, true);
+                break;
+            case WM_KILLFOCUS:
+                RiceCaret_Focus(hWnd, cs, false);
+                break;
+            case WM_SETFONT:
+                cs->lineH = 0;
+                if (cs->focused)
+                    HideCaret(hWnd);  // The new caret the font change made.
+                RiceCaret_Refresh(hWnd, cs, false);
+                break;
+            case WM_ENABLE:
+            case EM_SETREADONLY:
+                if (cs->focused)
+                    HideCaret(hWnd);
+                [[fallthrough]];
+            case WM_KEYDOWN: case WM_KEYUP: case WM_CHAR: case WM_LBUTTONDOWN: case WM_LBUTTONUP:
+            case WM_LBUTTONDBLCLK: case WM_MOUSEMOVE: case WM_SETTEXT: case WM_CUT: case WM_PASTE:
+            case WM_CLEAR: case WM_UNDO: case EM_SETSEL: case EM_REPLACESEL: case WM_SIZE: case WM_HSCROLL:
+            case WM_IME_COMPOSITION: case EM_SCROLLCARET:
+                if (cs->focused)
+                    RiceCaret_Refresh(hWnd, cs, uMsg != WM_MOUSEMOVE && uMsg != WM_KEYUP && uMsg != WM_SIZE);
+                break;
+        }
+    }
     switch (uMsg) {
         case WM_MOUSEMOVE:
             if (combo)
@@ -7220,7 +7570,7 @@ static VOID PaintNavDock(HWND self, HWND rebar)
     HDC dc = GetDCEx(self, nullptr, DCX_CACHE | DCX_CLIPCHILDREN | DCX_CLIPSIBLINGS);
     if (!dc)
         return;
-    SeamlessDock::Draw(factory.Get(), dc, g, g_Dpi, SeamlessDock::kEdgeHouse, SeamlessDock::kFillNone);
+    SeamlessDock::Draw(factory.Get(), dc, g, g_Dpi, SeamlessDock::kEdgeHouse, SeamlessDock::kFillNone, 12.f);
     ReleaseDC(self, dc);
 }
 
@@ -9634,8 +9984,19 @@ static BOOL DrawListItem(HDC hdc, BOOL hot, BOOL sel, LPCRECT pRect, LPCRECT pCl
 {
     if (!pRect)
         return FALSE;
-    if (!hot && !sel)
-        return TRUE;  // Rest and focus-only rows: nothing, as in File Explorer.
+    if (!hot && !sel) {
+        // 2.1.4: File Explorer bands every second details row. This hook gets no row
+        // index, so parity comes from the row top over the 32 DIP row height; rows
+        // step by exactly that height, so the bands alternate down the list.
+        UINT dpi = t_paint ? GetDpiForWindow(t_paint) : 0;
+        INT rh = MulDiv(32, dpi ? dpi : USER_DEFAULT_SCREEN_DPI, USER_DEFAULT_SCREEN_DPI);
+        INT rw = pRect->right - pRect->left, rhgt = pRect->bottom - pRect->top;
+        if (rh > 0 && rw > 3 * rhgt && ((pRect->top / rh) % 2) == 0) {
+            Box band = {*pRect, 0.f, 0.f, RGB(0x31, 0x32, 0x44), 0.25f, kEdgeNone, 0, 0.f};
+            DrawBox(hdc, band, pClip);
+        }
+        return TRUE;
+    }
     FLOAT s = Scale(t_paint);
     RECT r = *pRect;
     INT w = r.right - r.left, h = r.bottom - r.top;
@@ -9968,7 +10329,25 @@ static BOOL DrawTreeItem(HDC hdc, INT iStateId, LPCRECT pRect, LPCRECT pClip)
 // by both DrawThemeBackground hooks. TRUE means it is drawn (or deliberately left clear).
 static BOOL PaintPart(const std::wstring& cls, HDC hdc, INT part, INT state, LPCRECT pRect, LPCRECT pClip)
 {
-    if (g_settings.Unload || !PaintingPicker() || !pRect)
+    if (g_settings.Unload || !pRect)
+        return FALSE;
+    // 2.1.4: the header paints outside our picker subclasses, so t_paint is stale or
+    // null there and the stock header (no dock, sort arrow showing) got through.
+    // Route it by its own window when its root is a claimed picker.
+    HWND dcWin = WindowFromDC(hdc);
+    if (cls.find(L"Header") != std::wstring::npos && dcWin &&
+        IsPickerRoot(GetAncestor(dcWin, GA_ROOT))) {
+        if (part == HP_HEADERSORTARROW)
+            return TRUE;  // File Explorer shows no sort arrow.
+        if (part == HP_HEADERITEM) {
+            HWND savedPaint = t_paint;
+            t_paint = dcWin;
+            BOOL r = DrawHeaderItem(hdc, state, pRect, pClip);
+            t_paint = savedPaint;
+            return r;
+        }
+    }
+    if (!PaintingPicker())
         return FALSE;
     if (PaintingTree())
         return cls == L"TreeView" && part == TVP_TREEITEM && DrawTreeItem(hdc, state, pRect, pClip);
@@ -78800,6 +79179,25 @@ static Settings LoadSettings()
                  &flyouts::SeamlessPicker::g_headerHoverOn);
         readFill(L"ExplorerSection.ColumnHeaderPressed", &flyouts::SeamlessPicker::g_headerPressed,
                  &flyouts::SeamlessPicker::g_headerPressedOn);
+        auto& co = flyouts::SeamlessFileDialogBar::g_caretOpts;
+        co.on = Wh_GetIntSetting(L"ExplorerSection.TypingCaret") != 0;
+        co.blink = Wh_GetIntSetting(L"ExplorerSection.TypingCaretBlink") != 0;
+        auto readNum = [](PCWSTR key, int def, int lo, int hi) {
+            auto v = WindhawkUtils::StringSetting(Wh_GetStringSetting(key));
+            PCWSTR t = v;
+            int n = (t && *t >= L'0' && *t <= L'9') ? _wtoi(t) : def;
+            return std::clamp(n, lo, hi);
+        };
+        co.width = readNum(L"ExplorerSection.TypingCaretWidth", 2, 1, 4);
+        co.gap = readNum(L"ExplorerSection.TypingCaretGap", 3, 2, 4);
+        co.cycleMs = readNum(L"ExplorerSection.TypingCaretSpeed", 1150, 400, 3000);
+        BOOL topOn = FALSE, botOn = FALSE;
+        COLORREF top = RGB(0x89, 0xB4, 0xFA), bot = RGB(0xCB, 0xA6, 0xF7);
+        readFill(L"ExplorerSection.TypingCaretTop", &top, &topOn);
+        readFill(L"ExplorerSection.TypingCaretBottom", &bot, &botOn);
+        co.top = topOn ? top : RGB(0x89, 0xB4, 0xFA);
+        co.bottom = botOn ? bot : RGB(0xCB, 0xA6, 0xF7);
+        co.gradient = co.top != co.bottom;
     }
 
     next.ExplorerSection      = Wh_GetIntSetting(L"ExplorerSection.Enabled");
@@ -97676,6 +98074,13 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"ExplorerSection.StatusBarWidth", L"Status bar beside the side pane", L"The item count bar at the bottom starts where the side pane ends.", L"off", {{L"off", L"Off"}, {L"on", L"On"}, {L"nobuttons", L"On, without the view buttons"}}, 0, 100, 1, L"Explorer extras"},
 {K::Text, L"ExplorerSection.ColumnHeaderHover", L"Column header hover fill", L"Fill across the whole column header under the mouse in Open and Save windows. A six-digit colour such as 313244, or empty for none.", L"313244", {}, 0, 100, 0, L"Explorer extras"},
 {K::Text, L"ExplorerSection.ColumnHeaderPressed", L"Column header pressed fill", L"Fill across the whole column header while it is clicked. A six-digit colour such as 45475A, or empty for none.", L"45475A", {}, 0, 100, 0, L"Explorer extras"},
+{K::Check, L"ExplorerSection.TypingCaret", L"Blue to mauve typing cursor", L"The File name box and other boxes in Open and Save windows show a rounded blue to mauve cursor instead of the thin black one.", L"1", {}, 0, 100, 0, L"Explorer extras"},
+{K::Check, L"ExplorerSection.TypingCaretBlink", L"Typing cursor fades", L"The cursor fades out and back in slowly. Off, it stays solid.", L"1", {}, 0, 100, 0, L"Explorer extras"},
+{K::Choice, L"ExplorerSection.TypingCaretWidth", L"Typing cursor width", L"How wide the cursor is, in pixels at 100% scale.", L"2", {{L"1", L"1"}, {L"2", L"2"}, {L"3", L"3"}, {L"4", L"4"}}, 0, 100, 0, L"Explorer extras"},
+{K::Choice, L"ExplorerSection.TypingCaretGap", L"Gap before the first letter", L"Space between the cursor and the first letter or the grey hint text.", L"3", {{L"2", L"2"}, {L"3", L"3"}, {L"4", L"4"}}, 0, 100, 0, L"Explorer extras"},
+{K::Text, L"ExplorerSection.TypingCaretTop", L"Typing cursor top colour", L"A six-digit colour such as 89B4FA.", L"89B4FA", {}, 0, 100, 0, L"Explorer extras"},
+{K::Text, L"ExplorerSection.TypingCaretBottom", L"Typing cursor bottom colour", L"A six-digit colour such as CBA6F7. Make it the same as the top for a solid cursor.", L"CBA6F7", {}, 0, 100, 0, L"Explorer extras"},
+{K::Text, L"ExplorerSection.TypingCaretSpeed", L"Typing cursor fade time", L"One fade out and back in, in milliseconds (400 to 3000).", L"1150", {}, 0, 100, 0, L"Explorer extras"},
 {K::Check, L"ExplorerSection.NeutralSelection", L"Grey selection", L"Selected files get a grey fill instead of the blue to mauve one.", L"0", {}, 0, 100, 1, L"Explorer extras"},
 {K::Choice, L"ExplorerSection.NavPanePill", L"Side pane pill", L"A small pill beside the selected folder in the side pane, and how it moves.", L"off", {{L"off", L"Off"}, {L"winui_top", L"Stretches as it moves"}, {L"slide", L"Slides"}, {L"expand", L"Grows from the middle"}, {L"fade", L"Fades"}, {L"none", L"Pill, no motion"}}, 0, 100, 1, L"Side pane"},
 {K::Check, L"ExplorerSection.NavPillNoClip", L"Pill can leave the row", L"While it stretches, the pill may run past the row it is on.", L"0", {}, 0, 100, 1, L"Side pane"},

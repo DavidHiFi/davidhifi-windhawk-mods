@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-13T09:14:30+08:00",
+  "generatedAt": "2026-12-13T09:31:47+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 48,
-    "enabled": 42,
+    "enabled": 46,
     "local": 42
   },
   "mods": [
@@ -117,7 +117,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/peek/peek.wh.cpp",
-      "enabled": false,
+      "enabled": true,
       "category": "Explorer"
     },
     {
@@ -154,7 +154,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-chromium-browsers/seamless-chromium-browsers.wh.cpp",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "local@seamless-clipboard-manager",
@@ -186,12 +186,12 @@
       "name": "Seamless Look",
       "author": "DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le, rounk-ctrl, namazso",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.1.3",
+      "version": "2.1.4",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-controls/seamless-controls.wh.cpp",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "local@seamless-crash-watch",
@@ -229,7 +229,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-download-manager/seamless-download-manager.wh.cpp",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "local@seamless-explorer",
@@ -328,14 +328,14 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-settings-styler/seamless-settings-styler.wh.cpp",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "local@seamless-snipper",
       "name": "Seamless Snipper",
       "author": "DavidHiFi, Jaex, ShareX contributors, Rono",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.9.4",
+      "version": "0.9.5",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
@@ -374,12 +374,12 @@
       "name": "Seamless Title Bars",
       "author": "DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori",
       "github": null,
-      "version": "1.4.0",
+      "version": "1.4.1",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-title-bars/seamless-title-bars.wh.cpp",
-      "enabled": true,
+      "enabled": false,
       "category": "Windows and menus"
     },
     {
@@ -424,7 +424,7 @@
       "name": "Seamless Windows Firewall",
       "author": "DavidHiFi, Ashix",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.3.5",
+      "version": "1.3.6",
       "license": "",
       "origin": "local",
       "upstream": "",

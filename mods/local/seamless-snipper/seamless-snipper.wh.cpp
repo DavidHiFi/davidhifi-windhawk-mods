@@ -2,7 +2,7 @@
 // @id              seamless-snipper
 // @name            Seamless Snipper
 // @description     Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it
-// @version         0.9.4
+// @version         0.9.5
 // @author          DavidHiFi, Jaex, ShareX contributors, Rono
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -34,6 +34,11 @@ read later, like "Discord 4.05 pm.png".
 - A short message on the card when a snip fails, instead of nothing at all.
 - The card and the pills use the same font as the rest of Snipper.
 - A fresh install saves to Pictures\Screenshots instead of a drive that may not exist.
+
+## What's new in 0.9.5
+
+- Every typing caret is the house caret: a rounded bar that fades from blue to mauve, with a gap before and after the letters. It shows on text notes and in the Magic Pointer ask box, and hides while text is selected.
+- New Typing caret settings on the Drawing page: gradient, top and bottom color, width, gap, blinking, and Adaptive caret (a text note's caret takes the note's own color; off by default).
 
 ## What's new in 0.7.14
 
@@ -576,6 +581,27 @@ restyled to match the rest of Snipper.
 - textOutline: true
   $name: "Outline"
   $description: "A thin edge around the letters, in a color that stands out, so text stays readable on any picture."
+- caretGradient: true
+  $name: Gradient caret
+  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone."
+- caretTop: "#89B4FA"
+  $name: Caret top color
+  $description: "In hexadecimal, like #89B4FA (Catppuccin blue)."
+- caretBottom: "#CBA6F7"
+  $name: Caret bottom color
+  $description: "In hexadecimal, like #CBA6F7 (Catppuccin mauve)."
+- caretWidth: 2
+  $name: Caret width
+  $description: "1 to 4 pixels (Suggested: 2)."
+- caretGap: 3
+  $name: Caret gap
+  $description: "2 to 4 pixels (Suggested: 3). The space between the caret and the text, so it never touches a letter."
+- caretBlink: true
+  $name: Blinking caret
+  $description: "Off, the caret stays on."
+- caretAdaptive: false
+  $name: "Adaptive caret"
+  $description: "On, the caret on a text note takes the note's own color instead of the gradient. Off, every typing caret is the blue to mauve bar."
 - stepStyle: "numbers"
   $name: "Step labels"
   $description: "What the numbered steps count with."
@@ -1355,6 +1381,121 @@ struct Config {
 
 static Config g_cfg;
 
+// ==== RiceCaret: the owner's typing caret, Direct2D (gold standard 2026-12-11) ====
+// A rounded vertical bar, blue #89B4FA (top) to mauve #CBA6F7 (bottom), 2 px wide by default.
+// Solid top colour when the gradient is off or the gradient brush cannot be made.
+// The mod keeps its own blink timer: it draws the caret only while its "on" phase is up
+// (or always when RiceCaret_BlinkOn() is false).
+// Needs <d2d1.h>, <windows.h>, <wchar.h>. Settings keys: caretGradient, caretTop, caretBottom,
+// caretWidth, caretGap, caretBlink (see RiceCaret_Load).
+struct RiceCaretCfg {
+    bool grad = true, blink = true;
+    UINT32 top = 0x89B4FA, bot = 0xCBA6F7;  // 0xRRGGBB
+    int width = 2, gap = 3;
+};
+static RiceCaretCfg g_rcCfg;
+
+static bool RiceCaret_ParseHex(PCWSTR s, UINT32& rgb) {
+    if (!s) return false;
+    while (*s == L' ') s++;
+    if (*s == L'#') s++;
+    size_t n = wcslen(s);
+    while (n && s[n - 1] == L' ') n--;
+    if (n != 6) return false;
+    UINT32 v = 0;
+    for (size_t i = 0; i < 6; i++) {
+        WCHAR c = s[i];
+        int d = c >= L'0' && c <= L'9' ? c - L'0' : c >= L'a' && c <= L'f' ? c - L'a' + 10 : c >= L'A' && c <= L'F' ? c - L'A' + 10 : -1;
+        if (d < 0) return false;
+        v = v * 16 + (UINT32)d;
+    }
+    rgb = v;
+    return true;
+}
+
+// Reads the six settings. Call from the mod's settings loader (init and Wh_ModSettingsChanged).
+static void RiceCaret_Load() {
+    RiceCaretCfg c;
+    c.grad = Wh_GetIntSetting(L"caretGradient") != 0;
+    c.blink = Wh_GetIntSetting(L"caretBlink") != 0;
+    c.width = Wh_GetIntSetting(L"caretWidth");
+    c.gap = Wh_GetIntSetting(L"caretGap");
+    if (c.width < 1) c.width = 1;
+    if (c.width > 4) c.width = 4;
+    if (c.gap < 2) c.gap = 2;
+    if (c.gap > 4) c.gap = 4;
+    PCWSTR t = Wh_GetStringSetting(L"caretTop");
+    PCWSTR b = Wh_GetStringSetting(L"caretBottom");
+    RiceCaret_ParseHex(t, c.top);
+    RiceCaret_ParseHex(b, c.bot);
+    Wh_FreeStringSetting(t);
+    Wh_FreeStringSetting(b);
+    g_rcCfg = c;
+}
+
+static bool RiceCaret_BlinkOn() { return g_rcCfg.blink; }
+// Width of the bar and the gap, scaled (scale = 1 for DIPs, the DPI factor for pixels).
+static float RiceCaret_W(float scale = 1) { return (float)g_rcCfg.width * scale; }
+static float RiceCaret_Gap(float scale = 1) { return (float)g_rcCfg.gap * scale; }
+// How far text and placeholder start from the caret's left edge in an empty box: bar + gap.
+static float RiceCaret_Indent(float scale = 1) { return RiceCaret_W(scale) + RiceCaret_Gap(scale); }
+// Bar top and bottom: about 1.3 x the font size, centred on midY, never taller than the line.
+static void RiceCaret_Span(float midY, float fontPx, float lineH, float& top, float& bottom) {
+    float h = fontPx * 1.3f;
+    if (lineH > 0 && h > lineH) h = lineH;
+    top = midY - h / 2;
+    bottom = midY + h / 2;
+}
+
+// Draws the bar with its left edge at x, from top to bottom. opacity 0..1 (1 = full).
+// The brush is made for the target it is drawn on and dropped at once (a caret paints a few times
+// a second), so a lost device or a rebuilt target can never leave a stale brush behind.
+static void RiceCaret_Draw(ID2D1RenderTarget* rt, float x, float top, float bottom, float scale = 1, float opacity = 1) {
+    if (!rt || bottom <= top || opacity <= 0) return;
+    float w = RiceCaret_W(scale);
+    D2D1_RECT_F r{x, top, x + w, bottom};
+    auto argb = [](UINT32 rgb) { return D2D1::ColorF(rgb, 1.0f); };
+    ID2D1Brush* br = nullptr;
+    ID2D1LinearGradientBrush* grad = nullptr;
+    ID2D1SolidColorBrush* solid = nullptr;
+    if (g_rcCfg.grad) {
+        D2D1_GRADIENT_STOP st[2] = {{0.0f, argb(g_rcCfg.top)}, {1.0f, argb(g_rcCfg.bot)}};
+        ID2D1GradientStopCollection* gs = nullptr;
+        if (SUCCEEDED(rt->CreateGradientStopCollection(st, 2, &gs)) && gs) {
+            rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties({x, top}, {x, bottom}), gs, &grad);
+            gs->Release();
+        }
+        br = grad;
+    }
+    if (!br) {  // solid fallback #89B4FA (the top colour)
+        rt->CreateSolidColorBrush(argb(g_rcCfg.top), &solid);
+        br = solid;
+    }
+    if (br) {
+        br->SetOpacity(opacity);
+        float rad = w / 2;
+        rt->FillRoundedRectangle(D2D1::RoundedRect(r, rad, rad), br);
+    }
+    if (grad) grad->Release();
+    if (solid) solid->Release();
+}
+
+// Same rounded bar in one colour, for the mods that offer "follow the text colour" (Adaptive caret).
+static void RiceCaret_DrawSolid(ID2D1RenderTarget* rt, float x, float top, float bottom, UINT32 rgb, float scale = 1, float opacity = 1) {
+    if (!rt || bottom <= top || opacity <= 0) return;
+    float w = RiceCaret_W(scale);
+    ID2D1SolidColorBrush* br = nullptr;
+    if (SUCCEEDED(rt->CreateSolidColorBrush(D2D1::ColorF(rgb, opacity), &br)) && br) {
+        float rad = w / 2;
+        rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x, top, x + w, bottom), rad, rad), br);
+        br->Release();
+    }
+}
+// ==== end RiceCaret (Direct2D) ====
+
+// "Adaptive caret": a text note keeps its own color instead of the gradient. Off by default.
+static bool g_rcAdaptive = false;
+
 static void LoadSettings() {
     Config c;
     for (int i = 0; i < HK_COUNT; i++) c.hotkeys[i] = Trim(ReadStr(kHotkeyKeys[i]));
@@ -1480,6 +1621,8 @@ static void LoadSettings() {
     c.spotlightDim = Clamp(Wh_GetIntSetting(L"spotlightDim"), 30, 90);
     c.spotlightShape = OneOf(ReadStr(L"spotlightShape"), {L"box", L"circle"});
     c.rememberBar = Wh_GetIntSetting(L"rememberBar") != 0;
+    RiceCaret_Load();
+    g_rcAdaptive = Wh_GetIntSetting(L"caretAdaptive") != 0;
     g_cfg = c;
 }
 
@@ -4866,10 +5009,12 @@ static void DrawShapes(ID2D1RenderTarget* rt, ID2D1SolidColorBrush* b) {
         if (TextLayout(*s, lay, box)) {
             float px, py;
             TextPads(*s, px, py);
-            float fx = std::max(6.0f, px + 4), fy = std::max(3.0f, py + 3);
+            float fx = std::max({6.0f, px + 4, RiceCaret_Indent() + 3}), fy = std::max(3.0f, py + 3);
             Frame(rt, b, D2D1::RectF(box.left - fx, box.top - fy, box.right + fx, box.bottom + fy));
-            if (g.caretOn) {
-                float cx = s->text.empty() ? box.left + 1 : box.right + 1;
+            if (g.caretOn || !RiceCaret_BlinkOn()) {
+                // The bar sits a gap before the first letter and a gap after the last; next to a space it centres in the space.
+                const float cw = RiceCaret_W(), cgap = RiceCaret_Gap();
+                float cx = s->text.empty() ? box.left - cw - cgap : box.right + cgap;
                 DWRITE_LINE_METRICS lm[64];
                 UINT32 n = 0;
                 lay->GetLineMetrics(lm, 64, &n);
@@ -4879,13 +5024,23 @@ static void DrawShapes(ID2D1RenderTarget* rt, ID2D1SolidColorBrush* b) {
                     DWRITE_HIT_TEST_METRICS hm;
                     float hx, hy;
                     lay->HitTestTextPosition((UINT32)s->text.size(), FALSE, &hx, &hy, &hm);
-                    cx = box.left + hx + 1;
+                    cx = hx < 1 ? box.left + hx - cw - cgap : box.left + hx + cgap;
                     top = box.top + hy;
                     lineH = hm.height;
                 }
-                UINT32 cc = s->tool == T_BALLOON || s->o.textBox == 1 ? Contrast(s->o.color) : s->o.color;
-                b->SetColor(Rgb(cc));
-                rt->DrawLine(D2D1::Point2F(cx, top + 2), D2D1::Point2F(cx, top + lineH - 2), b, 2);
+                if (!s->text.empty() && s->text.back() == L' ') {
+                    DWRITE_HIT_TEST_METRICS sm;
+                    float sx, sy;
+                    if (SUCCEEDED(lay->HitTestTextPosition((UINT32)s->text.size() - 1, FALSE, &sx, &sy, &sm)) && sm.width > 0)
+                        cx = box.left + sx + sm.width / 2 - cw / 2;
+                }
+                float fs = 0;
+                if (s->text.empty() || FAILED(lay->GetFontSize(0, &fs, nullptr)) || fs <= 0) fs = lineH / 1.2f;
+                float capT, capB;
+                RiceCaret_Span(top + lineH / 2, fs, lineH, capT, capB);
+                cx = std::round(cx);
+                if (g_rcAdaptive) RiceCaret_DrawSolid(rt, cx, capT, capB, (s->tool == T_BALLOON || s->o.textBox == 1 ? Contrast(s->o.color) : s->o.color) & 0xFFFFFF);
+                else RiceCaret_Draw(rt, cx, capT, capB);
             }
         }
     }
@@ -23602,6 +23757,9 @@ class AskCard {
         return extents_;
     }
 
+    // Room the typing caret needs before the first letter: bar width plus gap, in pixels.
+    int CaretIndent() const { return static_cast<int>(lroundf(RiceCaret_Indent(scale_))); }
+
     int CaretX(int index) {
         const std::vector<int>& extents = InputExtents();
         index = std::clamp(index, 0, static_cast<int>(extents.size()));
@@ -23688,7 +23846,7 @@ class AskCard {
 
     int InputIndexAt(int x) {
         const std::vector<int>& extents = InputExtents();
-        const int offset = x - (inputText_.left - inputScroll_);
+        const int offset = x - (inputText_.left + CaretIndent() - inputScroll_);
         int previous = 0;
         for (int i = 0; i < static_cast<int>(extents.size()); i = NextChar(i)) {
             const int next = NextChar(i);
@@ -24491,7 +24649,7 @@ class AskCard {
 
         const int caretX = CaretX(caret_);
         const int visibleWidth =
-            std::max(1, static_cast<int>(inputText_.right - inputText_.left) - SI(2));
+            std::max(1, static_cast<int>(inputText_.right - inputText_.left) - SI(2) - 2 * CaretIndent());
         if (caretX - inputScroll_ > visibleWidth) {
             inputScroll_ = caretX - visibleWidth;
         } else if (caretX < inputScroll_) {
@@ -24809,7 +24967,7 @@ class AskCard {
                   inputFocused ? g_edgeFrom : palette_.controlBorder);
 
         HFONT font = InputFont();
-        const int textX = inputText_.left - inputScroll_;
+        const int textX = inputText_.left + CaretIndent() - inputScroll_;
         if (anchor_ != caret_) {
             const int x0 = textX + CaretX(std::min(anchor_, caret_));
             const int x1 = textX + CaretX(std::max(anchor_, caret_));
@@ -24821,22 +24979,43 @@ class AskCard {
             }
         }
         if (input_.empty()) {
+            RECT hint = inputText_;
+            hint.left += CaretIndent();
             text_.Draw(surface_, font,
                        !turns_.empty()         ? Tr(Str::FollowUpPlaceholder)
                        : attachments_.empty() ? Tr(Str::AskAnythingPlaceholder)
                                               : Tr(Str::AskPlaceholder),
-                       inputText_, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_END_ELLIPSIS,
+                       hint, DT_SINGLELINE | DT_VCENTER | DT_LEFT | DT_END_ELLIPSIS,
                        palette_.secondary);
         } else {
             const RECT layout{textX, inputText_.top, textX + 100000, inputText_.bottom};
             text_.Draw(surface_, font, input_, layout, inputText_,
                        DT_SINGLELINE | DT_VCENTER | DT_LEFT, palette_.text);
         }
-        if (inputFocused && caretOn_) {
-            const float x = textX + CaretX(caret_) + 0.5f;
-            if (x >= inputText_.left - 1 && x <= inputText_.right + 1) {
-                StrokeLine(surface_, {x, t + S(11)}, {x, b - S(11)}, std::max(1.0f, S(1)),
-                           palette_.text);
+        // The house caret: a rounded bar, blue to mauve, a gap clear of the letters. Hidden while text is selected.
+        if (inputFocused && anchor_ == caret_ && (caretOn_ || !RiceCaret_BlinkOn())) {
+            const float cw = std::max(1.0f, RiceCaret_W(scale_)), cgap = RiceCaret_Gap(scale_);
+            const int len = static_cast<int>(input_.size());
+            float x;
+            if (caret_ <= 0) {
+                x = textX - cw - cgap;
+            } else if (caret_ >= len && input_.back() != L' ') {
+                x = textX + CaretX(caret_) + cgap;
+            } else if (input_[caret_ - 1] == L' ') {
+                x = textX + (CaretX(caret_ - 1) + CaretX(caret_)) * 0.5f - cw * 0.5f;
+            } else if (caret_ < len && input_[caret_] == L' ') {
+                x = textX + (CaretX(caret_) + CaretX(caret_ + 1)) * 0.5f - cw * 0.5f;
+            } else {
+                x = textX + CaretX(caret_) - cw * 0.5f;
+            }
+            x = std::round(x);
+            if (x >= inputText_.left - 1 && x + cw <= inputText_.right + 1) {
+                float capT, capB;
+                RiceCaret_Span((t + b) * 0.5f, static_cast<float>(SI(14)), b - t - S(2), capT, capB);
+                const UINT32 tc = g_rcCfg.top, bc = g_rcCfg.bot;
+                const Color top = Rgb((tc >> 16) & 255, (tc >> 8) & 255, tc & 255);
+                const Color bottom = Rgb((bc >> 16) & 255, (bc >> 8) & 255, bc & 255);
+                FillRoundRectGradient(surface_, x, capT, x + cw, capB, cw * 0.5f, top, g_rcCfg.grad ? bottom : top);
             }
         }
 
@@ -25422,7 +25601,7 @@ class AskCard {
                 if (HIMC context = ImmGetContext(hwnd)) {
                     COMPOSITIONFORM form{};
                     form.dwStyle = CFS_POINT;
-                    form.ptCurrentPos.x = inputText_.left - inputScroll_ + CaretX(caret_);
+                    form.ptCurrentPos.x = inputText_.left + CaretIndent() - inputScroll_ + CaretX(caret_);
                     form.ptCurrentPos.y = inputRect_.top + SI(10);
                     ImmSetCompositionWindow(context, &form);
                     ImmReleaseContext(hwnd, context);
@@ -29653,6 +29832,13 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"textBackground", L"Background", L"A box behind the text makes it easy to read on any picture.", L"none", {{L"none", L"None, with a shadow or outline"}, {L"pen", L"The pen color"}, {L"dark", L"Dark"}}, 0, 100, 4, L"Text"},
 {K::Color, L"textColor", L"Text color", L"In hexadecimal. The color of the words you type on the snip.", L"#FFFFFF", {}, 0, 100, 4, L"Text"},
 {K::Check, L"textOutline", L"Outline", L"A thin edge around the letters, in a color that stands out, so text stays readable on any picture.", L"1", {}, 0, 100, 4, L"Text"},
+{K::Check, L"caretGradient", L"Gradient caret", L"The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone.", L"1", {}, 0, 100, 4, L"Typing caret"},
+{K::Color, L"caretTop", L"Caret top color", L"In hexadecimal, like #89B4FA (Catppuccin blue).", L"#89B4FA", {}, 0, 100, 4, L"Typing caret"},
+{K::Color, L"caretBottom", L"Caret bottom color", L"In hexadecimal, like #CBA6F7 (Catppuccin mauve).", L"#CBA6F7", {}, 0, 100, 4, L"Typing caret"},
+{K::Number, L"caretWidth", L"Caret width", L"1 to 4 pixels (Suggested: 2).", L"2", {}, 1, 4, 4, L"Typing caret"},
+{K::Number, L"caretGap", L"Caret gap", L"2 to 4 pixels (Suggested: 3). The space between the caret and the text, so it never touches a letter.", L"3", {}, 2, 4, 4, L"Typing caret"},
+{K::Check, L"caretBlink", L"Blinking caret", L"Off, the caret stays on.", L"1", {}, 0, 100, 4, L"Typing caret"},
+{K::Check, L"caretAdaptive", L"Adaptive caret", L"On, the caret on a text note takes the note's own color instead of the gradient. Off, every typing caret is the blue to mauve bar.", L"0", {}, 0, 100, 4, L"Typing caret"},
 {K::Choice, L"stepStyle", L"Step labels", L"What the numbered steps count with.", L"numbers", {{L"numbers", L"1, 2, 3"}, {L"letters", L"A, B, C"}, {L"lettersLower", L"a, b, c"}, {L"roman", L"I, II, III"}, {L"romanLower", L"i, ii, iii"}}, 0, 100, 4, L"Steps"},
 {K::Number, L"stepStart", L"Start at", L"1 to 99 (Suggested: 1).", L"1", {}, 1, 99, 4, L"Steps"},
 {K::Number, L"stepSize", L"Step size (%)", L"50 to 300 (Suggested: 100).", L"100", {}, 50, 300, 4, L"Steps"},

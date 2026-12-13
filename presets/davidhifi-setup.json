@@ -164,7 +164,7 @@
     },
     {
       "id": "local@peek",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "accentColor": "#cba6f7",
         "alwaysOnTop": 1,
@@ -440,7 +440,7 @@
     },
     {
       "id": "local@seamless-chromium-browsers",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "accentEnd": "#CBA6F7",
         "accentStart": "#89B4FA",
@@ -674,7 +674,7 @@
     },
     {
       "id": "local@seamless-controls",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "DarkModeExcludeList[0].target": "",
         "DeleteBoxSection.Enabled": 1,
@@ -693,6 +693,13 @@
         "ExplorerSection.NavPillNoClip": 0,
         "ExplorerSection.NeutralSelection": 0,
         "ExplorerSection.StatusBarWidth": "off",
+        "ExplorerSection.TypingCaret": 1,
+        "ExplorerSection.TypingCaretBlink": 1,
+        "ExplorerSection.TypingCaretBottom": "CBA6F7",
+        "ExplorerSection.TypingCaretGap": "3",
+        "ExplorerSection.TypingCaretSpeed": "1150",
+        "ExplorerSection.TypingCaretTop": "89B4FA",
+        "ExplorerSection.TypingCaretWidth": "2",
         "GeneralSection.AccentGradients": 1,
         "GeneralSection.EnableDarkMode": 1,
         "GeneralSection.Enabled": 1,
@@ -1078,7 +1085,7 @@
     },
     {
       "id": "local@seamless-download-manager",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "clipboardOffer": 1,
         "finishPopup": 1,
@@ -2894,7 +2901,7 @@
     },
     {
       "id": "local@seamless-settings-styler",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "cleanup.activation": 1,
         "cleanup.carbon": 1,
@@ -3037,6 +3044,13 @@
         "boxCornerRadius": 6,
         "boxFill": "none",
         "captureCursor": 1,
+        "caretAdaptive": 0,
+        "caretBlink": 1,
+        "caretBottom": "#CBA6F7",
+        "caretGap": 3,
+        "caretGradient": 1,
+        "caretTop": "#89B4FA",
+        "caretWidth": 2,
         "catchKeys": 1,
         "copyToClipboard": 1,
         "crosshairLines": 0,
@@ -5162,7 +5176,7 @@
     },
     {
       "id": "local@seamless-title-bars",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "SettingsChangeTime": 1796190631,
         "basicFrames.enabled": 0,
@@ -6057,6 +6071,11 @@
         "autoBlockedApps[0].appPath": "",
         "autoBlockedApps[0].direction": "fully_offline",
         "autoBlockedApps[0].includeChildProcesses": 1,
+        "caretBlink": 1,
+        "caretBottom": "#CBA6F7",
+        "caretGradient": 1,
+        "caretTop": "#89B4FA",
+        "caretWidth": 2,
         "confirmBoxBackdrop": 1,
         "confirmBoxGlass": 1,
         "confirmBoxSize": "large",

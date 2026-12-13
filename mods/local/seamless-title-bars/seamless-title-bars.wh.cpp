@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.4.0
+// @version         1.4.1
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -77,6 +77,14 @@ switch, so you only turn on what you want.
   restarts (sign out and back in).
 - Spotify options marked with * need a Spotify restart.
 - Changing the native frames app list needs those apps restarted.
+
+## What's new in 1.4.1
+- Fixed the title dock pill sitting to the right of the icon and title: a
+  guard added in 1.4.0 compared the pill's position inside its own drawing
+  surface with a window position, so on centred titles the pill was pushed
+  right by however far the title sits from the window's left edge and the
+  icon ended up on or outside the pill's left border. The guard is gone;
+  the corner-padding fix from 1.4.0 stays.
 
 ## What's new in 1.4.0
 - Carries everything from 1.3.39 and 1.3.40, including the "Same menu in File
@@ -3112,7 +3120,6 @@ static void DrawDock(ID2D1RenderTarget* rt, D2D1_POINT_2F o) {
     float oB = roundf(o.y + c.mtop + c.mh + c.padYeff);
     float oR = c.rightFromVisual ? oL + c.visW : roundf(o.x + c.mleft + c.mw + c.R);
     if (oR > oL + c.visW) oR = oL + c.visW;
-    if (oL < c.visL) oL = c.visL;   // never draw outside the title's own slot
     if (oT < 0) oT = 0;
     if (g_settings.debugLog) {
         D2D1_SIZE_F sz = rt->GetSize();

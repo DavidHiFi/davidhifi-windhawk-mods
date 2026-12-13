@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-chromium-browsers",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "accentEnd": "#CBA6F7",
         "accentStart": "#89B4FA",

@@ -2,7 +2,7 @@
 // @id              seamless-windows-firewall
 // @name            Seamless Windows Firewall
 // @description     Block or allow any app's internet in one click, from the tray icon or a shortcut
-// @version 1.3.5
+// @version 1.3.6
 // @author          DavidHiFi, Ashix
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -125,6 +125,10 @@ Change or clear any of them in the settings.
   policy blocks another tool left behind, so it needs no restart.
 - Two rows in the tray menu: turn Windows Defender off or back on in one click,
   and jump straight to the Defender page.
+
+## What's new in 1.3.5
+
+- The caret in the Cycle Mode number boxes is the house caret: a rounded bar that fades from blue to mauve, clear of the digits. Gradient, colors, width and blinking are in Settings under Cycle Mode, Typing caret.
 
 ## What's new in 1.2.13
 
@@ -295,6 +299,21 @@ Based on [!Net](https://windhawk.net/mods/not-net) by Ashix.
 - showCycleMs: false
   $name: "Milliseconds box"
   $description: "Show a box for milliseconds in the timer window."
+- caretGradient: true
+  $name: Gradient caret
+  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone."
+- caretTop: "#89B4FA"
+  $name: Caret top color
+  $description: "In hexadecimal, like #89B4FA (Catppuccin blue)."
+- caretBottom: "#CBA6F7"
+  $name: Caret bottom color
+  $description: "In hexadecimal, like #CBA6F7 (Catppuccin mauve)."
+- caretWidth: 2
+  $name: Caret width
+  $description: "1 to 4 pixels (Suggested: 2)."
+- caretBlink: true
+  $name: Blinking caret
+  $description: "Off, the caret stays on."
 - toggleForegroundApp: "Ctrl+Alt+F"
   $name: "Block or allow the app in front"
   $description: "Press the keys in the box. Backspace clears it."
@@ -3885,8 +3904,97 @@ static void OpenWindhawkSettingsUI() {
     swfset::OpenSettingsWindow();
 }
 
+// ==== RiceCaret: the owner's typing caret, GDI+ (gold standard 2026-12-11) ====
+// A rounded vertical bar, blue #89B4FA (top) to mauve #CBA6F7 (bottom), 2 px wide by default.
+// Solid top colour when the gradient is off or the gradient brush cannot be made.
+// The mod keeps its own blink timer: it draws the caret only while its "on" phase is up
+// (or always when RiceCaret_BlinkOn() is false).
+// Needs <gdiplus.h>, <windows.h>, <wchar.h>. Settings keys: caretGradient, caretTop, caretBottom,
+// caretWidth, caretBlink (see RiceCaret_Load). No gap setting: this helper is for centred number
+// fields, where the mod places the bar a fixed few pixels from the digits.
+struct RiceCaretCfg {
+    bool grad = true, blink = true;
+    UINT32 top = 0x89B4FA, bot = 0xCBA6F7;  // 0xRRGGBB
+    int width = 2;
+};
+static RiceCaretCfg g_rcCfg;
+
+static bool RiceCaret_ParseHex(PCWSTR s, UINT32& rgb) {
+    if (!s) return false;
+    while (*s == L' ') s++;
+    if (*s == L'#') s++;
+    size_t n = wcslen(s);
+    while (n && s[n - 1] == L' ') n--;
+    if (n != 6) return false;
+    UINT32 v = 0;
+    for (size_t i = 0; i < 6; i++) {
+        WCHAR c = s[i];
+        int d = c >= L'0' && c <= L'9' ? c - L'0' : c >= L'a' && c <= L'f' ? c - L'a' + 10 : c >= L'A' && c <= L'F' ? c - L'A' + 10 : -1;
+        if (d < 0) return false;
+        v = v * 16 + (UINT32)d;
+    }
+    rgb = v;
+    return true;
+}
+
+// Reads the five settings. Call from the mod's settings loader (init and Wh_ModSettingsChanged).
+static void RiceCaret_Load() {
+    RiceCaretCfg c;
+    c.grad = Wh_GetIntSetting(L"caretGradient") != 0;
+    c.blink = Wh_GetIntSetting(L"caretBlink") != 0;
+    c.width = Wh_GetIntSetting(L"caretWidth");
+    if (c.width < 1) c.width = 1;
+    if (c.width > 4) c.width = 4;
+    PCWSTR t = Wh_GetStringSetting(L"caretTop");
+    PCWSTR b = Wh_GetStringSetting(L"caretBottom");
+    RiceCaret_ParseHex(t, c.top);
+    RiceCaret_ParseHex(b, c.bot);
+    Wh_FreeStringSetting(t);
+    Wh_FreeStringSetting(b);
+    g_rcCfg = c;
+}
+
+static bool RiceCaret_BlinkOn() { return g_rcCfg.blink; }
+// Width of the bar, scaled (scale = the DPI factor for pixels).
+static float RiceCaret_W(float scale = 1) { return (float)g_rcCfg.width * scale; }
+// Bar top and bottom: about 1.3 x the font size, centred on midY, never taller than the line.
+static void RiceCaret_Span(float midY, float fontPx, float lineH, float& top, float& bottom) {
+    float h = fontPx * 1.3f;
+    if (lineH > 0 && h > lineH) h = lineH;
+    top = midY - h / 2;
+    bottom = midY + h / 2;
+}
+
+// Draws the bar with its left edge at x, from top to bottom. Brushes and path are made per draw
+// (a caret paints a few times a second), so nothing stale can outlive a rebuilt target.
+static void RiceCaret_Draw(Gdiplus::Graphics& g, float x, float top, float bottom, float scale = 1) {
+    if (bottom <= top) return;
+    float w = RiceCaret_W(scale);
+    auto col = [](UINT32 rgb) { return Gdiplus::Color(255, (BYTE)(rgb >> 16), (BYTE)(rgb >> 8), (BYTE)rgb); };
+    float d = std::min(w, bottom - top);  // ends are half circles: radius = width / 2
+    Gdiplus::GraphicsPath bar;  // straight sides between the two end caps
+    bar.AddArc(x, top, d, d, 180.0f, 180.0f);
+    bar.AddArc(x, bottom - d, d, d, 0.0f, 180.0f);
+    bar.CloseFigure();
+    Gdiplus::SmoothingMode oldSm = g.GetSmoothingMode();
+    g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+    Gdiplus::LinearGradientBrush* gb = nullptr;
+    if (g_rcCfg.grad)
+        gb = new Gdiplus::LinearGradientBrush(Gdiplus::PointF(x, top), Gdiplus::PointF(x, bottom), col(g_rcCfg.top), col(g_rcCfg.bot));
+    if (gb && gb->GetLastStatus() == Gdiplus::Ok) {
+        g.FillPath(gb, &bar);
+    } else {  // solid fallback: the top colour
+        Gdiplus::SolidBrush sb(col(g_rcCfg.top));
+        g.FillPath(&sb, &bar);
+    }
+    delete gb;
+    g.SetSmoothingMode(oldSm);
+}
+// ==== end RiceCaret (GDI+) ====
+
 static void LoadSettings() {
     ModSettings next;
+    RiceCaret_Load();
 
     auto sDir = WindhawkUtils::StringSetting::make(L"defaultDirection");
     next.defaultDirection = ParseDirection(sDir.get());
@@ -7503,16 +7611,19 @@ static void PaintCyclePopup(HWND hwnd, CyclePopupState* st) {
             const std::wstring& disp = isEmpty ? L"0" : txt;
             g.DrawString(disp.c_str(), -1, &numFont, tRf, &sfCenter, isEmpty ? &mutedBr : &whiteBr);
 
-            if (st->focusedField == fieldId && st->caretVisible && GetFocus() == hwnd) {
-                Gdiplus::REAL cx = (Gdiplus::REAL)r.left + (Gdiplus::REAL)(r.right - r.left) * 0.5f;
-                if (!isEmpty) {
-                    Gdiplus::RectF measured{};
-                    g.MeasureString(disp.c_str(), -1, &numFont, Gdiplus::PointF(0, 0), &measured);
-                    cx = (Gdiplus::REAL)r.left + ((Gdiplus::REAL)(r.right - r.left) + measured.Width) * 0.5f + 1.0f;
-                }
-                cx = std::min<Gdiplus::REAL>(cx, (Gdiplus::REAL)(r.right - DpiScale(6, dpi)));
-                Gdiplus::Pen caretPen(Moc(fwc::text, 0.92), 1.5f);
-                g.DrawLine(&caretPen, cx, (Gdiplus::REAL)(r.top + DpiScale(8, dpi)), cx, (Gdiplus::REAL)(r.bottom - DpiScale(8, dpi)));
+            if (st->focusedField == fieldId && (st->caretVisible || !RiceCaret_BlinkOn()) && GetFocus() == hwnd) {
+                // The number is centred. The bar sits a few pixels left of the grey 0 when the box is empty,
+                // and the same distance right of the last digit otherwise. It never touches a digit.
+                Gdiplus::RectF measured{};
+                g.MeasureString(disp.c_str(), -1, &numFont, Gdiplus::PointF(0, 0), Gdiplus::StringFormat::GenericTypographic(), &measured);
+                float sc = (float)dpi / 96.0f;
+                float cw = RiceCaret_W(sc), cgap = 3.0f * sc;
+                float mid = (float)r.left + (float)(r.right - r.left) * 0.5f;
+                float cx = isEmpty ? mid - measured.Width * 0.5f - cgap - cw : mid + measured.Width * 0.5f + cgap;
+                cx = std::max((float)r.left + 2.0f * sc, std::min(cx, (float)r.right - cw - 4.0f * sc));
+                float capT, capB;
+                RiceCaret_Span((float)(r.top + r.bottom) * 0.5f, numFont.GetSize(), (float)(r.bottom - r.top) - 12.0f * sc, capT, capB);
+                RiceCaret_Draw(g, std::round(cx), capT, capB, sc);
             }
 
             if (subLbl) {
@@ -11875,6 +11986,11 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"enableCycleScheduler", L"Cycle Mode", L"Block and allow an app on a timer. Double-click or right-click an app in the panel to set it up.", L"1", {}, 0, 100, 2, L"Cycle Mode"},
 {K::Check, L"rememberCycleTemplates", L"Remember each app's timer", L"The last timer you used for an app fills in next time. It never starts by itself.", L"1", {}, 0, 100, 2, L"Cycle Mode"},
 {K::Check, L"showCycleMs", L"Milliseconds box", L"Show a box for milliseconds in the timer window.", L"0", {}, 0, 100, 2, L"Cycle Mode"},
+{K::Check, L"caretGradient", L"Gradient caret", L"The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone.", L"1", {}, 0, 100, 2, L"Typing caret"},
+{K::Color, L"caretTop", L"Caret top color", L"In hexadecimal, like #89B4FA (Catppuccin blue).", L"#89B4FA", {}, 0, 100, 2, L"Typing caret"},
+{K::Color, L"caretBottom", L"Caret bottom color", L"In hexadecimal, like #CBA6F7 (Catppuccin mauve).", L"#CBA6F7", {}, 0, 100, 2, L"Typing caret"},
+{K::Number, L"caretWidth", L"Caret width", L"1 to 4 pixels (Suggested: 2).", L"2", {}, 1, 4, 2, L"Typing caret"},
+{K::Check, L"caretBlink", L"Blinking caret", L"Off, the caret stays on.", L"1", {}, 0, 100, 2, L"Typing caret"},
 {K::Hotkey, L"toggleForegroundApp", L"Block or allow the app in front", L"Press the keys in the box. Backspace clears it.", L"Ctrl+Alt+F", {}, 0, 100, 3, L"Shortcuts"},
 {K::Hotkey, L"expandCollapsePill", L"Open or close the panel", L"", L"Ctrl+Alt+Shift+F", {}, 0, 100, 3, L"Shortcuts"},
 {K::Hotkey, L"restoreAll", L"Allow every blocked app again", L"Off by default. Pick keys that no other app uses.", L"", {}, 0, 100, 3, L"Shortcuts"},

@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@peek",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "accentColor": "#cba6f7",
         "alwaysOnTop": 1,
