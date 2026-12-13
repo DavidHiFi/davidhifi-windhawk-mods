@@ -2,7 +2,7 @@
 // @id           better-volume-mixer-plus
 // @name         Seamless Volume Mixer
 // @description  A compact tray volume mixer with per-app volume up to 1000%, a per-app compressor, and per-app output and input devices
-// @version      1.4.46
+// @version      1.4.47
 // @author       DavidHiFi, 0Allu, shubho
 // @github       https://github.com/DavidHiFi
 // @homepage     https://github.com/DavidHiFi/davids-windhawk-mods
@@ -122,9 +122,9 @@ Boost and compressor from
 - restingEdges: true
   $name: Edges at rest
   $description: Give every row a thin grey edge even when the pointer is not over it, so each one reads as its own card. The blue to mauve edge still fades in on hover. On by default.
-- buttonEdges: false
+- buttonEdges: true
   $name: Edges on small buttons
-  $description: Draw the resting edge around the small elements in each row (the app icon tile and the compressor, expand, percentage, pin and mute buttons). Turn off for a cleaner row with edges only on hover. Off by default.
+  $description: Draw the resting edge around the small buttons inside each row (compressor, expand, percentage, pin and mute). Turn off for a cleaner row with edges only on hover. On by default.
 - edgeWidth: 2
   $name: Edge width
   $description: Width of the resting and hover edges, in pixels at 100% scaling. Valid range is 1 to 4; default is 2.
@@ -1092,7 +1092,7 @@ struct Settings {
     bool exactVolumeEntry = true;
     bool trayVolumeNumber = false;
     bool restingEdges = true;
-    bool buttonEdges = false;
+    bool buttonEdges = true;
     bool ringHoverOnly = true;
     int edgeWidth = 2;
     int restEdgeOpacity = 90;
@@ -1251,6 +1251,7 @@ struct RowVisual {
     float hover = 0.0f;
     float selection = 0.0f, muteHover = 0.0f, pinHover = 0.0f, percentHover = 0.0f;
     float compHover = 0.0f, chevronHover = 0.0f, paramHover[4] = {};
+    float expand = 0.0f;  // compressor panel unfold, 0 shut to 1 open
     float volume = 0.0f;
     float peak = 0.0f;
     bool initialized = false;
@@ -1262,6 +1263,8 @@ int g_hoverPageButton = -1;
 float g_closeHoverAmount;
 float g_outputHoverAmount, g_outputSelectAmount, g_pageHoverAmounts[2];
 POINT g_hoverPoint{-1, -1};
+ULONGLONG g_pageAnimStart = 0;  // page flip slide: start tick, 0 = not running
+int g_pageAnimDir = 0;          // +1 next page, -1 previous
 float g_frameSeconds = 0.016f;
 ULONGLONG g_lastPaintTime;
 ULONGLONG g_openTime;
@@ -1596,10 +1599,32 @@ void UpdatePaintTimer(HWND hWnd) {
         g_frameAnimating || g_openTime || g_dragRow != DRAG_NONE, g_frameHasAudio));
 }
 
+// The shared motion switch (HKCU\Software\DavidHiFi\Motion\Enabled). When the
+// owner set it explicitly it wins over the Windows animation switch; when it is
+// absent, the Windows switch decides, as stock apps do.
+bool GlobalMotionSetting(bool& enabled) {
+    DWORD value = 1, size = sizeof(value);
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Enabled",
+                     RRF_RT_REG_DWORD, nullptr, &value, &size) != ERROR_SUCCESS)
+        return false;
+    enabled = value != 0;
+    return true;
+}
+
+bool WindowsClientAnimationOn() {
+    BOOL on = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &on, 0);
+    return on != FALSE;
+}
+
 float MixerMotionScale() {
-    BOOL enabled = TRUE;
-    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &enabled, 0);
-    if (!enabled || !g_settings.animations) return 0.0f;
+    if (!g_settings.animations) return 0.0f;
+    bool globalOn = true;
+    if (GlobalMotionSetting(globalOn)) {
+        if (!globalOn) return 0.0f;
+    } else if (!WindowsClientAnimationOn()) {
+        return 0.0f;
+    }
     auto parseLevel = [](PCWSTR s) -> float {
         if (!_wcsicmp(s, L"veryQuick")) return 0.5f;
         if (!_wcsicmp(s, L"quick")) return 0.75f;
@@ -1613,10 +1638,7 @@ float MixerMotionScale() {
         float sc = parseLevel(g_settings.animationSpeed.c_str());
         if (sc > 0.0f) return sc;
     }
-    DWORD globOn = 1, sz = sizeof(globOn);
-    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Enabled",
-                     RRF_RT_REG_DWORD, nullptr, &globOn, &sz) == ERROR_SUCCESS && !globOn)
-        return 0.0f;
+    DWORD sz = 0;
     WCHAR sp[32]{};
     sz = sizeof(sp);
     if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
@@ -3447,11 +3469,40 @@ bool IsVisibleRowExpanded(int visibleRow) {
            IsRowExpanded(g_scrollRow + visibleRow - 1);
 }
 
+std::wstring VisualKeyForRow(int dataRow) {
+    if (dataRow < 0 || dataRow >= static_cast<int>(g_apps->size()))
+        return L"master";
+    const AppSession& app = (*g_apps)[dataRow];
+    return L"app:" + std::to_wstring(app.processId) + L":" + app.name;
+}
+
+// How far this row's compressor panel is unfolded right now (0 shut, 1 open).
+// A row never drawn yet snaps to its target instead of animating unseen.
+float ExpandAmountFor(int dataRow) {
+    auto it = g_rowVisuals.find(VisualKeyForRow(dataRow));
+    if (it == g_rowVisuals.end() || !it->second.initialized)
+        return IsRowExpanded(dataRow) ? 1.0f : 0.0f;
+    return it->second.expand;
+}
+
+int AnimatedPanelPx(int dataRow) {
+    return static_cast<int>(std::lround(PanelHeight() * ExpandAmountFor(dataRow)));
+}
+
+bool ExpandAnimating() {
+    for (int i = 1; i <= VisibleAppCount(); ++i) {
+        int row = g_scrollRow + i - 1;
+        float target = IsRowExpanded(row) ? 1.0f : 0.0f;
+        if (std::abs(ExpandAmountFor(row) - target) > 0.001f) return true;
+    }
+    return false;
+}
+
 int RowTop(int visibleRow) {
     int top = HeaderHeight() + visibleRow * RowHeight() +
               (visibleRow > 0 ? SectionGap() : 0);
     for (int i = 1; i < visibleRow; ++i) {
-        if (IsVisibleRowExpanded(i)) top += PanelHeight();
+        top += AnimatedPanelPx(g_scrollRow + i - 1);
     }
     return top;
 }
@@ -3517,6 +3568,8 @@ void ChangePage(HWND window, int delta) {
     g_scrollRow = page * PageSize();
     SelectRow(g_scrollRow);
     g_hoverRow = DRAG_NONE;
+    g_pageAnimStart = GetTickCount64();
+    g_pageAnimDir = delta > 0 ? 1 : -1;
     InvalidateRect(window, nullptr, FALSE);
 }
 
@@ -3530,10 +3583,10 @@ int PopupHeight() {
                                    PageSize()));
     int panels = 0;
     for (int i = 1; i <= VisibleAppCount(); ++i) {
-        if (IsVisibleRowExpanded(i)) ++panels;
+        panels += AnimatedPanelPx(g_scrollRow + i - 1);
     }
     return HeaderHeight() + RowHeight() * (1 + slots) + SectionGap() +
-           PanelHeight() * panels + FooterHeight(PageCount() > 1);
+           panels + FooterHeight(PageCount() > 1);
 }
 
 RECT PageButtonRect(bool next, const RECT& client) {
@@ -4536,10 +4589,12 @@ void DrawEdge(HDC dc, const RECT& rect, int diameter, float amount, float restin
     graphics.DrawPath(&pen, &path);
 }
 
-float RestEdge(bool button) {
-    if (!g_settings.restingEdges) return 0.0f;
-    return button && !g_settings.buttonEdges ? 0.0f : 1.0f;
-}
+// One edge rule for the whole mixer: rows, the output picker and the page
+// buttons carry the resting edge while restingEdges is on; the small buttons
+// inside a row need buttonEdges on as well. Hover and selected states fade
+// the gradient in over the same width.
+float RowEdge() { return g_settings.restingEdges ? 1.0f : 0.0f; }
+float ButtonEdge() { return g_settings.restingEdges && g_settings.buttonEdges ? 1.0f : 0.0f; }
 
 void DrawStateSurface(HDC dc, const RECT& rect, COLORREF base, float hover, float selected,
                       float resting = 0.0f) {
@@ -4717,7 +4772,7 @@ void DrawBoostPanel(HDC dc, int visibleRow, int dataRow, int clientWidth,
 
 void DrawMuteButton(HDC dc, int visibleRow, int clientWidth, bool muted, float hover) {
     RECT button = MuteRectForRow(visibleRow, clientWidth);
-    DrawStateSurface(dc, button, g_theme.panel, hover, muted ? 1.0f : 0.0f, RestEdge(true));
+    DrawStateSurface(dc, button, g_theme.panel, hover, muted ? 1.0f : 0.0f, ButtonEdge());
     DrawLabel(dc, muted ? L"\uE74F" : L"\uE767", button, g_symbolFont,
               muted ? g_theme.accent : IconColor(),
               DT_CENTER | DT_VCENTER | DT_SINGLELINE);
@@ -4775,13 +4830,15 @@ void DrawAudioRow(HDC dc, int visibleRow, int dataRow, int clientWidth) {
         visual.peak = EaseTowards(visual.peak, peak, peak > visual.peak ? 35.0f : 8.0f);
     }
     bool expanded = !master && IsRowExpanded(dataRow);
+    AnimateState(visual.expand, expanded);
     RECT rowRect = {Scale(12), top, clientWidth - Scale(12),
-                    top + RowHeight() - Scale(2) + (expanded ? PanelHeight() : 0)};
+                    top + RowHeight() - Scale(2) +
+                        static_cast<int>(std::lround(PanelHeight() * visual.expand))};
     COLORREF base = master ? g_theme.panel : g_theme.background;
     AnimateState(visual.selection, g_selectedRow == dataRow || g_dragRow == dataRow);
     // The master pill keeps a resting grey edge, matching the pagination
     // pills, so the pill still reads as a control when nothing is hovered.
-    DrawStateSurface(dc, rowRect, base, visual.hover, visual.selection, RestEdge(false));
+    DrawStateSurface(dc, rowRect, base, visual.hover, visual.selection, RowEdge());
     RECT muteTarget = MuteRectForRow(visibleRow, clientWidth);
     RECT pinTarget = PinRectForRow(visibleRow, clientWidth);
     RECT percentTarget = PercentRectForRow(visibleRow, clientWidth);
@@ -4789,14 +4846,8 @@ void DrawAudioRow(HDC dc, int visibleRow, int dataRow, int clientWidth) {
     AnimateState(visual.pinHover, !master && g_hoverRow == dataRow && PtInRect(&pinTarget, g_hoverPoint));
     AnimateState(visual.percentHover, g_hoverRow == dataRow && PtInRect(&percentTarget, g_hoverPoint));
 
+    // No tile box: the icon sits straight on the row.
     RECT iconTile = IconTileRectForRow(visibleRow);
-    // The tile bubble follows the small-element setting; off, the icon sits
-    // straight on the row with no box around it.
-    if (g_settings.buttonEdges) {
-        DrawSurface(dc, iconTile, Scale(10),
-                    master ? g_theme.background : g_theme.panel);
-        DrawEdge(dc, iconTile, Scale(10), 0.0f, 1.0f);
-    }
     if (icon) {
         int iconSize = Scale(24);
         DrawIconEx(dc,
@@ -4817,7 +4868,7 @@ void DrawAudioRow(HDC dc, int visibleRow, int dataRow, int clientWidth) {
                static_cast<int>(level * 100.0f + 0.5f));
     RECT percentRect = PercentRectForRow(visibleRow, clientWidth);
     DrawStateSurface(dc, percentRect, base, visual.percentHover,
-        g_volumeEntry && g_volumeEntryRow == dataRow ? 1.0f : 0.0f, RestEdge(true));
+        g_volumeEntry && g_volumeEntryRow == dataRow ? 1.0f : 0.0f, ButtonEdge());
     // While this row's slider is being dragged, the percentage changes on
     // almost every frame, so a cache keyed on the exact string is a
     // guaranteed miss. Falling back to plain GDI text here avoids paying for
@@ -4836,7 +4887,7 @@ void DrawAudioRow(HDC dc, int visibleRow, int dataRow, int clientWidth) {
     if (!master) {
         RECT pin = PinRectForRow(visibleRow, clientWidth);
         bool pinned = (*g_apps)[dataRow].pinned;
-        DrawStateSurface(dc, pin, base, visual.pinHover, pinned ? 1.0f : 0.0f, RestEdge(true));
+        DrawStateSurface(dc, pin, base, visual.pinHover, pinned ? 1.0f : 0.0f, ButtonEdge());
         DrawLabel(dc, pinned ? L"\uE840" : L"\uE718", pin, g_symbolFont,
                   pinned ? g_theme.accent : IconColor(),
                   DT_CENTER | DT_VCENTER | DT_SINGLELINE);
@@ -4847,15 +4898,22 @@ void DrawAudioRow(HDC dc, int visibleRow, int dataRow, int clientWidth) {
         RECT chevron = ChevronRectForRow(visibleRow, clientWidth);
         AnimateState(visual.compHover, g_hoverRow == dataRow && PtInRect(&comp, g_hoverPoint));
         AnimateState(visual.chevronHover, g_hoverRow == dataRow && PtInRect(&chevron, g_hoverPoint));
-        DrawStateSurface(dc, comp, base, visual.compHover, compressor ? 1.0f : 0.0f, RestEdge(true));
+        DrawStateSurface(dc, comp, base, visual.compHover, compressor ? 1.0f : 0.0f, ButtonEdge());
         DrawLabel(dc, L"\uE9E9", comp, g_symbolFont,
                   compressor ? g_theme.accent : IconColor(),
                   DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-        DrawStateSurface(dc, chevron, base, visual.chevronHover, expanded ? 1.0f : 0.0f, RestEdge(true));
+        DrawStateSurface(dc, chevron, base, visual.chevronHover, expanded ? 1.0f : 0.0f, ButtonEdge());
         DrawLabel(dc, expanded ? L"\uE70E" : L"\uE70D", chevron, g_symbolFont,
                   expanded ? g_theme.accent : IconColor(),
                   DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-        if (expanded) DrawBoostPanel(dc, visibleRow, dataRow, clientWidth, visual);
+        if (visual.expand > 0.01f) {
+            int saved = SaveDC(dc);
+            RECT clip = {rowRect.left, top + RowHeight() - Scale(2),
+                         rowRect.right, rowRect.bottom};
+            IntersectClipRect(dc, clip.left, clip.top, clip.right, clip.bottom);
+            DrawBoostPanel(dc, visibleRow, dataRow, clientWidth, visual);
+            RestoreDC(dc, saved);
+        }
     }
 }
 
@@ -4876,7 +4934,7 @@ void RenderMixerContents(HDC dc, const RECT& client) {
     RECT pickerRect = OutputPickerRect(client.right);
     AnimateState(g_outputHoverAmount, g_outputHovered);
     AnimateState(g_outputSelectAmount, g_outputMenuOpen);
-    DrawStateSurface(dc, pickerRect, g_theme.panel, g_outputHoverAmount, g_outputSelectAmount, RestEdge(true));
+    DrawStateSurface(dc, pickerRect, g_theme.panel, g_outputHoverAmount, g_outputSelectAmount, RowEdge());
     RECT deviceIconRect = {pickerRect.left + Scale(8), pickerRect.top,
                            pickerRect.left + Scale(34), pickerRect.bottom};
     DrawLabel(dc, L"\uE7F5", deviceIconRect, g_symbolFont, IconColor(),
@@ -4892,7 +4950,7 @@ void RenderMixerContents(HDC dc, const RECT& client) {
 
     RECT closeRect = CloseButtonRect(client.right);
     AnimateState(g_closeHoverAmount, g_closeHovered);
-    DrawStateSurface(dc, closeRect, g_theme.background, g_closeHoverAmount, 0, RestEdge(true));
+    DrawStateSurface(dc, closeRect, g_theme.background, g_closeHoverAmount, 0, ButtonEdge());
     DrawLabel(dc, L"\uE8BB", closeRect, g_symbolFont, IconColor(),
               DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 
@@ -4923,10 +4981,26 @@ void RenderMixerContents(HDC dc, const RECT& client) {
                       empty, g_bodyFont, g_theme.secondaryText,
                       DT_CENTER | DT_VCENTER | DT_WORDBREAK);
         } else {
+            // Page flips slide the new rows in; the offset eases out over 180 ms.
+            int slidePx = 0;
+            if (g_pageAnimStart && g_motionEnabled) {
+                float t = static_cast<float>(GetTickCount64() - g_pageAnimStart) / 180.0f;
+                if (t < 1.0f) {
+                    float ease = 1.0f - std::pow(1.0f - t, 3.0f);
+                    slidePx = static_cast<int>(std::lround(
+                        Scale(14) * g_pageAnimDir * (1.0f - ease)));
+                    g_frameAnimating = true;
+                } else {
+                    g_pageAnimStart = 0;
+                }
+            }
+            int saved = slidePx ? SaveDC(dc) : 0;
+            if (slidePx) SetViewportOrgEx(dc, slidePx, 0, nullptr);
             int count = VisibleAppCount();
             for (int i = 0; i < count; i++) {
                 DrawAudioRow(dc, i + 1, g_scrollRow + i, client.right);
             }
+            if (slidePx) RestoreDC(dc, saved);
         }
     }
 
@@ -4935,7 +5009,7 @@ void RenderMixerContents(HDC dc, const RECT& client) {
             RECT button = PageButtonRect(next, client);
             bool hovered = g_hoverPageButton == (next ? 1 : 0);
             float hover = AnimateState(g_pageHoverAmounts[next ? 1 : 0], hovered);
-            DrawStateSurface(dc, button, g_theme.panel, hover, 0, RestEdge(true));
+            DrawStateSurface(dc, button, g_theme.panel, hover, 0, RowEdge());
             DrawLabel(dc, next ? L"Next" : L"Previous", button, g_smallFont,
                       g_theme.text, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
         }
@@ -5674,7 +5748,18 @@ void ShowMixer(HWND hWnd) {
         g_openTime = g_motionEnabled ? GetTickCount64() : 0;
         g_lastPaintTime = 0;
         g_hoverRow = DRAG_NONE;
+        // The pointer may already be inside the popup (it opens above the tray
+        // icon): no WM_MOUSEMOVE will fire until it moves, so test it now.
         g_popupHover = false;
+        {
+            POINT cursor{};
+            RECT client{};
+            if (GetCursorPos(&cursor) && GetClientRect(hWnd, &client)) {
+                POINT local = cursor;
+                if (ScreenToClient(hWnd, &local) && PtInRect(&client, local))
+                    g_popupHover = true;
+            }
+        }
         g_mouseTracking = false;
         g_gpuChromeDirty = true;
         g_closeHovered = false;
@@ -7460,6 +7545,7 @@ LRESULT CALLBACK WindowProc(HWND hWnd, UINT message, WPARAM wParam,
                 return 0;
             }
             if (wParam == TIMER_METERS && IsWindowVisible(hWnd)) {
+                if (ExpandAnimating()) PositionMixer(hWnd);
                 InvalidateRect(hWnd, nullptr, FALSE);
                 return 0;
             }
@@ -8205,8 +8291,6 @@ static LRESULT CALLBACK AimProc(INT code, WPARAM w, LPARAM l)
 // Open and close motion, the same as the Seamless Workshop menu: 160 ms ease-out in, 120 ms
 // ease-in out, an 8 px rise (10 px for slide only), from the shared "All mods" motion settings.
 // Only the first menu of a session moves; submenus appear at once, as in the Workshop.
-static const WCHAR* const kMotionProp = L"SeamlessMenuMotion";   // style + 1 | scale percent << 8
-static const WCHAR* const kBaseYProp = L"SeamlessMenuMotionY";
 static thread_local BOOL t_closing = FALSE;
 static LONG RoundUp(FLOAT v) { return (LONG)(v + 0.5f); }   // values here are never negative
 
@@ -8214,9 +8298,12 @@ static BOOL ReadMotion(INT& style, FLOAT& scale)
 {
     style = 0;
     scale = 1.0f;
-    BOOL anim = TRUE;
-    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &anim, 0);
-    if (!anim) return FALSE;
+    bool globalOn = true;
+    if (GlobalMotionSetting(globalOn)) {
+        if (!globalOn) return FALSE;
+    } else if (!WindowsClientAnimationOn()) {
+        return FALSE;
+    }
     HKEY key = nullptr;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) != ERROR_SUCCESS)
         return TRUE;
@@ -8251,98 +8338,9 @@ static UINT TrackFlags(UINT f)
     return ReadMotion(style, scale) ? (f | TPM_NOANIMATION) : f;
 }
 
-static INT MotionRise(HWND h, INT style)
-{
-    return (style == 0 || style == 3) ? MulDiv(style == 3 ? 10 : 8, DpiOf(h), USER_DEFAULT_SCREEN_DPI) : 0;
-}
-
-struct MotionRun { HWND h; INT style; FLOAT scale; INT baseY; INT rise; };
-
-// Steps the open from a worker so the menu loop never waits on it.
-static DWORD WINAPI OpenMotion(LPVOID p)
-{
-    MotionRun a = *static_cast<MotionRun*>(p);
-    delete static_cast<MotionRun*>(p);
-    for (INT i = 0; i < 25 && IsWindow(a.h) && !IsWindowVisible(a.h); i++) Sleep(4);
-    FLOAT dur = std::max(30.0f, 160.0f * a.scale);
-    ULONGLONG t0 = GetTickCount64();
-    while (IsWindow(a.h) && GetPropW(a.h, kMotionProp)) {   // the close removes the prop and takes over
-        FLOAT t = std::min(1.0f, (GetTickCount64() - t0) / dur);
-        FLOAT pr = 1.0f - (1.0f - t) * (1.0f - t);
-        if (a.style != 3) SetLayeredWindowAttributes(a.h, 0, (BYTE)RoundUp(255.0f * pr), LWA_ALPHA);
-        RECT rc;
-        if (a.rise && GetWindowRect(a.h, &rc)) {
-            INT y = a.baseY + (INT)RoundUp((1.0f - pr) * a.rise);
-            if (rc.top != y)
-                SetWindowPos(a.h, nullptr, rc.left, y, 0, 0,
-                             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
-        }
-        if (t >= 1.0f) break;
-        Sleep(12);
-    }
-    return 0;
-}
-
-// Before Windows shows a first-level menu: start it see-through and a little low, then run the open.
-static VOID StartOpen(HWND h, WINDOWPOS* wp)
-{
-    INT style; FLOAT scale;
-    if (!ReadMotion(style, scale) || RelativeMenu(h, FALSE)) return;
-    RECT cur;
-    GetWindowRect(h, &cur);
-    INT baseY = (wp->flags & SWP_NOMOVE) ? cur.top : wp->y;
-    INT rise = (wp->flags & SWP_NOMOVE) ? 0 : MotionRise(h, style);
-    if (style != 3) {
-        LONG_PTR ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
-        if (!(ex & WS_EX_LAYERED)) SetWindowLongPtrW(h, GWL_EXSTYLE, ex | WS_EX_LAYERED);
-        SetLayeredWindowAttributes(h, 0, 0, LWA_ALPHA);
-    }
-    wp->y = baseY + rise;
-    SetPropW(h, kMotionProp, (HANDLE)(ULONG_PTR)((style + 1) | ((INT)RoundUp(scale * 100) << 8)));
-    SetPropW(h, kBaseYProp, (HANDLE)(LONG_PTR)baseY);
-    auto* run = new MotionRun{h, style, scale, baseY, rise};
-    HANDLE th = CreateThread(nullptr, 0, OpenMotion, run, 0, nullptr);
-    if (th) CloseHandle(th);
-    else {
-        delete run;
-        if (style != 3) SetLayeredWindowAttributes(h, 0, 255, LWA_ALPHA);
-        wp->y = baseY;
-    }
-}
-
-// Before Windows hides a first-level menu: play the close while it is still on screen.
-static VOID RunClose(HWND h)
-{
-    ULONG_PTR m = (ULONG_PTR)GetPropW(h, kMotionProp);
-    if (!m || t_closing || !IsWindowVisible(h)) return;
-    RemovePropW(h, kMotionProp);   // stops the open worker
-    t_closing = TRUE;
-    INT style = (INT)(m & 0xFF) - 1;
-    FLOAT scale = (FLOAT)(m >> 8) / 100.0f;
-    INT baseY = (INT)(LONG_PTR)GetPropW(h, kBaseYProp);
-    INT rise = MotionRise(h, style);
-    BYTE startAlpha = 255;
-    if (style != 3) {
-        DWORD flags = 0;
-        if (!GetLayeredWindowAttributes(h, nullptr, &startAlpha, &flags) || !(flags & LWA_ALPHA)) startAlpha = 255;
-    }
-    FLOAT from = style != 3 ? startAlpha / 255.0f : 1.0f;
-    FLOAT dur = std::max(30.0f, 120.0f * scale) * from;
-    ULONGLONG t0 = GetTickCount64();
-    for (;;) {
-        FLOAT t = dur > 0 ? std::min(1.0f, (GetTickCount64() - t0) / dur) : 1.0f;
-        FLOAT pr = from * (1.0f - t * t);
-        if (style != 3) SetLayeredWindowAttributes(h, 0, (BYTE)RoundUp(255.0f * pr), LWA_ALPHA);
-        RECT rc;
-        if (rise && GetWindowRect(h, &rc)) {
-            INT y = baseY + (INT)RoundUp((1.0f - pr) * rise);
-            if (rc.top != y) SetWindowPos(h, nullptr, rc.left, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-        }
-        if (t >= 1.0f) break;
-        Sleep(10);
-    }
-    t_closing = FALSE;
-}
+// Menu open/close motion lives in SeamlessMenuSkin::Motion (one system:
+// timer fade/slide in, ghost fade out). This room only handles padding,
+// submenu placement and pointer aim; it must not animate on its own.
 
 static LRESULT CALLBACK RoomProc(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR, DWORD_PTR)
 {
@@ -8369,15 +8367,11 @@ static LRESULT CALLBACK RoomProc(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR,
             SetPropW(h, kSizeProp, (HANDLE)(ULONG_PTR)(DWORD)MAKELONG(wp->cx, wp->cy));
         }
         if (!(wp->flags & SWP_NOMOVE)) SnapToParent(h, wp);
-        if ((wp->flags & SWP_SHOWWINDOW) && !IsWindowVisible(h)) StartOpen(h, wp);
-        else if (wp->flags & SWP_HIDEWINDOW) RunClose(h);
     }
     if (msg == WM_NCDESTROY) {
         RemovePropW(h, kPadProp);
         RemovePropW(h, kSizeProp);
         RemovePropW(h, kSeqProp);
-        RemovePropW(h, kMotionProp);
-        RemovePropW(h, kBaseYProp);
         RemoveWindowSubclass(h, RoomProc, kRoomId);
         return DefSubclassProc(h, msg, w, l);
     }
@@ -8827,9 +8821,13 @@ struct Config { bool enabled = true; int style = 0; float scale = 1.0f; };  // 0
 static Config ReadConfig()
 {
     Config c;
-    BOOL sysAnim = TRUE;
-    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sysAnim, 0);
-    if (!sysAnim) { c.enabled = false; return c; }
+    bool globalOn = true;
+    if (GlobalMotionSetting(globalOn)) {
+        if (!globalOn) c.enabled = false;
+    } else if (!WindowsClientAnimationOn()) {
+        c.enabled = false;
+    }
+    if (!c.enabled) return c;
     HKEY key = nullptr;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", 0, KEY_READ, &key) != ERROR_SUCCESS) return c;
     DWORD en = 1, sz = sizeof(en);
