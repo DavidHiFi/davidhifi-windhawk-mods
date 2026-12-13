@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-title-bars",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "SettingsChangeTime": 1796190631,
         "basicFrames.enabled": 0,
@@ -135,7 +135,11 @@
           "FreeDictate.exe",
           "WindowsTerminal.exe",
           "ESDDiscord.exe",
-          "windhawk-ui.exe"
+          "windhawk-ui.exe",
+          "DiscordDevelopment.exe",
+          "DiscordPTB.exe",
+          "DiscordCanary.exe",
+          "Discord.exe"
         ]
       }
     }

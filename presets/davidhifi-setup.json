@@ -1067,6 +1067,12 @@
       "id": "local@seamless-dictate",
       "enabled": true,
       "settings": {
+        "caretBlink": 1,
+        "caretBottom": "#CBA6F7",
+        "caretGap": 3,
+        "caretGradient": 1,
+        "caretTop": "#89B4FA",
+        "caretWidth": 2,
         "nativeSettingsTitleBar": 1,
         "settingsAutoApply": 0,
         "settingsGlass": 1,
@@ -2856,6 +2862,12 @@
         "backgroundOpacity": 25,
         "blurAmount": "50",
         "blurMode": "custom",
+        "caretBlink": 1,
+        "caretBottom": "#CBA6F7",
+        "caretGap": 3,
+        "caretGradient": 1,
+        "caretTop": "#89B4FA",
+        "caretWidth": 2,
         "chromeOpacity": 90,
         "coverScreen": 1,
         "customShortcut": "",
@@ -5177,7 +5189,7 @@
     },
     {
       "id": "local@seamless-title-bars",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "SettingsChangeTime": 1796190631,
         "basicFrames.enabled": 0,
@@ -5309,7 +5321,11 @@
           "FreeDictate.exe",
           "WindowsTerminal.exe",
           "ESDDiscord.exe",
-          "windhawk-ui.exe"
+          "windhawk-ui.exe",
+          "DiscordDevelopment.exe",
+          "DiscordPTB.exe",
+          "DiscordCanary.exe",
+          "Discord.exe"
         ]
       }
     },
@@ -6338,6 +6354,12 @@
         "autoApps": 1,
         "autoDeps": 1,
         "autoUpdate": 1,
+        "caretBlink": 1,
+        "caretBottom": "#CBA6F7",
+        "caretGap": 3,
+        "caretGradient": 1,
+        "caretTop": "#89B4FA",
+        "caretWidth": 2,
         "discordPresence": 1,
         "feedCheck": 1,
         "motionEnabled": 1,
@@ -6515,6 +6537,12 @@
       "id": "local@startup-control",
       "enabled": true,
       "settings": {
+        "caretBlink": 1,
+        "caretBottom": "#CBA6F7",
+        "caretGap": 3,
+        "caretGradient": 1,
+        "caretTop": "#89B4FA",
+        "caretWidth": 2,
         "confirmDevices": 1,
         "nativeSettingsTitleBar": 1,
         "openSettingsWindow": 0,

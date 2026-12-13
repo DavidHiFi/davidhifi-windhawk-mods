@@ -5,6 +5,12 @@
       "id": "local@startup-control",
       "enabled": true,
       "settings": {
+        "caretBlink": 1,
+        "caretBottom": "#CBA6F7",
+        "caretGap": 3,
+        "caretGradient": 1,
+        "caretTop": "#89B4FA",
+        "caretWidth": 2,
         "confirmDevices": 1,
         "nativeSettingsTitleBar": 1,
         "openSettingsWindow": 0,

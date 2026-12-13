@@ -6,7 +6,7 @@
 // @id              seamless-launchpad
 // @name            Seamless Launchpad
 // @description     A fullscreen GPU rendered grid of all your apps in place of Start, with instant search, adjustable blur, wiggle edit mode and power buttons
-// @version         2.8.2
+// @version         2.8.3
 // @author          DavidHiFi, Rafael Mendes
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -124,6 +124,11 @@ Clicking outside the icons or switching to another window closes it.
   `twinui.pcshell.dll`, which can take a minute.
 - A new Shortcut works at once. Other setting changes apply the next time
   Start opens.
+
+## What's new in 2.8.3
+- The caret in the search bar and the folder name box is the house caret: a
+  rounded bar that fades from blue to mauve, with a gap before the text.
+  Color, width, gap and blinking are in Settings under Typing caret.
 
 ## What's new in 2.7.4
 - One edge and one corner everywhere in the settings window: every edge is
@@ -244,6 +249,24 @@ by [Rafael Mendes](https://github.com/RafaelMendes1407). MIT.
 - chromeOpacity: 90
   $name: Search bar and dock opacity (%)
   $description: "0 to 100 (Suggested: 90). How solid the search bar and the power dock are."
+- caretGradient: true
+  $name: Gradient caret
+  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone."
+- caretTop: "#89B4FA"
+  $name: Caret top color
+  $description: "In hexadecimal, like #89B4FA (Catppuccin blue)."
+- caretBottom: "#CBA6F7"
+  $name: Caret bottom color
+  $description: "In hexadecimal, like #CBA6F7 (Catppuccin mauve)."
+- caretWidth: 2
+  $name: Caret width
+  $description: "1 to 4 pixels (Suggested: 2)."
+- caretGap: 3
+  $name: Caret gap
+  $description: "2 to 4 pixels (Suggested: 3). The space between the caret and the text, so it never touches a letter."
+- caretBlink: true
+  $name: Blinking caret
+  $description: "Off, the caret stays on."
 - powerBar: true
   $name: Power dock
   $description: The pill of power buttons at the bottom of the grid.
@@ -907,8 +930,121 @@ void NotifyHalo() {
     }
 }
 
+// ==== RiceCaret: the owner's typing caret, Direct2D (gold standard 2026-12-11) ====
+// A rounded vertical bar, blue #89B4FA (top) to mauve #CBA6F7 (bottom), 2 px wide by default.
+// Solid top colour when the gradient is off or the gradient brush cannot be made.
+// The mod keeps its own blink timer: it draws the caret only while its "on" phase is up
+// (or always when RiceCaret_BlinkOn() is false).
+// Needs <d2d1.h>, <windows.h>, <wchar.h>. Settings keys: caretGradient, caretTop, caretBottom,
+// caretWidth, caretGap, caretBlink (see RiceCaret_Load).
+struct RiceCaretCfg {
+    bool grad = true, blink = true;
+    UINT32 top = 0x89B4FA, bot = 0xCBA6F7;  // 0xRRGGBB
+    int width = 2, gap = 3;
+};
+static RiceCaretCfg g_rcCfg;
+
+static bool RiceCaret_ParseHex(PCWSTR s, UINT32& rgb) {
+    if (!s) return false;
+    while (*s == L' ') s++;
+    if (*s == L'#') s++;
+    size_t n = wcslen(s);
+    while (n && s[n - 1] == L' ') n--;
+    if (n != 6) return false;
+    UINT32 v = 0;
+    for (size_t i = 0; i < 6; i++) {
+        WCHAR c = s[i];
+        int d = c >= L'0' && c <= L'9' ? c - L'0' : c >= L'a' && c <= L'f' ? c - L'a' + 10 : c >= L'A' && c <= L'F' ? c - L'A' + 10 : -1;
+        if (d < 0) return false;
+        v = v * 16 + (UINT32)d;
+    }
+    rgb = v;
+    return true;
+}
+
+// Reads the six settings. Call from the mod's settings loader (init and Wh_ModSettingsChanged).
+static void RiceCaret_Load() {
+    RiceCaretCfg c;
+    c.grad = Wh_GetIntSetting(L"caretGradient") != 0;
+    c.blink = Wh_GetIntSetting(L"caretBlink") != 0;
+    c.width = Wh_GetIntSetting(L"caretWidth");
+    c.gap = Wh_GetIntSetting(L"caretGap");
+    if (c.width < 1) c.width = 1;
+    if (c.width > 4) c.width = 4;
+    if (c.gap < 2) c.gap = 2;
+    if (c.gap > 4) c.gap = 4;
+    PCWSTR t = Wh_GetStringSetting(L"caretTop");
+    PCWSTR b = Wh_GetStringSetting(L"caretBottom");
+    RiceCaret_ParseHex(t, c.top);
+    RiceCaret_ParseHex(b, c.bot);
+    Wh_FreeStringSetting(t);
+    Wh_FreeStringSetting(b);
+    g_rcCfg = c;
+}
+
+static bool RiceCaret_BlinkOn() { return g_rcCfg.blink; }
+// Width of the bar and the gap, scaled (scale = 1 for DIPs, the DPI factor for pixels).
+static float RiceCaret_W(float scale = 1) { return (float)g_rcCfg.width * scale; }
+static float RiceCaret_Gap(float scale = 1) { return (float)g_rcCfg.gap * scale; }
+// How far text and placeholder start from the caret's left edge in an empty box: bar + gap.
+static float RiceCaret_Indent(float scale = 1) { return RiceCaret_W(scale) + RiceCaret_Gap(scale); }
+// Bar top and bottom: about 1.3 x the font size, centred on midY, never taller than the line.
+static void RiceCaret_Span(float midY, float fontPx, float lineH, float& top, float& bottom) {
+    float h = fontPx * 1.3f;
+    if (lineH > 0 && h > lineH) h = lineH;
+    top = midY - h / 2;
+    bottom = midY + h / 2;
+}
+
+// Draws the bar with its left edge at x, from top to bottom. opacity 0..1 (1 = full).
+// The brush is made for the target it is drawn on and dropped at once (a caret paints a few times
+// a second), so a lost device or a rebuilt target can never leave a stale brush behind.
+static void RiceCaret_Draw(ID2D1RenderTarget* rt, float x, float top, float bottom, float scale = 1, float opacity = 1) {
+    if (!rt || bottom <= top || opacity <= 0) return;
+    float w = RiceCaret_W(scale);
+    D2D1_RECT_F r{x, top, x + w, bottom};
+    auto argb = [](UINT32 rgb) { return D2D1::ColorF(rgb, 1.0f); };
+    ID2D1Brush* br = nullptr;
+    ID2D1LinearGradientBrush* grad = nullptr;
+    ID2D1SolidColorBrush* solid = nullptr;
+    if (g_rcCfg.grad) {
+        D2D1_GRADIENT_STOP st[2] = {{0.0f, argb(g_rcCfg.top)}, {1.0f, argb(g_rcCfg.bot)}};
+        ID2D1GradientStopCollection* gs = nullptr;
+        if (SUCCEEDED(rt->CreateGradientStopCollection(st, 2, &gs)) && gs) {
+            rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties({x, top}, {x, bottom}), gs, &grad);
+            gs->Release();
+        }
+        br = grad;
+    }
+    if (!br) {  // solid fallback #89B4FA (the top colour)
+        rt->CreateSolidColorBrush(argb(g_rcCfg.top), &solid);
+        br = solid;
+    }
+    if (br) {
+        br->SetOpacity(opacity);
+        float rad = w / 2;
+        rt->FillRoundedRectangle(D2D1::RoundedRect(r, rad, rad), br);
+    }
+    if (grad) grad->Release();
+    if (solid) solid->Release();
+}
+
+// Same rounded bar in one colour, for the mods that offer "follow the text colour" (Adaptive caret).
+static void RiceCaret_DrawSolid(ID2D1RenderTarget* rt, float x, float top, float bottom, UINT32 rgb, float scale = 1, float opacity = 1) {
+    if (!rt || bottom <= top || opacity <= 0) return;
+    float w = RiceCaret_W(scale);
+    ID2D1SolidColorBrush* br = nullptr;
+    if (SUCCEEDED(rt->CreateSolidColorBrush(D2D1::ColorF(rgb, opacity), &br)) && br) {
+        float rad = w / 2;
+        rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x, top, x + w, bottom), rad, rad), br);
+        br->Release();
+    }
+}
+// ==== end RiceCaret (Direct2D) ====
+
 void LoadSettings() {
     Settings s;
+    RiceCaret_Load();
     std::wstring mode = GetStringSetting(L"blurMode");
     s.blurMode = mode == L"acrylic" ? BlurMode::Acrylic
                  : mode == L"blur"  ? BlurMode::Blur
@@ -3927,7 +4063,8 @@ D2D1_RECT_F EditBox(bool folder) {
     // A few DIP right of the magnifier, and never under the bar's buttons.
     float right = g_query.empty() ? g_layout.menuButton.left
                                   : g_layout.clearButton.left;
-    return D2D1::RectF(r.left + 36 * s, r.top, right - 4 * s, r.bottom);
+    return D2D1::RectF(r.left + 36 * s + RiceCaret_Indent(s), r.top, right - 4 * s,
+                       r.bottom);
 }
 
 // A text field as drawn: its layout, the box it is clipped to, and where the
@@ -3959,7 +4096,8 @@ EditView GetEditView(bool folder) {
     DWRITE_TEXT_METRICS metrics{};
     v.layout->GetMetrics(&metrics);
     float width = metrics.widthIncludingTrailingWhitespace;
-    float room = v.box.right - v.box.left - 3 * g_layout.scale;
+    float room = v.box.right - v.box.left - 3 * g_layout.scale -
+                 RiceCaret_Indent(g_layout.scale);
     if (folder && width <= room) {
         v.originX =
             std::round(v.box.left + (v.box.right - v.box.left - width) / 2);
@@ -4009,9 +4147,10 @@ void DrawEditView(const EditView& v, bool editing, float caretHeight) {
         return;
     }
     const D2D1_RECT_F& box = v.box;
-    float caretW = std::max(1.0f, g_layout.scale);
+    (void)caretHeight;
     g_target->PushAxisAlignedClip(
-        D2D1::RectF(box.left - caretW - 1, box.top, box.right, box.bottom),
+        D2D1::RectF(box.left - RiceCaret_Indent(g_layout.scale) - 1, box.top,
+                    box.right, box.bottom),
         D2D1_ANTIALIAS_MODE_ALIASED);
     size_t selFrom, selTo;
     if (editing && SearchSelection(&selFrom, &selTo)) {
@@ -4034,18 +4173,44 @@ void DrawEditView(const EditView& v, bool editing, float caretHeight) {
     g_brush->SetColor(D2D1::ColorF(0xCDD6F4, 0.95f));
     g_target->DrawTextLayout(D2D1::Point2F(v.originX, box.top), v.layout.Get(),
                              g_brush.Get());
-    if (editing && CaretVisible()) {
+    size_t caretFrom, caretTo;
+    if (editing && !SearchSelection(&caretFrom, &caretTo) &&
+        (CaretVisible() || !RiceCaret_BlinkOn())) {
+        const std::wstring& t = EditText();
+        size_t pos = std::min(g_caret, t.size());
         DWRITE_HIT_TEST_METRICS m{};
         float x = 0, y = 0;
-        v.layout->HitTestTextPosition(
-            (UINT32)std::min(g_caret, EditText().size()), FALSE, &x, &y, &m);
-        // Just left of the insertion point, so it never touches the first
-        // glyph.
-        float caretX = std::round(v.originX + (float)x) - caretW;
-        float mid = (box.top + box.bottom) / 2;
-        Fill(D2D1::RectF(caretX, mid - caretHeight / 2, caretX + caretW,
-                         mid + caretHeight / 2),
-             Alpha(g_settings.accent, 0.9f));
+        v.layout->HitTestTextPosition((UINT32)pos, FALSE, &x, &y, &m);
+        float w = RiceCaret_W(g_layout.scale), gap = RiceCaret_Gap(g_layout.scale);
+        // A gap before the first letter and after the last; between two letters
+        // it sits on the edge, and next to a space it centers in the space.
+        float caretX = x - w / 2;
+        if (pos == 0) {
+            caretX = x - w - gap;
+        } else if (pos >= t.size()) {
+            caretX = x + gap;
+        } else {
+            for (size_t k : {pos - 1, pos}) {
+                float sx = 0, sy = 0;
+                DWRITE_HIT_TEST_METRICS sm{};
+                if (t[k] == L' ' &&
+                    SUCCEEDED(v.layout->HitTestTextPosition((UINT32)k, FALSE,
+                                                            &sx, &sy, &sm)) &&
+                    sm.width > 0) {
+                    caretX = sx + sm.width / 2 - w / 2;
+                    break;
+                }
+            }
+        }
+        caretX = std::round(v.originX + caretX);
+        float fontSize = 0;
+        v.layout->GetFontSize(0, &fontSize, nullptr);
+        DWRITE_TEXT_METRICS tm{};
+        v.layout->GetMetrics(&tm);
+        float capTop, capBottom;
+        RiceCaret_Span((box.top + box.bottom) / 2, fontSize, tm.height, capTop,
+                       capBottom);
+        RiceCaret_Draw(g_target.Get(), caretX, capTop, capBottom);
     }
     g_target->PopAxisAlignedClip();
 }
@@ -4084,10 +4249,10 @@ void DrawSearchBox() {
         return;
     }
     if (g_query.empty()) {
-        // The placeholder sits a little right of the caret, so the blinking
-        // bar never touches the "S".
+        // The placeholder starts where the first letter would, a caret and a gap
+        // right of the box, so the blinking bar never touches the "S".
         D2D1_RECT_F hint = text;
-        hint.left += 7 * s;
+        hint.left += RiceCaret_Indent(s);
         g_brush->SetColor(D2D1::ColorF(0x7F849C, 0.9f));  // Overlay1.
         g_target->DrawText(L"Search", 6, g_searchFormat.Get(), hint,
                            g_brush.Get());

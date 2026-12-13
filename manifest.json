@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-13T11:41:54+08:00",
+  "generatedAt": "2026-12-13T11:43:47+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 48,
-    "enabled": 46,
+    "enabled": 47,
     "local": 42
   },
   "mods": [
@@ -211,7 +211,7 @@
       "name": "Seamless Dictate",
       "author": "DavidHiFi, caliberda",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.3.34",
+      "version": "1.3.35",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
@@ -310,7 +310,7 @@
       "name": "Seamless Launchpad",
       "author": "DavidHiFi, Rafael Mendes",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.8.2",
+      "version": "2.8.3",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
@@ -379,7 +379,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-title-bars/seamless-title-bars.wh.cpp",
-      "enabled": false,
+      "enabled": true,
       "category": "Windows and menus"
     },
     {
@@ -473,7 +473,7 @@
       "name": "Seamless Workshop",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.7.5",
+      "version": "1.7.6",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
@@ -499,7 +499,7 @@
       "name": "Startup Control",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.1.20",
+      "version": "0.1.21",
       "license": "",
       "origin": "local",
       "upstream": "",
