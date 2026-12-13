@@ -6,6 +6,7 @@
       "enabled": true,
       "settings": {
         "exclude[0]": "seamless-deck.exe",
+        "exclude[1]": "Seamless Music Player.exe",
         "excludedPrograms[0]": "",
         "fadeMs": 150,
         "focusedColor": "accent",
