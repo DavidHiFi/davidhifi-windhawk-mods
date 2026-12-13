@@ -1345,7 +1345,7 @@
     "toggleMode": 1
   },
   "local@seamless-borders": {
-    "exclude[0]": "",
+    "exclude[0]": "seamless-deck.exe",
     "excludedPrograms[0]": "",
     "fadeMs": 150,
     "focusedColor": "accent",
