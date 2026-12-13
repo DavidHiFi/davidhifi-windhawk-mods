@@ -2,7 +2,7 @@
 // @id              seamless-clipper
 // @name            Seamless Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
-// @version         1.2.16
+// @version         1.2.18
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -32,6 +32,10 @@ Clips go to `Videos\Clips`. A small glass note in the corner and a soft sound sa
 By default it records 1080p at 60 frames a second with the most efficient encoder your graphics card has (AV1, then HEVC, then H.264). Desktop sound is recorded too, and you can add a microphone. Pick the exact speaker or headset and microphone from a list of your sound devices. Everything, from the keys to where the overlay sits, is in the settings.
 
 The recorder is built in and runs with no window. The first time you use it, it downloads FFmpeg (about 37 MB) from the official Windows builds and checks it before use. Nothing else to install. Seamless Snipper still does screenshots.
+
+## What's new in 1.2.17
+
+- The caret in the clip rename box is the house caret: a rounded bar that fades from blue to mauve, with a gap before the text. Color, width, gap and blinking are in Settings under Typing caret.
 
 ## Credits
 
@@ -230,6 +234,24 @@ MIT. The settings window uses the shared Seamless Launchpad engine, which is MIT
 - toastSeconds: 3
   $name: Note time (seconds)
   $description: "1 to 10."
+- caretGradient: true
+  $name: Gradient caret
+  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone."
+- caretTop: "#89B4FA"
+  $name: Caret top color
+  $description: "In hexadecimal, like #89B4FA (Catppuccin blue)."
+- caretBottom: "#CBA6F7"
+  $name: Caret bottom color
+  $description: "In hexadecimal, like #CBA6F7 (Catppuccin mauve)."
+- caretWidth: 2
+  $name: Caret width
+  $description: "1 to 4 pixels (Suggested: 2)."
+- caretGap: 3
+  $name: Caret gap
+  $description: "2 to 4 pixels (Suggested: 3). The space between the caret and the text, so it never touches a letter."
+- caretBlink: true
+  $name: Blinking caret
+  $description: "Off, the caret stays on."
 - overlayHotkey: Alt+Z
   $name: Open the overlay
   $description: "Press the keys in the box. Backspace clears it."
@@ -1380,20 +1402,23 @@ static void BuildCapture(const Options& o, Capture& c, size_t screen) {
                               : L"gfxcapture=hmonitor=" + std::to_wstring((ULONG_PTR)mon) + L":capture_cursor=" + cur +
                                     L":max_framerate=" + fps + L",hwdownload,format=bgra";
     g += o.height ? L",scale=-2:" + std::to_wstring(o.height) : std::wstring(L",pad=ceil(iw/2)*2:ceil(ih/2)*2");
-    a += L" -filter_complex " + Quote(g + L",format=yuv420p[v]");
+    // One -filter_complex for the whole graph: FFmpeg takes only one, and a
+    // second one silently dropped the video chain.
+    std::wstring fc = g + L",format=yuv420p[v]";
     std::wstring out = L" -map [v]";
     std::wstring micIn = L"[" + std::to_wstring(desk ? 1 : 0) + L":a:0]";
     std::wstring vol = L"volume=" + std::to_wstring(o.micVolume) + L"/100";
     if (desk && mic && !o.separate) {
-        a += L" -filter_complex " + Quote(micIn + vol + L"[mic];[0:a:0][mic]amix=inputs=2:duration=longest:normalize=1[mix]");
+        fc += L";" + micIn + vol + L"[mic];[0:a:0][mic]amix=inputs=2:duration=longest:normalize=1[mix]";
         out += L" -map [mix]";
     } else {
         if (desk) out += L" -map 0:a:0";
         if (mic) {
-            a += L" -filter_complex " + Quote(micIn + vol + L"[mic]");
+            fc += L";" + micIn + vol + L"[mic]";
             out += L" -map [mic]";
         }
     }
+    a += L" -filter_complex " + Quote(fc);
     if (desk || mic) out += L" -c:a aac -b:a 192k -ac 2";
     std::wstring br = std::to_wstring(o.bitrate);
     out += o.codec == L"libx264" ? L" -threads 2 -preset ultrafast" : L" -preset p3";
@@ -2434,6 +2459,12 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"toasts", L"Show notes", L"A small glass note when a clip is saved or a recording starts or stops.", L"1", {}, 0, 100, 3, L"Notes"},
 {K::Choice, L"toastPosition", L"Note position", L"", L"topRight", {{L"topLeft", L"Top left"}, {L"top", L"Top"}, {L"topRight", L"Top right"}, {L"bottomLeft", L"Bottom left"}, {L"bottom", L"Bottom"}, {L"bottomRight", L"Bottom right"}}, 0, 100, 3, L"Notes"},
 {K::Number, L"toastSeconds", L"Note time (seconds)", L"1 to 10.", L"3", {}, 1, 10, 3, L"Notes"},
+{K::Check, L"caretGradient", L"Gradient caret", L"The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone.", L"1", {}, 0, 100, 3, L"Typing caret"},
+{K::Color, L"caretTop", L"Caret top color", L"In hexadecimal, like #89B4FA (Catppuccin blue).", L"#89B4FA", {}, 0, 100, 3, L"Typing caret"},
+{K::Color, L"caretBottom", L"Caret bottom color", L"In hexadecimal, like #CBA6F7 (Catppuccin mauve).", L"#CBA6F7", {}, 0, 100, 3, L"Typing caret"},
+{K::Number, L"caretWidth", L"Caret width", L"1 to 4 pixels (Suggested: 2).", L"2", {}, 1, 4, 3, L"Typing caret"},
+{K::Number, L"caretGap", L"Caret gap", L"2 to 4 pixels (Suggested: 3). The space between the caret and the text, so it never touches a letter.", L"3", {}, 2, 4, 3, L"Typing caret"},
+{K::Check, L"caretBlink", L"Blinking caret", L"Off, the caret stays on.", L"1", {}, 0, 100, 3, L"Typing caret"},
 {K::Hotkey, L"overlayHotkey", L"Open the overlay", L"Press the keys in the box. Backspace clears it.", L"Alt+Z", {}, 0, 100, 4, L"Keys"},
 {K::Hotkey, L"saveHotkey", L"Save a clip", L"", L"Alt+F10", {}, 0, 100, 4, L"Keys"},
 {K::Hotkey, L"recordHotkey", L"Start or stop recording", L"", L"Alt+F9", {}, 0, 100, 4, L"Keys"},
@@ -8145,6 +8176,7 @@ static int g_thumbGen;
 // hook on this thread watches for a press outside it and hides it, unless "Stay open when you click away" is on.
 static HHOOK g_clickHook;
 static ULONGLONG g_clickAwayAt;  // A tray click that hid the overlay must not open it again on release.
+static HWND g_overlayFg;  // Foreground root when the overlay opened (keyboard-switch check).
 
 static LRESULT CALLBACK ClickAwayHook(int code, WPARAM wp, LPARAM lp) {
     if (code == HC_ACTION && (wp == WM_LBUTTONDOWN || wp == WM_RBUTTONDOWN || wp == WM_MBUTTONDOWN ||
@@ -8424,6 +8456,118 @@ static void DrawThumb(Panel& p, Paint& g, size_t i, const D2D1_RECT_F& th, float
     bb->Release();
 }
 
+// ==== RiceCaret: the owner's typing caret, Direct2D (gold standard 2026-12-11) ====
+// A rounded vertical bar, blue #89B4FA (top) to mauve #CBA6F7 (bottom), 2 px wide by default.
+// Solid top colour when the gradient is off or the gradient brush cannot be made.
+// The mod keeps its own blink timer: it draws the caret only while its "on" phase is up
+// (or always when RiceCaret_BlinkOn() is false).
+// Needs <d2d1.h>, <windows.h>, <wchar.h>. Settings keys: caretGradient, caretTop, caretBottom,
+// caretWidth, caretGap, caretBlink (see RiceCaret_Load).
+struct RiceCaretCfg {
+    bool grad = true, blink = true;
+    UINT32 top = 0x89B4FA, bot = 0xCBA6F7;  // 0xRRGGBB
+    int width = 2, gap = 3;
+};
+static RiceCaretCfg g_rcCfg;
+
+static bool RiceCaret_ParseHex(PCWSTR s, UINT32& rgb) {
+    if (!s) return false;
+    while (*s == L' ') s++;
+    if (*s == L'#') s++;
+    size_t n = wcslen(s);
+    while (n && s[n - 1] == L' ') n--;
+    if (n != 6) return false;
+    UINT32 v = 0;
+    for (size_t i = 0; i < 6; i++) {
+        WCHAR c = s[i];
+        int d = c >= L'0' && c <= L'9' ? c - L'0' : c >= L'a' && c <= L'f' ? c - L'a' + 10 : c >= L'A' && c <= L'F' ? c - L'A' + 10 : -1;
+        if (d < 0) return false;
+        v = v * 16 + (UINT32)d;
+    }
+    rgb = v;
+    return true;
+}
+
+// Reads the six settings. Call from the mod's settings loader (init and Wh_ModSettingsChanged).
+static void RiceCaret_Load() {
+    RiceCaretCfg c;
+    c.grad = Wh_GetIntSetting(L"caretGradient") != 0;
+    c.blink = Wh_GetIntSetting(L"caretBlink") != 0;
+    c.width = Wh_GetIntSetting(L"caretWidth");
+    c.gap = Wh_GetIntSetting(L"caretGap");
+    if (c.width < 1) c.width = 1;
+    if (c.width > 4) c.width = 4;
+    if (c.gap < 2) c.gap = 2;
+    if (c.gap > 4) c.gap = 4;
+    PCWSTR t = Wh_GetStringSetting(L"caretTop");
+    PCWSTR b = Wh_GetStringSetting(L"caretBottom");
+    RiceCaret_ParseHex(t, c.top);
+    RiceCaret_ParseHex(b, c.bot);
+    Wh_FreeStringSetting(t);
+    Wh_FreeStringSetting(b);
+    g_rcCfg = c;
+}
+
+static bool RiceCaret_BlinkOn() { return g_rcCfg.blink; }
+// Width of the bar and the gap, scaled (scale = 1 for DIPs, the DPI factor for pixels).
+static float RiceCaret_W(float scale = 1) { return (float)g_rcCfg.width * scale; }
+static float RiceCaret_Gap(float scale = 1) { return (float)g_rcCfg.gap * scale; }
+// How far text and placeholder start from the caret's left edge in an empty box: bar + gap.
+static float RiceCaret_Indent(float scale = 1) { return RiceCaret_W(scale) + RiceCaret_Gap(scale); }
+// Bar top and bottom: about 1.3 x the font size, centred on midY, never taller than the line.
+static void RiceCaret_Span(float midY, float fontPx, float lineH, float& top, float& bottom) {
+    float h = fontPx * 1.3f;
+    if (lineH > 0 && h > lineH) h = lineH;
+    top = midY - h / 2;
+    bottom = midY + h / 2;
+}
+
+// Draws the bar with its left edge at x, from top to bottom. opacity 0..1 (1 = full).
+// The brush is made for the target it is drawn on and dropped at once (a caret paints a few times
+// a second), so a lost device or a rebuilt target can never leave a stale brush behind.
+static void RiceCaret_Draw(ID2D1RenderTarget* rt, float x, float top, float bottom, float scale = 1, float opacity = 1) {
+    if (!rt || bottom <= top || opacity <= 0) return;
+    float w = RiceCaret_W(scale);
+    D2D1_RECT_F r{x, top, x + w, bottom};
+    auto argb = [](UINT32 rgb) { return D2D1::ColorF(rgb, 1.0f); };
+    ID2D1Brush* br = nullptr;
+    ID2D1LinearGradientBrush* grad = nullptr;
+    ID2D1SolidColorBrush* solid = nullptr;
+    if (g_rcCfg.grad) {
+        D2D1_GRADIENT_STOP st[2] = {{0.0f, argb(g_rcCfg.top)}, {1.0f, argb(g_rcCfg.bot)}};
+        ID2D1GradientStopCollection* gs = nullptr;
+        if (SUCCEEDED(rt->CreateGradientStopCollection(st, 2, &gs)) && gs) {
+            rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties({x, top}, {x, bottom}), gs, &grad);
+            gs->Release();
+        }
+        br = grad;
+    }
+    if (!br) {  // solid fallback #89B4FA (the top colour)
+        rt->CreateSolidColorBrush(argb(g_rcCfg.top), &solid);
+        br = solid;
+    }
+    if (br) {
+        br->SetOpacity(opacity);
+        float rad = w / 2;
+        rt->FillRoundedRectangle(D2D1::RoundedRect(r, rad, rad), br);
+    }
+    if (grad) grad->Release();
+    if (solid) solid->Release();
+}
+
+// Same rounded bar in one colour, for the mods that offer "follow the text colour" (Adaptive caret).
+static void RiceCaret_DrawSolid(ID2D1RenderTarget* rt, float x, float top, float bottom, UINT32 rgb, float scale = 1, float opacity = 1) {
+    if (!rt || bottom <= top || opacity <= 0) return;
+    float w = RiceCaret_W(scale);
+    ID2D1SolidColorBrush* br = nullptr;
+    if (SUCCEEDED(rt->CreateSolidColorBrush(D2D1::ColorF(rgb, opacity), &br)) && br) {
+        float rad = w / 2;
+        rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x, top, x + w, bottom), rad, rad), br);
+        br->Release();
+    }
+}
+// ==== end RiceCaret (Direct2D) ====
+
 // The name box while a clip is being renamed: a pill with the lit edge, the text, a selection and a blinking caret.
 static void RenameField(Panel& p, Paint& g, const D2D1_RECT_F& r) {
     p.hits.push_back({r, ID_RENAME_FIELD});
@@ -8443,14 +8587,35 @@ static void RenameField(Panel& p, Paint& g, const D2D1_RECT_F& r) {
     lay->HitTestTextPosition((UINT32)std::min(g_rename.caret, s.size()), FALSE, &cx, &cy, &hm);
     DWRITE_TEXT_METRICS tm{};
     lay->GetMetrics(&tm);
-    float shift = std::max(0.0f, cx - (in.right - in.left) + 2);
-    float x0 = in.left - shift;
+    float cw = RiceCaret_W(), cgap = RiceCaret_Gap(), ind = RiceCaret_Indent();
+    float shift = std::max(0.0f, ind + cx + cgap + cw - (in.right - in.left));
+    float x0 = in.left + ind - shift;
     p.rt->PushAxisAlignedClip(in, D2D1_ANTIALIAS_MODE_ALIASED);
     if (g_rename.all && !s.empty())
         p.rt->FillRectangle({x0, in.top + 4, x0 + tm.widthIncludingTrailingWhitespace, in.bottom - 4}, g.Solid(M::blue, 0.35f));
     p.rt->DrawTextLayout({x0, in.top}, lay, g.Solid(M::text), D2D1_DRAW_TEXT_OPTIONS_CLIP);
-    if ((GetTickCount64() - g_rename.blink) / 500 % 2 == 0)
-        p.rt->FillRectangle({x0 + cx, in.top + 5, x0 + cx + 1.5f, in.bottom - 5}, g.Solid(M::text));
+    bool selected = g_rename.all && !s.empty();
+    bool lit = !RiceCaret_BlinkOn() || (GetTickCount64() - g_rename.blink) / 500 % 2 == 0;
+    if (lit && !selected) {
+        size_t cp = std::min(g_rename.caret, s.size());
+        float bx;
+        if (cp == 0) bx = x0 + cx - cw - cgap;
+        else if (cp >= s.size()) bx = x0 + cx + cgap;
+        else {
+            bx = x0 + cx - cw / 2;  // between two letters; next to a space it sits in the middle of the space
+            for (size_t k : {cp - 1, cp}) {
+                FLOAT sx = 0, sy = 0;
+                DWRITE_HIT_TEST_METRICS sm{};
+                if (s[k] == L' ' && SUCCEEDED(lay->HitTestTextPosition((UINT32)k, FALSE, &sx, &sy, &sm)) && sm.width > 0) {
+                    bx = x0 + sx + sm.width / 2 - cw / 2;
+                    break;
+                }
+            }
+        }
+        float capT, capB;
+        RiceCaret_Span((r.top + r.bottom) / 2, p.fonts.body->GetFontSize(), in.bottom - in.top - 6, capT, capB);
+        RiceCaret_Draw(p.rt, bx, capT, capB);
+    }
     p.rt->PopAxisAlignedClip();
     lay->Release();
 }
@@ -8692,7 +8857,7 @@ static void StepAnim(Panel& p) {
 static void ClosePanel(Panel* p) {
     if (!p || !p->hwnd || p->closing) return;
     p->closing = true;
-    if (p == g_overlay) StopClickAway();
+    if (p == g_overlay) { StopClickAway(); g_overlayFg = nullptr; }
     if (p == g_overlay && g_backdrop) ClosePanel(g_backdrop);
     if (!p->motion.on) {
         DestroyWindow(p->hwnd);
@@ -8770,6 +8935,19 @@ static LRESULT CALLBACK PanelProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (!p) break;
             if (wp == kTimerAnim) StepAnim(*p);
             else if (wp == kTimerTick) {
+                // Keyboard-driven switch (Alt+Tab, a game starting): the click
+                // hook never sees it, so poll the foreground root once a tick.
+                if (p == g_overlay && !p->closing && !p->sizing && g_rename.index < 0 &&
+                    !Wh_GetIntSetting(L"overlayStayOpen")) {
+                    HWND fg = GetForegroundWindow();
+                    HWND root = fg ? GetAncestor(fg, GA_ROOT) : nullptr;
+                    if (root && root != hwnd && root != g_overlayFg &&
+                        !(g_backdrop && root == g_backdrop->hwnd) &&
+                        !(g_toast && root == g_toast->hwnd)) {
+                        ClosePanel(p);
+                        return 0;
+                    }
+                }
                 // Only repaint for something that changed by itself: the armed
                 // delete running out, or the elapsed time while recording.
                 bool repaint = clp::Running(g_record);
@@ -9125,6 +9303,8 @@ static void OpenOverlay() {
         return;
     }
     SetTimer(g_overlay->hwnd, kTimerTick, 500, nullptr);
+    HWND fg0 = GetForegroundWindow();
+    g_overlayFg = fg0 ? GetAncestor(fg0, GA_ROOT) : nullptr;
     RegisterHotKey(g_main, 9, MOD_NOREPEAT, VK_ESCAPE);
     StopClickAway();
     if (!Wh_GetIntSetting(L"overlayStayOpen"))
@@ -9294,6 +9474,7 @@ static void DeleteClip(size_t i) {
 static void StartRename(size_t i) {
     if (!g_overlay || g_overlay->closing) return;
     HWND fg = GetForegroundWindow();
+    RiceCaret_Load();
     g_rename.index = (int)i;
     g_rename.text = g_clips[i].name;
     g_rename.caret = g_rename.text.size();
@@ -9438,7 +9619,7 @@ static void RunAction(int id) {
         case ID_REPLAY: ReplayOn() ? StopReplay() : StartReplay(); break;
         case ID_SAVE: SaveClip(); break;
         case ID_RECORD: ToggleRecord(); break;
-        case ID_FOLDER: clp::OpenPath(clp::ClipsFolder()); break;
+        case ID_FOLDER: ClosePanel(g_overlay); clp::OpenPath(clp::ClipsFolder()); break;
         case ID_SETTINGS:
             ClosePanel(g_overlay);
             clpset::OpenSettingsWindow();
@@ -9457,8 +9638,10 @@ static void RunAction(int id) {
         default:
             if (id >= ID_CLIP_BTN && (size_t)((id - ID_CLIP_BTN) / CB_COUNT) < g_clips.size())
                 RunClipButton((id - ID_CLIP_BTN) / CB_COUNT, (id - ID_CLIP_BTN) % CB_COUNT);
-            else if (id >= ID_CLIP && id < ID_CLIP_BTN && (size_t)(id - ID_CLIP) < g_clips.size())
+            else if (id >= ID_CLIP && id < ID_CLIP_BTN && (size_t)(id - ID_CLIP) < g_clips.size()) {
+                ClosePanel(g_overlay);
                 clp::OpenPath(g_clips[id - ID_CLIP].path);
+            }
             break;
     }
 }

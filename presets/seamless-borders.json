@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-borders",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "exclude[0]": "",
         "excludedPrograms[0]": "",
@@ -27,12 +27,6 @@
         "unfocusedColor": "#585b70",
         "unfocusedColorTo": "#585b70",
         "width": 2
-      },
-      "config": {
-        "includeCustom": [
-          "windhawk.exe"
-        ],
-        "includeExcludeCustomOnly": true
       }
     }
   ]

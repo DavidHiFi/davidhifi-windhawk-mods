@@ -1,12 +1,12 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-13T08:24:58+08:00",
+  "generatedAt": "2026-12-13T08:30:28+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
-    "mods": 47,
-    "enabled": 47,
-    "local": 41
+    "mods": 48,
+    "enabled": 42,
+    "local": 42
   },
   "mods": [
     {
@@ -92,7 +92,7 @@
       "origin": "local",
       "upstream": "https://windhawk.net/mods/spotlight-launcher",
       "source": "mods/local/halo-launcher/halo-launcher.wh.cpp",
-      "enabled": true,
+      "enabled": false,
       "category": "Windows and menus"
     },
     {
@@ -117,7 +117,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/peek/peek.wh.cpp",
-      "enabled": true,
+      "enabled": false,
       "category": "Explorer"
     },
     {
@@ -149,12 +149,12 @@
       "name": "Seamless Chromium Browsers",
       "author": "DavidHiFi, bardelyne",
       "github": "https://github.com/DavidHiFi/davids-windhawk-mods",
-      "version": "1.4.4",
+      "version": "1.4.5",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-chromium-browsers/seamless-chromium-browsers.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@seamless-clipboard-manager",
@@ -174,7 +174,7 @@
       "name": "Seamless Clipper",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.2.16",
+      "version": "1.2.18",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
@@ -186,12 +186,12 @@
       "name": "Seamless Look",
       "author": "DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le, rounk-ctrl, namazso",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.1.1",
+      "version": "2.1.3",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-controls/seamless-controls.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@seamless-crash-watch",
@@ -229,14 +229,14 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-download-manager/seamless-download-manager.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@seamless-explorer",
       "name": "Seamless Explorer",
       "author": "DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH, Ivan Holik, HeyOkay",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.2.3",
+      "version": "1.2.5",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
@@ -248,7 +248,7 @@
       "name": "Seamless Explorer Search",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.3.5",
+      "version": "2.3.6",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
@@ -298,7 +298,7 @@
       "name": "Seamless Icons",
       "author": "DavidHiFi, FireBlade, m417z, ferrys, Dev-StudioCode",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
@@ -328,7 +328,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-settings-styler/seamless-settings-styler.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@seamless-snipper",
@@ -525,7 +525,7 @@
       "name": "Windhawk Enhanced Styler",
       "author": "DavidHiFi, Ingan121",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.2.43",
+      "version": "2.2.44",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
@@ -550,7 +550,7 @@
       "name": "ZoomIt",
       "author": "DavidHiFi, Math Shamenson",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.4.1",
+      "version": "1.4.2",
       "license": "",
       "origin": "local",
       "upstream": "",
@@ -592,6 +592,18 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-input/seamless-input.wh.cpp",
+      "enabled": true
+    },
+    {
+      "id": "local@seamless-borders",
+      "name": "Seamless Borders",
+      "author": "DavidHiFi",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.0.7",
+      "license": "GPL-3.0",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/seamless-borders/seamless-borders.wh.cpp",
       "enabled": true
     }
   ]

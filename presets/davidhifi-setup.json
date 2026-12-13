@@ -85,7 +85,8 @@
           "t3 code (nightly).exe",
           "yapfast.exe",
           "powershell.exe",
-          "seamless music player.exe"
+          "seamless music player.exe",
+          "vbaudiomatrixcoconut.exe"
         ]
       }
     },
@@ -101,7 +102,7 @@
     },
     {
       "id": "local@halo-launcher",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "aiAntigravityCommand": "antigravity",
         "aiAntigravityHidden": 0,
@@ -163,7 +164,7 @@
     },
     {
       "id": "local@peek",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "accentColor": "#cba6f7",
         "alwaysOnTop": 1,
@@ -318,6 +319,34 @@
       }
     },
     {
+      "id": "local@seamless-borders",
+      "enabled": true,
+      "settings": {
+        "exclude[0]": "",
+        "excludedPrograms[0]": "",
+        "fadeMs": 150,
+        "focusedColor": "accent",
+        "focusedColorTo": "#cba6f7",
+        "gap": -1,
+        "gradient": 1,
+        "gradientAngle": 45,
+        "menuGradientAngle": 0,
+        "menuRadius": 16,
+        "menus": 1,
+        "perCornerRadius": "",
+        "radius": 16,
+        "roundMaximizedAndSnapped": "snapped",
+        "smallRadius": 16,
+        "toast": 0,
+        "toastGap": -1,
+        "toastRadius": 10,
+        "tooltipRadius": 4,
+        "unfocusedColor": "#585b70",
+        "unfocusedColorTo": "#585b70",
+        "width": 2
+      }
+    },
+    {
       "id": "local@seamless-bulk-rename",
       "enabled": true,
       "settings": {
@@ -411,7 +440,7 @@
     },
     {
       "id": "local@seamless-chromium-browsers",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "accentEnd": "#CBA6F7",
         "accentStart": "#89B4FA",
@@ -582,6 +611,12 @@
         "audioTracks": "mixed",
         "bitrate": 40,
         "bufferMiB": 4096,
+        "caretBlink": 1,
+        "caretBottom": "#CBA6F7",
+        "caretGap": 3,
+        "caretGradient": 1,
+        "caretTop": "#89B4FA",
+        "caretWidth": 2,
         "clipsFolder": "%USERPROFILE%\\Videos\\Clips",
         "confirmDelete": 0,
         "cursor": 1,
@@ -639,7 +674,7 @@
     },
     {
       "id": "local@seamless-controls",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "DarkModeExcludeList[0].target": "",
         "DeleteBoxSection.Enabled": 1,
@@ -939,7 +974,15 @@
         "themeToolPlus.themePackUnknown2": 0,
         "themeToolPlus.unknownFlag1": 0,
         "themeToolPlus.unknownFlag2": 0,
-        "themeToolPlus.updateLogonUI": 1
+        "themeToolPlus.updateLogonUI": 1,
+        "typingCaret": 1,
+        "typingCaretBlink": 1,
+        "typingCaretBlinkMs": 1150,
+        "typingCaretBottom": "#CBA6F7",
+        "typingCaretGap": 3,
+        "typingCaretGradient": 1,
+        "typingCaretTop": "#89B4FA",
+        "typingCaretWidth": 2
       }
     },
     {
@@ -1035,7 +1078,7 @@
     },
     {
       "id": "local@seamless-download-manager",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "clipboardOffer": 1,
         "finishPopup": 1,
@@ -1840,6 +1883,12 @@
         "accentColor": "#89B4FA",
         "animationSpeed": "global",
         "animations": 1,
+        "caretBlink": 1,
+        "caretBottom": "#CBA6F7",
+        "caretGap": 3,
+        "caretGradient": 1,
+        "caretTop": "#89B4FA",
+        "caretWidth": 2,
         "dialogSearchBox": 1,
         "fuzzyRanking": 1,
         "hideOnFocusLost": 1,
@@ -2845,7 +2894,7 @@
     },
     {
       "id": "local@seamless-settings-styler",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "cleanup.activation": 1,
         "cleanup.carbon": 1,
@@ -6534,6 +6583,13 @@
         "arrowAtStart": 0,
         "blurStrength": 12,
         "blurWidth": 400,
+        "caretAdaptive": 0,
+        "caretBlink": 1,
+        "caretBottom": "#CBA6F7",
+        "caretGap": 3,
+        "caretGradient": 1,
+        "caretTop": "#89B4FA",
+        "caretWidth": 2,
         "confineCursor": 1,
         "drawHotkey": "Ctrl+2",
         "fontBold": 0,

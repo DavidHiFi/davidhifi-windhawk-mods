@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-controls",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "DarkModeExcludeList[0].target": "",
         "DeleteBoxSection.Enabled": 1,
@@ -303,7 +303,15 @@
         "themeToolPlus.themePackUnknown2": 0,
         "themeToolPlus.unknownFlag1": 0,
         "themeToolPlus.unknownFlag2": 0,
-        "themeToolPlus.updateLogonUI": 1
+        "themeToolPlus.updateLogonUI": 1,
+        "typingCaret": 1,
+        "typingCaretBlink": 1,
+        "typingCaretBlinkMs": 1150,
+        "typingCaretBottom": "#CBA6F7",
+        "typingCaretGap": 3,
+        "typingCaretGradient": 1,
+        "typingCaretTop": "#89B4FA",
+        "typingCaretWidth": 2
       }
     }
   ]

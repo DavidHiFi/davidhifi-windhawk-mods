@@ -2,7 +2,7 @@
 // @id              zoomit
 // @name            ZoomIt
 // @description     Zoom, draw and read text bigger under the mouse with a hotkey, like Sysinternals ZoomIt
-// @version         1.4.1
+// @version         1.4.2
 // @author          DavidHiFi, Math Shamenson
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -44,6 +44,10 @@ Hold Ctrl over any text to read it in a big, clear bubble.
   colors, system, the Windows accent color or your own hex), pen size,
   highlighter and blur strength, text font and size, save folder. The hover
   bubble has its own key, themes, font, size, lens zoom, border and fade.
+
+## What's new in 1.4.2
+
+- The text caret is the house caret: a rounded bar that fades from blue to mauve, a few pixels clear of the letters, and it blinks at the Windows caret rate. Gradient, colors, width, gap and blinking are in Settings. Adaptive caret takes the pen color of the text instead.
 
 ## Keys while zoomed or drawing
 | Key | What it does |
@@ -169,6 +173,27 @@ Shamenson. MIT.
   $name: Text size (pixels)
 - fontBold: false
   $name: Bold text
+- caretGradient: true
+  $name: Gradient caret
+  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone."
+- caretTop: "#89B4FA"
+  $name: Caret top color
+  $description: "In hexadecimal, like #89B4FA (Catppuccin blue)."
+- caretBottom: "#CBA6F7"
+  $name: Caret bottom color
+  $description: "In hexadecimal, like #CBA6F7 (Catppuccin mauve)."
+- caretWidth: 2
+  $name: Caret width
+  $description: "1 to 4 pixels (Suggested: 2)."
+- caretGap: 3
+  $name: Caret gap
+  $description: "2 to 4 pixels (Suggested: 3). The space between the caret and the text, so it never touches a letter."
+- caretBlink: true
+  $name: Blinking caret
+  $description: "Off, the caret stays on."
+- caretAdaptive: false
+  $name: Adaptive caret
+  $description: "On, the caret takes the pen color of the text instead of the blue to mauve gradient."
 - arrowAtStart: false
   $name: Arrow points at the start
   $description: Put the arrow head where you start dragging instead of where you let go
@@ -385,6 +410,120 @@ COLORREF ParseHexColor(const std::wstring& text) {
                digit(s[4]) * 16 + digit(s[5]));
 }
 
+// ==== RiceCaret: the owner's typing caret, Direct2D (gold standard 2026-12-11) ====
+// A rounded vertical bar, blue #89B4FA (top) to mauve #CBA6F7 (bottom), 2 px wide by default.
+// Solid top colour when the gradient is off or the gradient brush cannot be made.
+// The mod keeps its own blink timer: it draws the caret only while its "on" phase is up
+// (or always when RiceCaret_BlinkOn() is false).
+// Needs <d2d1.h>, <windows.h>, <wchar.h>. Settings keys: caretGradient, caretTop, caretBottom,
+// caretWidth, caretGap, caretBlink (see RiceCaret_Load).
+struct RiceCaretCfg {
+    bool grad = true, blink = true;
+    UINT32 top = 0x89B4FA, bot = 0xCBA6F7;  // 0xRRGGBB
+    int width = 2, gap = 3;
+};
+static RiceCaretCfg g_rcCfg;
+
+static bool RiceCaret_ParseHex(PCWSTR s, UINT32& rgb) {
+    if (!s) return false;
+    while (*s == L' ') s++;
+    if (*s == L'#') s++;
+    size_t n = wcslen(s);
+    while (n && s[n - 1] == L' ') n--;
+    if (n != 6) return false;
+    UINT32 v = 0;
+    for (size_t i = 0; i < 6; i++) {
+        WCHAR c = s[i];
+        int d = c >= L'0' && c <= L'9' ? c - L'0' : c >= L'a' && c <= L'f' ? c - L'a' + 10 : c >= L'A' && c <= L'F' ? c - L'A' + 10 : -1;
+        if (d < 0) return false;
+        v = v * 16 + (UINT32)d;
+    }
+    rgb = v;
+    return true;
+}
+
+// Reads the six settings. Call from the mod's settings loader (init and Wh_ModSettingsChanged).
+static void RiceCaret_Load() {
+    RiceCaretCfg c;
+    c.grad = Wh_GetIntSetting(L"caretGradient") != 0;
+    c.blink = Wh_GetIntSetting(L"caretBlink") != 0;
+    c.width = Wh_GetIntSetting(L"caretWidth");
+    c.gap = Wh_GetIntSetting(L"caretGap");
+    if (c.width < 1) c.width = 1;
+    if (c.width > 4) c.width = 4;
+    if (c.gap < 2) c.gap = 2;
+    if (c.gap > 4) c.gap = 4;
+    PCWSTR t = Wh_GetStringSetting(L"caretTop");
+    PCWSTR b = Wh_GetStringSetting(L"caretBottom");
+    RiceCaret_ParseHex(t, c.top);
+    RiceCaret_ParseHex(b, c.bot);
+    Wh_FreeStringSetting(t);
+    Wh_FreeStringSetting(b);
+    g_rcCfg = c;
+}
+
+static bool RiceCaret_BlinkOn() { return g_rcCfg.blink; }
+// Width of the bar and the gap, scaled (scale = 1 for DIPs, the DPI factor for pixels).
+static float RiceCaret_W(float scale = 1) { return (float)g_rcCfg.width * scale; }
+static float RiceCaret_Gap(float scale = 1) { return (float)g_rcCfg.gap * scale; }
+// How far text and placeholder start from the caret's left edge in an empty box: bar + gap.
+static float RiceCaret_Indent(float scale = 1) { return RiceCaret_W(scale) + RiceCaret_Gap(scale); }
+// Bar top and bottom: about 1.3 x the font size, centred on midY, never taller than the line.
+static void RiceCaret_Span(float midY, float fontPx, float lineH, float& top, float& bottom) {
+    float h = fontPx * 1.3f;
+    if (lineH > 0 && h > lineH) h = lineH;
+    top = midY - h / 2;
+    bottom = midY + h / 2;
+}
+
+// Draws the bar with its left edge at x, from top to bottom. opacity 0..1 (1 = full).
+// The brush is made for the target it is drawn on and dropped at once (a caret paints a few times
+// a second), so a lost device or a rebuilt target can never leave a stale brush behind.
+static void RiceCaret_Draw(ID2D1RenderTarget* rt, float x, float top, float bottom, float scale = 1, float opacity = 1) {
+    if (!rt || bottom <= top || opacity <= 0) return;
+    float w = RiceCaret_W(scale);
+    D2D1_RECT_F r{x, top, x + w, bottom};
+    auto argb = [](UINT32 rgb) { return D2D1::ColorF(rgb, 1.0f); };
+    ID2D1Brush* br = nullptr;
+    ID2D1LinearGradientBrush* grad = nullptr;
+    ID2D1SolidColorBrush* solid = nullptr;
+    if (g_rcCfg.grad) {
+        D2D1_GRADIENT_STOP st[2] = {{0.0f, argb(g_rcCfg.top)}, {1.0f, argb(g_rcCfg.bot)}};
+        ID2D1GradientStopCollection* gs = nullptr;
+        if (SUCCEEDED(rt->CreateGradientStopCollection(st, 2, &gs)) && gs) {
+            rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties({x, top}, {x, bottom}), gs, &grad);
+            gs->Release();
+        }
+        br = grad;
+    }
+    if (!br) {  // solid fallback #89B4FA (the top colour)
+        rt->CreateSolidColorBrush(argb(g_rcCfg.top), &solid);
+        br = solid;
+    }
+    if (br) {
+        br->SetOpacity(opacity);
+        float rad = w / 2;
+        rt->FillRoundedRectangle(D2D1::RoundedRect(r, rad, rad), br);
+    }
+    if (grad) grad->Release();
+    if (solid) solid->Release();
+}
+
+// Same rounded bar in one colour, for the mods that offer "follow the text colour" (Adaptive caret).
+static void RiceCaret_DrawSolid(ID2D1RenderTarget* rt, float x, float top, float bottom, UINT32 rgb, float scale = 1, float opacity = 1) {
+    if (!rt || bottom <= top || opacity <= 0) return;
+    float w = RiceCaret_W(scale);
+    ID2D1SolidColorBrush* br = nullptr;
+    if (SUCCEEDED(rt->CreateSolidColorBrush(D2D1::ColorF(rgb, opacity), &br)) && br) {
+        float rad = w / 2;
+        rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x, top, x + w, bottom), rad, rad), br);
+        br->Release();
+    }
+}
+// ==== end RiceCaret (Direct2D) ====
+
+static bool g_rcAdaptive = false;
+
 void LoadSettings() {
     g_set.zoomHotkey = ReadString(L"zoomHotkey");
     g_set.drawHotkey = ReadString(L"drawHotkey");
@@ -423,6 +562,8 @@ void LoadSettings() {
     g_set.confineCursor = Wh_GetIntSetting(L"confineCursor");
     g_set.leaveOnFocusLoss = Wh_GetIntSetting(L"leaveOnFocusLoss");
     g_set.saveFolder = ReadString(L"saveFolder");
+    RiceCaret_Load();
+    g_rcAdaptive = Wh_GetIntSetting(L"caretAdaptive") != 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -579,7 +720,7 @@ constexpr UINT kHotkeyZoom = 1, kHotkeyDraw = 2, kHotkeySnip = 3,
                kHotkeySnipSave = 4;
 constexpr UINT WM_APP_SETTINGS = WM_APP + 1;
 constexpr UINT WM_APP_LEAVE = WM_APP + 2;
-constexpr UINT_PTR kTimerAnim = 1, kTimerRetryHotkeys = 2;
+constexpr UINT_PTR kTimerAnim = 1, kTimerRetryHotkeys = 2, kTimerCaret = 3;
 
 struct DeviceRes {
     ComPtr<ID2D1RenderTarget> rt;
@@ -630,6 +771,7 @@ struct State {
     bool dragStartedFree = true;
     Shape current;
     bool typing = false;
+    bool caretOn = true;  // blink phase of the typing caret
     Shape textShape;
     int board = 0;  // 0 screen, 1 white, 2 black
 
@@ -962,27 +1104,53 @@ void RenderScene(DeviceRes& r, bool live) {
     if (g.dragging) DrawShape(r, g.current);
     if (g.typing) DrawShape(r, g.textShape);
 
-    if (live && g.typing) {
-        // Caret at the end of the text.
+    if (live && g.typing && GetFocus() == g.wnd && (g.caretOn || !RiceCaret_BlinkOn())) {
+        // The house caret at the end of the text: a rounded bar, blue to mauve, clear of the letters.
+        // The scene is drawn under the zoom, so widths and gaps are 1 / zoom to stay screen pixels.
         D2D1_POINT_2F p = g.textShape.pts.front();
-        float caretX = p.x, caretY = p.y, caretH = g.textShape.fontSize * 1.2f;
-        // A zero-width space after the text puts the caret on a new line
-        // right after Enter.
+        const std::wstring& tx = g.textShape.text;
+        float sc = 1.0f / g.zoom;
+        float fs = g.textShape.fontSize;
+        float hx = 0, hy = 0, lineH = fs * 1.2f, px = 0;
+        bool haveSpacePos = false;
+        // A zero-width space after the text puts the caret on a new line right after Enter.
         Shape probe = g.textShape;
         probe.text += L'\x200B';
         ComPtr<IDWriteTextLayout> layout = MakeTextLayout(probe);
         DWRITE_HIT_TEST_METRICS m;
-        FLOAT hx, hy;
-        if (layout && SUCCEEDED(layout->HitTestTextPosition(
-                          (UINT32)g.textShape.text.size(), FALSE, &hx, &hy, &m))) {
-            caretX = p.x + hx;
-            caretY = p.y + hy;
-            caretH = m.height;
+        if (layout && SUCCEEDED(layout->HitTestTextPosition((UINT32)tx.size(), FALSE, &hx, &hy, &m))) {
+            lineH = m.height;
+            if (!tx.empty() && tx.back() == L' ') {
+                DWRITE_HIT_TEST_METRICS m0;
+                FLOAT y0;
+                haveSpacePos = SUCCEEDED(layout->HitTestTextPosition((UINT32)tx.size() - 1, FALSE, &px, &y0, &m0));
+            }
+        } else {
+            hx = hy = 0;
         }
-        r.brush->SetColor(ToColor(g.textShape.color));
-        rt->DrawLine(D2D1::Point2F(caretX, caretY),
-                     D2D1::Point2F(caretX, caretY + caretH), r.brush.Get(),
-                     std::max(1.5f / g.zoom, g.textShape.fontSize / 16));
+        float w = RiceCaret_W(sc), gap = RiceCaret_Gap(sc);
+        bool lineStart = tx.empty() || tx.back() == L'\n';
+        float cx;
+        if (lineStart) {
+            // Where the first letter will land: the bar waits a gap away (left of left-aligned text,
+            // right of right-aligned text, which grows leftwards from the click point).
+            cx = g.textShape.rightAlign ? p.x + hx + gap : p.x + hx - w - gap;
+        } else if (haveSpacePos) {
+            cx = p.x + (px + hx) * 0.5f - w * 0.5f;  // after a space: centred in the space
+        } else {
+            cx = p.x + hx + gap;  // after the last letter
+        }
+        // Keep the bar on whole screen pixels so it stays crisp.
+        D2D1_POINT_2F o2 = CurrentOrigin();
+        cx = std::round((cx - o2.x) * g.zoom) / g.zoom + o2.x;
+        float capT, capB;
+        RiceCaret_Span(p.y + hy + lineH * 0.5f, fs, lineH, capT, capB);
+        if (g_rcAdaptive) {
+            COLORREF tc = g.textShape.color;
+            RiceCaret_DrawSolid(rt, cx, capT, capB, ((UINT32)GetRValue(tc) << 16) | ((UINT32)GetGValue(tc) << 8) | GetBValue(tc), sc);
+        } else {
+            RiceCaret_Draw(rt, cx, capT, capB, sc);
+        }
     }
 
     rt->SetTransform(D2D1::Matrix3x2F::Identity());
@@ -1448,11 +1616,28 @@ bool StartSession(Mode mode, bool snipOnly, CropAction snipAction) {
     return true;
 }
 
+// Typing caret blink: the Windows caret rate, no faster than 250 ms; steady when blinking is off.
+void StopCaretBlink() {
+    if (g.wnd) KillTimer(g.wnd, kTimerCaret);
+    g.caretOn = true;
+}
+
+void RestartCaretBlink() {
+    g.caretOn = true;
+    if (!g.wnd) return;
+    KillTimer(g.wnd, kTimerCaret);
+    if (!RiceCaret_BlinkOn()) return;
+    UINT ms = GetCaretBlinkTime();
+    if (ms == 0 || ms == INFINITE) return;
+    SetTimer(g.wnd, kTimerCaret, std::max<UINT>(ms, 250), nullptr);
+}
+
 void EnterCrop(CropAction action) {
     if (g.mode == Mode::Crop) return;
     g.dragging = false;
     if (g.typing) {
         g.typing = false;
+        StopCaretBlink();
         if (!g.textShape.text.empty()) g.shapes.push_back(g.textShape);
     }
     if (g.mode == Mode::Zoom) FreezeView();
@@ -1507,6 +1692,7 @@ void FinishCrop() {
 void CommitText() {
     if (!g.typing) return;
     g.typing = false;
+    StopCaretBlink();
     if (!g.textShape.text.empty()) g.shapes.push_back(g.textShape);
     Redraw();
 }
@@ -1530,6 +1716,7 @@ void StartTyping(bool rightAlign) {
     g.textShape.rightAlign = rightAlign;
     g.textShape.pts = {WinToImg(g.cursor)};
     g.typing = true;
+    RestartCaretBlink();
     Redraw();
 }
 
@@ -1784,11 +1971,21 @@ LRESULT CALLBACK OverlayWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
                 } else if (c >= 0x20 && c != 0x7F) {
                     g.textShape.text += c;
                 }
+                RestartCaretBlink();
                 Redraw();
             }
             return 0;
         case WM_TIMER:
-            if (wParam == kTimerAnim) StepAnimation();
+            if (wParam == kTimerAnim) {
+                StepAnimation();
+            } else if (wParam == kTimerCaret) {
+                if (g.typing) {
+                    g.caretOn = !g.caretOn;
+                    Redraw();
+                } else {
+                    StopCaretBlink();
+                }
+            }
             return 0;
         case WM_ACTIVATE:
             if (LOWORD(wParam) == WA_INACTIVE) {

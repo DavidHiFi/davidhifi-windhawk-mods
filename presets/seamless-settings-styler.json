@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-settings-styler",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "cleanup.activation": 1,
         "cleanup.carbon": 1,

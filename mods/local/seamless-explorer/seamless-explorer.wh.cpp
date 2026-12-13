@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-nine small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.2.3
+// @version         1.2.5
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH, Ivan Holik, HeyOkay
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -7006,8 +7006,11 @@ struct TabHoverTimer {
     winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer::Tick_revoker tick;
 
     ~TabHoverTimer() {
-        tick.revoke();
-        if (timer) timer.Stop();
+        try {
+            tick.revoke();
+            if (timer) timer.Stop();
+        } catch (...) {
+        }
     }
 };
 
@@ -13390,6 +13393,83 @@ bool ParseColor(PCWSTR s, winrt::Windows::UI::Color* color);
 }  // namespace TitleUptime
 using TitleUptime::ParseColor;
 
+struct TitlePillBridgeSearch {
+    POINT pt;
+    // The target root's own size and scale: only the bridge whose client size
+    // matches it is the target's island (the same check CursorOverElement makes).
+    float wantWidth{0}, wantHeight{0};
+    double scale{1};
+    HWND bridge{nullptr};
+};
+
+bool TitlePillBridgeMatches(HWND bridge, TitlePillBridgeSearch const& s) {
+    RECT client;
+    if (!GetClientRect(bridge, &client)) return false;
+    double scale = s.scale > 0 ? s.scale : 1;
+    return std::abs(client.right / scale - s.wantWidth) <= 2 &&
+           std::abs(client.bottom / scale - s.wantHeight) <= 2;
+}
+
+BOOL CALLBACK FindTitlePillBridge(HWND child, LPARAM lp) {
+    auto* s = reinterpret_cast<TitlePillBridgeSearch*>(lp);
+    WCHAR name[64];
+    if (!GetClassNameW(child, name, ARRAYSIZE(name)) ||
+        wcscmp(name, L"Microsoft.UI.Content.DesktopChildSiteBridge") != 0) {
+        return TRUE;
+    }
+    if (!IsWindowVisible(child)) return TRUE;
+    RECT r;
+    if (GetWindowRect(child, &r) && PtInRect(&r, s->pt) &&
+        TitlePillBridgeMatches(child, *s)) {
+        s->bridge = child;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+// True when the cursor is over the element on screen. Over the title strip,
+// WindowFromPoint returns the strip window itself, so the island bridge is
+// its sibling under the same top window, not a parent: CursorOverElement's
+// parent walk never finds it there. Find the bridge that holds the point,
+// then judge the cursor against the element's own layout box.
+bool CursorOverTitlePill(FrameworkElement const& target) {
+    POINT cursor;
+    if (!target.IsLoaded() || !GetCursorPos(&cursor)) return false;
+    auto root = target.XamlRoot();
+    if (!root) return false;
+    double scale = root.RasterizationScale();
+    if (scale <= 0) scale = 1;
+    auto size = root.Size();
+    TitlePillBridgeSearch want{cursor, size.Width, size.Height, scale, nullptr};
+    HWND found = nullptr;
+    for (HWND w = WindowFromPoint(cursor); w && !found;
+         w = GetAncestor(w, GA_PARENT)) {
+        WCHAR name[64];
+        if (GetClassNameW(w, name, ARRAYSIZE(name)) &&
+            wcscmp(name, L"Microsoft.UI.Content.DesktopChildSiteBridge") == 0 &&
+            TitlePillBridgeMatches(w, want)) {
+            found = w;
+        }
+    }
+    if (!found) {
+        if (HWND top = GetAncestor(WindowFromPoint(cursor), GA_ROOT)) {
+            TitlePillBridgeSearch s = want;
+            EnumChildWindows(top, FindTitlePillBridge,
+                             reinterpret_cast<LPARAM>(&s));
+            found = s.bridge;
+        }
+    }
+    if (!found) return false;
+    POINT local = cursor;
+    ScreenToClient(found, &local);
+    auto box = target.TransformToVisual(nullptr).TransformBounds(
+        {0, 0, static_cast<float>(target.ActualWidth()),
+         static_cast<float>(target.ActualHeight())});
+    double x = local.x / scale, y = local.y / scale;
+    return x >= box.X && y >= box.Y && x < box.X + box.Width &&
+           y < box.Y + box.Height;
+}
+
 // Title pill hover. The tab is kept out of hit testing so the title strip
 // still drags the window, so pointer events and the @CommonStates rule never
 // fire on it. A light timer checks the cursor against the tab's screen box
@@ -13400,7 +13480,7 @@ using TitleUptime::ParseColor;
 void ConfigureTabHover(Controls::Grid grid, muxc::TabViewItem tab,
                        ElementCustomizationState& state) {
     using namespace winrt::Microsoft::UI::Dispatching;
-    using namespace winrt::Microsoft::UI::Xaml::Automation::Peers;
+    (void)tab;  // The hover is judged from the pill grid's own screen box.
     if (!g_settings.titlePillHover) return;
     auto queue = DispatcherQueue::GetForCurrentThread();
     if (!queue) return;
@@ -13418,15 +13498,19 @@ void ConfigureTabHover(Controls::Grid grid, muxc::TabViewItem tab,
     } else if (auto solid = rest.try_as<Media::SolidColorBrush>()) {
         restColor = solid.Color();
     }
+    // A re-configure while the gradient shows would capture that gradient as
+    // the resting edge, and nothing would ever fade it back. Rest is the
+    // solid edge settled on above.
+    if (rest.try_as<Media::LinearGradientBrush>()) {
+        rest = Media::SolidColorBrush(restColor);
+    }
 
-    Media::LinearGradientBrush live;
-    live.StartPoint({0, 0});
-    live.EndPoint({1, 1});
-    Media::GradientStop stopFrom, stopTo;
-    stopFrom.Offset(0);
-    stopTo.Offset(1);
-    live.GradientStops().Append(stopFrom);
-    live.GradientStops().Append(stopTo);
+    auto live = Markup::XamlReader::Load(
+        LR"(<LinearGradientBrush xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#45475A" Offset="0"/><GradientStop Color="#45475A" Offset="1"/></LinearGradientBrush>)")
+        .as<Media::LinearGradientBrush>();
+    auto liveStops = live.GradientStops();
+    Media::GradientStop stopFrom = liveStops.GetAt(0);
+    Media::GradientStop stopTo = liveStops.GetAt(1);
 
     struct Pill {
         winrt::weak_ref<Controls::Grid> grid;
@@ -13434,7 +13518,6 @@ void ConfigureTabHover(Controls::Grid grid, muxc::TabViewItem tab,
         Media::LinearGradientBrush live{nullptr};
         Media::GradientStop stopFrom{nullptr}, stopTo{nullptr};
         winrt::Windows::UI::Color restColor{}, from{}, to{};
-        TabViewItemAutomationPeer peer{nullptr};
         double amount = 0;          // 0 = rest, 1 = full hover edge
         bool want = false;          // the cursor is over the pill
         ULONGLONG wantSince = 0;    // when `want` last changed
@@ -13452,7 +13535,6 @@ void ConfigureTabHover(Controls::Grid grid, muxc::TabViewItem tab,
     pill->restColor = restColor;
     pill->from = from;
     pill->to = to;
-    pill->peer = TabViewItemAutomationPeer(tab);
 
     auto tracking = std::make_unique<TabHoverTimer>();
     tracking->timer = queue.CreateTimer();
@@ -13467,19 +13549,7 @@ void ConfigureTabHover(Controls::Grid grid, muxc::TabViewItem tab,
             }
             try {
                 if (!target.IsLoaded()) return;
-                POINT cursor{};
-                bool hovered = false;
-                if (GetCursorPos(&cursor)) {
-                    HWND window = GetAncestor(WindowFromPoint(cursor), GA_ROOT);
-                    if (window && GetWindowThreadProcessId(window, nullptr) ==
-                                      GetCurrentThreadId()) {
-                        auto bounds = pill->peer.GetBoundingRectangle();
-                        hovered = bounds.Width > 0 && bounds.Height > 0 &&
-                                  cursor.x >= bounds.X && cursor.y >= bounds.Y &&
-                                  cursor.x < bounds.X + bounds.Width &&
-                                  cursor.y < bounds.Y + bounds.Height;
-                    }
-                }
+                bool hovered = CursorOverTitlePill(target);
                 ULONGLONG now = GetTickCount64();
                 if (hovered != pill->want) {
                     pill->want = hovered;

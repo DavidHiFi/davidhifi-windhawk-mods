@@ -2,7 +2,7 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.2.43
+// @version         2.2.44
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -902,6 +902,7 @@ static std::string BuildCss(const Settings& s) {
     // sat on the first placeholder letter. Give it room and push the placeholder back.
     css += ".ant-input-affix-wrapper>input.ant-input{padding-left:3px !important;}";
     css += ".ant-input-affix-wrapper>input.ant-input::placeholder{text-indent:3px;}";
+    css += "input,textarea{caret-color:#89b4fa !important;}";
     // Windhawk alpha 8 runs antd 6, which declares its tokens on every
     // component (the css-var class) and Windhawk's own on body, so values on
     // :root alone never reach the controls or the modified-setting bar.

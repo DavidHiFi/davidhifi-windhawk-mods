@@ -224,7 +224,7 @@
     "version": "1.8.4"
   },
   "local@peek": {
-    "disabled": false,
+    "disabled": true,
     "include": "windhawk-mod.exe",
     "exclude": "",
     "architecture": "",
@@ -252,7 +252,7 @@
     "version": "2.0.2"
   },
   "local@seamless-borders": {
-    "disabled": true,
+    "disabled": false,
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
@@ -354,14 +354,14 @@
     "include": "windhawk-ui.exe|windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.2.43"
+    "version": "2.2.44"
   },
   "local@zoomit": {
     "disabled": false,
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-uiaccess.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.4.1"
+    "version": "1.4.2"
   },
   "lock-screen-live-wallpaper": {
     "disabled": false,
@@ -728,7 +728,7 @@
     "version": "0.115.4"
   },
   "local@halo-launcher": {
-    "disabled": false,
+    "disabled": true,
     "include": "windhawk-mod.exe",
     "exclude": "",
     "architecture": "x86-64",
@@ -767,7 +767,7 @@
     "include": "windhawk-mod.exe|explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.3.5"
+    "version": "2.3.6"
   },
   "local@seamless-key-click": {
     "disabled": false,
@@ -781,7 +781,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.9.3"
+    "version": "0.9.4"
   },
   "local@seamless-sound-manager": {
     "disabled": false,
@@ -826,11 +826,11 @@
     "version": "0.1.20"
   },
   "local@seamless-controls": {
-    "disabled": false,
+    "disabled": true,
     "include": "*|windhawk.exe|winlogon.exe|logonui.exe",
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "x86-64",
-    "version": "2.1.1"
+    "version": "2.1.3"
   },
   "local@seamless-windows-firewall": {
     "disabled": false,
@@ -861,18 +861,18 @@
     "version": "0.1.7"
   },
   "local@seamless-download-manager": {
-    "disabled": false,
+    "disabled": true,
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
     "version": "1.1.5"
   },
   "local@seamless-chromium-browsers": {
-    "disabled": false,
+    "disabled": true,
     "include": "chrome.exe|brave.exe|msedge.exe|vivaldi.exe|thorium.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.4.4"
+    "version": "1.4.5"
   },
   "local@seamless-winver-configurator": {
     "disabled": false,
@@ -882,7 +882,7 @@
     "version": "1.1.6"
   },
   "local@seamless-settings-styler": {
-    "disabled": false,
+    "disabled": true,
     "include": "SystemSettings.exe|ApplicationFrameHost.exe",
     "exclude": "",
     "architecture": "x86-64",
@@ -900,14 +900,14 @@
     "include": "explorer.exe|windhawk-mod.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.2.3"
+    "version": "1.2.5"
   },
   "local@seamless-icons": {
     "disabled": false,
     "include": "*",
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "",
-    "version": "1.0.7"
+    "version": "1.0.8"
   },
   "local@seamless-tools": {
     "disabled": false,
@@ -963,7 +963,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.2.16"
+    "version": "1.2.18"
   },
   "local@seamless-gaming": {
     "disabled": false,

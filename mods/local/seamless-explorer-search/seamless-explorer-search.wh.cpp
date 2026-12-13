@@ -2,7 +2,7 @@
 // @id              seamless-explorer-search
 // @name            Seamless Explorer Search
 // @description     File Explorer's search box searches the Seamless File Indexer, plus a quick search pop-up for any folder or Open and Save window
-// @version         2.3.5
+// @version         2.3.6
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -60,6 +60,10 @@ on your drives.
   too. Clicking it, or typing in it, opens the search pop-up for that window, so it
   never shows "No items match" again now Windows' own indexing is off. Turn it off
   with "Open and Save search box uses the pop-up".
+
+## What's new in 2.3.6
+
+- The caret in the search pop-up is the house caret: a rounded bar that fades from blue to mauve, with a gap before the text so it never touches the placeholder or a letter. Color, width, gap and blinking are in Settings under Typing caret.
 
 ## What's new in 2.3.0
 
@@ -162,6 +166,24 @@ behind Everything by voidtools (https://www.voidtools.com).
 - popupOpacity: 85
   $name: "Search box opacity"
   $description: "How solid the glass is, 50 to 100 percent. 85 matches File Explorer (Suggested: 85)."
+- caretGradient: true
+  $name: Gradient caret
+  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone."
+- caretTop: "#89B4FA"
+  $name: Caret top color
+  $description: "In hexadecimal, like #89B4FA (Catppuccin blue)."
+- caretBottom: "#CBA6F7"
+  $name: Caret bottom color
+  $description: "In hexadecimal, like #CBA6F7 (Catppuccin mauve)."
+- caretWidth: 2
+  $name: Caret width
+  $description: "1 to 4 pixels (Suggested: 2)."
+- caretGap: 3
+  $name: Caret gap
+  $description: "2 to 4 pixels (Suggested: 3). The space between the caret and the text, so it never touches a letter."
+- caretBlink: true
+  $name: Blinking caret
+  $description: "Off, the caret stays on."
 - animations: true
   $name: "Open and close animation"
   $description: "The search pop-up and this settings window fade in and out. Off, they appear and close at once."
@@ -610,8 +632,121 @@ struct Settings {
 // `animations` from its own thread; a stale bool there only changes one transition.
 static Settings g_settings;
 
+// ==== RiceCaret: the owner's typing caret, Direct2D (gold standard 2026-12-11) ====
+// A rounded vertical bar, blue #89B4FA (top) to mauve #CBA6F7 (bottom), 2 px wide by default.
+// Solid top colour when the gradient is off or the gradient brush cannot be made.
+// The mod keeps its own blink timer: it draws the caret only while its "on" phase is up
+// (or always when RiceCaret_BlinkOn() is false).
+// Needs <d2d1.h>, <windows.h>, <wchar.h>. Settings keys: caretGradient, caretTop, caretBottom,
+// caretWidth, caretGap, caretBlink (see RiceCaret_Load).
+struct RiceCaretCfg {
+    bool grad = true, blink = true;
+    UINT32 top = 0x89B4FA, bot = 0xCBA6F7;  // 0xRRGGBB
+    int width = 2, gap = 3;
+};
+static RiceCaretCfg g_rcCfg;
+
+static bool RiceCaret_ParseHex(PCWSTR s, UINT32& rgb) {
+    if (!s) return false;
+    while (*s == L' ') s++;
+    if (*s == L'#') s++;
+    size_t n = wcslen(s);
+    while (n && s[n - 1] == L' ') n--;
+    if (n != 6) return false;
+    UINT32 v = 0;
+    for (size_t i = 0; i < 6; i++) {
+        WCHAR c = s[i];
+        int d = c >= L'0' && c <= L'9' ? c - L'0' : c >= L'a' && c <= L'f' ? c - L'a' + 10 : c >= L'A' && c <= L'F' ? c - L'A' + 10 : -1;
+        if (d < 0) return false;
+        v = v * 16 + (UINT32)d;
+    }
+    rgb = v;
+    return true;
+}
+
+// Reads the six settings. Call from the mod's settings loader (init and Wh_ModSettingsChanged).
+static void RiceCaret_Load() {
+    RiceCaretCfg c;
+    c.grad = Wh_GetIntSetting(L"caretGradient") != 0;
+    c.blink = Wh_GetIntSetting(L"caretBlink") != 0;
+    c.width = Wh_GetIntSetting(L"caretWidth");
+    c.gap = Wh_GetIntSetting(L"caretGap");
+    if (c.width < 1) c.width = 1;
+    if (c.width > 4) c.width = 4;
+    if (c.gap < 2) c.gap = 2;
+    if (c.gap > 4) c.gap = 4;
+    PCWSTR t = Wh_GetStringSetting(L"caretTop");
+    PCWSTR b = Wh_GetStringSetting(L"caretBottom");
+    RiceCaret_ParseHex(t, c.top);
+    RiceCaret_ParseHex(b, c.bot);
+    Wh_FreeStringSetting(t);
+    Wh_FreeStringSetting(b);
+    g_rcCfg = c;
+}
+
+static bool RiceCaret_BlinkOn() { return g_rcCfg.blink; }
+// Width of the bar and the gap, scaled (scale = 1 for DIPs, the DPI factor for pixels).
+static float RiceCaret_W(float scale = 1) { return (float)g_rcCfg.width * scale; }
+static float RiceCaret_Gap(float scale = 1) { return (float)g_rcCfg.gap * scale; }
+// How far text and placeholder start from the caret's left edge in an empty box: bar + gap.
+static float RiceCaret_Indent(float scale = 1) { return RiceCaret_W(scale) + RiceCaret_Gap(scale); }
+// Bar top and bottom: about 1.3 x the font size, centred on midY, never taller than the line.
+static void RiceCaret_Span(float midY, float fontPx, float lineH, float& top, float& bottom) {
+    float h = fontPx * 1.3f;
+    if (lineH > 0 && h > lineH) h = lineH;
+    top = midY - h / 2;
+    bottom = midY + h / 2;
+}
+
+// Draws the bar with its left edge at x, from top to bottom. opacity 0..1 (1 = full).
+// The brush is made for the target it is drawn on and dropped at once (a caret paints a few times
+// a second), so a lost device or a rebuilt target can never leave a stale brush behind.
+static void RiceCaret_Draw(ID2D1RenderTarget* rt, float x, float top, float bottom, float scale = 1, float opacity = 1) {
+    if (!rt || bottom <= top || opacity <= 0) return;
+    float w = RiceCaret_W(scale);
+    D2D1_RECT_F r{x, top, x + w, bottom};
+    auto argb = [](UINT32 rgb) { return D2D1::ColorF(rgb, 1.0f); };
+    ID2D1Brush* br = nullptr;
+    ID2D1LinearGradientBrush* grad = nullptr;
+    ID2D1SolidColorBrush* solid = nullptr;
+    if (g_rcCfg.grad) {
+        D2D1_GRADIENT_STOP st[2] = {{0.0f, argb(g_rcCfg.top)}, {1.0f, argb(g_rcCfg.bot)}};
+        ID2D1GradientStopCollection* gs = nullptr;
+        if (SUCCEEDED(rt->CreateGradientStopCollection(st, 2, &gs)) && gs) {
+            rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties({x, top}, {x, bottom}), gs, &grad);
+            gs->Release();
+        }
+        br = grad;
+    }
+    if (!br) {  // solid fallback #89B4FA (the top colour)
+        rt->CreateSolidColorBrush(argb(g_rcCfg.top), &solid);
+        br = solid;
+    }
+    if (br) {
+        br->SetOpacity(opacity);
+        float rad = w / 2;
+        rt->FillRoundedRectangle(D2D1::RoundedRect(r, rad, rad), br);
+    }
+    if (grad) grad->Release();
+    if (solid) solid->Release();
+}
+
+// Same rounded bar in one colour, for the mods that offer "follow the text colour" (Adaptive caret).
+static void RiceCaret_DrawSolid(ID2D1RenderTarget* rt, float x, float top, float bottom, UINT32 rgb, float scale = 1, float opacity = 1) {
+    if (!rt || bottom <= top || opacity <= 0) return;
+    float w = RiceCaret_W(scale);
+    ID2D1SolidColorBrush* br = nullptr;
+    if (SUCCEEDED(rt->CreateSolidColorBrush(D2D1::ColorF(rgb, opacity), &br)) && br) {
+        float rad = w / 2;
+        rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x, top, x + w, bottom), rad, rad), br);
+        br->Release();
+    }
+}
+// ==== end RiceCaret (Direct2D) ====
+
 static void LoadSettings() {
     Settings s;
+    RiceCaret_Load();
     s.searchEngine = _wcsicmp(ReadStr(L"searchEngine").c_str(), L"windows") == 0 ? 1 : 0;
     s.typeToSearch = Wh_GetIntSetting(L"typeToSearch") != 0;
     s.popupHotkey = ReadStr(L"popupHotkey");
@@ -1818,7 +1953,8 @@ static void DrawPopup() {
     if (g_fGlyphBig) rt->DrawText(L"\xE721", 1, g_fGlyphBig.get(), {gx, qr.top, gx + 26, qr.bottom}, grad.get());
     grad->SetStartPoint({0, 0});
     grad->SetEndPoint({W, 0});
-    float tx = gx + 38;
+    float ind = RiceCaret_Indent();
+    float tx = gx + 38 + ind;  // the caret's own room sits in front of the first letter
     if (g_fQuery) {
         if (p.query.empty()) {
             b->SetColor(Rgb(pal::overlay));
@@ -1828,7 +1964,7 @@ static void DrawPopup() {
             b->SetColor(Rgb(pal::text));
             rt->DrawText(p.query.c_str(), (UINT32)p.query.size(), g_fQuery.get(), {tx, qr.top, qr.right, qr.bottom}, b.get());
         }
-        if (p.caretOn) {
+        if (p.caretOn || !RiceCaret_BlinkOn()) {
             float cw = 0;
             Com<IDWriteTextLayout> lay;
             if (!p.query.empty() &&
@@ -1837,9 +1973,11 @@ static void DrawPopup() {
                 lay->GetMetrics(&m);
                 cw = m.widthIncludingTrailingWhitespace;
             }
-            float cx = std::min(tx + cw + 1, qr.right - 2);
-            b->SetColor(Rgb(pal::text));
-            rt->FillRectangle({cx, qr.top + 10, cx + 1.5f, qr.bottom - 10}, b.get());
+            float cx = p.query.empty() ? tx - ind : tx + cw + RiceCaret_Gap();
+            cx = std::min(cx, qr.right - RiceCaret_W() - 1);
+            float capT, capB;
+            RiceCaret_Span((qr.top + qr.bottom) / 2, g_fQuery->GetFontSize(), qr.bottom - qr.top - 20, capT, capB);
+            RiceCaret_Draw(rt, cx, capT, capB);
         }
     }
     if (p.waiting && g_fHint) {
@@ -5077,6 +5215,12 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"searchFontFamily", L"Search font family", L"Font for search text, results and key hints. Missing fonts use the suggested font.", kSearchFontFamily, {}, 0, 0, 2, L"Search box"},
 {K::Choice, L"searchFontWeight", L"Search font weight", L"Weight for search text, results and key hints.", L"500", {{L"300", L"Light"}, {L"400", L"Regular"}, {L"500", L"Medium"}, {L"600", L"Semibold"}, {L"700", L"Bold"}}, 0, 0, 2, L"Search box"},
 {K::Number, L"popupOpacity", L"Search box opacity", L"How solid the glass is, 50 to 100 percent. 85 matches File Explorer (Suggested: 85).", L"85", {}, 50, 100, 2, L"Search box"},
+{K::Check, L"caretGradient", L"Gradient caret", L"The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone.", L"1", {}, 0, 100, 2, L"Typing caret"},
+{K::Color, L"caretTop", L"Caret top color", L"In hexadecimal, like #89B4FA (Catppuccin blue).", L"#89B4FA", {}, 0, 100, 2, L"Typing caret"},
+{K::Color, L"caretBottom", L"Caret bottom color", L"In hexadecimal, like #CBA6F7 (Catppuccin mauve).", L"#CBA6F7", {}, 0, 100, 2, L"Typing caret"},
+{K::Number, L"caretWidth", L"Caret width", L"1 to 4 pixels (Suggested: 2).", L"2", {}, 1, 4, 2, L"Typing caret"},
+{K::Number, L"caretGap", L"Caret gap", L"2 to 4 pixels (Suggested: 3). The space between the caret and the text, so it never touches a letter.", L"3", {}, 2, 4, 2, L"Typing caret"},
+{K::Check, L"caretBlink", L"Blinking caret", L"Off, the caret stays on.", L"1", {}, 0, 100, 2, L"Typing caret"},
 {K::Check, L"animations", L"Open and close animation", L"The search pop-up and this settings window fade in and out. Off, they appear and close at once.", L"1", {}, 0, 100, 2, L"Motion"},
 {K::Choice, L"animationSpeed", L"Animation speed", L"Follow the speed set for all DavidHiFi apps, or pick one for this mod.", L"global", {{L"global", L"Same as all apps"}, {L"veryQuick", L"Very quick"}, {L"quick", L"Quick"}, {L"normal", L"Normal"}, {L"relaxed", L"Relaxed"}, {L"slow", L"Slow"}}, 0, 0, 2, L"Motion"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 3, L"Settings window"},

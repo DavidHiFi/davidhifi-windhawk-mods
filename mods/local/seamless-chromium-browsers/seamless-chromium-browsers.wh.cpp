@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.4
+// @version         1.4.5
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,13 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.4.5
+
+- The blur behind the tabs and toolbar is back. On current Windows the old
+  acrylic call only laid a flat tint and never blurred, so the strip read as
+  flat dark paint. Main windows now use the system backdrop instead, which
+  blurs the desktop behind the clear strip colours again.
 
 ## What's new in 1.4.4
 
@@ -2978,19 +2985,28 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
     if (GetPropW(hwnd, L"HeliumBackdropGen") == (HANDLE)gen) {
         return TRUE;
     }
-    // Use SetWindowCompositionAttribute with dark Mocha acrylic (AccentState=4)
-    // once per window/generation, never light BlurBehind (3) with white tint.
+    // 1.4.5: accent acrylic no longer blurs on current Windows. Proved on a
+    // checkerboard behind a test window (2026-12-13): the accent tint lays
+    // flat with no blur bleeding through the clear strip colours, while
+    // DWMWA_SYSTEMBACKDROP_TYPE=3 (Mica) blurs the board through them. The
+    // two fight and accent wins flat, so main windows get accent off plus
+    // backdrop 3 below; popups keep the accent path.
     PFN_SetWindowCompositionAttribute wca = GetSetWindowCompositionAttribute();
     if (wca) {
         bool mainWin = !bubble && !(exStyle & WS_EX_TOOLWINDOW) &&
                        GetAncestor(hwnd, GA_ROOT) == hwnd && (style & WS_CAPTION);
-        DWORD tint = mainWin ? g_mainTint.load(std::memory_order_relaxed)
-                             : 0x992E1E1Eu;  // 60% Mocha #1E1E2E
-        ACCENTPOLICY policy = g_set.acrylic
-            ? ACCENTPOLICY{ 4, 2, tint, 0 }  // ACCENT_ENABLE_ACRYLICBLURBEHIND
-            : ACCENTPOLICY{ 0, 0, 0, 0 };    // ACCENT_DISABLED
-        WINDOWCOMPOSITIONATTRDATA data = { 19, &policy, sizeof(policy) }; // WCA_ACCENT_POLICY
-        wca(hwnd, &data);
+        if (mainWin) {
+            ACCENTPOLICY off = { 0, 0, 0, 0 };  // ACCENT_DISABLED
+            WINDOWCOMPOSITIONATTRDATA d0 = { 19, &off, sizeof(off) };
+            wca(hwnd, &d0);
+        } else {
+            DWORD tint = 0x992E1E1Eu;  // 60% Mocha #1E1E2E
+            ACCENTPOLICY policy = g_set.acrylic
+                ? ACCENTPOLICY{ 4, 2, tint, 0 }  // ACCENT_ENABLE_ACRYLICBLURBEHIND
+                : ACCENTPOLICY{ 0, 0, 0, 0 };    // ACCENT_DISABLED
+            WINDOWCOMPOSITIONATTRDATA data = { 19, &policy, sizeof(policy) }; // WCA_ACCENT_POLICY
+            wca(hwnd, &data);
+        }
     }
     if (!bubble && !(exStyle & WS_EX_TOOLWINDOW) && GetAncestor(hwnd, GA_ROOT) == hwnd &&
         (style & WS_CAPTION)) {
@@ -3000,6 +3016,13 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
     if (dwm) {
         BOOL dark = g_dark ? TRUE : FALSE;
         dwm(hwnd, 20 /*DWMWA_USE_IMMERSIVE_DARK_MODE*/, &dark, sizeof(dark));
+        // 1.4.5: system backdrop (Mica, value 3) on main windows when the
+        // acrylic look is on. Set after the accent clear so nothing fights it.
+        if (g_set.acrylic && !bubble && !(exStyle & WS_EX_TOOLWINDOW) &&
+            GetAncestor(hwnd, GA_ROOT) == hwnd && (style & WS_CAPTION)) {
+            int bd = 3;  // DWMSBT_MICA
+            dwm(hwnd, 38 /*DWMWA_SYSTEMBACKDROP_TYPE*/, &bd, sizeof(bd));
+        }
     }
     SetPropW(hwnd, L"HeliumBackdropGen", (HANDLE)gen);
     return TRUE;
