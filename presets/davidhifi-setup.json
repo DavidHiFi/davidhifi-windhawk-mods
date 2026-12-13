@@ -5191,7 +5191,7 @@
       "id": "local@seamless-title-bars",
       "enabled": true,
       "settings": {
-        "SettingsChangeTime": 1796190631,
+        "SettingsChangeTime": 1797163251,
         "basicFrames.enabled": 0,
         "basicFrames.smallIcons": 1,
         "buttonStyle.closeColor": "#FF5F57",
@@ -5212,7 +5212,7 @@
         "buttons.showDialogClose": 1,
         "colours.activeColor": "#1E1E2E",
         "colours.enabled": 1,
-        "colours.excludedApps": "Discord*.exe, ESDDiscord.exe, FreeDictate.exe, chrome.exe, WindowsTerminal.exe, devenv.exe, windhawk-ui.exe, Hydra.exe, yapfast.exe, steamwebhelper.exe, T3 Code*.exe",
+        "colours.excludedApps": "Discord*.exe, ESDDiscord.exe, FreeDictate.exe, chrome.exe, WindowsTerminal.exe, devenv.exe, windhawk-ui.exe, Hydra.exe, yapfast.exe, steamwebhelper.exe",
         "colours.inactiveColor": "#1E1E2E",
         "colours.useImmersiveDarkMode": 1,
         "debugLog": 0,
