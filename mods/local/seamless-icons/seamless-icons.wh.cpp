@@ -2,7 +2,7 @@
 // @id              seamless-icons
 // @name            Seamless Icons
 // @description     Icon themes, app icons and shortcut arrows in one mod, each part with its own switch
-// @version         1.0.9
+// @version         1.0.10
 // @author          DavidHiFi, FireBlade, m417z, ferrys, Dev-StudioCode
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6649,7 +6649,15 @@ static void Attach(HWND hwnd) {
         std::lock_guard<std::mutex> lock(g_attachedMutex);
         g_attached.insert(hwnd);
     }
-    SendMessageTimeoutW(hwnd, g_applyMsg, g_windowsOn ? 1 : 0, 0, SMTO_ABORTIFHUNG, 1000, nullptr);
+    // The app's window thread can stay busy for seconds at start-up (OBS shows
+    // its window while still finishing init); one timed-out apply left the stock
+    // icon in place for good, so keep trying until it answers or the mod stops.
+    for (int tries = 0; tries < 60; tries++) {
+        if (SendMessageTimeoutW(hwnd, g_applyMsg, g_windowsOn ? 1 : 0, 0,
+                                SMTO_ABORTIFHUNG, 500, nullptr))
+            break;
+        if (g_stopEvent && WaitForSingleObject(g_stopEvent, 500) == WAIT_OBJECT_0) break;
+    }
 }
 
 static std::vector<HWND> AttachedWindows() {
