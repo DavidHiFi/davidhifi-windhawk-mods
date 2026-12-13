@@ -2,7 +2,7 @@
 // @id              seamless-apps
 // @name            Seamless Apps
 // @description     Small fixes and dark looks for Windows apps and browsers in one mod, each with its own switch
-// @version         1.1.14
+// @version         1.1.15
 // @author          DavidHiFi, m417z, Roland Pihlakas, DanRotaru, lorenzoc01, Xetrill, metanoid18, RandomGuy5747
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1608,6 +1608,7 @@ const Theme g_themeNanaZip = {{
         L"Foreground=$Text",
         L"CornerRadius=16"}},
     ThemeTargetStyles{L"TextBox#TextBoxElement", {
+        L"CaretBrush:=<SolidColorBrush Color=\"#FF89B4FA\"/>",
         L"FontFamily=$Font",
         L"Foreground=$Text",
         L"MinHeight=32",

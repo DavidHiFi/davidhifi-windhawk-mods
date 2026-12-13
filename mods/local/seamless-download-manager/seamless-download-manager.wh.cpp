@@ -2,7 +2,7 @@
 // @id              seamless-download-manager
 // @name            Seamless Download Manager
 // @description     A fast tray download manager: downloads in parts, resumes where it stopped, takes browser links
-// @version         1.1.5
+// @version         1.1.6
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-download-manager
@@ -114,6 +114,24 @@ DavidHiFi, released under GPL-3.0.
 - typingCaretBlinkMs: 1150
   $name: Typing cursor blink time
   $description: "400 to 3000 (Suggested: 1150). Milliseconds for one full fade in and out."
+- caretGradient: true
+  $name: Gradient caret
+  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone."
+- caretTop: "#89B4FA"
+  $name: Caret top color
+  $description: "In hexadecimal, like #89B4FA (Catppuccin blue)."
+- caretBottom: "#CBA6F7"
+  $name: Caret bottom color
+  $description: "In hexadecimal, like #CBA6F7 (Catppuccin mauve)."
+- caretWidth: 2
+  $name: Caret width
+  $description: "1 to 4 pixels (Suggested: 2)."
+- caretGap: 3
+  $name: Caret gap
+  $description: "2 to 4 pixels (Suggested: 3). The space between the caret and the text, so it never touches a letter."
+- caretBlink: true
+  $name: Blinking caret
+  $description: "Off, the caret stays on."
 - nativeSettingsTitleBar: false
   $name: "Native Windows title bar"
   $description: "Use the normal Windows title bar and buttons on this window."
@@ -172,6 +190,397 @@ DavidHiFi, released under GPL-3.0.
 #include <vector>
 
 #include <windhawk_tool_mod.h>
+
+#include <cmath>
+#include <commctrl.h>
+
+// ===== DownloadCaret: the gold-standard typing caret for Win32 EDIT controls ==================
+// Blue #89B4FA to mauve #CBA6F7 vertical gradient bar, 2px wide, rounded ends, calm fade blink,
+// 3px gap to the text. Rice style.md, "Typing caret". Paste this whole block into a mod (or a
+// harness) after <windows.h>, <commctrl.h> and <cmath>. Needs comctl32 (SetWindowSubclass).
+//
+// Use:
+//   DownloadCaretOpts o;                     // defaults are the house look; fill from your settings:
+//   o.gradient = ...; o.top = RGB(..); o.bottom = RGB(..); o.width = 2; o.gap = 3; o.blink = true;
+//   DownloadCaret_Attach(hEdit, &o);         // once, after the EDIT exists (nullptr = defaults)
+//   DownloadCaret_Update(hEdit, &o2);        // when a setting changes
+//   DownloadCaret_Detach(hEdit);             // optional: it also cleans up itself on WM_NCDESTROY
+//
+// What it does: hides the system caret while the box has focus and draws the bar after the
+// box's own paint. Hidden while text is selected, when the box is disabled or read-only, and
+// when it is not focused. Layered child edits work. Sizes are in DIPs and scale with the
+// window DPI. Raises the left margin (EM_SETMARGINS) so the bar can sit gap px left of the
+// first letter. ES_CENTER boxes: colour and shape only, no gap. No thread, no hook, no
+// allocation per paint. All names start with DownloadCaret, so it can sit beside engine code.
+//
+// If a mod draws its own text boxes (not EDIT controls), use the same numbers, not this block.
+
+struct DownloadCaretOpts {
+    bool on = true;             // false: leave the system caret alone
+    bool gradient = true;       // false: solid `top`
+    COLORREF top = RGB(0x89, 0xB4, 0xFA);
+    COLORREF bottom = RGB(0xCB, 0xA6, 0xF7);
+    int width = 2;              // DIPs, 1 to 4
+    int gap = 3;                // DIPs, 2 to 4; ignored for ES_CENTER
+    bool blink = true;
+    int cycleMs = 1150;         // 400 to 3000
+    bool blinkWhenReducedMotion = false;  // Windows "animation effects" off: solid unless true
+    COLORREF bg = CLR_INVALID;  // colour the bar fades into; CLR_INVALID samples the box
+};
+
+struct DownloadCaretState {
+    DownloadCaretOpts o;
+    bool focused = false, haveLast = false, centred = false, blinking = false;
+    ULONGLONG t0 = 0;
+    RECT last{};
+    int lastA = 255;
+    HRGN rgn0 = nullptr, rgn1 = nullptr;
+    int rw = 0, rh = 0;
+    HFONT font = nullptr;
+    UINT dpi = 0;
+    int lineH = 0, em = 0, ascent = 0, capH = 0;
+    int origLeft = -1;
+};
+
+constexpr UINT_PTR kDownloadCaretSub = 0x52C1, kDownloadCaretTimer = 0x52C2;
+constexpr UINT kDownloadCaretTickMs = 33;
+
+static int DownloadCaret_Px(HWND h, int dips) {
+    UINT d = GetDpiForWindow(h);
+    return (int)std::lround(dips * (d ? d : 96) / 96.0);
+}
+
+// Line metrics of the box's font, measured once per font and DPI.
+static void DownloadCaret_Metrics(HWND h, DownloadCaretState* s) {
+    HFONT f = (HFONT)SendMessageW(h, WM_GETFONT, 0, 0);
+    UINT d = GetDpiForWindow(h);
+    if (s->lineH && f == s->font && d == s->dpi) return;
+    s->font = f;
+    s->dpi = d;
+    HDC dc = GetDC(h);
+    HGDIOBJ old = f ? SelectObject(dc, f) : nullptr;
+    TEXTMETRICW tm{};
+    GetTextMetricsW(dc, &tm);
+    s->lineH = tm.tmHeight;
+    s->ascent = tm.tmAscent;
+    s->em = std::max<int>(1, tm.tmHeight - tm.tmInternalLeading);
+    GLYPHMETRICS gm{};
+    const MAT2 id = {{0, 1}, {0, 0}, {0, 0}, {0, 1}};
+    s->capH = GetGlyphOutlineW(dc, L'H', GGO_METRICS, &gm, 0, nullptr, &id) != GDI_ERROR && gm.gmBlackBoxY > 0
+                  ? (int)gm.gmBlackBoxY : (int)std::lround(s->em * 0.7);
+    if (old) SelectObject(dc, old);
+    ReleaseDC(h, dc);
+}
+
+// Left margin: room for the bar, the gap and one pixel of edge in front of the first letter.
+static void DownloadCaret_Margin(HWND h, DownloadCaretState* s) {
+    if (s->centred) return;
+    if (s->origLeft < 0) s->origLeft = LOWORD(SendMessageW(h, EM_GETMARGINS, 0, 0));
+    int need = DownloadCaret_Px(h, s->o.gap + s->o.width) + 1;
+    SendMessageW(h, EM_SETMARGINS, EC_LEFTMARGIN, MAKELPARAM(s->o.on ? std::max(need, s->origLeft) : s->origLeft, 0));
+}
+
+// 0 to 255: the calm fade. Full 0 to 18% of the cycle, gone 50 to 68%, full again at 100%.
+static int DownloadCaret_Opacity(const DownloadCaretState* s) {
+    if (!s->blinking) return 255;
+    double p = (double)((GetTickCount64() - s->t0) % (ULONGLONG)s->o.cycleMs) / s->o.cycleMs, v, t;
+    if (p < 0.18) v = 1;
+    else if (p < 0.50) { t = (p - 0.18) / 0.32; v = 1 - t * t * (3 - 2 * t); }
+    else if (p < 0.68) v = 0;
+    else { t = (p - 0.68) / 0.32; v = t * t * (3 - 2 * t); }
+    return (int)(v * 255 + 0.5);
+}
+
+static bool DownloadCaret_IsSpace(WCHAR c) { return c == L' ' || c == 0xA0; }
+
+// Where the bar goes, in client pixels. False when no bar should show.
+static bool DownloadCaret_Calc(HWND h, DownloadCaretState* s, RECT* out) {
+    LONG st = GetWindowLongW(h, GWL_STYLE);
+    if ((st & (WS_DISABLED | ES_READONLY)) || !IsWindowVisible(h)) return false;
+    DWORD a = 0, b = 0;
+    SendMessageW(h, EM_GETSEL, (WPARAM)&a, (LPARAM)&b);
+    if (a != b) return false;
+    DownloadCaret_Metrics(h, s);
+    RECT cr;
+    GetClientRect(h, &cr);
+    int w = std::max(1, DownloadCaret_Px(h, s->o.width)), gap = DownloadCaret_Px(h, s->o.gap);
+    // The characters either side of the caret, from its own line (0 = the line edge).
+    WCHAR buf[258], prev = 0, next = 0;
+    LRESULT line = SendMessageW(h, EM_LINEFROMCHAR, a, 0), ls = SendMessageW(h, EM_LINEINDEX, line, 0);
+    *(WORD*)buf = 256;
+    int n = (int)SendMessageW(h, EM_GETLINE, line, (LPARAM)buf), rel = (int)a - (int)ls;
+    LRESULT p = SendMessageW(h, EM_POSFROMCHAR, a, 0);
+    if (p == -1) {
+        // Some EDIT controls return -1 for the index just past the last character,
+        // so take the last character's position plus its width (or the left margin).
+        if (a == 0) {
+            p = MAKELONG(LOWORD(SendMessageW(h, EM_GETMARGINS, 0, 0)), 0);
+        } else {
+            LRESULT q = SendMessageW(h, EM_POSFROMCHAR, a - 1, 0);
+            if (q == -1) return false;
+            WCHAR last = (rel > 0 && rel <= n) ? buf[rel - 1] : L' ';
+            HDC dc = GetDC(h);
+            HFONT f = (HFONT)SendMessageW(h, WM_GETFONT, 0, 0);
+            HGDIOBJ old = f ? SelectObject(dc, f) : nullptr;
+            SIZE sz{};
+            GetTextExtentPoint32W(dc, &last, 1, &sz);
+            if (old) SelectObject(dc, old);
+            ReleaseDC(h, dc);
+            p = MAKELONG((short)LOWORD(q) + sz.cx, HIWORD(q));
+        }
+    }
+    int x = (short)LOWORD(p), y = (short)HIWORD(p), left;
+    if (rel > n || (n == 256 && rel >= n)) { prev = next = L'x'; }  // Past the 256 characters read: mid-word.
+    else {
+        if (rel > 0) prev = buf[rel - 1];
+        if (rel < n) next = buf[rel];
+    }
+    if (s->centred) {
+        left = x - w / 2;
+    } else if (DownloadCaret_IsSpace(prev)) {
+        LRESULT q = SendMessageW(h, EM_POSFROMCHAR, a - 1, 0);
+        left = (((short)LOWORD(q)) + x) / 2 - w / 2;      // centred in the space behind
+    } else if (DownloadCaret_IsSpace(next)) {
+        LRESULT q = SendMessageW(h, EM_POSFROMCHAR, a + 1, 0);
+        left = (x + (short)LOWORD(q)) / 2 - w / 2;        // centred in the space ahead
+    } else if (!prev) {
+        left = x - gap - w;                               // before the first letter or the cue banner
+    } else if (!next) {
+        left = x + gap;                                   // after the last letter
+    } else {
+        left = x - w / 2;                                 // between two letters
+    }
+    int hgt = std::min<int>({(int)std::lround(s->em * 1.3), s->lineH, (int)cr.bottom});
+    int top = y + s->ascent - s->capH / 2 - hgt / 2;      // centred on the capital letters
+    top = std::clamp(top, 0, std::max(0, (int)cr.bottom - hgt));
+    left = std::clamp(left, 0, std::max(0, (int)cr.right - w));
+    if (y + s->lineH <= 0 || y >= cr.bottom) return false;
+    *out = {left, top, left + w, top + hgt};
+    return true;
+}
+
+static void DownloadCaret_Draw(HWND h, DownloadCaretState* s, HDC dc) {
+    RECT bar;
+    int a = DownloadCaret_Opacity(s);
+    if (!a || !DownloadCaret_Calc(h, s, &bar)) return;
+    int w = bar.right - bar.left, hgt = bar.bottom - bar.top;
+    RECT cr;
+    GetClientRect(h, &cr);
+    COLORREF bg = s->o.bg;
+    if (a < 255 && bg == CLR_INVALID) {
+        bg = GetPixel(dc, bar.left > 2 ? 1 : std::max(0, (int)cr.right - 2), (bar.top + bar.bottom) / 2);
+        if (bg == CLR_INVALID) bg = RGB(0x1E, 0x1E, 0x2E);
+    }
+    if (!s->rgn0 || s->rw != w || s->rh != hgt) {          // The rounded shape, rebuilt only on a size change.
+        if (s->rgn0) DeleteObject(s->rgn0);
+        s->rgn0 = CreateRoundRectRgn(0, 0, w + 1, hgt + 1, w, w);
+        if (!s->rgn1) s->rgn1 = CreateRectRgn(0, 0, 1, 1);
+        s->rw = w;
+        s->rh = hgt;
+    }
+    CombineRgn(s->rgn1, s->rgn0, nullptr, RGN_COPY);
+    OffsetRgn(s->rgn1, bar.left, bar.top);
+    int saved = SaveDC(dc);
+    IntersectClipRect(dc, 0, 0, cr.right, cr.bottom);
+    ExtSelectClipRgn(dc, s->rgn1, RGN_AND);
+    HBRUSH br = (HBRUSH)GetStockObject(DC_BRUSH);
+    for (int i = 0; i < hgt; i++) {
+        double t = s->o.gradient && hgt > 1 ? (double)i / (hgt - 1) : 0;
+        int c[3];
+        for (int k = 0; k < 3; k++) {
+            int from = (s->o.top >> (8 * k)) & 255, to = (s->o.bottom >> (8 * k)) & 255;
+            c[k] = (int)std::lround(from + (to - from) * t);
+            if (a < 255) c[k] = (int)std::lround(((bg >> (8 * k)) & 255) + (c[k] - (int)((bg >> (8 * k)) & 255)) * (a / 255.0));
+        }
+        SetDCBrushColor(dc, RGB(c[0], c[1], c[2]));
+        RECT r = {bar.left, bar.top + i, bar.right, bar.top + i + 1};
+        FillRect(dc, &r, br);
+    }
+    RestoreDC(dc, saved);
+    s->lastA = a;
+}
+
+// Moves the bar: repaints the old and new spots. restart = show it solid again (a keystroke or click).
+static void DownloadCaret_Refresh(HWND h, DownloadCaretState* s, bool restart) {
+    if (restart) s->t0 = GetTickCount64();
+    RECT nb{}, r;
+    bool ok = s->focused && s->o.on && DownloadCaret_Calc(h, s, &nb);
+    bool moved = !ok || !s->haveLast || !EqualRect(&nb, &s->last);
+    if (s->haveLast && moved) { r = s->last; InflateRect(&r, 1, 1); InvalidateRect(h, &r, TRUE); }
+    if (ok && (moved || restart)) { r = nb; InflateRect(&r, 1, 1); InvalidateRect(h, &r, TRUE); }
+    s->haveLast = ok;
+    if (ok) s->last = nb;
+}
+
+static void DownloadCaret_Focus(HWND h, DownloadCaretState* s, bool on) {
+    s->focused = on;
+    KillTimer(h, kDownloadCaretTimer);
+    if (on) {
+        BOOL anim = TRUE;
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &anim, 0);
+        s->blinking = s->o.blink && (anim || s->o.blinkWhenReducedMotion);
+        s->o.cycleMs = std::clamp(s->o.cycleMs, 400, 3000);
+        if (s->blinking) SetTimer(h, kDownloadCaretTimer, kDownloadCaretTickMs, nullptr);
+    }
+    DownloadCaret_Refresh(h, s, true);
+}
+
+static LRESULT CALLBACK DownloadCaret_Proc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR ref) {
+    DownloadCaretState* s = (DownloadCaretState*)ref;
+    if (msg == WM_NCDESTROY) {
+        KillTimer(h, kDownloadCaretTimer);
+        RemoveWindowSubclass(h, DownloadCaret_Proc, kDownloadCaretSub);
+        LRESULT r = DefSubclassProc(h, msg, wp, lp);
+        if (s->rgn0) DeleteObject(s->rgn0);
+        if (s->rgn1) DeleteObject(s->rgn1);
+        delete s;
+        return r;
+    }
+    if (!s->o.on) return DefSubclassProc(h, msg, wp, lp);
+    switch (msg) {
+        case WM_SETFOCUS: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            HideCaret(h);  // After the default handling, which shows the system caret.
+            DownloadCaret_Focus(h, s, true);
+            return r;
+        }
+        case WM_KILLFOCUS: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            DownloadCaret_Focus(h, s, false);
+            return r;
+        }
+        case WM_PAINT: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            if (s->focused) {
+                HDC dc = GetDC(h);
+                DownloadCaret_Draw(h, s, dc);
+                ReleaseDC(h, dc);
+            }
+            return r;
+        }
+        case WM_PRINTCLIENT: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            if (s->focused) DownloadCaret_Draw(h, s, (HDC)wp);
+            return r;
+        }
+        case WM_TIMER:
+            if (wp == kDownloadCaretTimer) {
+                DownloadCaret_Refresh(h, s, false);
+                if (s->haveLast && std::abs(DownloadCaret_Opacity(s) - s->lastA) >= 3) {
+                    RECT r = s->last;
+                    InflateRect(&r, 1, 1);
+                    InvalidateRect(h, &r, TRUE);
+                }
+                return 0;
+            }
+            break;
+        case WM_SETFONT: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            s->lineH = 0;
+            if (s->focused) HideCaret(h);  // The new caret the font change made.
+            DownloadCaret_Margin(h, s);
+            DownloadCaret_Refresh(h, s, false);
+            return r;
+        }
+        case WM_KEYDOWN: case WM_KEYUP: case WM_CHAR: case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_LBUTTONDBLCLK:
+        case WM_MOUSEMOVE: case WM_SETTEXT: case WM_CUT: case WM_PASTE: case WM_CLEAR: case WM_UNDO:
+        case EM_SETSEL: case EM_REPLACESEL: case WM_ENABLE: case WM_SIZE: case WM_VSCROLL: case WM_HSCROLL:
+        case WM_MOUSEWHEEL: case WM_IME_COMPOSITION: case EM_SETREADONLY: case EM_SCROLLCARET: {
+            LRESULT r = DefSubclassProc(h, msg, wp, lp);
+            if (s->focused) {
+                DownloadCaret_Refresh(h, s, msg != WM_MOUSEMOVE && msg != WM_KEYUP && msg != WM_SIZE);
+                if (msg == WM_ENABLE || msg == EM_SETREADONLY) HideCaret(h);
+            }
+            return r;
+        }
+    }
+    return DefSubclassProc(h, msg, wp, lp);
+}
+
+static void DownloadCaret_Update(HWND h, const DownloadCaretOpts* o) {
+    DWORD_PTR ref = 0;
+    if (!h || !GetWindowSubclass(h, DownloadCaret_Proc, kDownloadCaretSub, &ref) || !ref) return;
+    DownloadCaretState* s = (DownloadCaretState*)ref;
+    s->o = *o;
+    s->o.width = std::clamp(s->o.width, 1, 4);
+    s->o.gap = std::clamp(s->o.gap, 2, 4);
+    s->o.cycleMs = std::clamp(s->o.cycleMs, 400, 3000);
+    DownloadCaret_Margin(h, s);
+    if (s->focused) DownloadCaret_Focus(h, s, true);
+}
+
+static bool DownloadCaret_Attach(HWND h, const DownloadCaretOpts* o = nullptr) {
+    DWORD_PTR ref = 0;
+    DownloadCaretOpts defaults;
+    if (!h || GetWindowSubclass(h, DownloadCaret_Proc, kDownloadCaretSub, &ref)) { DownloadCaret_Update(h, o ? o : &defaults); return h != nullptr; }
+    DownloadCaretState* s = new DownloadCaretState();
+    if (o) s->o = *o;
+    s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
+    if (!SetWindowSubclass(h, DownloadCaret_Proc, kDownloadCaretSub, (DWORD_PTR)s)) { delete s; return false; }
+    DownloadCaret_Update(h, &s->o);
+    if (GetFocus() == h) {  // Attached while the box already has focus.
+        HideCaret(h);
+        DownloadCaret_Focus(h, s, true);
+    }
+    return true;
+}
+
+static void DownloadCaret_Detach(HWND h) {
+    DWORD_PTR ref = 0;
+    if (!h || !GetWindowSubclass(h, DownloadCaret_Proc, kDownloadCaretSub, &ref) || !ref) return;
+    DownloadCaretState* s = (DownloadCaretState*)ref;
+    DownloadCaretOpts off = s->o;
+    off.on = false;
+    DownloadCaret_Update(h, &off);
+    ShowCaret(h);
+    KillTimer(h, kDownloadCaretTimer);
+    s->focused = false;
+    InvalidateRect(h, nullptr, TRUE);
+}
+// ===== end DownloadCaret ========================================================================
+
+// ===== DownloadCaret caret settings (bespoke EDIT boxes) ============================================
+// Reads the caret* settings into g_downloadCaretOpts. Call from the mod's settings loader (init and
+// settings changed). Keys: caretGradient, caretTop, caretBottom, caretWidth, caretGap, caretBlink.
+static DownloadCaretOpts g_downloadCaretOpts;
+
+static bool DownloadCaret_ParseHex(PCWSTR s, COLORREF& rgb) {
+    if (!s) return false;
+    while (*s == L' ') s++;
+    if (*s == L'#') s++;
+    size_t n = wcslen(s);
+    while (n && s[n - 1] == L' ') n--;
+    if (n != 6) return false;
+    UINT32 val = 0;
+    for (size_t i = 0; i < 6; i++) {
+        WCHAR c = s[i];
+        int d = c >= L'0' && c <= L'9' ? c - L'0' : c >= L'a' && c <= L'f' ? c - L'a' + 10 : c >= L'A' && c <= L'F' ? c - L'A' + 10 : -1;
+        if (d < 0) return false;
+        val = val * 16 + (UINT32)d;
+    }
+    rgb = RGB((val >> 16) & 255, (val >> 8) & 255, val & 255);
+    return true;
+}
+
+static void DownloadCaret_Load() {
+    DownloadCaretOpts o;
+    o.gradient = Wh_GetIntSetting(L"caretGradient") != 0;
+    o.blink = Wh_GetIntSetting(L"caretBlink") != 0;
+    o.width = Wh_GetIntSetting(L"caretWidth");
+    o.gap = Wh_GetIntSetting(L"caretGap");
+    if (o.width < 1) o.width = 1;
+    if (o.width > 4) o.width = 4;
+    if (o.gap < 2) o.gap = 2;
+    if (o.gap > 4) o.gap = 4;
+    PCWSTR t = Wh_GetStringSetting(L"caretTop");
+    PCWSTR b = Wh_GetStringSetting(L"caretBottom");
+    DownloadCaret_ParseHex(t, o.top);
+    DownloadCaret_ParseHex(b, o.bottom);
+    Wh_FreeStringSetting(t);
+    Wh_FreeStringSetting(b);
+    g_downloadCaretOpts = o;
+}
+
 
 // Crisp icons (2026-11-26): tray icons are drawn at 4x the size the taskbar shows them and shrunk
 // here with a box filter, so curves and glyph edges are smooth instead of stretched and stepped.
@@ -9496,6 +9905,7 @@ void Main_MakeSearch() {
     SendMessageW(m.search, EM_SETCUEBANNER, TRUE, (LPARAM)L"Search");
     SetWindowTheme(m.search, L"DarkMode_Explorer", nullptr);
     SetWindowSubclass(m.search, SearchProc, 1, 0);
+    DownloadCaret_Attach(m.search, &g_downloadCaretOpts);
     SetWindowTextW(m.search, m.query.c_str());
 }
 
@@ -10588,6 +10998,7 @@ void Form_MakeEdits(Form& f) {
         if (!c.placeholder.empty()) SendMessageW(c.edit, EM_SETCUEBANNER, TRUE, (LPARAM)c.placeholder.c_str());
         SetWindowTheme(c.edit, L"DarkMode_Explorer", nullptr);
         SetWindowSubclass(c.edit, FormEditProc, 1, 0);
+        if (!c.readOnly) DownloadCaret_Attach(c.edit, &g_downloadCaretOpts);
         f.muted = true;
         SetWindowTextW(c.edit, c.text.c_str());
         f.muted = false;
@@ -13314,6 +13725,7 @@ DWORD WINAPI UiThreadProc(LPVOID) {
 // ---- Windhawk entry points -------------------------------------------------------------------
 
 BOOL WhTool_ModInit() {
+    DownloadCaret_Load();
     SeamlessMenuSkin::Init();
     sdm::g_instanceMutex = CreateMutexW(nullptr, FALSE, L"Local\\SeamlessDownloadManagerMod");
     if (sdm::g_instanceMutex && GetLastError() == ERROR_ALREADY_EXISTS) {
@@ -13348,6 +13760,7 @@ BOOL WhTool_ModInit() {
 }
 
 void WhTool_ModSettingsChanged() {
+    DownloadCaret_Load();
     if (HWND w = sdm::g_msgWnd) PostMessageW(w, sdm::WM_SDM_SETTINGS, 0, 0);
 }
 
