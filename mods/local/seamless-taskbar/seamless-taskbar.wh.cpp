@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.74
+// @version         0.5.75
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -2164,7 +2164,7 @@ The whole mod is published under GPL-3.0.
   - hideBubbleTail: false
     $name: Hide the bubble tail
     $description: Takes the small pointer off the weather bubble. Outlined pills never have one.
-  - pillGap: 0
+  - pillGap: 4
     $name: Gap between pills
     $description: 'Space between the day pill and the month pill, in pixels. Range 0 to 12 (Suggested: 0).'
   - weather:
@@ -2335,6 +2335,60 @@ The whole mod is published under GPL-3.0.
       $name: Reach (px)
       $description: 20 to 200. How far from the pointer icons still grow. Suggested 64
     $name: Icon hover zoom
+  - group:
+    - left:
+      - enabled: true
+        $name: Show the left folder
+        $description: A folder button beside the overflow arrow.
+      - name: Devices
+        $name: Left folder name
+      - glyph: folder
+        $name: Left folder icon
+        $options:
+        - folder: Folder
+        - star: Star
+        - more: Three dots
+        - grid: Grid
+        - heart: Heart
+        - clock: Clock
+      - color: "#A6E3A1"
+        $name: Left folder colour
+      $name: Left folder
+    - centre:
+      - enabled: true
+        $name: Show the centre folder
+      - name: Apps
+        $name: Centre folder name
+      - glyph: folder
+        $name: Centre folder icon
+        $options:
+        - folder: Folder
+        - star: Star
+        - more: Three dots
+        - grid: Grid
+        - heart: Heart
+        - clock: Clock
+      - color: "#89B4FA"
+        $name: Centre folder colour
+      $name: Centre folder
+    - right:
+      - enabled: true
+        $name: Show the right folder
+      - name: Tools
+        $name: Right folder name
+      - glyph: folder
+        $name: Right folder icon
+        $options:
+        - folder: Folder
+        - star: Star
+        - more: Three dots
+        - grid: Grid
+        - heart: Heart
+        - clock: Clock
+      - color: "#FAB387"
+        $name: Right folder colour
+      $name: Right folder
+    $name: Folder groups
   $name: Tray drawer
   $description: Folds tray icons into a drawer that opens from the chevron.
 - ai:
@@ -7547,7 +7601,7 @@ struct Config {
     int zone[kDockCount]{};
     int order[kDockCount]{};   // 0 keeps today's order; 1 and up count from the zone's left end.
     int nudge[kDockCount]{};   // Extra room on the dock's left, in pixels.
-    int gap = 0;               // Gap between docks in pixels. 0 keeps the usual one (4, or 3 with the fill hidden).
+    int gap = 0;               // Gap between docks in pixels. 0 keeps the usual one (3).
     bool Any() const {
         if (gap) return true;
         for (int i = 0; i < kDockCount; ++i)
@@ -7643,7 +7697,7 @@ inline bool Arrange(const Snapshot& s, const Config& c, float x[kDockCount], int
                 float g = 0;
                 if (j) {
                     int a = m[j - 1];
-                    g = c.gap > 0 ? (float)c.gap : 4.f;
+                    g = c.gap > 0 ? (float)c.gap : 3.f;
                     if (today[a] == z && today[b] == z && natPos[b] == natPos[a] + 1 && s.l[b] >= s.r[a])
                         g = std::clamp(s.l[b] - s.r[a], 0.f, 48.f);
                 }
@@ -7676,7 +7730,7 @@ inline bool Arrange(const Snapshot& s, const Config& c, float x[kDockCount], int
             rightStart = lo;
         } else {
             float d = 0;
-            const float cl = c.gap > 0 ? (float)c.gap : 4.f;
+            const float cl = c.gap > 0 ? (float)c.gap : 3.f;
             if (lo < leftEnd + cl) d = leftEnd + cl - lo;
             if (hi + d > rightStart - cl) d = rightStart - cl - hi;
             if (lo + d < leftEnd + cl) d = leftEnd + cl - lo;  // never back over the left group
@@ -8317,7 +8371,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"clock.accentColor2", L"Pill gradient end", L"The pills blend from the pill colour into this one. Leave empty for one solid colour.", L"#CBA6F7", {}, 0, 100, 5, L"Clock"},
 {K::Choice, L"clock.chipStyle", L"Pill style", L"Mixed fills the day and temperature pills and outlines the month. Filled fills them all. Outlined draws every pill as an outline with no tail.", L"mixed", {{L"mixed", L"Mixed"}, {L"filled", L"All filled"}, {L"outlined", L"All outlined"}}, 0, 100, 5, L"Clock"},
 {K::Check, L"clock.hideBubbleTail", L"Hide the bubble tail", L"Takes the small pointer off the weather bubble. Outlined pills never have one.", L"0", {}, 0, 100, 5, L"Clock"},
-{K::Number, L"clock.pillGap", L"Gap between pills", L"Space between the day pill and the month pill, in pixels. Range 0 to 12 (Suggested: 0).", L"0", {}, 0, 12, 5, L"Clock"},
+{K::Number, L"clock.pillGap", L"Gap between pills", L"Space between the day pill and the month pill, in pixels. Range 0 to 12 (Suggested: 4).", L"4", {}, 0, 12, 5, L"Clock"},
 {K::Check, L"clock.weather.enabled", L"Show weather", L"Shows the weather from Open-Meteo, a free weather site. Needs a location below.", L"0", {}, 0, 100, 5, L"Weather"},
 {K::Text, L"clock.weather.location", L"Location", L"A city, like Sydney, or a map spot, like -33.87,151.21.", L"", {}, 0, 100, 5, L"Weather"},
 {K::Check, L"clock.weather.detectLocation", L"Find my location by itself", L"When the location is empty, guesses it from your internet address. That address goes to ipwho.is, or get.geojs.io if that fails.", L"0", {}, 0, 100, 5, L"Weather"},
