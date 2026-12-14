@@ -118131,14 +118131,14 @@ static void Remember(HWND tb, bx::FrameworkElement const& el, Entry const& cand)
 template <typename T>
 static void ClearElement(HWND tb, T const& el) {
     try {
-        auto fe = el.try_as<bx::FrameworkElement>();
+        auto fe = el.template try_as<bx::FrameworkElement>();
         if (!fe) return;
         auto name = fe.Name();
         if (name.size() >= 13 && wcsncmp(name.c_str(), L"TaskbarIsland_", 13) == 0) return;
         auto th = el.BorderThickness();
         bool framed = th.Top >= 1.5 && th.Bottom >= 1.5;
         Entry cand;
-        if (auto s = el.Background().try_as<bm::SolidColorBrush>()) {
+        if (auto s = el.Background().template try_as<bm::SolidColorBrush>()) {
             auto c = s.Color();
             if (IsFillColor(c)) {
                 cand.fillKind = 1;
@@ -118149,7 +118149,7 @@ static void ClearElement(HWND tb, T const& el) {
             }
         }
         if (cand.fillKind != 0 || framed) {
-            if (auto s = el.BorderBrush().try_as<bm::SolidColorBrush>()) {
+            if (auto s = el.BorderBrush().template try_as<bm::SolidColorBrush>()) {
                 auto c = s.Color();
                 if (IsEdgeColor(c)) {
                     cand.edgeKind = 1;
@@ -118158,7 +118158,7 @@ static void ClearElement(HWND tb, T const& el) {
                 } else if (c.A == 0 && cand.fillKind != 0) {
                     cand.edgeKind = 3;
                 }
-            } else if (auto g = el.BorderBrush().try_as<bm::LinearGradientBrush>()) {
+            } else if (auto g = el.BorderBrush().template try_as<bm::LinearGradientBrush>()) {
                 auto stops = g.GradientStops();
                 bool allEdge = stops.Size() > 0;
                 bool allClear = stops.Size() > 0;
@@ -118187,7 +118187,7 @@ template <typename T>
 static void RestoreElement(T const& el, Entry const& e) {
     try {
         if (e.fillKind == 1) {
-            if (auto s = el.Background().try_as<bm::SolidColorBrush>()) {
+            if (auto s = el.Background().template try_as<bm::SolidColorBrush>()) {
                 if (s.Color().A == 0) s.Color(e.fillColor);
             } else {
                 el.Background(bm::SolidColorBrush(e.fillColor));
@@ -118196,13 +118196,13 @@ static void RestoreElement(T const& el, Entry const& e) {
             el.Background(house::DockFill());
         }
         if (e.edgeKind == 1) {
-            if (auto s = el.BorderBrush().try_as<bm::SolidColorBrush>()) {
+            if (auto s = el.BorderBrush().template try_as<bm::SolidColorBrush>()) {
                 if (s.Color().A == 0) s.Color(e.edgeColor);
             } else {
                 el.BorderBrush(bm::SolidColorBrush(e.edgeColor));
             }
         } else if (e.edgeKind == 2) {
-            if (auto g = el.BorderBrush().try_as<bm::LinearGradientBrush>()) {
+            if (auto g = el.BorderBrush().template try_as<bm::LinearGradientBrush>()) {
                 auto stops = g.GradientStops();
                 if (stops.Size() == e.edgeStops.size()) {
                     for (uint32_t i = 0; i < stops.Size(); ++i) stops.GetAt(i).Color(e.edgeStops[i]);
