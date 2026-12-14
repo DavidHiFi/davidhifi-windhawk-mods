@@ -4864,8 +4864,6 @@
         "panelsUp.processes[4]": "TextInputHost.exe",
         "panelsUp.processes[5]": "OneDrive.exe",
         "panelsUp.windowClasses[0]": "Shell_InputSwitchTopLevelWindow",
-        "pins": "lnk:%USERPROFILE%\\AppData\\Roaming\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\T3 Code (Nightly).lnk\nlnk:%USERPROFILE%\\AppData\\Roaming\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Windhawk.lnk\nlnk:%USERPROFILE%\\AppData\\Roaming\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Steam.lnk\nlnk:%USERPROFILE%\\AppData\\Roaming\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Hydra.lnk\nlnk:%USERPROFILE%\\AppData\\Roaming\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Helium.lnk\nlnk:%USERPROFILE%\\AppData\\Roaming\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Ableton Live 12 Suite.lnk\nlnk:%USERPROFILE%\\AppData\\Roaming\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Stream Deck.lnk\n",
-        "pinsSeeded": 1,
         "powerButton.enabled": 1,
         "recycleBin.actions.confirmEmpty": 0,
         "recycleBin.actions.doubleClick": "open",
