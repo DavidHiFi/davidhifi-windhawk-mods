@@ -2,7 +2,7 @@
 // @id              seamless-windows-firewall
 // @name            Seamless Windows Firewall
 // @description     Block or allow any app's internet in one click, from the tray icon or a shortcut
-// @version 1.3.9
+// @version 1.3.10
 // @author          DavidHiFi, Ashix
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -74,6 +74,12 @@ Change or clear any of them in the settings.
 - The Blocked list has a second view, Blocked by Windows Firewall, that shows
   the apps your own firewall rules block. Change those in Windows Defender
   Firewall.
+
+## What's new in 1.3.10
+
+- The tray icon drops its plate: the shield alone in the blue to mauve
+  gradient on a clear background, about 0.84 of the icon, the same clean
+  glyph look as every other Seamless tray icon.
 
 ## What's new in 1.3.8
 
@@ -6558,8 +6564,10 @@ constexpr UINT TrayIconId() {
 }
 constexpr UINT kTrayId = TrayIconId();
 
-// A rounded square in the blue to mauve gradient with a shield glyph, drawn with GDI so the
-// tray never shares the settings window's Direct2D factories. Shared with the app icon.
+// The shield glyph in the blue to mauve diagonal gradient on a clear background, drawn with
+// GDI so the tray never shares the settings window's Direct2D factories. No plate: a clean
+// glyph at about 0.84 of the icon is the house tray look our other tray icons use, so this
+// one sits beside them instead of reading as a stuck-on tile. Shared with the app icon.
 static HICON MakeBadgeIcon_Big(int size) {
     if (size < 16) size = 16;
     BITMAPINFO bi{};
@@ -6574,18 +6582,16 @@ static HICON MakeBadgeIcon_Big(int size) {
     ReleaseDC(nullptr, screen);
     if (!color) return nullptr;
 
-    // Mocha blue 89B4FA to mauve CBA6F7: a rounded-square plate in the gradient
-    // with the white shield glyph over it. A bare gradient outline at tray size
-    // is a thin smudge; the plate is what makes the shield read at 16 px.
+    // Mocha blue 89B4FA to mauve CBA6F7 on the diagonal, the glyph itself carrying
+    // the gradient on a clear background, like our other tray icons.
     const float c0[3] = {0x89 / 255.f, 0xB4 / 255.f, 0xFA / 255.f};
     const float c1[3] = {0xCB / 255.f, 0xA6 / 255.f, 0xF7 / 255.f};
-    const float half = size * 0.5f, rad = size * 0.24f;
     uint32_t* px = (uint32_t*)bits;
     // Solid shield silhouette (points in units of the icon size, origin at the
-    // centre). Drawn as a shape, not a font glyph: the old glyph came out as a
-    // thin outline that vanished at tray size and read as a blank plate.
-    const float shp[7][2] = {{-0.30f, -0.34f}, {0.30f, -0.34f}, {0.30f, 0.02f}, {0.21f, 0.21f},
-                             {0.0f, 0.40f}, {-0.21f, 0.21f}, {-0.30f, 0.02f}};
+    // centre, about 0.84 of the icon tall). Drawn as a shape, not a font glyph:
+    // the EA18 font glyph is a thin outline that vanishes at tray size.
+    const float shp[7][2] = {{-0.341f, -0.420f}, {0.341f, -0.420f}, {0.341f, -0.011f}, {0.238f, 0.204f},
+                             {0.0f, 0.420f}, {-0.238f, 0.204f}, {-0.341f, -0.011f}};
     auto shieldCov = [&](float px_, float py_) {
         float nx = (px_ + 0.5f) / size - 0.5f, ny = (py_ + 0.5f) / size - 0.5f;
         bool inside = false;
@@ -6604,23 +6610,14 @@ static HICON MakeBadgeIcon_Big(int size) {
     };
     for (int y = 0; y < size; y++)
         for (int x = 0; x < size; x++) {
-            // Blue-weighted gradient: blue carries most of the plate, mauve
-            // only reaches the far corner.
-            float t = std::pow(std::clamp((x + y) / (2.0f * (size - 1)), 0.0f, 1.0f), 1.35f);
+            float t = std::clamp((x + y) / (2.0f * (size - 1)), 0.0f, 1.0f);
             float cov = shieldCov((float)x, (float)y);
-            float qx = std::fabs(x + 0.5f - half) - (half - rad);
-            float qy = std::fabs(y + 0.5f - half) - (half - rad);
-            float d = std::sqrt(std::max(qx, 0.0f) * std::max(qx, 0.0f) +
-                                std::max(qy, 0.0f) * std::max(qy, 0.0f)) +
-                      std::min(std::max(qx, qy), 0.0f) - rad;
-            float plate = std::clamp(0.5f - d, 0.0f, 1.0f);
-            float a = cov + plate * (1.0f - cov);
             float rgb[3];
             for (int i = 0; i < 3; i++) {
                 float base = c0[i] + (c1[i] - c0[i]) * t;
-                rgb[i] = cov + base * plate * (1.0f - cov);  // White glyph over the plate, premultiplied.
+                rgb[i] = base * cov;  // Gradient glyph on a clear background, premultiplied.
             }
-            px[y * size + x] = ((uint32_t)(a * 255 + 0.5f) << 24) | ((uint32_t)(rgb[0] * 255 + 0.5f) << 16) |
+            px[y * size + x] = ((uint32_t)(cov * 255 + 0.5f) << 24) | ((uint32_t)(rgb[0] * 255 + 0.5f) << 16) |
                                ((uint32_t)(rgb[1] * 255 + 0.5f) << 8) | (uint32_t)(rgb[2] * 255 + 0.5f);
         }
     HBITMAP mask = CreateBitmap(size, size, 1, 1, nullptr);
