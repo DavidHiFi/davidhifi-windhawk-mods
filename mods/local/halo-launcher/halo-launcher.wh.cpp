@@ -2,7 +2,7 @@
 // @id              halo-launcher
 // @name            Halo Launcher
 // @description     Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module
-// @version         0.6.44
+// @version         0.6.46
 // @author          DavidHiFi, David Ravelo
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -2265,7 +2265,7 @@ void DrawQueryCaret(float textY, float lineH, const std::wstring& hint) {
     float alpha = HaloCaretAlpha();
     g.caretShownQ = (int)std::lround(alpha * 32);
     if (alpha < 0.01f) return;
-    const float w = (float)g.caretWidth, gap = (float)g.caretGap, s = g.lay.s;
+    const float w = (float)g.caretWidth, gap = g.caretGradient ? (float)g.caretGap : 0.0f, s = g.lay.s;
     float origin = QueryLeft() - g.scrollX;
     float left;
     if (g.text.empty()) {
@@ -2313,6 +2313,10 @@ void DrawQueryCaret(float textY, float lineH, const std::wstring& hint) {
     if (grad) {
         grad->SetOpacity(alpha);
         g.rt->FillRoundedRectangle(rr, grad.Get());
+    } else if (!g.caretGradient) {
+        // Plain system-style caret: a square 1px bar in the text colour, no rounding.
+        g.brush->SetColor(Rgb(g.caretTop, alpha));
+        g.rt->FillRectangle(bar, g.brush.Get());
     } else {
         // Solid fallback: the top colour.
         g.brush->SetColor(Rgb(g.caretTop, alpha));
@@ -16907,11 +16911,15 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             else Set_MoveFocus(w, shift ? -1 : 1);
             return true;
         case VK_SPACE:
-        case VK_RETURN:
+        case VK_RETURN: {
+            // Footer buttons answer only after Tab reached them: focus -1 is both "nothing yet"
+            // and Reset, so a first Enter used to reset every setting.
+            bool wasKbd = w.kbd;
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (wasKbd && w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
             return true;
+        }
         case VK_LEFT:
         case VK_RIGHT:
             w.kbd = true;
@@ -17198,7 +17206,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_TIMER:
             if (wParam == kSetTimerId) {
                 Set_StepWindowAnim(*w);
-                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
+                // Ending the close animation destroys the window and frees w (WM_NCDESTROY resets g_setWin).
+                if (g_setWin && g_setWin.get() == w && !w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;
