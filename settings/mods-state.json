@@ -798,7 +798,7 @@
     "version": "1.0.3"
   },
   "local@seamless-taskbar": {
-    "disabled": true,
+    "disabled": false,
     "include": "explorer.exe|windhawk-mod-elevated.exe|ShellHost.exe|ShellExperienceHost.exe|SystemSettings.exe|RuntimeBroker.exe|DSX.exe|SndVol.exe|StartMenuExperienceHost.exe|SearchHost.exe|SearchApp.exe",
     "exclude": "",
     "architecture": "x86-64",
