@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.79
+// @version         0.5.81
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -3575,6 +3575,9 @@ The whole mod is published under GPL-3.0.
   - hideBarFill: false
     $name: 'Hide the taskbar fill'
     $description: 'Takes away the bar behind the docks and its edge, so only the docks show with gaps between them. Also in the taskbar right-click menu.'
+  - bubbles: true
+    $name: 'Dock bubbles'
+    $description: 'The rounded fill and edge behind every dock and widget on the bar. Turn it off and the docks keep their text and icons with no fill or edge. Also in the taskbar right-click menu.'
   - swapDiff: true
     $name: 'Compare settings before reloading'
     $description: 'A change only wakes the parts whose own settings changed, so one tweak no longer rebuilds the whole taskbar. Turn it off to wake every part on every change, as before.'
@@ -7757,9 +7760,16 @@ using HColor = winrt::Windows::UI::Color;
 constexpr HColor kFill{0xFA, 0x1E, 0x1E, 0x2E}, kEdge{0xFF, 0x58, 0x5B, 0x70}, kHoverFill{0xBF, 0x18, 0x18, 0x25},
                  kBlue{0xFF, 0x89, 0xB4, 0xFA}, kMauve{0xFF, 0xCB, 0xA6, 0xF7};
 constexpr double kHeight = 34, kRadius = 10, kEdgeWidth = 2;
-inline hm::SolidColorBrush DockFill() { return hm::SolidColorBrush(kFill); }
-inline hm::SolidColorBrush RestEdge() { return hm::SolidColorBrush(kEdge); }
-inline hm::SolidColorBrush HoverFill() { return hm::SolidColorBrush(kHoverFill); }
+// Dock bubbles (layout.bubbles, taskbar right-click menu): off hands back a
+// clear brush everywhere below, so docks built from then on keep their text
+// and icons with no fill and no edge. stbubble clears the ones already up.
+inline std::atomic<bool> g_bubbles{true};
+inline bool BubblesOn() { return g_bubbles.load(std::memory_order_relaxed); }
+inline void SetBubblesOn(bool on) { g_bubbles.store(on, std::memory_order_relaxed); }
+inline hm::SolidColorBrush ClearBrush() { return hm::SolidColorBrush(HColor{0, 0, 0, 0}); }
+inline hm::SolidColorBrush DockFill() { return BubblesOn() ? hm::SolidColorBrush(kFill) : ClearBrush(); }
+inline hm::SolidColorBrush RestEdge() { return BubblesOn() ? hm::SolidColorBrush(kEdge) : ClearBrush(); }
+inline hm::SolidColorBrush HoverFill() { return BubblesOn() ? hm::SolidColorBrush(kHoverFill) : ClearBrush(); }
 inline hm::LinearGradientBrush Gradient(bool diagonal = false) {
     hm::LinearGradientBrush b;
     b.StartPoint(diagonal ? winrt::Windows::Foundation::Point{0, 0} : winrt::Windows::Foundation::Point{0, 0.5f});
@@ -7773,7 +7783,10 @@ inline hm::LinearGradientBrush Gradient(bool diagonal = false) {
     b.GradientStops().Append(z);
     return b;
 }
-inline hm::Brush EdgeBrush(bool hot) { return hot ? hm::Brush(Gradient()) : hm::Brush(RestEdge()); }
+inline hm::Brush EdgeBrush(bool hot) {
+    if (!BubblesOn()) return hm::Brush(ClearBrush());
+    return hot ? hm::Brush(Gradient()) : hm::Brush(RestEdge());
+}
 }  // namespace house
 
 namespace stlayout {
@@ -7965,6 +7978,14 @@ void SettingsChanged();
 bool On();
 void Set(bool on);
 }  // namespace stbarfill
+
+namespace stbubble {
+bool On();
+void Set(bool on);
+void Start();
+void Stop();
+void SettingsChanged();
+}  // namespace stbubble
 // The maximised-window background stands down while the fill is hidden.
 void BackgroundHelperRefresh();
 
@@ -8294,7 +8315,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"logitechBattery.iconSize", L"Battery size", L"Size of the battery drawing, in pixels. Range 12 to 24.", L"16", {}, 12, 24, 11, L"Battery dock"},
 {K::Number, L"logitechBattery.lowBatteryPercent", L"Low battery at (%)", L"The battery turns yellow at this charge. Range 10 to 50.", L"20", {}, 10, 50, 11, L"Battery dock"},
 {K::Number, L"logitechBattery.dockGap", L"Space beside the dock", L"Pixels between the battery dock and the docks next to it. Range 1 to 24.", L"4", {}, 1, 24, 11, L"Battery dock"},
-{K::Number, L"logitechBattery.innerGap", L"Space inside the dock", L"Room at each end of the battery dock; device columns get twice that. Range 1 to 24.", L"3", {}, 1, 24, 11, L"Battery dock"},
+{K::Number, L"logitechBattery.innerGap", L"Space inside the dock", L"Room at each end of the battery dock, never less than 5 so icons clear the rounded edge; device columns get twice that. Range 1 to 24.", L"3", {}, 1, 24, 11, L"Battery dock"},
 {K::Number, L"logitechBattery.percentSize", L"Percent text size", L"Size of the charge percentage, in pixels. Range 8 to 14.", L"12", {}, 8, 14, 11, L"Battery dock"},
 {K::Number, L"logitechBattery.deviceIconSize", L"Device icon size", L"The mouse or controller icon beside each battery, in pixels. Range 8 to 16.", L"14", {}, 8, 16, 11, L"Battery dock"},
 {K::Number, L"logitechBattery.partGap", L"Space between parts", L"Pixels between the device icon, the battery and the percentage. Range 1 to 6.", L"2", {}, 1, 6, 11, L"Battery dock"},
@@ -8783,6 +8804,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"layout.clockNudge", L"Space on its left", L"Extra room before it, in pixels. 0 keeps the usual gap.", L"0", {}, 0, 300, 13, L"Clock"},
 {K::Number, L"layout.dockGap", L"Gap between docks", L"Pixels between neighbouring docks. 0 keeps the usual gap (4, or 3 when the fill is hidden).", L"0", {}, 0, 24, 13, L"Taskbar"},
 {K::Check, L"layout.hideBarFill", L"Hide the taskbar fill", L"Takes away the bar behind the docks and its edge, so only the docks show with gaps between them.", L"0", {}, 0, 100, 13, L"Taskbar"},
+{K::Check, L"layout.bubbles", L"Dock bubbles", L"Off takes the fill and edge off every dock and widget on the bar (AI usage, stats, remote, clock and the rest), leaving just the text and icons.", L"1", {}, 0, 100, 13, L"Taskbar"},
 {K::Check, L"layout.swapDiff", L"Compare settings before reloading", L"A change only wakes the parts whose own settings changed, so one tweak no longer rebuilds the whole taskbar. Turn it off to wake every part on every change, as before.", L"1", {}, 0, 100, 13, L"Taskbar"},
 {K::Check, L"layout.swapCover", L"Cover the taskbar during a reload", L"When the whole mod has to reload, hides the app buttons, tray and clock with the docks and shows them together when the new taskbar is ready. Needs the AI usage module on.", L"1", {}, 0, 100, 13, L"Taskbar"},
 {K::Number, L"layout.swapFadeMs", L"Fade time after a reload, in milliseconds", L"How long the docks and covered parts take to fade back in. 0 shows them at once.", L"160", {}, 0, 2000, 13, L"Taskbar"},
@@ -20879,6 +20901,7 @@ static bool ElementRect(FrameworkElement const& el, UIElement const& to, double&
 static void SetTrayDockHover(bool on, UIElement const& root, double left, double right) {
     if (g_trayDockHot == on) return;
     g_trayDockHot = on;
+    if (!house::BubblesOn()) return;  // bubbles off: the stbubble sweep keeps tray edges clear
     for (auto& piece : g_trayPieces) {
         auto el = piece.el.get();
         if (!el) continue;
@@ -20993,7 +21016,7 @@ Border MakeIsland(PCWSTR name) {
 
 void PlaceIsland(Border island, double left, double width) {
     if (!island) return;
-    if (!g_islandsOn || !(width > 0.0)) {
+    if (!g_islandsOn || !house::BubblesOn() || !(width > 0.0)) {
         if (island.Visibility() != Visibility::Collapsed)
             island.Visibility(Visibility::Collapsed);
         return;
@@ -33300,9 +33323,9 @@ static Grid BuildPlayerGrid() {
                 artBorder.BorderBrush(rest);
                 winrt::weak_ref<Border> wb{artBorder};
                 g_coverRing = wb; g_coverRest = rest; g_coverLit = lit; g_coverHot = false;
-                if (!g_settings.island) artContainer.PointerEntered([wb, lit](auto const&, auto const&) { if (auto b = wb.get()) b.BorderBrush(lit); });
-                if (!g_settings.island) artContainer.PointerExited([wb, rest](auto const&, auto const&) { if (auto b = wb.get()) b.BorderBrush(rest); });
-                if (!g_settings.island) artContainer.PointerCaptureLost([wb, rest](auto const&, auto const&) { if (auto b = wb.get()) b.BorderBrush(rest); });
+                if (!g_settings.island) artContainer.PointerEntered([wb, lit](auto const&, auto const&) { if (auto b = wb.get()) { if (house::BubblesOn()) b.BorderBrush(lit); else b.BorderBrush(house::ClearBrush()); } });
+                if (!g_settings.island) artContainer.PointerExited([wb, rest](auto const&, auto const&) { if (auto b = wb.get()) { if (house::BubblesOn()) b.BorderBrush(rest); else b.BorderBrush(house::ClearBrush()); } });
+                if (!g_settings.island) artContainer.PointerCaptureLost([wb, rest](auto const&, auto const&) { if (auto b = wb.get()) { if (house::BubblesOn()) b.BorderBrush(rest); else b.BorderBrush(house::ClearBrush()); } });
             }
             Controls::Image artImage;
             artImage.Name(kArtImageName);
@@ -34581,7 +34604,10 @@ static void UpdateCoverHover() {
     } catch (...) {}
     if (on == g_coverHot) return;
     g_coverHot = on;
-    try { ring.BorderBrush(on ? g_coverLit : g_coverRest); } catch (...) {}
+    try {
+        if (!house::BubblesOn()) ring.BorderBrush(house::ClearBrush());
+        else ring.BorderBrush(on ? g_coverLit : g_coverRest);
+    } catch (...) {}
 }
 static void UpdateMediaIslandHover() {
     UpdateCoverHover();
@@ -34663,8 +34689,11 @@ static void PlaceMediaIsland(double left, INT_PTR playerRight, double playerCont
                         parentX + left + width - g_mediaIsland.BorderThickness().Right,
                         islandY + top, islandY + h - bottom);
     }
-    if (g_mediaIsland.Visibility() != Visibility::Visible)
-        g_mediaIsland.Visibility(Visibility::Visible);
+    // Bubbles off: stay collapsed (the geometry above still publishes the
+    // visualizer hover box); the player and bars show with no fill or edge.
+    Visibility wantVis = house::BubblesOn() ? Visibility::Visible : Visibility::Collapsed;
+    if (g_mediaIsland.Visibility() != wantVis)
+        g_mediaIsland.Visibility(wantVis);
 }
 static bool FittedOverlay() {
     return g_settings.vizEnabled && g_settings.vizOverlay && g_settings.island &&
@@ -47841,16 +47870,17 @@ bool TraySegmentShown(FrameworkElement const& panel, FrameworkElement const& fra
 void RecolourRestEdge(Media::Brush const& brush) {
     try {
         auto rest = [](winrt::Windows::UI::Color c) { return c.R == 0x45 && c.G == 0x47 && c.B == 0x5A; };
+        auto want = house::BubblesOn() ? house::kEdge : winrt::Windows::UI::Color{0, 0, 0, 0};
         if (auto lg = brush.try_as<Media::LinearGradientBrush>()) {
             auto stops = lg.GradientStops();
             for (uint32_t i = 0; i < stops.Size(); ++i) {
                 auto stop = stops.GetAt(i);
                 auto c = stop.Color();
-                if (rest(c)) stop.Color(house::kEdge);
+                if (rest(c)) stop.Color(want);
             }
         } else if (auto solid = brush.try_as<Media::SolidColorBrush>()) {
             auto c = solid.Color();
-            if (rest(c)) solid.Color(house::kEdge);
+            if (rest(c)) solid.Color(want);
         }
     } catch (...) {}
 }
@@ -103928,6 +103958,20 @@ bool Append(void* vectorThis, bool nameFirst) {
         ThemeMenuItemOnce(fill, 0);
         MenuFlyoutItemBaseVector_Append_Original(vectorThis, fill);
     }
+    {
+        // Dock bubbles: the fill and edge behind every dock and widget. Off
+        // leaves the docks showing just their text, icons and stats.
+        bool bubbles = ::stbubble::On();
+        wuxc::ToggleMenuFlyoutItem item;
+        item.Text(L"Dock bubbles");
+        item.IsChecked(bubbles);
+        tps::AddClick(item, [bubbles](wf::IInspectable const&, wux::RoutedEventArgs const&) {
+            ::stbubble::Set(!bubbles);
+            SaveSetting(L"layout.bubbles", !bubbles);
+        });
+        ThemeMenuItemOnce(item, 0);
+        MenuFlyoutItemBaseVector_Append_Original(vectorThis, item);
+    }
     wuxc::MenuFlyoutSeparator separator;
     ThemeMenuItem(separator);
     MenuFlyoutItemBaseVector_Append_Original(vectorThis, separator);
@@ -113125,23 +113169,32 @@ static void BuildPill(PillUi& p, int kind) {
     b.Child(row);
 
     b.PointerEntered([](IInspectable const& s, wux::Input::PointerRoutedEventArgs const&) {
-        if (auto bd = s.try_as<wc::Border>()) bd.BorderBrush(GradBrush());
+        if (auto bd = s.try_as<wc::Border>()) {
+            if (house::BubblesOn()) bd.BorderBrush(GradBrush());
+            else bd.BorderBrush(house::ClearBrush());
+        }
     });
     b.PointerExited([](IInspectable const& s, wux::Input::PointerRoutedEventArgs const&) {
         if (auto bd = s.try_as<wc::Border>()) {
             bool active = false;
             try { active = winrt::unbox_value<bool>(bd.Tag()); } catch (...) {}
-            if (active) bd.BorderBrush(GradBrush());
+            if (active && house::BubblesOn()) bd.BorderBrush(GradBrush());
             else bd.BorderBrush(RestEdge());
         }
     });
     // Pressed: a plain mauve edge, distinct from the hover gradient. The
     // fill never changes; releasing back over the pill returns to hover.
     b.PointerPressed([](IInspectable const& s, wux::Input::PointerRoutedEventArgs const&) {
-        if (auto bd = s.try_as<wc::Border>()) bd.BorderBrush(Solid(0xCB, 0xA6, 0xF7));
+        if (auto bd = s.try_as<wc::Border>()) {
+            if (house::BubblesOn()) bd.BorderBrush(Solid(0xCB, 0xA6, 0xF7));
+            else bd.BorderBrush(house::ClearBrush());
+        }
     });
     b.PointerReleased([](IInspectable const& s, wux::Input::PointerRoutedEventArgs const&) {
-        if (auto bd = s.try_as<wc::Border>()) bd.BorderBrush(GradBrush());
+        if (auto bd = s.try_as<wc::Border>()) {
+            if (house::BubblesOn()) bd.BorderBrush(GradBrush());
+            else bd.BorderBrush(house::ClearBrush());
+        }
     });
     const int k = kind;
     b.Tapped([k](IInspectable const&, wux::Input::TappedRoutedEventArgs const& e) {
@@ -113375,7 +113428,8 @@ static void UpdateSlot(Slot& s) {
         if (p.active != st.active) {
             p.active = st.active;
             p.border.Tag(winrt::box_value(st.active));
-            p.border.BorderBrush(st.active ? (wm::Brush)GradBrush() : (wm::Brush)RestEdge());
+            if (st.active && house::BubblesOn()) p.border.BorderBrush(GradBrush());
+            else p.border.BorderBrush(RestEdge());
         }
         wc::ToolTipService::SetToolTip(p.border, winrt::box_value(winrt::hstring(st.tip)));
         if (k == kTitle && p.iconGen != st.iconGen) {
@@ -116406,7 +116460,10 @@ static bool Ensure(Slot& s) {
     // over the dock returns to the hover or live edge.
     box.PointerPressed([](IInspectable const& sender, wux::Input::PointerRoutedEventArgs const&) {
         auto b = sender.try_as<wc::Border>();
-        if (b) b.BorderBrush(Solid(0xCB, 0xA6, 0xF7));
+        if (b) {
+            if (house::BubblesOn()) b.BorderBrush(Solid(0xCB, 0xA6, 0xF7));
+            else b.BorderBrush(house::ClearBrush());
+        }
     });
     box.PointerReleased([](IInspectable const& sender, wux::Input::PointerRoutedEventArgs const&) {
         auto b = sender.try_as<wc::Border>();
@@ -118004,6 +118061,301 @@ void SettingsChanged() {
     Set(::Wh_GetIntSetting(L"layout.hideBarFill") != 0);
 }
 }  // namespace stbarfill
+
+// "Dock bubbles": the rounded fill and edge behind every dock and widget on
+// the bar (AI usage, stats, media, remote, clock, notes, battery, tray).
+// Off (layout.bubbles=0, or the Dock bubbles tick in the taskbar right-click
+// menu), the house helpers hand back clear brushes for anything built from
+// then on, and this sweep clears the docks already on screen. Fill and edge
+// brushes are recoloured clear in place rather than replaced: Taskbar Styler
+// puts its own brushes back the moment they are swapped (see the tray
+// pieces), but a colour change on the same brush is left alone. Each cleared
+// dock is remembered with the colours it had, so turning bubbles back on
+// recolours them in place. While off, the sweep runs every 2 s (like
+// stbarfill above) so docks built or restyled after the toggle clear too.
+// The three islands (TaskbarIsland_*) are not swept: their placement passes
+// collapse them while bubbles are off, which no restyle of theirs can undo.
+namespace stbubble {
+namespace bx = winrt::Windows::UI::Xaml;
+namespace bm = bx::Media;
+using BColor = winrt::Windows::UI::Color;
+
+struct Entry {
+    HWND tb = nullptr;
+    winrt::weak_ref<bx::FrameworkElement> el;
+    int fillKind = 0;  // 0 none, 1 had a colour (fillColor), 2 born clear
+    BColor fillColor{0, 0, 0, 0};
+    int edgeKind = 0;  // 0 none, 1 solid (edgeColor), 2 gradient (edgeStops), 3 born clear
+    BColor edgeColor{0, 0, 0, 0};
+    std::vector<BColor> edgeStops;
+};
+static std::mutex g_mx;
+static std::vector<Entry> g_entries;
+static std::atomic<bool> g_want{true};
+static HANDLE g_stopEvt = nullptr, g_pushEvt = nullptr, g_thread = nullptr;
+static const BColor kClear{0, 0, 0, 0};
+
+static bool IsEdgeColor(BColor c) {
+    return c == house::kEdge || c == BColor{0xFF, 0xCB, 0xA6, 0xF7} ||
+           c == BColor{0xFF, 0x89, 0xB4, 0xFA} ||
+           (c.R == 0x45 && c.G == 0x47 && c.B == 0x5A);
+}
+static bool IsFillColor(BColor c) { return c == house::kFill || c == house::kHoverFill; }
+
+// First colours seen for a dock win: a later sweep meets brushes that are
+// already clear (ours, or painted clear by a module while off), and those
+// must not overwrite the colours to bring back.
+static void Remember(HWND tb, bx::FrameworkElement const& el, Entry const& cand) {
+    void* abi = winrt::get_abi(el);
+    for (auto& e : g_entries) {
+        if (e.tb != tb) continue;
+        auto held = e.el.get();
+        if (!held || winrt::get_abi(held) != abi) continue;
+        if (e.fillKind == 0 && cand.fillKind != 0) {
+            e.fillKind = cand.fillKind;
+            e.fillColor = cand.fillColor;
+        }
+        if (e.edgeKind == 0 && cand.edgeKind != 0) {
+            e.edgeKind = cand.edgeKind;
+            e.edgeColor = cand.edgeColor;
+            e.edgeStops = cand.edgeStops;
+        }
+        return;
+    }
+    Entry e = cand;
+    e.tb = tb;
+    e.el = winrt::make_weak(el);
+    g_entries.push_back(std::move(e));
+}
+
+template <typename T>
+static void ClearElement(HWND tb, T const& el) {
+    try {
+        auto fe = el.try_as<bx::FrameworkElement>();
+        if (!fe) return;
+        auto name = fe.Name();
+        if (name.size() >= 13 && wcsncmp(name.c_str(), L"TaskbarIsland_", 13) == 0) return;
+        auto th = el.BorderThickness();
+        bool framed = th.Top >= 1.5 && th.Bottom >= 1.5;
+        Entry cand;
+        if (auto s = el.Background().try_as<bm::SolidColorBrush>()) {
+            auto c = s.Color();
+            if (IsFillColor(c)) {
+                cand.fillKind = 1;
+                cand.fillColor = c;
+                s.Color(kClear);
+            } else if (c.A == 0 && framed) {
+                cand.fillKind = 2;  // built while off, or clear already
+            }
+        }
+        if (cand.fillKind != 0 || framed) {
+            if (auto s = el.BorderBrush().try_as<bm::SolidColorBrush>()) {
+                auto c = s.Color();
+                if (IsEdgeColor(c)) {
+                    cand.edgeKind = 1;
+                    cand.edgeColor = c;
+                    s.Color(kClear);
+                } else if (c.A == 0 && cand.fillKind != 0) {
+                    cand.edgeKind = 3;
+                }
+            } else if (auto g = el.BorderBrush().try_as<bm::LinearGradientBrush>()) {
+                auto stops = g.GradientStops();
+                bool allEdge = stops.Size() > 0;
+                bool allClear = stops.Size() > 0;
+                std::vector<BColor> colors;
+                for (uint32_t i = 0; i < stops.Size(); ++i) {
+                    auto c = stops.GetAt(i).Color();
+                    colors.push_back(c);
+                    if (!IsEdgeColor(c)) allEdge = false;
+                    if (c.A != 0) allClear = false;
+                }
+                if (allEdge) {
+                    cand.edgeKind = 2;
+                    cand.edgeStops = colors;
+                    for (uint32_t i = 0; i < stops.Size(); ++i) stops.GetAt(i).Color(kClear);
+                } else if (allClear && cand.fillKind != 0) {
+                    cand.edgeKind = 3;
+                }
+            }
+        }
+        if (cand.fillKind || cand.edgeKind) Remember(tb, fe, cand);
+    } catch (...) {
+    }
+}
+
+template <typename T>
+static void RestoreElement(T const& el, Entry const& e) {
+    try {
+        if (e.fillKind == 1) {
+            if (auto s = el.Background().try_as<bm::SolidColorBrush>()) {
+                if (s.Color().A == 0) s.Color(e.fillColor);
+            } else {
+                el.Background(bm::SolidColorBrush(e.fillColor));
+            }
+        } else if (e.fillKind == 2) {
+            el.Background(house::DockFill());
+        }
+        if (e.edgeKind == 1) {
+            if (auto s = el.BorderBrush().try_as<bm::SolidColorBrush>()) {
+                if (s.Color().A == 0) s.Color(e.edgeColor);
+            } else {
+                el.BorderBrush(bm::SolidColorBrush(e.edgeColor));
+            }
+        } else if (e.edgeKind == 2) {
+            if (auto g = el.BorderBrush().try_as<bm::LinearGradientBrush>()) {
+                auto stops = g.GradientStops();
+                if (stops.Size() == e.edgeStops.size()) {
+                    for (uint32_t i = 0; i < stops.Size(); ++i) stops.GetAt(i).Color(e.edgeStops[i]);
+                } else {
+                    el.BorderBrush(house::Gradient());
+                }
+            } else {
+                el.BorderBrush(house::Gradient());
+            }
+        } else if (e.edgeKind == 3) {
+            el.BorderBrush(house::RestEdge());
+        }
+    } catch (...) {
+    }
+}
+
+static void Sweep(HWND tb, bx::DependencyObject const& root) {
+    std::vector<std::pair<bx::DependencyObject, int>> stack{{root, 0}};
+    int visited = 0;
+    while (!stack.empty() && visited++ < 6000) {
+        auto [node, depth] = stack.back();
+        stack.pop_back();
+        if (auto b = node.try_as<bx::Controls::Border>()) ClearElement(tb, b);
+        else if (auto g = node.try_as<bx::Controls::Grid>()) ClearElement(tb, g);
+        else if (auto s = node.try_as<bx::Controls::StackPanel>()) ClearElement(tb, s);
+        else if (auto cp = node.try_as<bx::Controls::ContentPresenter>()) ClearElement(tb, cp);
+        if (depth >= 30) continue;
+        int n = bm::VisualTreeHelper::GetChildrenCount(node);
+        for (int i = n - 1; i >= 0; i--)
+            stack.push_back({bm::VisualTreeHelper::GetChild(node, i), depth + 1});
+    }
+}
+
+static void Restore(HWND tb) {
+    for (auto& e : g_entries) {
+        if (e.tb != tb) continue;
+        auto fe = e.el.get();
+        if (!fe) continue;
+        if (auto b = fe.try_as<bx::Controls::Border>()) RestoreElement(b, e);
+        else if (auto g = fe.try_as<bx::Controls::Grid>()) RestoreElement(g, e);
+        else if (auto s = fe.try_as<bx::Controls::StackPanel>()) RestoreElement(s, e);
+        else if (auto cp = fe.try_as<bx::Controls::ContentPresenter>()) RestoreElement(cp, e);
+    }
+}
+
+// Runs on the taskbar's own thread. ctx is the taskbar window.
+static bool ApplyProc(void* ctx) {
+    HWND tb = static_cast<HWND>(ctx);
+    bool want = g_want.load();
+    std::lock_guard<std::mutex> lk(g_mx);
+    try {
+        if (want) {
+            Restore(tb);
+            std::erase_if(g_entries, [tb](Entry const& e) { return e.tb == tb; });
+        } else {
+            auto xr = mod_ai::GetTaskbarXamlRoot(tb);
+            auto content = xr ? xr.Content() : nullptr;
+            if (content) Sweep(tb, content);
+        }
+    } catch (...) {
+    }
+    try {
+        std::vector<Entry> alive;
+        alive.reserve(g_entries.size());
+        for (auto& e : g_entries) {
+            bool dead = false;
+            try {
+                dead = !e.el.get();
+            } catch (...) {
+                dead = true;
+            }
+            if (!dead) alive.push_back(std::move(e));
+        }
+        g_entries = std::move(alive);
+    } catch (...) {
+    }
+    return true;
+}
+
+static BOOL CALLBACK CollectTaskbar(HWND h, LPARAM lp) {
+    wchar_t cls[64] = {};
+    GetClassNameW(h, cls, ARRAYSIZE(cls));
+    if (wcscmp(cls, L"Shell_TrayWnd") && wcscmp(cls, L"Shell_SecondaryTrayWnd")) return TRUE;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(h, &pid);
+    if (pid == GetCurrentProcessId()) reinterpret_cast<std::vector<HWND>*>(lp)->push_back(h);
+    return TRUE;
+}
+
+static void ApplyAll(DWORD timeoutMs) {
+    std::vector<HWND> bars;
+    EnumWindows(CollectTaskbar, reinterpret_cast<LPARAM>(&bars));
+    for (HWND tb : bars) mod_ai::RunFromWindowThread(tb, ApplyProc, tb, timeoutMs);
+}
+
+static bool Dirty() {
+    std::lock_guard<std::mutex> lk(g_mx);
+    return !g_entries.empty();
+}
+
+// Rechecks every 2 s while off: Explorer rebuilds the bar after sign-in, a
+// theme change or a new screen, and new docks must go clear too.
+static DWORD WINAPI Keeper(void*) {
+    for (;;) {
+        HANDLE hs[2] = {g_stopEvt, g_pushEvt};
+        DWORD r = WaitForMultipleObjects(2, hs, FALSE, g_want.load() ? INFINITE : 2000);
+        if (r == WAIT_OBJECT_0) break;
+        if (!g_want.load() || Dirty()) ApplyAll(2000);
+    }
+    return 0;
+}
+
+bool On() {
+    return g_want.load();
+}
+
+void Set(bool on) {
+    g_want = on;
+    house::SetBubblesOn(on);
+    if (g_pushEvt) SetEvent(g_pushEvt);
+}
+
+void Start() {
+    if (g_thread) return;
+    g_want = ::Wh_GetIntSetting(L"layout.bubbles") != 0;
+    house::SetBubblesOn(g_want.load());
+    g_stopEvt = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    g_pushEvt = CreateEventW(nullptr, FALSE, TRUE, nullptr);
+    if (g_stopEvt && g_pushEvt) g_thread = CreateThread(nullptr, 0, Keeper, nullptr, 0, nullptr);
+    if (!g_want.load() && g_pushEvt) SetEvent(g_pushEvt);
+}
+
+void Stop() {
+    if (g_thread) {
+        SetEvent(g_stopEvt);
+        WaitForSingleObject(g_thread, 5000);
+        CloseHandle(g_thread);
+        g_thread = nullptr;
+    }
+    if (g_stopEvt) CloseHandle(g_stopEvt);
+    if (g_pushEvt) CloseHandle(g_pushEvt);
+    g_stopEvt = g_pushEvt = nullptr;
+    g_want = true;
+    house::SetBubblesOn(true);
+    ApplyAll(3000);
+    std::lock_guard<std::mutex> lk(g_mx);
+    g_entries.clear();
+}
+
+void SettingsChanged() {
+    Set(::Wh_GetIntSetting(L"layout.bubbles") != 0);
+}
+}  // namespace stbubble
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -128917,6 +129269,7 @@ void StHost_ModAfterInit() {
         }
         if (!st::g_safeMode) stlayout::Start();
         if (!st::g_safeMode) stbarfill::Start();
+        if (!st::g_safeMode) stbubble::Start();
         sttray::Start();
         sttint::Start();
         mod_utils::modmenu::MigrateWindowTitle();
@@ -128972,6 +129325,7 @@ static void StBeforeUninitBody() {
             st::g_modActive[17] = false;
         }
         stlayout::Stop();
+        stbubble::Stop();
         stbarfill::Stop();
         sttint::Stop();
         sttray::Stop();
@@ -129165,6 +129519,7 @@ BOOL StHost_ModSettingsChanged(BOOL* bReload) {
     if (st::g_kind == st::ProcessKind::Shell) {
         stlayout::SettingsChanged();
         stbarfill::SettingsChanged();
+        stbubble::SettingsChanged();
     }
     if (st::g_modActive[7]) {
         BOOL reload = FALSE;
@@ -142430,7 +142785,11 @@ struct Settings {
 static Settings g_settings;
 constexpr double kBatteryClockInset = 4;
 static double BatteryGapNear() { return g_settings.dockGap; }
-static double BatteryInnerPad() { return std::max(0, g_settings.innerGap - 1); }
+// At least 5 px each end so the first and last icon clear the dock's rounded edge:
+// the inner corner is an 8 px radius, and content that fills the dock height hits it
+// at about 5 px in (owner, 2026-12-15: the top-left corner cut the keyboard icon).
+// innerGap still adds more room above that.
+static double BatteryInnerPad() { return std::max(5, g_settings.innerGap - 1); }
 static double BatteryColumnGap() { return 2.0 * g_settings.innerGap; }
 static double BatteryGapFar() {
     // Beside the clock (the battery area spot) the clock's own inset already reads as space.
@@ -143207,6 +143566,7 @@ static void UpdateUI() {
                 g_edgeToken = g_group.RegisterPropertyChangedCallback(StackPanel::BorderBrushProperty(),
                     [](DependencyObject const& o, DependencyProperty const&) {
                         if (g_unloading) return;
+                        if (!house::BubblesOn()) return;
                         auto p = o.try_as<StackPanel>();
                         if (!p) return;
                         auto now = p.BorderBrush();
@@ -143298,7 +143658,7 @@ static void UpdateUI() {
         double layoutHeight = vertical ? 0 : parent.ActualHeight();
         auto theme = parent.ActualTheme();
         // The styler can recolour our edge brush in place, which raises no change event.
-        if (!g_hot) {
+        if (!g_hot && house::BubblesOn()) {
             auto sc = g_group.BorderBrush().try_as<winrt::Windows::UI::Xaml::Media::SolidColorBrush>();
             if (!sc || sc.Color() != house::kEdge || sc.Opacity() < 0.99) g_group.BorderBrush(house::RestEdge());
         }
@@ -143395,7 +143755,10 @@ static void UpdateUI() {
             view.button.Height(size.height);
             view.button.Padding(vertical ? Thickness{4, 4, 4, 4} : Thickness{0, 0, 0, 0});
             view.contentBox.MaxWidth(vertical ? size.contentWidth : std::max(size.contentWidth, naturalWidth * 2));
-            view.contentBox.MaxHeight(vertical ? std::numeric_limits<double>::infinity() : size.height);
+            // One px of slack above and below: the percent's real line is taller than the
+            // estimate, so at size.height the column hugged both edges and the rounded
+            // corner shaved the top icon (owner, 2026-12-15).
+            view.contentBox.MaxHeight(vertical ? std::numeric_limits<double>::infinity() : std::max(1.0, size.height - 2));
             view.tooltip.Placement(placement);
             view.button.Foreground(foreground);
             view.button.Background(transparent);
