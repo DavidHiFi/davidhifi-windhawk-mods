@@ -2,7 +2,7 @@
 // @id              seamless-clipper
 // @name            Seamless Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
-// @version         1.2.18
+// @version         1.2.20
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -7129,11 +7129,15 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             else Set_MoveFocus(w, shift ? -1 : 1);
             return true;
         case VK_SPACE:
-        case VK_RETURN:
+        case VK_RETURN: {
+            // Footer buttons answer only after Tab reached them: focus -1 is both "nothing yet"
+            // and Reset, so a first Enter used to reset every setting.
+            bool wasKbd = w.kbd;
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (wasKbd && w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
             return true;
+        }
         case VK_LEFT:
         case VK_RIGHT:
             w.kbd = true;
@@ -8447,6 +8451,7 @@ static void DrawThumb(Panel& p, Paint& g, size_t i, const D2D1_RECT_F& th, float
     }
     ID2D1BitmapBrush* bb = nullptr;
     D2D1_SIZE_F bs = bmp->GetSize();
+    if (bs.width <= 0 || bs.height <= 0) return;
     if (FAILED(p.rt->CreateBitmapBrush(bmp, &bb))) return;
     float sx = (th.right - th.left) / bs.width, sy = (th.bottom - th.top) / bs.height, s = std::max(sx, sy);
     float ox = th.left + ((th.right - th.left) - bs.width * s) / 2, oy = th.top + ((th.bottom - th.top) - bs.height * s) / 2;
@@ -8821,7 +8826,7 @@ static bool MakeTarget(Panel& p) {
         D2D1_RENDER_TARGET_TYPE_DEFAULT, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED),
         96.0f * p.scale, 96.0f * p.scale);
     D2D1_HWND_RENDER_TARGET_PROPERTIES hp =
-        D2D1::HwndRenderTargetProperties(p.hwnd, D2D1::SizeU(rc.right, rc.bottom), D2D1_PRESENT_OPTIONS_IMMEDIATELY);
+        D2D1::HwndRenderTargetProperties(p.hwnd, D2D1::SizeU(rc.right, rc.bottom));
     if (FAILED(g_d2d->CreateHwndRenderTarget(props, hp, &p.rt))) return false;
     p.rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
     return true;
@@ -9010,6 +9015,7 @@ static LRESULT CALLBACK PanelProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (p) {
                 p->tracking = false;
                 p->hover = -1;
+                p->pressed = -1;
                 if (!p->sizing) p->grip = 0;
                 InvalidateRect(hwnd, nullptr, FALSE);
             }
@@ -9052,6 +9058,8 @@ static LRESULT CALLBACK PanelProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 int id = p->pressed;
                 p->pressed = -1;
                 RunAction(id);
+            } else if (p) {
+                p->pressed = -1;
             }
             return 0;
         case WM_DESTROY:
@@ -9503,6 +9511,7 @@ static void EndRename(bool commit, bool giveBack) {
     while (!name.empty() && name.front() == L' ') name.erase(0, 1);
     const clp::Clip& c = g_clips[r.index];
     if (name.empty() || name == c.name) return;
+    if (name.size() > 4 && _wcsicmp(name.c_str() + name.size() - 4, L".mp4") == 0) name.resize(name.size() - 4);
     std::wstring to = c.path.substr(0, c.path.find_last_of(L'\\')) + L"\\" + name + L".mp4";
     if (_wcsicmp(to.c_str(), c.path.c_str()) != 0 && GetFileAttributesW(to.c_str()) != INVALID_FILE_ATTRIBUTES) {
         clp::PlaySfx(clp::SfxError);
@@ -9625,7 +9634,7 @@ static void RunAction(int id) {
             clpset::OpenSettingsWindow();
             break;
         case ID_RENAME_FIELD: break;
-        case ID_BACKDROP: ClosePanel(g_overlay); break;
+        case ID_BACKDROP: if (!Wh_GetIntSetting(L"overlayStayOpen")) ClosePanel(g_overlay); break;
         case ID_VIEW_LIST:
         case ID_VIEW_GRID:
             if (g_grid != (id == ID_VIEW_GRID)) {

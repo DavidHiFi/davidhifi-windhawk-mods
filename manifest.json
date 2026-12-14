@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-14T19:26:38+08:00",
+  "generatedAt": "2026-12-14T20:14:07+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 48,
-    "enabled": 46,
+    "enabled": 47,
     "local": 42
   },
   "mods": [
@@ -92,7 +92,7 @@
       "origin": "local",
       "upstream": "https://windhawk.net/mods/spotlight-launcher",
       "source": "mods/local/halo-launcher/halo-launcher.wh.cpp",
-      "enabled": false,
+      "enabled": true,
       "category": "Windows and menus"
     },
     {
@@ -174,7 +174,7 @@
       "name": "Seamless Clipper",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.2.18",
+      "version": "1.2.20",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
@@ -361,7 +361,7 @@
       "name": "Seamless Taskbar",
       "author": "DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.5.75",
+      "version": "0.5.77",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",

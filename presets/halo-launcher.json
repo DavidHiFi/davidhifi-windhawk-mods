@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@halo-launcher",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "aiAntigravityCommand": "antigravity",
         "aiAntigravityHidden": 0,
