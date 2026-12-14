@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.75
+// @version         0.5.77
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -94,6 +94,14 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.77
+
+- A deep check of every part of the taskbar, folded in: the settings window scrolls and takes keyboard
+  focus, the clock time keeps one width, the weather no longer vanishes between updates, the media
+  player can be dragged again with its own settings, tray hover lights only the edge, the AI usage
+  ring fits its tile, and "Skip break" now starts work instead of ending the session. Many small
+  sizes and colours are settings now, all starting at today's values.
 
 ## What's new in 0.5.74
 
@@ -675,19 +683,19 @@ The whole mod is published under GPL-3.0.
     $description: "Picks light or dark colours by itself so the text stays readable. Off uses your colours below."
     $description:uk-UA: "Автоматично добирає контрастні кольори тексту, графіків і попереджень для світлої, темної або висококонтрастної теми Windows. Вимкніть, щоб точно використовувати ручні кольори нижче."
 
-  - graphColor: "#78A8FF"
+  - graphColor: "#89B4FA"
     $name: Graph and bar colour
     $name:uk-UA: Колір графіків і смуг
     $description: "A hex colour for the graphs and bars. Used when Match the taskbar is off."
     $description:uk-UA: "Акцент #RRGGBB або #AARRGGBB для історії CPU/GPU та смуг памяті. Застосовується, коли адаптивні кольори вимкнені. Для некоректного значення використовується стандартний колір."
 
-  - warningColor: "#FFFFB900"
+  - warningColor: "#F9E2AF"
     $name: Warning colour
     $name:uk-UA: Колір попередження
     $description: "A hex colour. Used when Match the taskbar is off."
     $description:uk-UA: "#RRGGBB або #AARRGGBB. Застосовується, коли адаптивні кольори вимкнені. Для некоректного значення використовується стандартний колір."
 
-  - criticalColor: "#FFFF6B6B"
+  - criticalColor: "#F38BA8"
     $name: Critical colour
     $name:uk-UA: Критичний колір
     $description: "A hex colour. Used when Match the taskbar is off."
@@ -786,6 +794,66 @@ The whole mod is published under GPL-3.0.
     $options:uk-UA:
     - average: Середня
     - hottest: Найгарячіша
+
+  - loadWarmPercent: 60
+    $name: Load turns yellow above
+    $description: "Percent text and meters for CPU, GPU, RAM and VRAM. 1 to 98 percent."
+
+  - loadHotPercent: 80
+    $name: Load turns orange above
+    $description: "Above the yellow level, up to 99 percent."
+
+  - loadHighPercent: 90
+    $name: Load turns red above
+    $description: "Above the orange level, up to 100 percent."
+
+  - cpuPowerWarm: 70
+    $name: CPU power warning (W)
+    $description: "The watts reading changes colour from here. 1 to 2000."
+
+  - cpuPowerHot: 100
+    $name: CPU power high (W)
+    $description: "Above the warning level."
+
+  - cpuPowerCritical: 125
+    $name: CPU power critical (W)
+    $description: "Above the high level."
+
+  - gpuPowerWarm: 110
+    $name: GPU power warning (W)
+    $description: "The watts reading changes colour from here. 1 to 2000."
+
+  - gpuPowerHot: 160
+    $name: GPU power high (W)
+    $description: "Above the warning level."
+
+  - gpuPowerCritical: 190
+    $name: GPU power critical (W)
+    $description: "Above the high level."
+
+  - ramPowerWarm: 20
+    $name: RAM power warning (W)
+    $description: "The watts reading changes colour from here. Doubled when the RAM power is a guess."
+
+  - ramPowerHot: 25
+    $name: RAM power high (W)
+    $description: "Above the warning level."
+
+  - ramPowerCritical: 30
+    $name: RAM power critical (W)
+    $description: "Above the high level."
+
+  - vramPowerWarm: 15
+    $name: VRAM power warning (W)
+    $description: "The watts reading changes colour from here. 1 to 2000."
+
+  - vramPowerHot: 20
+    $name: VRAM power high (W)
+    $description: "Above the warning level."
+
+  - vramPowerCritical: 25
+    $name: VRAM power critical (W)
+    $description: "Above the high level."
 
   $name: System info and weather
   $description: CPU, memory, GPU, network and weather blocks on the dock.
@@ -1165,6 +1233,9 @@ The whole mod is published under GPL-3.0.
       - islandPadding: 8
         $name: Space after the bars
         $description: "Space between the last bar and the island's edge. 0 to 40 pixels."
+      - islandHeight: 34
+        $name: Island height
+        $description: "Height of the island in pixels. 20 to 60. The other islands on the taskbar are 34."
       $name: Background
       $name:ru-RU: Стиль фона
 
@@ -1863,6 +1934,39 @@ The whole mod is published under GPL-3.0.
       - verticalOffset: 0
         $name: Nudge up or down
         $description: Pixels from the middle of the taskbar. Below 0 moves up. The bars stay inside the taskbar.
+      - keyMove: false
+        $name: Move the bars with the keyboard
+        $description: Hold Ctrl and Alt and press the keys below to move the bars. Ctrl, Alt and Home puts them
+          back. Only when Placement is Separate.
+      - keyMoveKeys: arrows
+        $name: Keys that move the bars
+        $options:
+        - arrows: Arrow keys
+        - wasd: W, A, S and D
+        - both: Both
+      - keyMoveStep: 1
+        $name: Keyboard step
+        $description: Pixels per key press. 1 to 50.
+      - keyMoveFastStep: 10
+        $name: Keyboard step with Shift
+        $description: Pixels per key press while Shift is held too. 1 to 200.
+      - dragMove: false
+        $name: Drag the bars to move them
+        $description: Hold the key below and drag the bars with the chosen mouse button. Two clicks in place
+          put them back. Only when Placement is Separate.
+      - dragButton: middle
+        $name: Drag button
+        $options:
+        - middle: Middle button
+        - left: Left button
+        - right: Right button
+      - dragModifier: ctrl
+        $name: Key to hold while dragging
+        $options:
+        - ctrl: Ctrl
+        - alt: Alt
+        - shift: Shift
+        - win: Windows key
       $name: Position
     - appearance:
       - shape: stereo
@@ -2027,6 +2131,12 @@ The whole mod is published under GPL-3.0.
       - pauseWhenObscured: true
         $name: Hide when covered
         $description: Hides the bars while an always-on-top window covers them, like a pinned video player.
+      - fadeWhenQuiet: false
+        $name: Fade out when quiet
+        $description: The bars fade away after the delay below with no sound, and come back with it.
+      - fadeDelaySeconds: 15
+        $name: Fade delay
+        $description: Quiet seconds before the bars fade. 1 to 600.
       $name: Performance
     - diagnostics:
       - enabled: false
@@ -2080,6 +2190,14 @@ The whole mod is published under GPL-3.0.
     $name: Snappy start (%)
     $description: >-
       Higher gets the icons moving sooner. 0 is the smoothest, 100 moves at one even pace.
+  - GapHoldMs: 250
+    $name: Pause before the gap closes (ms)
+    $description: >-
+      How long the row waits before the gap closes. 0 closes at once.
+  - GhostWindowMs: 1000
+    $name: Ghost cleanup window (ms)
+    $description: >-
+      How long after a collapse to hide leftover app icons. 0 turns this off.
   - RevealDelayMs: 30
     $name: Wait before opening (ms)
     $description: >-
@@ -2167,6 +2285,40 @@ The whole mod is published under GPL-3.0.
   - pillGap: 4
     $name: Gap between pills
     $description: 'Space between the day pill and the month pill, in pixels. Range 0 to 12 (Suggested: 0).'
+  - hourPadding: space
+    $name: 12-hour hour padding
+    $description: >-
+      Keeps the time one width when the hour goes from 9 to 10 in 12-hour time.
+    $options:
+    - space: Blank space (9:05 lines up with 10:05)
+    - zero: Leading zero (09:05)
+    - none: None (the time gets wider at 10)
+  - weekdayNames: ""
+    $name: Day names
+    $description: >-
+      Seven names split by commas, Sunday first, like Sun,Mon,Tue,Wed,Thu,Fri,Sat. Leave empty for
+      SUN, MON and so on.
+  - monthNames: ""
+    $name: Month names
+    $description: >-
+      Twelve names split by commas, January first. Leave empty for JAN, FEB and so on.
+  - dateOrder: dayFirst
+    $name: Date order
+    $options:
+    - dayFirst: Day then month
+    - monthFirst: Month then day
+  - trayEndPadding: 6
+    $name: Room after the last tray icon
+    $description: >-
+      0 to 16 pixels at the right end of the tray dock.
+  - trayHoverFill: false
+    $name: Fill tray icons on hover
+    $description: >-
+      Off lights only the edge, like every other hover.
+  - trayHoverRadius: 10
+    $name: Tray hover corner radius
+    $description: >-
+      2 to 16 pixels. A hover on an end of the tray dock follows the dock's own corners.
   - weather:
     - enabled: false
       $name: Show weather
@@ -2185,6 +2337,20 @@ The whole mod is published under GPL-3.0.
       $name: Use Fahrenheit
     - updateMinutes: 15
       $name: Update every (minutes)
+      $description: >-
+        5 to 720 minutes.
+    - keepHours: 3
+      $name: Keep the last reading for (hours)
+      $description: >-
+        1 to 24 hours. Never shorter than two updates, so the weather does not vanish between them.
+    - conditionMaxChars: 0
+      $name: Longest weather text (letters)
+      $description: >-
+        Longer text ends in "...". 0 for no limit.
+    - showPlaceholder: false
+      $name: Show a placeholder while waiting
+      $description: >-
+        Shows -- in the weather row until the first reading arrives, so the clock keeps its height.
     $name: Weather
   $name: Clock
   $description: The clock island with date, seconds and custom formats.
@@ -2431,6 +2597,21 @@ The whole mod is published under GPL-3.0.
   - settingsAutoApply: false
     $name: Apply changes straight away
     $description: On, every change applies the moment you make it and there is no Save button. Off, changes wait for Save.
+  - flyoutWidth: 360
+    $name: Flyout width (px)
+    $description: Width of the account flyout. Range 300 to 520.
+  - dockHeight: 34
+    $name: Tiles dock height (px)
+    $description: Height of the dock behind the account tiles. Range 28 to 48.
+  - hoverDwellMs: 350
+    $name: Hover wait (ms)
+    $description: How long the pointer rests on a tile before the flyout opens on hover. Range 0 to 2000.
+  - hoverGraceMs: 300
+    $name: Hover grace (ms)
+    $description: How long the flyout stays open after the pointer leaves a hover-opened flyout. Range 0 to 2000.
+  - legacySettingsWindow: false
+    $name: Old settings window
+    $description: On, the tile menu opens the old settings window instead of the current one.
   $name: AI usage
   $description: Usage meters for your AI accounts on the dock.
 - utils:
@@ -2843,6 +3024,38 @@ The whole mod is published under GPL-3.0.
   - hoverColor2: "#CBA6F7"
     $name: Window edge second hover colour
     $description: '#RRGGBB. The mauve side of the hover gradient.'
+  - pickerTheme: catppuccin
+    $name: Picker colours
+    $description: 'The colours the picker window is painted in. Catppuccin is the usual Seamless look.'
+    $options:
+    - system: System
+    - catppuccin: Catppuccin
+    - catppuccin-latte: Catppuccin Latte
+    - monochrome: Monochrome
+    - monochrome-light: Monochrome Light
+    - emberveil: Emberveil
+    - emberveil-midnight: Emberveil Midnight
+    - emberveil-daybreak: Emberveil Daybreak
+    - emerald: Emerald
+    - dracula: Dracula
+    - dracula-light: Dracula Light
+    - nord: Nord
+    - nord-light: Nord Light
+    - gruvbox: Gruvbox
+    - gruvbox-light: Gruvbox Light
+    - tokyo-night: Tokyo Night
+    - tokyo-night-day: Tokyo Night Day
+    - solarized-light: Solarized Light
+    - solarized-dark: Solarized Dark
+    - rose-pine: Rose Pine
+    - everforest: Everforest
+    - synthwave-84: Synthwave 84
+    - flexoki: Flexoki
+    - kanagawa: Kanagawa
+    - ayu: Ayu
+  - pickerAutoTheme: false
+    $name: Picker colours follow Windows light or dark
+    $description: 'Swaps the picker colours between the light and dark pair of the chosen theme when Windows changes.'
   $name: Wallpaper switcher
   $description: A tray button that opens a picker to change your wallpaper.
 - focus:
@@ -2867,7 +3080,7 @@ The whole mod is published under GPL-3.0.
     $name: Card open and close motion
     $description: The break card fades and slides in and out.
   $name: Focus timer
-  $description: A taskbar button that counts down work sessions and announces breaks.
+  $description: A taskbar button that counts down work sessions and announces breaks. Needs AI usage turned on.
 - notes:
   - moduleOn: false
     $name: Enable notes and to-do
@@ -2906,7 +3119,7 @@ The whole mod is published under GPL-3.0.
     - relaxed: Relaxed
     - slow: Slow
   $name: Notes and to-do
-  $description: A taskbar button with quick notes and a checklist in a glass popup.
+  $description: A taskbar button with quick notes and a checklist in a glass popup. Needs AI usage turned on.
 - wintitle:
   - moduleOn: false
     $name: Enable window title
@@ -2932,7 +3145,7 @@ The whole mod is published under GPL-3.0.
     $name: Old settings moved over
     $description: The mod turns this on by itself once it has moved the old Seamless Dock title switch into Window title. Leave it on.
   $name: Window title
-  $description: Shows the icon and name of the app in front, beside the tray or in the middle of the top bar. One switch and one place, so it never shows twice.
+  $description: Shows the icon and name of the app in front, beside the tray or in the middle of the top bar. One switch and one place, so it never shows twice. Needs AI usage turned on.
 - atc:
   - moduleOn: false
     $name: Enable adaptive tray contrast
@@ -3181,6 +3394,9 @@ The whole mod is published under GPL-3.0.
   - nameWhileLive: false
     $name: Show the PC name while streaming
     $description: Shows the name of the PC beside the button while a stream is live or starting.
+  - nameWidth: 140
+    $name: Longest PC name width
+    $description: 'Widest the PC name beside the button can get, in pixels. Longer names are cut short. Range 40 to 400 (Suggested: 140).'
   - statusDot: false
     $name: Show a status dot
     $description: A small dot on the button, green while streaming and yellow while connecting.
@@ -3197,7 +3413,7 @@ The whole mod is published under GPL-3.0.
     $name: TVs to connect
     $description: 'Name=address pairs, split by semicolons. The TVs show your screen through scrcpy. Type none to hide them.'
   $name: Moonlight
-  $description: A remote connect button after the media island. Click it to pick a PC or TV and connect. Click again to disconnect.
+  $description: A remote connect button after the media island. Click it to pick a PC or TV and connect. Click again to disconnect. Needs AI usage turned on.
 - layout:
   - sysinfoZone: today
     $name: 'System info and weather placement'
@@ -7805,11 +8021,12 @@ inline COLORREF RefFromRgb(UINT32 rgb) { return RGB((rgb >> 16) & 0xFF, (rgb >> 
 
 COLORREF ParseColorRef(const std::wstring& text, COLORREF fallback) {
     std::wstring hex = !text.empty() && text[0] == L'#' ? text.substr(1) : text;
-    if (hex.size() != 6 || hex.find_first_not_of(L"0123456789abcdefABCDEF") !=
+    if ((hex.size() != 6 && hex.size() != 8) || hex.find_first_not_of(L"0123456789abcdefABCDEF") !=
                                std::wstring::npos) {
         return fallback;
     }
     UINT rgb = wcstoul(hex.c_str(), nullptr, 16);
+    if (hex.size() == 8) rgb &= 0xFFFFFF;  // #AARRGGBB: drop the alpha byte.
     return RGB(rgb >> 16, (rgb >> 8) & 0xFF, rgb & 0xFF);
 }
 
@@ -8033,9 +8250,11 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Color, L"wallpaper.edgeColor", L"Window edge colour at rest", L"#RRGGBB. Grey at rest.", L"#585B70", {}, 0, 100, 1, L"Wallpaper switcher"},
 {K::Color, L"wallpaper.hoverColor1", L"Window edge hover colour", L"#RRGGBB. The blue side of the hover gradient.", L"#89B4FA", {}, 0, 100, 1, L"Wallpaper switcher"},
 {K::Color, L"wallpaper.hoverColor2", L"Window edge second hover colour", L"#RRGGBB. The mauve side of the hover gradient.", L"#CBA6F7", {}, 0, 100, 1, L"Wallpaper switcher"},
-{K::Check, L"focus.moduleOn", L"Focus timer", L"A taskbar button that counts down work sessions and announces breaks.", L"0", {}, 0, 100, 0, L"Modules"},
-{K::Check, L"notes.moduleOn", L"Notes and to-do", L"A taskbar button with quick notes and a checklist in a glass popup.", L"0", {}, 0, 100, 0, L"Modules"},
-{K::Check, L"wintitle.moduleOn", L"Window title", L"Shows the icon and name of the app in front, beside the tray or in the middle of the top bar. One switch and one place, so it never shows twice.", L"0", {}, 0, 100, 0, L"Modules"},
+{K::Choice, L"wallpaper.pickerTheme", L"Picker colours", L"The colours the picker window is painted in. Catppuccin is the usual Seamless look.", L"catppuccin", {{{L"system", L"System"}, {L"catppuccin", L"Catppuccin"}, {L"catppuccin-latte", L"Catppuccin Latte"}, {L"monochrome", L"Monochrome"}, {L"monochrome-light", L"Monochrome Light"}, {L"emberveil", L"Emberveil"}, {L"emberveil-midnight", L"Emberveil Midnight"}, {L"emberveil-daybreak", L"Emberveil Daybreak"}, {L"emerald", L"Emerald"}, {L"dracula", L"Dracula"}, {L"dracula-light", L"Dracula Light"}, {L"nord", L"Nord"}, {L"nord-light", L"Nord Light"}, {L"gruvbox", L"Gruvbox"}, {L"gruvbox-light", L"Gruvbox Light"}, {L"tokyo-night", L"Tokyo Night"}, {L"tokyo-night-day", L"Tokyo Night Day"}, {L"solarized-light", L"Solarized Light"}, {L"solarized-dark", L"Solarized Dark"}, {L"rose-pine", L"Rose Pine"}, {L"everforest", L"Everforest"}, {L"synthwave-84", L"Synthwave 84"}, {L"flexoki", L"Flexoki"}, {L"kanagawa", L"Kanagawa"}, {L"ayu", L"Ayu"}}}, 0, 100, 11, L"Wallpaper switcher"},
+{K::Check, L"wallpaper.pickerAutoTheme", L"Picker colours follow Windows light or dark", L"Swaps the picker colours between the light and dark pair of the chosen theme when Windows changes.", L"0", {}, 0, 100, 11, L"Wallpaper switcher"},
+{K::Check, L"focus.moduleOn", L"Focus timer", L"A taskbar button that counts down work sessions and announces breaks. Needs AI usage turned on.", L"0", {}, 0, 100, 0, L"Modules"},
+{K::Check, L"notes.moduleOn", L"Notes and to-do", L"A taskbar button with quick notes and a checklist in a glass popup. Needs AI usage turned on.", L"0", {}, 0, 100, 0, L"Modules"},
+{K::Check, L"wintitle.moduleOn", L"Window title", L"Shows the icon and name of the app in front, beside the tray or in the middle of the top bar. One switch and one place, so it never shows twice. Needs AI usage turned on.", L"0", {}, 0, 100, 0, L"Modules"},
 {K::Number, L"focus.workMin", L"Work length", L"Minutes of work in each round. Range 1 to 240 (Suggested: 25).", L"25", {}, 1, 240, 11, L"Focus timer"},
 {K::Number, L"focus.breakMin", L"Break length", L"Minutes of break after each round. Range 1 to 120 (Suggested: 5).", L"5", {}, 1, 120, 11, L"Focus timer"},
 {K::Number, L"focus.longBreakMin", L"Long break length", L"Minutes of the long break. Range 1 to 240 (Suggested: 15).", L"15", {}, 1, 240, 11, L"Focus timer"},
@@ -8056,6 +8275,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"moonlight.moduleOn", L"Remote connect", L"A remote connect button after the media island. Click it to pick a PC or TV and connect. Needs AI usage turned on.", L"0", {}, 0, 100, 0, L"Modules"},
 {K::Text, L"moonlight.app", L"App to open", L"The app Moonlight starts on the other PC, as it is named in Moonlight (Suggested: Desktop).", L"Desktop", {}, 0, 260, 11, L"Remote connect"},
 {K::Check, L"moonlight.nameWhileLive", L"Show the PC name while streaming", L"Shows the name of the PC beside the button while a stream is live or starting.", L"0", {}, 0, 100, 11, L"Remote connect"},
+{K::Number, L"moonlight.nameWidth", L"Longest PC name width", L"Widest the PC name beside the button can get, in pixels. Longer names are cut short. Range 40 to 400 (Suggested: 140).", L"140", {}, 40, 400, 11, L"Remote connect"},
 {K::Check, L"moonlight.statusDot", L"Show a status dot", L"A small dot on the button, green while streaming and yellow while connecting.", L"0", {}, 0, 100, 11, L"Remote connect"},
 {K::Check, L"moonlight.edgeWhileLive", L"Light the edge while streaming", L"Keeps the blue-to-mauve edge on while a stream is live. Off, the edge lights only on hover.", L"0", {}, 0, 100, 11, L"Remote connect"},
 {K::Check, L"moonlight.hideTip", L"Hide the hover tip", L"Stops the little tip that says what a click will do.", L"0", {}, 0, 100, 11, L"Remote connect"},
@@ -8165,14 +8385,14 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"sysinfo.fontFamily", L"Font", L"Any font installed on your PC. Leave empty for the Windows font.", L"FiraCode Nerd Font", {}, 0, 100, 1, L"System info and weather"},
 {K::Text, L"sysinfo.textColor", L"Text colour", L"A hex colour like #CDD6F4. Leave empty for the Windows colour. Used when Match the taskbar is off.", L"", {}, 0, 100, 1, L"System info and weather"},
 {K::Check, L"sysinfo.adaptiveColors", L"Match the taskbar", L"Picks light or dark colours by itself so the text stays readable. Off uses your colours below.", L"1", {}, 0, 100, 1, L"System info and weather"},
-{K::Color, L"sysinfo.graphColor", L"Graph and bar colour", L"A hex colour for the graphs and bars. Used when Match the taskbar is off.", L"#78A8FF", {}, 0, 100, 1, L"System info and weather"},
-{K::Color, L"sysinfo.warningColor", L"Warning colour", L"A hex colour. Used when Match the taskbar is off.", L"#FFFFB900", {}, 0, 100, 1, L"System info and weather"},
-{K::Color, L"sysinfo.criticalColor", L"Critical colour", L"A hex colour. Used when Match the taskbar is off.", L"#FFFF6B6B", {}, 0, 100, 1, L"System info and weather"},
+{K::Color, L"sysinfo.graphColor", L"Graph and bar colour", L"A hex colour for the graphs and bars. Used when Match the taskbar is off.", L"#89B4FA", {}, 0, 100, 1, L"System info and weather"},
+{K::Color, L"sysinfo.warningColor", L"Warning colour", L"A hex colour. Used when Match the taskbar is off.", L"#F9E2AF", {}, 0, 100, 1, L"System info and weather"},
+{K::Color, L"sysinfo.criticalColor", L"Critical colour", L"A hex colour. Used when Match the taskbar is off.", L"#F38BA8", {}, 0, 100, 1, L"System info and weather"},
 {K::Number, L"sysinfo.textOpacity", L"Text opacity", L"0 to 100 percent. The labels sit a little dimmer than the numbers on purpose.", L"96", {}, 0, 100, 1, L"System info and weather"},
 {K::Number, L"sysinfo.cpuWarningTemp", L"CPU temperature warning", L"40 to 95 degrees.", L"75", {}, 40, 95, 1, L"System info and weather"},
-{K::Number, L"sysinfo.cpuCriticalTemp", L"CPU critical temperature", L"From one degree above the warning, up to 105 degrees.", L"85", {}, 0, 100, 1, L"System info and weather"},
+{K::Number, L"sysinfo.cpuCriticalTemp", L"CPU critical temperature", L"From one degree above the warning, up to 105 degrees.", L"85", {}, 0, 105, 1, L"System info and weather"},
 {K::Number, L"sysinfo.gpuWarningTemp", L"GPU temperature warning", L"40 to 105 degrees.", L"80", {}, 40, 105, 1, L"System info and weather"},
-{K::Number, L"sysinfo.gpuCriticalTemp", L"GPU critical temperature", L"From one degree above the warning, up to 115 degrees.", L"90", {}, 0, 100, 1, L"System info and weather"},
+{K::Number, L"sysinfo.gpuCriticalTemp", L"GPU critical temperature", L"From one degree above the warning, up to 115 degrees.", L"90", {}, 0, 115, 1, L"System info and weather"},
 {K::Number, L"sysinfo.memoryWarningPercent", L"Memory usage warning", L"From 50 to 98 percent.", L"80", {}, 50, 98, 1, L"System info and weather"},
 {K::Number, L"sysinfo.memoryCriticalPercent", L"Critical memory usage", L"From one percent above the warning, up to 100 percent.", L"90", {}, 0, 100, 1, L"System info and weather"},
 {K::Text, L"sysinfo.gpuAdapter", L"Which graphics card", L"Part of the card's name, for a PC with more than one. Leave empty for the card with the most memory.", L"", {}, 0, 100, 1, L"System info and weather"},
@@ -8180,31 +8400,46 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"sysinfo.temperatureSource", L"Where temperatures come from", L"Automatic reads the mod's own sensors first, then asks Windows for anything missing (Suggested: Automatic).", L"auto", {{L"auto", L"Automatic"}, {L"windowsNative", L"Windows only"}, {L"disabled", L"Disabled"}}, 0, 100, 1, L"System info and weather"},
 {K::Text, L"sysinfo.windowsThermalZoneFilter", L"Windows sensor name", L"Part of a Windows sensor name for the CPU. Leave empty to use them all.", L"", {}, 0, 100, 1, L"System info and weather"},
 {K::Choice, L"sysinfo.windowsThermalZoneAggregation", L"Windows sensors combined by", L"Average or the hottest one. Hottest warns sooner.", L"average", {{L"average", L"Average"}, {L"hottest", L"Hottest"}}, 0, 100, 1, L"System info and weather"},
-{K::Choice, L"media.MainSettings.PlayerSetting.position", L"Media player position", L"", L"tray_left", {{L"taskbar_after_system_info", L"Taskbar - After Taskbar System Info"}, {L"taskbar_left_edge", L"Taskbar - Left edge (Overlay)"}, {L"taskbar_center_edge", L"Taskbar - Centre (Overlay)"}, {L"taskbar_right_edge", L"Taskbar - Right edge (Overlay)"}, {L"taskbar_left_start", L"Taskbar - Left of Start button"}, {L"taskbar_right_start", L"Taskbar - Right of Start button"}, {L"taskbar_after_search_left", L"Taskbar - Left of Search button"}, {L"taskbar_after_search_right", L"Taskbar - Right of Search button"}, {L"taskbar_after_taskview_left", L"Taskbar - Left of Task View button"}, {L"taskbar_after_taskview_right", L"Taskbar - Right of Task View button"}, {L"taskbar_after_widgets_left", L"Taskbar - Left of Widgets button"}, {L"taskbar_after_widgets_right", L"Taskbar - Right of Widgets button"}, {L"tray_left", L"Tray - Far left"}, {L"tray_right", L"Tray - Far right"}, {L"tray_before_clock", L"Tray - Left of Clock"}, {L"tray_after_clock", L"Tray - Right of Clock"}, {L"tray_before_omni_left", L"Tray - Left of Network/Volume button"}, {L"tray_before_omni_right", L"Tray - Right of Network/Volume button"}, {L"tray_language_left", L"Tray - Left of Language button"}, {L"tray_language_right", L"Tray - Right of Language button"}, {L"tray_icons_left", L"Tray - Left of Tray Icons"}, {L"tray_icons_right", L"Tray - Right of Tray Icons"}, {L"tray_hidden_icons_left", L"Tray - Left of Hidden icons button"}, {L"tray_hidden_icons_right", L"Tray - Right of Hidden icons button"}, {L"tray_after_showdesktop_left", L"Tray - Left of Show Desktop"}, {L"tray_after_showdesktop_right", L"Tray - Right of Show Desktop"}}, 0, 100, 2, L"Media player"},
+{K::Number, L"sysinfo.loadWarmPercent", L"Load turns yellow above", L"Percent text and meters for CPU, GPU, RAM and VRAM. 1 to 98 percent.", L"60", {}, 1, 98, 1, L"System info and weather"},
+{K::Number, L"sysinfo.loadHotPercent", L"Load turns orange above", L"Above the yellow level, up to 99 percent.", L"80", {}, 2, 99, 1, L"System info and weather"},
+{K::Number, L"sysinfo.loadHighPercent", L"Load turns red above", L"Above the orange level, up to 100 percent.", L"90", {}, 3, 100, 1, L"System info and weather"},
+{K::Number, L"sysinfo.cpuPowerWarm", L"CPU power warning (W)", L"The watts reading changes colour from here. 1 to 2000.", L"70", {}, 1, 2000, 1, L"System info and weather"},
+{K::Number, L"sysinfo.cpuPowerHot", L"CPU power high (W)", L"Above the warning level.", L"100", {}, 2, 2000, 1, L"System info and weather"},
+{K::Number, L"sysinfo.cpuPowerCritical", L"CPU power critical (W)", L"Above the high level.", L"125", {}, 3, 2000, 1, L"System info and weather"},
+{K::Number, L"sysinfo.gpuPowerWarm", L"GPU power warning (W)", L"The watts reading changes colour from here. 1 to 2000.", L"110", {}, 1, 2000, 1, L"System info and weather"},
+{K::Number, L"sysinfo.gpuPowerHot", L"GPU power high (W)", L"Above the warning level.", L"160", {}, 2, 2000, 1, L"System info and weather"},
+{K::Number, L"sysinfo.gpuPowerCritical", L"GPU power critical (W)", L"Above the high level.", L"190", {}, 3, 2000, 1, L"System info and weather"},
+{K::Number, L"sysinfo.ramPowerWarm", L"RAM power warning (W)", L"The watts reading changes colour from here. Doubled when the RAM power is a guess.", L"20", {}, 1, 2000, 1, L"System info and weather"},
+{K::Number, L"sysinfo.ramPowerHot", L"RAM power high (W)", L"Above the warning level.", L"25", {}, 2, 2000, 1, L"System info and weather"},
+{K::Number, L"sysinfo.ramPowerCritical", L"RAM power critical (W)", L"Above the high level.", L"30", {}, 3, 2000, 1, L"System info and weather"},
+{K::Number, L"sysinfo.vramPowerWarm", L"VRAM power warning (W)", L"The watts reading changes colour from here. 1 to 2000.", L"15", {}, 1, 2000, 1, L"System info and weather"},
+{K::Number, L"sysinfo.vramPowerHot", L"VRAM power high (W)", L"Above the warning level.", L"20", {}, 2, 2000, 1, L"System info and weather"},
+{K::Number, L"sysinfo.vramPowerCritical", L"VRAM power critical (W)", L"Above the high level.", L"25", {}, 3, 2000, 1, L"System info and weather"},
+{K::Choice, L"media.MainSettings.PlayerSetting.position", L"Media player position", L"Where the player sits on the taskbar or in the tray.", L"tray_left", {{L"taskbar_after_system_info", L"Taskbar - After Taskbar System Info"}, {L"taskbar_left_edge", L"Taskbar - Left edge (Overlay)"}, {L"taskbar_center_edge", L"Taskbar - Centre (Overlay)"}, {L"taskbar_right_edge", L"Taskbar - Right edge (Overlay)"}, {L"taskbar_left_start", L"Taskbar - Left of Start button"}, {L"taskbar_right_start", L"Taskbar - Right of Start button"}, {L"taskbar_after_search_left", L"Taskbar - Left of Search button"}, {L"taskbar_after_search_right", L"Taskbar - Right of Search button"}, {L"taskbar_after_taskview_left", L"Taskbar - Left of Task View button"}, {L"taskbar_after_taskview_right", L"Taskbar - Right of Task View button"}, {L"taskbar_after_widgets_left", L"Taskbar - Left of Widgets button"}, {L"taskbar_after_widgets_right", L"Taskbar - Right of Widgets button"}, {L"tray_left", L"Tray - Far left"}, {L"tray_right", L"Tray - Far right"}, {L"tray_before_clock", L"Tray - Left of Clock"}, {L"tray_after_clock", L"Tray - Right of Clock"}, {L"tray_before_omni_left", L"Tray - Left of Network/Volume button"}, {L"tray_before_omni_right", L"Tray - Right of Network/Volume button"}, {L"tray_language_left", L"Tray - Left of Language button"}, {L"tray_language_right", L"Tray - Right of Language button"}, {L"tray_icons_left", L"Tray - Left of Tray Icons"}, {L"tray_icons_right", L"Tray - Right of Tray Icons"}, {L"tray_hidden_icons_left", L"Tray - Left of Hidden icons button"}, {L"tray_hidden_icons_right", L"Tray - Right of Hidden icons button"}, {L"tray_after_showdesktop_left", L"Tray - Left of Show Desktop"}, {L"tray_after_showdesktop_right", L"Tray - Right of Show Desktop"}}, 0, 100, 2, L"Media player"},
 {K::Number, L"media.MainSettings.PlayerSetting.monitor", L"Monitor", L"Which monitor the player shows on, 1, 2, 3 and so on. It can differ from the number in Windows display settings.", L"1", {}, 1, 8, 2, L"Media player"},
 {K::Text, L"media.MainSettings.PlayerSetting.playerWidth", L"Player width (smallest, biggest)", L"The first number is the smallest it gets, the second the biggest. 0 means no limit.", L"0 0", {}, 0, 100, 2, L"Media player"},
-{K::Text, L"media.MainSettings.PlayerSetting.playerHeight", L"Player height (smallest, biggest)", L"", L"40 40", {}, 0, 100, 2, L"Media player"},
+{K::Text, L"media.MainSettings.PlayerSetting.playerHeight", L"Player height (smallest, biggest)", L"The first number is the smallest it gets, the second the biggest. 0 means no limit.", L"40 40", {}, 0, 100, 2, L"Media player"},
 {K::Text, L"media.MainSettings.PlayerSetting.playerMargin", L"Player gap (left, right)", L"The first number is the space on the left, the second on the right.", L"4 4", {}, 0, 100, 2, L"Media player"},
 {K::Check, L"media.MainSettings.PlayerSetting.autoSwitchSession", L"Follow what is playing", L"Switches the player to whichever app is playing. If it pauses and another app is playing, the player moves to that one.", L"1", {}, 0, 100, 2, L"Media player"},
 {K::Check, L"media.MainSettings.PlayerSetting.mirrorLayout", L"Mirror layout", L"Puts the cover, text and buttons the other way round.", L"0", {}, 0, 100, 2, L"Media player"},
 {K::Check, L"media.MainSettings.PlayerSetting.fullHeightHitArea", L"Click the full taskbar height", L"The player reacts to clicks and hover across the whole taskbar height, even when it is shorter.", L"1", {}, 0, 100, 2, L"Media player"},
-{K::Check, L"media.MainSettings.AlbumArtSetting.showAlbumArt", L"Show the cover", L"", L"1", {}, 0, 100, 2, L"Cover"},
-{K::Text, L"media.MainSettings.AlbumArtSetting.albumArtWidth", L"Cover width (smallest, biggest)", L"", L"32 64", {}, 0, 100, 2, L"Cover"},
-{K::Text, L"media.MainSettings.AlbumArtSetting.albumArtHeight", L"Cover height (smallest, biggest)", L"", L"32 32", {}, 0, 100, 2, L"Cover"},
-{K::Text, L"media.MainSettings.AlbumArtSetting.albumArtMargin", L"Cover gap (left, right)", L"", L"0 0", {}, 0, 100, 2, L"Cover"},
-{K::Check, L"media.MainSettings.TextAreaSetting.showTrackTitle", L"Show track title", L"", L"1", {}, 0, 100, 2, L"Text area"},
-{K::Check, L"media.MainSettings.TextAreaSetting.showTrackArtist", L"Show artist name", L"", L"1", {}, 0, 100, 2, L"Text area"},
-{K::Text, L"media.MainSettings.TextAreaSetting.textAreaWidth", L"Text width (smallest, biggest)", L"", L"0 120", {}, 0, 100, 2, L"Text area"},
-{K::Text, L"media.MainSettings.TextAreaSetting.textAreaHeight", L"Text height (smallest, biggest)", L"", L"0 0", {}, 0, 100, 2, L"Text area"},
-{K::Text, L"media.MainSettings.TextAreaSetting.textAreaMargin", L"Text gap (left, right)", L"", L"5 5", {}, 0, 100, 2, L"Text area"},
-{K::Number, L"media.MainSettings.TextAreaSetting.textSpacing", L"Spacing between title and artist", L"", L"-1", {}, -10, 20, 2, L"Text area"},
+{K::Check, L"media.MainSettings.AlbumArtSetting.showAlbumArt", L"Show the cover", L"Shows the album cover.", L"1", {}, 0, 100, 2, L"Cover"},
+{K::Text, L"media.MainSettings.AlbumArtSetting.albumArtWidth", L"Cover width (smallest, biggest)", L"The first number is the smallest it gets, the second the biggest.", L"32 64", {}, 0, 100, 2, L"Cover"},
+{K::Text, L"media.MainSettings.AlbumArtSetting.albumArtHeight", L"Cover height (smallest, biggest)", L"The first number is the smallest it gets, the second the biggest.", L"32 32", {}, 0, 100, 2, L"Cover"},
+{K::Text, L"media.MainSettings.AlbumArtSetting.albumArtMargin", L"Cover gap (left, right)", L"The first number is the space on the left, the second on the right.", L"0 0", {}, 0, 100, 2, L"Cover"},
+{K::Check, L"media.MainSettings.TextAreaSetting.showTrackTitle", L"Show track title", L"Shows the track title.", L"1", {}, 0, 100, 2, L"Text area"},
+{K::Check, L"media.MainSettings.TextAreaSetting.showTrackArtist", L"Show artist name", L"Shows the artist name.", L"1", {}, 0, 100, 2, L"Text area"},
+{K::Text, L"media.MainSettings.TextAreaSetting.textAreaWidth", L"Text width (smallest, biggest)", L"The first number is the smallest it gets, the second the biggest. 0 means no limit.", L"0 120", {}, 0, 100, 2, L"Text area"},
+{K::Text, L"media.MainSettings.TextAreaSetting.textAreaHeight", L"Text height (smallest, biggest)", L"The first number is the smallest it gets, the second the biggest. 0 means no limit.", L"0 0", {}, 0, 100, 2, L"Text area"},
+{K::Text, L"media.MainSettings.TextAreaSetting.textAreaMargin", L"Text gap (left, right)", L"The first number is the space on the left, the second on the right.", L"5 5", {}, 0, 100, 2, L"Text area"},
+{K::Number, L"media.MainSettings.TextAreaSetting.textSpacing", L"Spacing between title and artist", L"Space between the track title and artist lines. -1 uses the default spacing.", L"-1", {}, -10, 20, 2, L"Text area"},
 {K::Check, L"media.MainSettings.TextAreaSetting.enableTitleScrolling", L"Scroll a long title", L"A title too long to fit scrolls sideways.", L"1", {}, 0, 100, 2, L"Text area"},
 {K::Check, L"media.MainSettings.TextAreaSetting.enableArtistScrolling", L"Scroll a long artist name", L"An artist name too long to fit scrolls sideways.", L"1", {}, 0, 100, 2, L"Text area"},
 {K::Number, L"media.MainSettings.TextAreaSetting.scrollSpeed", L"Scroll speed (1-10)", L"How fast the text scrolls. 1 is slowest, 10 is fastest.", L"1", {}, 1, 10, 2, L"Text area"},
 {K::Number, L"media.MainSettings.TextAreaSetting.scrollPauseDuration", L"Pause at each end (ms)", L"How long the text waits at each end before it turns back, in milliseconds.", L"1000", {}, 0, 10000, 2, L"Text area"},
-{K::Choice, L"media.MainSettings.TextAreaSetting.scrollMode", L"Scroll mode", L"", L"bounce", {{L"bounce", L"Back and forth"}, {L"loop", L"Loop round"}}, 0, 100, 2, L"Text area"},
+{K::Choice, L"media.MainSettings.TextAreaSetting.scrollMode", L"Scroll mode", L"A long title scrolls back and forth, or loops round to the start.", L"bounce", {{L"bounce", L"Back and forth"}, {L"loop", L"Loop round"}}, 0, 100, 2, L"Text area"},
 {K::Number, L"media.MainSettings.TextAreaSetting.loopGap", L"Gap when looping (px)", L"Space between the end of the text and its next copy, in Loop mode.", L"40", {}, 0, 500, 2, L"Text area"},
-{K::Check, L"media.MainSettings.TextAreaSetting.swapTitleArtist", L"Swap artist name and track title", L"", L"0", {}, 0, 100, 2, L"Text area"},
+{K::Check, L"media.MainSettings.TextAreaSetting.swapTitleArtist", L"Swap artist name and track title", L"Shows the artist name on the top line and the track title below it.", L"0", {}, 0, 100, 2, L"Text area"},
 {K::Text, L"media.MainSettings.TextAreaSetting.emptyTitleText", L"Title when a song has no name", L"Shows when a song plays with no title. Leave empty to show nothing.", L"Untitled", {}, 0, 100, 2, L"Text area"},
 {K::Text, L"media.MainSettings.TextAreaSetting.noMediaTitleText", L"Title when nothing plays", L"Shows when no app is playing anything. Leave empty to show nothing.", L"Not Playing", {}, 0, 100, 2, L"Text area"},
 {K::Text, L"media.MainSettings.TextAreaSetting.emptyArtistText", L"Artist when a song has none", L"Shows when a song plays with no artist. Leave empty to show nothing.", L"", {}, 0, 100, 2, L"Text area"},
@@ -8236,6 +8471,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"media.AppearanceSettings.BackgroundStyleSettings.island", L"Island behind the player and bars", L"One rounded island from after the system info block to past the audio bars. Works with the \"After Taskbar System Info\" position. Set Background to None so the player does not draw a second shape on top.", L"0", {}, 0, 100, 2, L"Background"},
 {K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.islandGap", L"Gap before the island", L"Space between the island before and this one. 0 to 40 pixels.", L"8", {}, 0, 40, 2, L"Background"},
 {K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.islandPadding", L"Space after the bars", L"Space between the last bar and the island's edge. 0 to 40 pixels.", L"8", {}, 0, 40, 2, L"Background"},
+{K::Number, L"media.AppearanceSettings.BackgroundStyleSettings.islandHeight", L"Island height", L"Height of the island in pixels. 20 to 60. The other islands on the taskbar are 34.", L"34", {}, 20, 60, 2, L"Background"},
 {K::Choice, L"media.AppearanceSettings.MediaButtonsStyleSettings.iconStyle", L"Icon style", L"", L"fluent_outline", {{L"fluent_outline", L"Segoe Fluent Icons (Outline)"}, {L"fluent_filled", L"Segoe Fluent Icons (Filled)"}, {L"mdl2_outline", L"Segoe MDL2 Assets (Outline)"}, {L"mdl2_filled", L"Segoe MDL2 Assets (Filled)"}}, 0, 100, 2, L"Button look"},
 {K::Number, L"media.AppearanceSettings.MediaButtonsStyleSettings.buttonSpacing", L"Space between buttons", L"", L"0", {}, 0, 20, 2, L"Button look"},
 {K::Number, L"media.AppearanceSettings.MediaButtonsStyleSettings.buttonIconSize", L"Button icon size", L"", L"12", {}, 8, 32, 2, L"Button look"},
@@ -8307,6 +8543,13 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"media.Visualizer.position.overlayOpacity", L"Strength behind the player", L"How strongly the bars show behind the player, in percent. 10 to 80 (Suggested: 35). Only when Placement is Behind the player.", L"45", {}, 10, 80, 3, L"Position"},
 {K::Number, L"media.Visualizer.position.taskbarOffset", L"Nudge sideways", L"Pixels from the taskbar's left edge. Only when the player is not after the system info block, otherwise the bars follow the player.", L"500", {}, 0, 4000, 3, L"Position"},
 {K::Number, L"media.Visualizer.position.verticalOffset", L"Nudge up or down", L"Pixels from the middle of the taskbar. Below 0 moves up. The bars stay inside the taskbar.", L"0", {}, -40, 40, 3, L"Position"},
+{K::Check, L"media.Visualizer.position.keyMove", L"Move the bars with the keyboard", L"Hold Ctrl and Alt and press the keys below to move the bars. Ctrl, Alt and Home puts them back. Only when Placement is Separate.", L"0", {}, 0, 100, 3, L"Position"},
+{K::Choice, L"media.Visualizer.position.keyMoveKeys", L"Keys that move the bars", L"", L"arrows", {{L"arrows", L"Arrow keys"}, {L"wasd", L"W, A, S and D"}, {L"both", L"Both"}}, 0, 100, 3, L"Position"},
+{K::Number, L"media.Visualizer.position.keyMoveStep", L"Keyboard step", L"Pixels per key press. 1 to 50.", L"1", {}, 1, 50, 3, L"Position"},
+{K::Number, L"media.Visualizer.position.keyMoveFastStep", L"Keyboard step with Shift", L"Pixels per key press while Shift is held too. 1 to 200.", L"10", {}, 1, 200, 3, L"Position"},
+{K::Check, L"media.Visualizer.position.dragMove", L"Drag the bars to move them", L"Hold the key below and drag the bars with the chosen mouse button. Two clicks in place put them back. Only when Placement is Separate.", L"0", {}, 0, 100, 3, L"Position"},
+{K::Choice, L"media.Visualizer.position.dragButton", L"Drag button", L"", L"middle", {{L"middle", L"Middle button"}, {L"left", L"Left button"}, {L"right", L"Right button"}}, 0, 100, 3, L"Position"},
+{K::Choice, L"media.Visualizer.position.dragModifier", L"Key to hold while dragging", L"", L"ctrl", {{L"ctrl", L"Ctrl"}, {L"alt", L"Alt"}, {L"shift", L"Shift"}, {L"win", L"Windows key"}}, 0, 100, 3, L"Position"},
 {K::Choice, L"media.Visualizer.appearance.shape", L"Shape", L"How the bars are drawn.", L"stereo", {{L"stereo", L"Spectrum bars"}, {L"mountain", L"Mountain"}, {L"mirror", L"Mirror"}, {L"wave", L"Wave"}, {L"breathe", L"Breathe"}, {L"dots", L"Dots"}}, 0, 100, 3, L"Appearance"},
 {K::Number, L"media.Visualizer.appearance.barCount", L"Bar count", L"1 to 128 bars.", L"32", {}, 1, 128, 3, L"Appearance"},
 {K::Number, L"media.Visualizer.appearance.barWidth", L"Bar width", L"1 to 24 pixels.", L"3", {}, 1, 24, 3, L"Appearance"},
@@ -8344,6 +8587,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"media.Visualizer.performance.hideWhenFullscreen", L"Hide when fullscreen", L"Hides the bars and buttons while a game or other full screen app covers that monitor. They come back when you leave it.", L"1", {}, 0, 100, 3, L"Performance"},
 {K::Check, L"media.Visualizer.performance.followTaskbarAutoHide", L"Follow taskbar auto-hide", L"The bars slide away with the taskbar when it hides, and come back with it.", L"1", {}, 0, 100, 3, L"Performance"},
 {K::Check, L"media.Visualizer.performance.pauseWhenObscured", L"Hide when covered", L"Hides the bars while an always-on-top window covers them, like a pinned video player.", L"1", {}, 0, 100, 3, L"Performance"},
+{K::Check, L"media.Visualizer.performance.fadeWhenQuiet", L"Fade out when quiet", L"The bars fade away after the delay below with no sound, and come back with it.", L"0", {}, 0, 100, 3, L"Performance"},
+{K::Number, L"media.Visualizer.performance.fadeDelaySeconds", L"Fade delay", L"Quiet seconds before the bars fade. 1 to 600.", L"15", {}, 1, 600, 3, L"Performance"},
 {K::Check, L"media.Visualizer.diagnostics.enabled", L"Log for fixing problems", L"Writes what the bars hear to a log file. Your audio is never recorded.", L"0", {}, 0, 100, 3, L"Diagnostics"},
 {K::Check, L"apps.HideAllButtons", L"Hide all app buttons", L"Hides every app button, running ones too, for when Seamless Dock shows your apps.", L"0", {}, 0, 100, 4, L"Apps dock"},
 {K::Text, L"apps.Hotkey", L"Shortcut", L"Ctrl, Alt, Shift or Win with a letter, number, F key or Space. Leave empty for none.", L"Ctrl+Alt+T", {}, 0, 100, 4, L"Apps dock"},
@@ -8354,6 +8599,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"apps.AnimationCurve", L"Motion feel", L"", L"circ", {{L"sine", L"easeInOutSine"}, {L"cubic", L"easeInOutCubic"}, {L"circ", L"easeInOutCirc"}}, 0, 100, 4, L"Apps dock"},
 {K::Number, L"apps.AnimationDurationMs", L"Animation length (ms)", L"", L"240", {}, 0, 960, 4, L"Apps dock"},
 {K::Number, L"apps.SnappinessPct", L"Snappy start (%)", L"Higher gets the icons moving sooner. 0 is the smoothest, 100 moves at one even pace.", L"50", {}, 0, 100, 4, L"Apps dock"},
+{K::Number, L"apps.GapHoldMs", L"Pause before the gap closes (ms)", L"How long the row waits before the gap closes. 0 closes at once.", L"250", {}, 0, 2000, 4, L"Apps dock"},
+{K::Number, L"apps.GhostWindowMs", L"Ghost cleanup window (ms)", L"How long after a collapse to hide leftover app icons. 0 turns this off.", L"1000", {}, 0, 5000, 4, L"Apps dock"},
 {K::Number, L"apps.RevealDelayMs", L"Wait before opening (ms)", L"How long the pointer has to stay on an empty part of the taskbar before the apps show. For Hover and Rest only.", L"30", {}, 0, 100, 4, L"Apps dock"},
 {K::Number, L"apps.RestSpeedPxPerSec", L"Resting speed (px/s)", L"How slowly the pointer has to move over the taskbar to count as resting. For Rest only.", L"300", {}, 0, 1200, 4, L"Apps dock"},
 {K::Number, L"apps.ElementPaddingPx", L"Space around each part (px)", L"A little room round each part of the taskbar so it doesn't open by mistake.", L"12", {}, 0, 100, 4, L"Apps dock"},
@@ -8369,6 +8616,13 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"clock.textColor", L"Text colour", L"A hex colour. Leave empty to match the taskbar text.", L"", {}, 0, 100, 5, L"Clock"},
 {K::Text, L"clock.accentColor", L"Pill colour", L"Fill colour of the day, temperature and weather pills, like #D71921 for red. Leave empty to use the text colour.", L"", {}, 0, 100, 5, L"Clock"},
 {K::Text, L"clock.accentColor2", L"Pill gradient end", L"The pills blend from the pill colour into this one. Leave empty for one solid colour.", L"#CBA6F7", {}, 0, 100, 5, L"Clock"},
+{K::Choice, L"clock.hourPadding", L"12-hour hour padding", L"Keeps the time one width when the hour goes from 9 to 10 in 12-hour time.", L"space", {{L"space", L"Blank space (9:05 lines up with 10:05)"}, {L"zero", L"Leading zero (09:05)"}, {L"none", L"None (the time gets wider at 10)"}}, 0, 100, 5, L"Clock"},
+{K::Text, L"clock.weekdayNames", L"Day names", L"Seven names split by commas, Sunday first, like Sun,Mon,Tue,Wed,Thu,Fri,Sat. Leave empty for SUN, MON and so on.", L"", {}, 0, 100, 5, L"Clock"},
+{K::Text, L"clock.monthNames", L"Month names", L"Twelve names split by commas, January first. Leave empty for JAN, FEB and so on.", L"", {}, 0, 100, 5, L"Clock"},
+{K::Choice, L"clock.dateOrder", L"Date order", L"", L"dayFirst", {{L"dayFirst", L"Day then month"}, {L"monthFirst", L"Month then day"}}, 0, 100, 5, L"Clock"},
+{K::Number, L"clock.trayEndPadding", L"Room after the last tray icon", L"0 to 16 pixels at the right end of the tray dock.", L"6", {}, 0, 16, 5, L"Clock"},
+{K::Check, L"clock.trayHoverFill", L"Fill tray icons on hover", L"Off lights only the edge, like every other hover.", L"0", {}, 0, 100, 5, L"Clock"},
+{K::Number, L"clock.trayHoverRadius", L"Tray hover corner radius", L"2 to 16 pixels. A hover on an end of the tray dock follows the dock's own corners.", L"10", {}, 2, 16, 5, L"Clock"},
 {K::Choice, L"clock.chipStyle", L"Pill style", L"Mixed fills the day and temperature pills and outlines the month. Filled fills them all. Outlined draws every pill as an outline with no tail.", L"mixed", {{L"mixed", L"Mixed"}, {L"filled", L"All filled"}, {L"outlined", L"All outlined"}}, 0, 100, 5, L"Clock"},
 {K::Check, L"clock.hideBubbleTail", L"Hide the bubble tail", L"Takes the small pointer off the weather bubble. Outlined pills never have one.", L"0", {}, 0, 100, 5, L"Clock"},
 {K::Number, L"clock.pillGap", L"Gap between pills", L"Space between the day pill and the month pill, in pixels. Range 0 to 12 (Suggested: 4).", L"4", {}, 0, 12, 5, L"Clock"},
@@ -8376,7 +8630,10 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"clock.weather.location", L"Location", L"A city, like Sydney, or a map spot, like -33.87,151.21.", L"", {}, 0, 100, 5, L"Weather"},
 {K::Check, L"clock.weather.detectLocation", L"Find my location by itself", L"When the location is empty, guesses it from your internet address. That address goes to ipwho.is, or get.geojs.io if that fails.", L"0", {}, 0, 100, 5, L"Weather"},
 {K::Check, L"clock.weather.fahrenheit", L"Use Fahrenheit", L"", L"0", {}, 0, 100, 5, L"Weather"},
-{K::Number, L"clock.weather.updateMinutes", L"Update every (minutes)", L"", L"15", {}, 0, 100, 5, L"Weather"},
+{K::Number, L"clock.weather.updateMinutes", L"Update every (minutes)", L"5 to 720 minutes.", L"15", {}, 5, 720, 5, L"Weather"},
+{K::Number, L"clock.weather.keepHours", L"Keep the last reading for (hours)", L"1 to 24 hours. Never shorter than two updates, so the weather does not vanish between them.", L"3", {}, 1, 24, 5, L"Weather"},
+{K::Number, L"clock.weather.conditionMaxChars", L"Longest weather text (letters)", L"Longer text ends in \"...\". 0 for no limit.", L"0", {}, 0, 40, 5, L"Weather"},
+{K::Check, L"clock.weather.showPlaceholder", L"Show a placeholder while waiting", L"Shows -- in the weather row until the first reading arrives, so the clock keeps its height.", L"0", {}, 0, 100, 5, L"Weather"},
 {K::Check, L"tray.theme", L"Custom look", L"Off keeps the normal Windows look.", L"1", {}, 0, 100, 6, L"Tray drawer"},
 {K::Check, L"tray.styleMainPanel", L"Theme the hidden icons panel", L"Gives the main panel the same background and border.", L"1", {}, 0, 100, 6, L"Tray drawer"},
 {K::Choice, L"tray.material", L"Background", L"", L"acrylic", {{L"acrylic", L"Glass blur"}, {L"solid", L"Solid colour"}}, 0, 100, 6, L"Tray drawer"},
@@ -8427,6 +8684,11 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"ai.settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 7, L"AI usage"},
 {K::Check, L"ai.nativeSettingsTitleBar", L"Use the Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 7, L"AI usage"},
 {K::Check, L"ai.settingsTrayIcon", L"Tray icon", L"Adds a gauge icon to the tray. Click it to open the settings.", L"0", {}, 0, 100, 7, L"AI usage"},
+{K::Number, L"ai.flyoutWidth", L"Flyout width (px)", L"Width of the account flyout. Range 300 to 520 (Suggested: 360).", L"360", {}, 300, 520, 7, L"AI usage"},
+{K::Number, L"ai.dockHeight", L"Tiles dock height (px)", L"Height of the dock behind the account tiles. Range 28 to 48 (Suggested: 34).", L"34", {}, 28, 48, 7, L"AI usage"},
+{K::Number, L"ai.hoverDwellMs", L"Hover wait (ms)", L"How long the pointer rests on a tile before the flyout opens on hover. Range 0 to 2000 (Suggested: 350).", L"350", {}, 0, 2000, 7, L"AI usage"},
+{K::Number, L"ai.hoverGraceMs", L"Hover grace (ms)", L"How long the flyout stays open after the pointer leaves a hover-opened flyout. Range 0 to 2000 (Suggested: 300).", L"300", {}, 0, 2000, 7, L"AI usage"},
+{K::Check, L"ai.legacySettingsWindow", L"Old settings window", L"On, the tile menu opens the old settings window instead of the current one.", L"0", {}, 0, 100, 7, L"AI usage"},
 {K::Check, L"utils.restartExplorer.enabled", L"Show in menu", L"", L"1", {}, 0, 100, 8, L"Restart Explorer"},
 {K::Text, L"utils.restartExplorer.label", L"Menu text", L"", L"Restart Explorer", {}, 0, 100, 8, L"Restart Explorer"},
 {K::Check, L"utils.cleanTemp.enabled", L"Show in menu", L"", L"1", {}, 0, 100, 8, L"Clear temporary files"},
@@ -8548,7 +8810,7 @@ struct SetPageInfo {
     WCHAR glyph;
 };
 static const SetPageInfo kSetPages[] = {
-{L"Modules", L"Turn each part of the taskbar on or off. The mod reloads when a switch changes.", 0xE71D},
+{L"Modules", L"Turn each part of the taskbar on or off. The mod reloads when a switch changes. Ctrl+1 to 9 jumps to a page, Ctrl+Tab cycles through them all.", 0xE71D},
 {L"System info", L"", 0xE9D9},
 {L"Media player", L"", 0xE8D6},
 {L"Audio bars", L"", 0xE9E9},
@@ -8621,7 +8883,7 @@ struct SetItem {
 
 // What the pointer is over. id picks the hover glow.
 struct SetHit {
-    enum Kind { None, Rail, Row, Control, Slider, Clear, Chip, Footer, Drop, Link, Scroll, Popup, Caption, RailToggle, RailEdge, LayoutBox, LayoutArrow, LayoutZone, Nav } kind = None;
+    enum Kind { None, Rail, Row, Control, Slider, Clear, Chip, Footer, Drop, Link, Scroll, Popup, Caption, RailToggle, RailEdge, LayoutBox, LayoutArrow, LayoutZone, Nav, ViewSwitch } kind = None;
     int a = -1, b = -1;
     int id = -1;
 };
@@ -8640,6 +8902,7 @@ struct SetWindow {
     float cw = 980, ch = 700;  // Content size in DIPs: the client area below the title bar.
     HICON iconSmall = nullptr, iconBig = nullptr;
     int capDown = 0;  // Title bar button held down: 1 minimize, 2 maximize, 3 close.
+    int pressId = -1;   // Hit id of the footer or page button being held down (pressed look).
     bool capTracking = false, active = true;
     bool nativeTitle = false;  // Windows draws the title bar and its buttons.
     bool nativeButtons = false;  // Own title bar, but Windows draws minimize, maximize and close.
@@ -8671,6 +8934,7 @@ struct SetWindow {
     // kSetRailMini when collapsed). railGlow / footGlow ease the dock borders on hover.
     float railW = kSetRailDef, railCur = kSetRailDef, railGlow = 0, footGlow = 0;
     bool railCollapsed = false, dragRail = false;
+    float railScroll = 0;  // Sidebar scroll offset for short windows; clamped when read.
     float mouseX = -1, mouseY = -1;
     std::map<int, float> glow;  // Eased hover amount by hit id.
     std::map<int, float> knob;  // Eased toggle position by field.
@@ -9904,6 +10168,8 @@ static bool Set_FitBoxes(SetWindow& w) {
 
 static float Set_FitOr(const SetField& f, float base) { return f.fitW > 0 ? f.fitW : base; }
 
+static bool Set_ColorStacked(float width) { return width < 560; }  // Narrow page: the colour control gets its own line under the label.
+
 static float Set_ControlW(const SetField& f) {
     switch (f.kind) {
         case SetField::Check: return 40;
@@ -10002,9 +10268,10 @@ static SetParts Set_Parts(const SetField& f, const D2D1_RECT_F& row) {
             p.clear = {p.box.right - 30, p.box.top, p.box.right, p.box.bottom};
             break;
         case SetField::Color: {
-            p.box = {r - 112, mid - h, r, mid + h};
+            float cy = Set_ColorStacked(row.right - row.left) ? row.bottom - kSetRowPad - h : mid;
+            p.box = {r - 112, cy - h, r, cy + h};
             float x = p.box.left - 12 - (kSetChipCount * 26 - 6);
-            for (int i = 0; i < kSetChipCount; i++) p.chip[i] = {x + i * 26, mid - 10, x + i * 26 + 20, mid + 10};
+            for (int i = 0; i < kSetChipCount; i++) p.chip[i] = {x + i * 26, cy - 10, x + i * 26 + 20, cy + 10};
             break;
         }
     }
@@ -10064,11 +10331,12 @@ static void Set_BuildPage(SetWindow& w) {
         SetItem it;
         it.type = SetItem::Row;
         it.field = (int)k;
-        float textW = w.contentW - 2 * kSetRowPad - Set_ControlW(f) - 24;
+        bool stacked = f.kind == SetField::Color && Set_ColorStacked(w.contentW);
+        float textW = stacked ? w.contentW - 2 * kSetRowPad - 24 : w.contentW - 2 * kSetRowPad - Set_ControlW(f) - 24;
         float lh = Set_TextH(w.fLabel.get(), f.label, textW);
         float dh = f.desc ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
         it.y = y;
-        it.h = std::max(kSetRowMin, 28 + lh + dh);
+        it.h = std::max(kSetRowMin, 28 + lh + dh) + (stacked ? kSetBoxH + 12 : 0);
         y += it.h + kSetRowGap;
         w.items.push_back(it);
     }
@@ -10163,6 +10431,8 @@ static float Set_RowTextH(const SetWindow& w, const SetField& f, float rowW) {
     return 28 + lh + dh;
 }
 
+static bool Set_ViewIsList(PCWSTR page, bool def);  // Defined with the page header switch below.
+
 static void Set_Reflow(SetWindow& w) {
     w.colW = 0;
     if (w.items.empty()) return;
@@ -10170,7 +10440,7 @@ static void Set_Reflow(SetWindow& w) {
         if (it.w > 0 || it.type > SetItem::Support) return;  // The page places its own items.
     const float space = Set_RailSpace(w), avail = w.cw - space;
     const float fullW = std::floor(std::min(avail - 2 * kSetPadX, kSetFlowMaxW));
-    const bool roomy = fullW >= 2 * kSetFlowColMin + kSetFlowGap;  // Room for two columns.
+    const bool roomy = fullW >= 2 * kSetFlowColMin + kSetFlowGap && !Set_ViewIsList(kSetPages[w.page].name, false);  // Room for two columns, unless this page is set to list view.
     struct Sec {
         size_t a = 0, b = 0;  // Items [a, b).
         bool wide = false;
@@ -10413,10 +10683,35 @@ static D2D1_RECT_F Set_FooterButton(const SetWindow& w, int which) {  // 0 reset
     return out;
 }
 
+static D2D1_RECT_F Set_RailView(const SetWindow& w) {  // The scrolling part of the sidebar: below the header, above the update row.
+    D2D1_RECT_F d = Set_RailDock(w);
+    return {d.left, d.top + kSetRailTop, d.right, d.bottom - 58};
+}
+static float Set_RailPitchOf(const SetWindow& w) {
+    D2D1_RECT_F v = Set_RailView(w);
+    float fit = ((v.bottom - v.top) - kSetAboutGap - kSetRailItem) / std::max(1, kSetPageCount - 1);
+    return std::clamp(fit, 28.0f, kSetRailPitch);
+}
+static float Set_RailItemOf(const SetWindow& w) { return std::min(kSetRailItem, std::max(24.0f, Set_RailPitchOf(w) - 4)); }
+static float Set_RailTotalOf(const SetWindow& w) { return Set_RailPitchOf(w) * (kSetPageCount - 1) + kSetAboutGap + Set_RailItemOf(w); }
+static float Set_RailScrollMax(const SetWindow& w) {
+    D2D1_RECT_F v = Set_RailView(w);
+    return std::max(0.0f, Set_RailTotalOf(w) - (v.bottom - v.top));
+}
+static float Set_RailScrollOf(const SetWindow& w) { return std::clamp(w.railScroll, 0.0f, Set_RailScrollMax(w)); }
 static D2D1_RECT_F Set_RailRect(const SetWindow& w, int page) {
     D2D1_RECT_F d = Set_RailDock(w);
-    float y = d.top + kSetRailTop + kSetRailPitch * page + (page == kSetAboutPage ? kSetAboutGap : 0);
-    return {d.left + 8, y, d.right - 8, y + kSetRailItem};
+    float y = d.top + kSetRailTop + Set_RailPitchOf(w) * page + (page == kSetAboutPage ? kSetAboutGap : 0) - Set_RailScrollOf(w);
+    return {d.left + 8, y, d.right - 8, y + Set_RailItemOf(w)};
+}
+static void Set_RailEnsureVisible(SetWindow& w, int page) {
+    if (page < 0 || page >= kSetPageCount) return;
+    w.railScroll = Set_RailScrollOf(w);
+    D2D1_RECT_F r = Set_RailRect(w, page), v = Set_RailView(w);
+    if (r.top < v.top)
+        w.railScroll = std::clamp(w.railScroll - (v.top - r.top), 0.0f, Set_RailScrollMax(w));
+    else if (r.bottom > v.bottom)
+        w.railScroll = std::clamp(w.railScroll + (r.bottom - v.bottom), 0.0f, Set_RailScrollMax(w));
 }
 
 static D2D1_RECT_F Set_SupportButton(const SetWindow& w, const SetItem& it) {
@@ -10434,8 +10729,8 @@ static D2D1_RECT_F Set_ScrollThumb(const SetWindow& w) {
 
 // ---- Painting ---------------------------------------------------------------
 
-static D2D1_COLOR_F Set_A1(float a) { return D2DColorRef(RGB(137,180,250), a); }
-static D2D1_COLOR_F Set_A2(float a) { return D2DColorRef(RGB(203,166,247), a); }
+static D2D1_COLOR_F Set_A1(float a) { return D2DColor(mocha::blue, a); }
+static D2D1_COLOR_F Set_A2(float a) { return D2DColor(mocha::mauve, a); }
 
 static float Set_Ease(float t) {
     t = std::clamp(t, 0.0f, 1.0f);
@@ -10499,10 +10794,13 @@ static float Set_GlowOf(const SetWindow& w, int id) {
 }
 
 // Ids that count as "pointer is here": the row (or rail item, button, link) and the control inside it.
-static void Set_HoverIds(const SetHit& h, int ids[2]) {
+static void Set_HoverIds(const SetHit& h, int ids[3]) {
     ids[0] = h.id;
     ids[1] = -1;
-    if (h.kind == SetHit::Control || h.kind == SetHit::Slider || h.kind == SetHit::Clear || h.kind == SetHit::Chip)
+    ids[2] = -1;
+    if (h.kind == SetHit::Chip) ids[1] = 8000 + h.a * 10 + h.b;
+    else if (h.kind == SetHit::Clear) ids[1] = 6000 + h.a, ids[2] = 7000 + h.a;
+    else if (h.kind == SetHit::Control || h.kind == SetHit::Slider)
         ids[1] = 6000 + h.a;
 }
 
@@ -11573,8 +11871,10 @@ static void Set_LayoutGeoOf(const SetWindow& w, const SetItem& it, SetLayoutGeo&
         x += 48;
     }
     x += 8;
+    float chipRoom = std::max(0.0f, g.card.right - 20 - x);
+    float chipScale = std::min(1.0f, std::max(0.0f, chipRoom - 24) / 344.0f);  // 80+80+80+104, less the three gaps.
     for (int z = 0; z < 4; z++) {
-        float cw = z == 3 ? 104.0f : 80.0f;
+        float cw = (z == 3 ? 104.0f : 80.0f) * chipScale;
         g.chip[z] = {x, y, x + cw, y + 32};
         x += cw + 8;
     }
@@ -11658,8 +11958,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3800 + idx);
     Set_DrawCard(p, row, hov);
-    p.GradFill(row, 10, 0.13f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
+    p.GradRing(row, kSetRadius, hov, 1.5f);
     D2D1_RECT_F mark{row.left + 20, row.top + 20, row.left + 92, row.top + 92};
     {  // The glyph alone in the gradient, no plate (owner, 2026-11-24).
         D2D1_MATRIX_3X2_F old;
@@ -11683,6 +11982,9 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
            {x, row.top + 72, row.right - 16, row.top + 110}, mocha::subtext1);
     p.Text(w.fHint.get(), L"Made by DavidHiFi from the Windhawk mods credited below.",
            {x, row.top + 112, row.right - 16, row.bottom - 8}, mocha::overlay2);
+    float needB = std::max(row.top + 72 + std::ceil(Set_TextH(w.fHint.get(), L"The whole riced taskbar in one mod: system info, media, apps, clock, tray, AI usage and tools.", row.right - 16 - x)),
+                           row.top + 112 + std::ceil(Set_TextH(w.fHint.get(), L"Made by DavidHiFi from the Windhawk mods credited below.", row.right - 16 - x)));
+    Set_AboutFit(w, row, needB + 8);
 }
 
 static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
@@ -11718,15 +12020,20 @@ static void Set_DrawNav(SetPaint& p, SetWindow& w) {
         if (r.bottom < 0 || r.left < space + 8) continue;
         bool on = i == 0 ? !w.histBack.empty() : !w.histFwd.empty();
         float hov = on ? Set_GlowOf(w, 43 + i) : 0.0f;
+        bool down = on && w.pressId == 43 + i;
         const float rr = Set_Rad(r);
         p.Round(r, rr, mocha::base, w.glass ? 0.7f : 1.0f);
         p.Edge(r, rr, mocha::surface1, 1 - hov);
-        p.GradRing(r, rr, hov);
+        p.GradRing(r, rr, down ? 1.0f : hov, down ? 2.5f : 1.5f);
         if (w.kbd && w.focus == -30 - i) p.GradRing(r, rr, 1);
         UINT32 c = on ? (hov > 0.5f ? mocha::text : mocha::subtext1) : mocha::surface2;
         float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, s = i == 0 ? 1.0f : -1.0f;
         p.rt->DrawLine({cx + 3 * s, cy - 6}, {cx - 3 * s, cy}, p.B(c), 2.0f);
         p.rt->DrawLine({cx - 3 * s, cy}, {cx + 3 * s, cy + 6}, p.B(c), 2.0f);
+    }
+    {
+        D2D1_RECT_F vr = Set_ViewSwitchRect(w.contentX + w.contentW - 84, 38);
+        Set_DrawViewSwitch(p, w, vr, Set_ViewIsList(kSetPages[w.page].name, false), Set_GlowOf(w, 45));
     }
     p.rt->PopAxisAlignedClip();
 }
@@ -11756,24 +12063,28 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
     }
     p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
     p.Text(w.fRailName.get(), L"Taskbar", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
+    p.rt->PushAxisAlignedClip(Set_RailView(w), D2D1_ANTIALIAS_MODE_ALIASED);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
         if (i == kSetAboutPage) {
-            float ly = std::round(r.top - (kSetAboutGap + kSetRailPitch - kSetRailItem) / 2);
+            float ly = std::round(r.top - (kSetAboutGap + Set_RailPitchOf(w) - Set_RailItemOf(w)) / 2);
             p.Round({r.left + 6, ly - 1, r.right - 6, ly + 1}, 1, mocha::surface1);
         }
         float hov = Set_GlowOf(w, 100 + i);
         bool act = i == w.page;
+        bool down = w.pressId == 100 + i;
         const float rr = Set_Rad(r);
         p.Round(r, rr, mocha::surface0, 0.28f);  // Chosen page: the lavender edge (one selected look).
-        p.Edge(r, rr, act ? mocha::lavender : mocha::surface1, 1 - hov);
-        p.GradRing(r, rr, hov);
+        p.Edge(r, rr, act ? mocha::lavender : mocha::surface1, 1 - (down ? 1.0f : hov));
+        p.GradRing(r, rr, down ? 1.0f : hov, down ? 2.5f : 1.5f);
         if (w.kbd && w.focus == -10 - i) p.GradRing(r, rr, 1);
         UINT32 c = act ? mocha::text : mocha::subtext1;
         // The glyph sits in a fixed 44-wide slot, so it stays centered in the collapsed rail.
         p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? mocha::blue : mocha::subtext0);
-        p.Text(w.fValue.get(), kSetPages[i].name, {r.left + 50, r.top, r.left + w.railW - 24, r.bottom}, c, textA);
+        std::wstring railName = i < 9 ? std::to_wstring(i + 1) + L"  " + kSetPages[i].name : std::wstring(kSetPages[i].name);
+        p.Text(w.fValue.get(), railName, {r.left + 50, r.top, r.left + w.railW - 24, r.bottom}, c, textA);
     }
+    p.rt->PopAxisAlignedClip();
     Set_DrawUpdate(p, w, textA);
     p.rt->PopAxisAlignedClip();
 }
@@ -11795,9 +12106,10 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
         if (!Set_FootShown(w, i)) continue;
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
+        bool down = w.pressId == 10 + i;
         p.Round(b, brad, mocha::base, 0.98f);
-        p.Edge(b, brad, mocha::surface1, 1 - hov);
-        p.GradRing(b, brad, hov);
+        p.Edge(b, brad, mocha::surface1, 1 - (down ? 1.0f : hov));
+        p.GradRing(b, brad, down ? 1.0f : hov, down ? 2.5f : 1.5f);
         p.Text(w.fButton.get(), i == 2 && Set_AutoApplyOn(w) ? L"Apply" : names[i], b, mocha::text,
                w.saving ? 0.5f : 1.0f);
         if (w.kbd && w.focus == -1 - i) p.GradRing(b, brad, 1);
@@ -11941,10 +12253,10 @@ static void Set_DrawCaption(SetPaint& p, SetWindow& w) {
     for (int i = 0; i < 3; i++) {
         D2D1_RECT_F b = Set_CapButton(w, i);
         float hov = Set_GlowOf(w, 20 + i);
-        if (w.capDown == i + 1) hov = 1;
-        if (i == 2) p.Fill(b, mocha::red, 0.92f * hov);
-        else p.GradRing(b, Set_Rad(b), hov);
-        UINT32 c = i == 2 && hov > 0.5f ? mocha::crust : (w.active ? mocha::text : mocha::overlay1);
+        bool down = w.capDown == i + 1;
+        if (down) hov = 1;
+        p.GradRing(b, Set_Rad(b), hov, down ? 2.5f : 1.5f);
+        UINT32 c = i == 2 && hov > 0.5f ? mocha::red : (w.active ? mocha::text : mocha::overlay1);
         WCHAR glyph = i == 0 ? 0xE921 : i == 1 ? (w.hwnd && IsZoomed(w.hwnd) ? 0xE923 : 0xE922) : 0xE8BB;
         p.Glyph(w.fCapGlyph.get(), glyph, b, c);
     }
@@ -12327,7 +12639,7 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
             return h;
         }
         for (int i = 0; i < kSetPageCount; i++) {
-            if (Set_In(Set_RailRect(w, i), x, y)) {
+            if (y >= Set_RailView(w).top && y < Set_RailView(w).bottom && Set_In(Set_RailRect(w, i), x, y)) {
                 h.kind = SetHit::Rail;
                 h.a = i;
                 h.id = 100 + i;
@@ -12335,6 +12647,16 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
             }
         }
         return h;
+    }
+    {
+        D2D1_RECT_F vr = Set_ViewSwitchRect(w.contentX + w.contentW - 84, 38);
+        int part = Set_ViewSwitchHit(vr, x, y);
+        if (part >= 0) {
+            h.kind = SetHit::ViewSwitch;
+            h.a = part;
+            h.id = 45;
+            return h;
+        }
     }
     for (int i = 0; i < 2; i++) {
         if (Set_In(Set_NavRect(w, i), x, y)) {
@@ -12357,7 +12679,7 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         return h;
     }
     D2D1_RECT_F th = Set_ScrollThumb(w);
-    if (th.bottom > th.top && x >= w.cw - 16 && y >= th.top && y <= th.bottom) {
+    if (th.bottom > th.top && x >= w.cw - 18 && y >= th.top && y <= th.bottom) {
         h.kind = SetHit::Scroll;
         return h;
     }
@@ -12413,7 +12735,7 @@ static bool Set_Clickable(const SetHit& h) {
     return h.kind == SetHit::Rail || h.kind == SetHit::Footer || h.kind == SetHit::Control || h.kind == SetHit::Slider ||
            h.kind == SetHit::Clear || h.kind == SetHit::Chip || h.kind == SetHit::Drop || h.kind == SetHit::Link ||
            h.kind == SetHit::Scroll || h.kind == SetHit::RailToggle || h.kind == SetHit::LayoutBox ||
-           h.kind == SetHit::LayoutArrow || h.kind == SetHit::LayoutZone || h.kind == SetHit::Nav;
+           h.kind == SetHit::LayoutArrow || h.kind == SetHit::LayoutZone || h.kind == SetHit::Nav || h.kind == SetHit::ViewSwitch;
 }
 
 // Sidebar width from a drag: below the snap point it collapses to the icon rail.
@@ -12443,9 +12765,7 @@ static void Set_ToggleRail(SetWindow& w) {
 // ---- Editing, recording, choosing -----------------------------------------------
 
 static std::wstring Set_FormatHotkey(UINT mods, UINT vk) {
-    std::wstring text = std::to_wstring(vk);
-    if (!text.empty()) return text;
-    // Fallback while the capture part is a stub.
+    std::wstring text;
     if (mods & MOD_CONTROL) text += L"Ctrl+";
     if (mods & MOD_ALT) text += L"Alt+";
     if (mods & MOD_SHIFT) text += L"Shift+";
@@ -13040,6 +13360,7 @@ static void Set_GoPage(SetWindow& w, int page) {
     w.scrollY = w.scrollTarget = 0;
     w.focus = -1;
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
+    Set_RailEnsureVisible(w, page);
     Set_BuildAndClamp(w);
 }
 
@@ -13368,12 +13689,12 @@ static bool Set_Tick(SetWindow& w) {
         v += d * rate;
         moved = true;
     };
-    int ids[2];
+    int ids[3];
     Set_HoverIds(w.hover, ids);
     for (int id : ids)
         if (id >= 0 && !w.glow.count(id)) w.glow[id] = 0;
     for (auto it = w.glow.begin(); it != w.glow.end();) {
-        bool on = it->first == ids[0] || it->first == ids[1];
+        bool on = it->first == ids[0] || it->first == ids[1] || it->first == ids[2];
         step(it->second, on ? 1.0f : 0.0f, 0.3f);
         if (!on && it->second == 0) {
             it = w.glow.erase(it);
@@ -13442,11 +13763,15 @@ static bool Set_Tick(SetWindow& w) {
 
 // ---- Keyboard focus ----------------------------------------------------------------
 
-// Focus order: the page's rows, then Reset, Cancel, Save (-1, -2, -3).
+// Focus order: the page's rows, then the sidebar toggle (-20), the pages (-10-i), back and
+// forward (-30-i), then Reset, Cancel, Save (-1, -2, -3).
 static std::vector<int> Set_FocusOrder(const SetWindow& w) {
     std::vector<int> order;
     for (auto& it : w.items)
         if (it.type == SetItem::Row) order.push_back(it.field);
+    order.push_back(-20);
+    for (int i = 0; i < kSetPageCount; i++) order.push_back(-10 - i);
+    for (int i = 0; i < 2; i++) order.push_back(-30 - i);
     for (int i = 0; i < 3; i++)
         if (Set_FootShown(w, i)) order.push_back(-1 - i);
     return order;
@@ -13475,6 +13800,8 @@ static void Set_MoveFocus(SetWindow& w, int dir) {
     w.kbd = true;
     if (w.focus >= 0) {
         if (const SetItem* it = Set_ItemOfField(w, w.focus)) Set_EnsureVisible(w, it->y, it->y + it->h);
+    } else if (w.focus <= -10 && w.focus >= -10 - kSetPageCount + 1) {
+        Set_RailEnsureVisible(w, -10 - w.focus);
     }
     Set_Invalidate(w);
 }
@@ -13538,11 +13865,18 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             else Set_MoveFocus(w, shift ? -1 : 1);
             return true;
         case VK_SPACE:
-        case VK_RETURN:
+        case VK_RETURN: {
+            // Footer buttons answer only after Tab reached them: focus -1 is both "nothing yet"
+            // and Reset, so a first Enter used to reset every setting.
+            bool wasKbd = w.kbd;
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (w.focus == -20) Set_ToggleRail(w);
+            else if (w.focus <= -10 && w.focus >= -10 - kSetPageCount + 1) Set_GoPage(w, -10 - w.focus);
+            else if (w.focus <= -30) Set_HistStep(w, w.focus == -30 ? -1 : 1);
+            else if (wasKbd && w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
             return true;
+        }
         case VK_LEFT:
         case VK_RIGHT:
             w.kbd = true;
@@ -13558,7 +13892,7 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             if (!w.render) DestroyWindow(w.hwnd);
             return true;
         default:
-            if (ctrl && vk >= '1' && vk <= '6') {
+            if (ctrl && vk >= '1' && vk <= '9') {
                 Set_GoPage(w, (int)(vk - '1'));
                 return true;
             }
@@ -13850,6 +14184,10 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             }
             w->mouseX = x;
             w->mouseY = y;
+            if (w->pressId >= 0 && !(wParam & MK_LBUTTON)) {  // Released outside the window.
+                w->pressId = -1;
+                Set_Invalidate(*w);
+            }
             if (w->editDrag) {
                 if (wParam & MK_LBUTTON) Set_EditSelect(*w, w->editAnchor, Set_EditPosAt(*w, x));
                 else w->editDrag = false;
@@ -13894,6 +14232,7 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             POINT pointer; GetCursorPos(&pointer);
             w->tracking = false;
             w->hover = SetHit();
+            w->pressId = -1;
             if (!w->dragRail && !w->autoScroll) w->mouseX = w->mouseY = -1;
             Set_Invalidate(*w);
             return 0;
@@ -13947,6 +14286,7 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             Set_CommitEdit(*w, true);
             if (w->recording >= 0 && !(h.kind == SetHit::Control && h.a == w->recording)) Set_StopRecording(*w);
             w->hover = h;
+            w->pressId = h.id;
             switch (h.kind) {
                 case SetHit::Rail:
                     Set_GoPage(*w, h.a);
@@ -13956,6 +14296,10 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                     break;
                 case SetHit::Nav:
                     Set_HistStep(*w, h.a ? 1 : -1);
+                    break;
+                case SetHit::ViewSwitch:
+                    Set_SetViewList(kSetPages[w->page].name, h.a == 1);
+                    Set_BuildAndClamp(*w);
                     break;
                 case SetHit::RailEdge:
                     w->dragRail = true;
@@ -14010,12 +14354,17 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
         case WM_LBUTTONUP:
         case WM_CAPTURECHANGED:
+            if (msg == WM_LBUTTONUP && w->pressId >= 0) {
+                w->pressId = -1;
+                Set_Invalidate(*w);
+            }
             if (w->editDrag) {  // The end of a drag-select in the typing box.
                 w->editDrag = false;
                 if (msg == WM_LBUTTONUP && GetCapture() == hwnd) ReleaseCapture();
                 return 0;
             }
             if (msg == WM_CAPTURECHANGED && w->autoScroll && (HWND)lParam != hwnd) Set_AutoScrollStop(*w);
+            w->pressId = -1;  // A released or lost press never sticks.
             if (w->capDown) {
                 int b = w->capDown - 1;
                 w->capDown = 0;
@@ -14077,6 +14426,13 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 SetHit h = Set_Hit(*w, w->mouseX, w->mouseY);
                 w->hover = h;
                 w->dropHover = h.kind == SetHit::Drop ? h.b : w->dropHover;
+                Set_Invalidate(*w);
+                return 0;
+            }
+            if (w->mouseX >= 0 && w->mouseX < Set_RailDock(*w).right + kSetDockGap) {
+                float rdelta = (float)GET_WHEEL_DELTA_WPARAM(wParam) / WHEEL_DELTA;
+                w->railScroll = std::clamp(Set_RailScrollOf(*w) - rdelta * 72, 0.0f, Set_RailScrollMax(*w));
+                w->hover = Set_Hit(*w, w->mouseX, w->mouseY);
                 Set_Invalidate(*w);
                 return 0;
             }
@@ -14554,7 +14910,7 @@ static HICON LoadReplacement() {
         auto target = Setting((prefix + L"Exe").c_str());
         if (_wcsicmp(target.c_str(), exe) && _wcsicmp(target.c_str(), name)) continue;
         auto path = Setting((prefix + L"Ico").c_str());
-        int size = GetSystemMetrics(SM_CXICON);
+        int size = GetSystemMetricsForDpi(SM_CXICON, GetDpiForSystem());
         auto replacement = static_cast<HICON>(
             LoadImageW(nullptr, path.c_str(), IMAGE_ICON, size, size, LR_LOADFROMFILE));
         if (replacement) return replacement;
@@ -17527,9 +17883,10 @@ constexpr double kMemoryLabelWidth = 43.0;
 constexpr double kMemoryPercentWidth = 38.0;
 constexpr double kGraphHeight = 12.0;
 constexpr double kGiB = 1024.0 * 1024.0 * 1024.0;
-constexpr wchar_t kDefaultGraphColor[] = L"#78A8FF";
-constexpr wchar_t kDefaultWarningColor[] = L"#FFFFB900";
-constexpr wchar_t kDefaultCriticalColor[] = L"#FFFF6B6B";
+// Catppuccin Mocha blue, yellow and red.
+constexpr wchar_t kDefaultGraphColor[] = L"#89B4FA";
+constexpr wchar_t kDefaultWarningColor[] = L"#F9E2AF";
+constexpr wchar_t kDefaultCriticalColor[] = L"#F38BA8";
 constexpr wchar_t kLightGraphColor[] = L"#FF005FB8";
 constexpr wchar_t kLightWarningColor[] = L"#FF8A4B00";
 constexpr wchar_t kLightCriticalColor[] = L"#FFC42B1C";
@@ -17567,7 +17924,9 @@ struct ColorTheme {
 };
 constexpr ColorTheme kThemes[] = {
     {L"system"},
-    //                       lavender  text      green     sapphire  subtext0  subtext1  green     yellow    peach     red       surface1
+    // The empty slot is surface1, except Mocha, which keeps surface2 so empty meter
+    // segments stay visible on the Mocha dock fill.
+    //                       lavender  text      green     sapphire  subtext0  subtext1  green     yellow    peach     red       empty
     {L"catppuccinMocha",     0xB4BEFE, 0xCDD6F4, 0xA6E3A1, 0x74C7EC, 0xA6ADC8, 0xBAC2DE, 0xA6E3A1, 0xF9E2AF, 0xFAB387, 0xF38BA8, 0x585B70},
     {L"catppuccinMacchiato", 0xB7BDF8, 0xCAD3F5, 0xA6DA95, 0x7DC4E4, 0xA5ADCB, 0xB8C0E0, 0xA6DA95, 0xEED49F, 0xF5A97F, 0xED8796, 0x494D64},
     {L"catppuccinFrappe",    0xBABBF1, 0xC6D0F5, 0xA6D189, 0x85C1DC, 0xA5ADCE, 0xB5BFE2, 0xA6D189, 0xE5C890, 0xEF9F76, 0xE78284, 0x51576D},
@@ -17645,6 +18004,23 @@ struct ModSettings {
     int gpuCriticalTemp = 90;
     int memoryWarningPercent = 80;
     int memoryCriticalPercent = 90;
+    // Percent text and meter colours: yellow, orange and red above these.
+    int loadWarmPercent = 60;
+    int loadHotPercent = 80;
+    int loadHighPercent = 90;
+    // Watts where the power readings change colour.
+    int cpuPowerWarm = 70;
+    int cpuPowerHot = 100;
+    int cpuPowerCritical = 125;
+    int gpuPowerWarm = 110;
+    int gpuPowerHot = 160;
+    int gpuPowerCritical = 190;
+    int ramPowerWarm = 20;
+    int ramPowerHot = 25;
+    int ramPowerCritical = 30;
+    int vramPowerWarm = 15;
+    int vramPowerHot = 20;
+    int vramPowerCritical = 25;
 };
 
 std::shared_ptr<const ModSettings> g_settings{
@@ -17982,6 +18358,28 @@ void LoadSettings() {
     settings.memoryCriticalPercent =
         std::clamp(Wh_GetIntSetting(L"memoryCriticalPercent"),
                    settings.memoryWarningPercent + 1, 100);
+    // Three rising levels; a missing or zero value keeps its default.
+    auto readLevels = [](PCWSTR warmName, PCWSTR hotName, PCWSTR highName,
+                         int warmDefault, int hotDefault, int highDefault, int top,
+                         int& warm, int& hot, int& high) {
+        auto read = [](PCWSTR name, int fallback) {
+            int value = Wh_GetIntSetting(name);
+            return value > 0 ? value : fallback;
+        };
+        warm = std::clamp(read(warmName, warmDefault), 1, top - 2);
+        hot = std::clamp(read(hotName, hotDefault), warm + 1, top - 1);
+        high = std::clamp(read(highName, highDefault), hot + 1, top);
+    };
+    readLevels(L"loadWarmPercent", L"loadHotPercent", L"loadHighPercent", 60, 80, 90, 100,
+               settings.loadWarmPercent, settings.loadHotPercent, settings.loadHighPercent);
+    readLevels(L"cpuPowerWarm", L"cpuPowerHot", L"cpuPowerCritical", 70, 100, 125, 2000,
+               settings.cpuPowerWarm, settings.cpuPowerHot, settings.cpuPowerCritical);
+    readLevels(L"gpuPowerWarm", L"gpuPowerHot", L"gpuPowerCritical", 110, 160, 190, 2000,
+               settings.gpuPowerWarm, settings.gpuPowerHot, settings.gpuPowerCritical);
+    readLevels(L"ramPowerWarm", L"ramPowerHot", L"ramPowerCritical", 20, 25, 30, 2000,
+               settings.ramPowerWarm, settings.ramPowerHot, settings.ramPowerCritical);
+    readLevels(L"vramPowerWarm", L"vramPowerHot", L"vramPowerCritical", 15, 20, 25, 2000,
+               settings.vramPowerWarm, settings.vramPowerHot, settings.vramPowerCritical);
 
     if (settings.fontFamily.empty()) {
         settings.fontFamily = L"Segoe UI Variable Text";
@@ -19644,11 +20042,15 @@ void StopMetricsWorker() {
 
 std::wstring FormatFixed(double value, int decimals) {
     // Fixed-point integer formatting is independent of Explorer's CRT locale.
-    long long scaled = std::llround(std::abs(value) * (decimals ? 10.0 : 1.0));
+    decimals = std::clamp(decimals, 0, 6);
+    long long scale = 1;
+    for (int i = 0; i < decimals; ++i) scale *= 10;
+    long long scaled = std::llround(std::abs(value) * static_cast<double>(scale));
     std::wstring text = value < 0 && scaled ? L"-" : L"";
-    text += std::to_wstring(decimals ? scaled / 10 : scaled);
+    text += std::to_wstring(scaled / scale);
     if (decimals) {
-        text += L"." + std::to_wstring(scaled % 10);
+        std::wstring fraction = std::to_wstring(scaled % scale);
+        text += L"." + std::wstring(static_cast<size_t>(decimals) - fraction.size(), L'0') + fraction;
     }
     return text;
 }
@@ -19969,13 +20371,15 @@ SolidColorBrush AlertBrush(AlertLevel alert) {
     return g_graphBrush;
 }
 
-// Usage percent text: normal color up to 60%, then the meter's yellow, peach, red.
+// Usage percent text: normal color up to the yellow level (60% by default), then the
+// meter's yellow, peach, red. The meters use the same three levels.
 SolidColorBrush UsageBrush(double value, bool available) {
     if (!available || !g_meterLowBrush) return g_valueBrush;
-    return value <= 60.0 ? g_valueBrush
-           : value <= 80.0 ? g_meterMidBrush
-           : value <= 90.0 ? g_meterHotBrush
-                           : g_meterHighBrush;
+    auto levels = CurrentSettings();
+    return value <= levels->loadWarmPercent ? g_valueBrush
+           : value <= levels->loadHotPercent ? g_meterMidBrush
+           : value <= levels->loadHighPercent ? g_meterHotBrush
+                                              : g_meterHighBrush;
 }
 
 void SetTextForeground(TextBlock text,
@@ -20195,10 +20599,11 @@ void UpdateMeter(StackPanel meter, double percent, bool available) {
         auto parts = seg.Children();
         auto track = parts.GetAt(0).as<XamlRectangle>();
         auto fill = parts.GetAt(1).as<XamlRectangle>();
-        SolidColorBrush brush = value <= 60.0 ? g_meterLowBrush
-                                : value <= 80.0 ? g_meterMidBrush
-                                : value <= 90.0 ? g_meterHotBrush
-                                                : g_meterHighBrush;
+        auto levels = CurrentSettings();
+        SolidColorBrush brush = value <= levels->loadWarmPercent ? g_meterLowBrush
+                                : value <= levels->loadHotPercent ? g_meterMidBrush
+                                : value <= levels->loadHighPercent ? g_meterHotBrush
+                                                                   : g_meterHighBrush;
         if (track.Fill() != g_meterEmptyBrush) track.Fill(g_meterEmptyBrush);
         if (fill.Fill() != brush) fill.Fill(brush);
         if (fill.HorizontalAlignment() != HorizontalAlignment::Left)
@@ -20215,15 +20620,19 @@ void UpdateMeter(StackPanel meter, double percent, bool available) {
     }
     double level = value / 100.0 * count;
     if (value > 0.0) level = std::max(level, 0.35);
+    auto levels = CurrentSettings();
+    const double warmAt = levels->loadWarmPercent / 100.0;
+    const double hotAt = levels->loadHotPercent / 100.0;
+    const double highAt = levels->loadHighPercent / 100.0;
     for (int i = 0; i < count; ++i) {
         auto parts = children.GetAt(i).as<Grid>().Children();
         auto track = parts.GetAt(0).as<XamlRectangle>();
         auto cap = parts.GetAt(1).as<XamlRectangle>();
         double position = static_cast<double>(i + 1) / count;
-        SolidColorBrush brush = position <= 0.6 + 1e-9 ? g_meterLowBrush
-                                : position <= 0.8 + 1e-9 ? g_meterMidBrush
-                                : position <= 0.9 + 1e-9 ? g_meterHotBrush
-                                                         : g_meterHighBrush;
+        SolidColorBrush brush = position <= warmAt + 1e-9 ? g_meterLowBrush
+                                : position <= hotAt + 1e-9 ? g_meterMidBrush
+                                : position <= highAt + 1e-9 ? g_meterHotBrush
+                                                            : g_meterHighBrush;
         if (track.Fill() != g_meterEmptyBrush) track.Fill(g_meterEmptyBrush);
         if (cap.Fill() != brush) cap.Fill(brush);
         double opacity = std::clamp(level - i, 0.0, 1.0);
@@ -21017,7 +21426,7 @@ void ApplyStackedGeometry(const ModSettings& settings) {
     auto fullCapacityWidth = [&](double total) {
         return measure(total > 0 ? FormatCapacity(total, total, true).c_str() : L"99.9/99G");
     };
-    double unitWidth = std::max({measure(L"MB/s"), measure(L"KB/s"), measure(L"GB/s")});
+    double unitWidth = std::max({measure(L"MB/s"), measure(L"KB/s"), measure(L"GB/s"), measure(L"TB/s")});
     // Owner 2026-11-19: measure the widest real value "999 W"; the thin space made
     // three-digit watts ellipsize to "...".
     double wattsWidth = measure(L"999\u2009W");
@@ -21080,7 +21489,7 @@ void ApplyStackedGeometry(const ModSettings& settings) {
             meterColumn, percentWidth, small + memWattsWidth + wattsGap + capacityWidth});
     }
     widths.insert(widths.end(), {
-        settings.showNetwork ? (g_widgetCompact ? std::max(gap, 10.0) : 8.0) : 0.0,
+        settings.showNetwork ? (g_widgetCompact ? std::max(gap, 10.0) : gap) : 0.0,
         settings.showNetwork ? 2.0 + measure(L"\u2193", true) + small + 1 : 0.0,
         // Speeds are always three figures ("6.30", "57.8", "487").
         settings.showNetwork ? std::max(measure(L"99.9"), measure(L"9.99")) : 0.0,
@@ -21672,11 +22081,18 @@ void UpdateWidgetText(bool force = false) {
         auto set = [](Documents::Run run, const wchar_t* value) {
             if (run.Text() != value) run.Text(value);
         };
-        if (watts) swprintf(buffer, std::size(buffer), L"%.0f", *watts);
+        if (watts) {
+            // Four-figure draws print as "1k" so they fit the three-digit column.
+            if (*watts >= 999.5) swprintf(buffer, std::size(buffer), L"%.0fk", *watts / 1000.0);
+            else swprintf(buffer, std::size(buffer), L"%.0f", *watts);
+        }
         set(cell.watts, watts ? buffer : L"--");
+        // A missing reading shows "--" alone, without its unit.
+        if (cell.wattsUnit) set(cell.wattsUnit, watts ? L"\u2009W" : L"");
         if (!cell.clockUnit) return;
         if (mhz) swprintf(buffer, std::size(buffer), L"%.1f", *mhz / 1000.0);
-        set(cell.clock, mhz ? buffer : L"-.-");
+        set(cell.clock, mhz ? buffer : L"--");
+        set(cell.clockUnit, mhz ? L"\u2009GHz" : L"");
     };
     setPower(g_cpuPowerCell, snapshot.cpuPower, snapshot.cpuClock);
     setPower(g_gpuPowerCell, snapshot.gpuPower, snapshot.gpuClock);
@@ -21692,13 +22108,16 @@ void UpdateWidgetText(bool force = false) {
                                                        : g_valueBrush;
         if (brush) cell.watts.Foreground(brush);
     };
-    paintWatts(g_cpuPowerCell, snapshot.cpuPower, 70, 100, 125);
-    paintWatts(g_gpuPowerCell, snapshot.gpuPower, 110, 160, 190);
-    if (snapshot.ramPowerEstimated)
-        paintWatts(g_ramPowerCell, snapshot.ramPower, 40, 50, 60);
-    else
-        paintWatts(g_ramPowerCell, snapshot.ramPower, 20, 25, 30);
-    paintWatts(g_vramPowerCell, snapshot.vramPower, 15, 20, 25);
+    paintWatts(g_cpuPowerCell, snapshot.cpuPower, settings.cpuPowerWarm,
+               settings.cpuPowerHot, settings.cpuPowerCritical);
+    paintWatts(g_gpuPowerCell, snapshot.gpuPower, settings.gpuPowerWarm,
+               settings.gpuPowerHot, settings.gpuPowerCritical);
+    // A guessed RAM draw runs about twice the measured one, so its levels double.
+    const double ramScale = snapshot.ramPowerEstimated ? 2.0 : 1.0;
+    paintWatts(g_ramPowerCell, snapshot.ramPower, settings.ramPowerWarm * ramScale,
+               settings.ramPowerHot * ramScale, settings.ramPowerCritical * ramScale);
+    paintWatts(g_vramPowerCell, snapshot.vramPower, settings.vramPowerWarm,
+               settings.vramPowerHot, settings.vramPowerCritical);
     UpdateMeter(g_cpuMeter, snapshot.cpu, snapshot.cpuAvailable);
     UpdateMeter(g_gpuMeter, snapshot.gpu, snapshot.gpuAvailable);
     UpdateMeter(g_ramMeter, snapshot.ram, snapshot.ramAvailable);
@@ -22013,7 +22432,7 @@ Grid CreateMemoryRow(PCWSTR label,
 
     std::wstring capacityName = std::wstring(prefix) + L"Capacity";
     capacityText = CreateCellText(capacityName.c_str(), TextAlignment::Right);
-    capacityText.Text(L"--/--G");
+    capacityText.Text(L"--/--\u2009G");
 
     Grid::SetColumnSpan(track, 3);
     Grid::SetColumnSpan(fill, 3);
@@ -22121,6 +22540,9 @@ bool RemoveWidget() {
         }
     }
 
+    if (HWND taskbar = g_taskbarWindow.load()) {
+        RemovePropW(taskbar, L"WindhawkTaskbarSystemInfoRightDip");
+    }
     g_infoIsland = nullptr;
     g_islandDivider = nullptr;
     g_islandDivider2 = nullptr;
@@ -22312,7 +22734,7 @@ void BuildStackedWidget(Grid widget) {
             cell.wattsText = CreateCellText((prefix + L"Watts").c_str(), TextAlignment::Right);
             cell.wattsText.HorizontalAlignment(HorizontalAlignment::Left);
             cell.watts = run(L"--");
-            cell.wattsUnit = run(L"\u2009W");
+            cell.wattsUnit = run(L"");
             cell.text.Inlines().Clear();
             cell.wattsText.Inlines().Append(cell.watts);
             cell.wattsText.Inlines().Append(cell.wattsUnit);
@@ -22335,13 +22757,13 @@ void BuildStackedWidget(Grid widget) {
         cell.wattsText = CreateCellText((std::wstring(name) + L"Watts").c_str(), TextAlignment::Right);
         cell.wattsText.HorizontalAlignment(HorizontalAlignment::Left);
         cell.watts = run(L"--");
-        cell.wattsUnit = run(L"\u2009W");
+        cell.wattsUnit = run(L"");
         cell.text.Inlines().Clear();
         cell.wattsText.Inlines().Append(cell.watts);
         cell.wattsText.Inlines().Append(cell.wattsUnit);
         place(cell.wattsText, row, col + 6);
-        cell.clock = run(L"-.-");
-        cell.clockUnit = run(L"\u2009GHz");
+        cell.clock = run(L"--");
+        cell.clockUnit = run(L"");
         place(cell.text, row, col + 6);
         return cell;
     };
@@ -22597,10 +23019,12 @@ bool InjectWidget(FrameworkElement taskbarFrame) {
     g_infoIsland = MakeIsland(kInfoIslandName);
     Border hover;
     hover.Name(L"TaskbarIsland_SystemInfoHover");
+    // Never raised here: the island's own edge is the hover. Kept for styler rules that
+    // show it, in the house look: no fill, the 2 px gradient edge, radius 8 inside the
+    // island's 10 px corner and 2 px edge.
     hover.CornerRadius({8, 8, 8, 8});
-    hover.Background(house::HoverFill());
-    hover.BorderBrush(SolidColorBrush(MakeColor(0xFF, 0x89, 0xB4, 0xFA)));
-    hover.BorderThickness({1, 1, 1, 1});
+    hover.BorderBrush(IslandEdgeBrush(true));
+    hover.BorderThickness({2, 2, 2, 2});
     hover.IsHitTestVisible(false);
     hover.Opacity(0);
     try { hover.OpacityTransition(ScalarTransition()); } catch (...) {}
@@ -25278,6 +25702,7 @@ struct ModSettings {
     bool         island               = false;
     int          islandGap            = 8;
     int          islandPadding        = 8;
+    int          islandHeight         = 34;
     bool         enableSmoothPositionAnimation = true;
     int          playerMarginLeft     = 4;
     int          playerMarginRight    = 4;
@@ -25825,6 +26250,10 @@ static void LoadSettings() {
     g_settings.island = Wh_GetIntSetting(L"AppearanceSettings.BackgroundStyleSettings.island") != 0;
     g_settings.islandGap = std::clamp(Wh_GetIntSetting(L"AppearanceSettings.BackgroundStyleSettings.islandGap"), 0, 40);
     g_settings.islandPadding = std::clamp(Wh_GetIntSetting(L"AppearanceSettings.BackgroundStyleSettings.islandPadding"), 0, 40);
+    {
+        int ih = Wh_GetIntSetting(L"AppearanceSettings.BackgroundStyleSettings.islandHeight");
+        g_settings.islandHeight = ih > 0 ? std::clamp(ih, 20, 60) : 34;
+    }
     g_settings.enableSmoothPositionAnimation = Wh_GetIntSetting(L"AnimationSettings.enableSmoothPositionAnimation") != 0;
     g_settings.showSuccessNotification = Wh_GetIntSetting(L"NotificationSettings.showSuccessNotification") != 0;
     g_settings.hideUnsupportedButtons  = Wh_GetIntSetting(L"MainSettings.MediaButtonsSettings.hideUnsupportedButtons") != 0;
@@ -26001,7 +26430,7 @@ static void ShowSuccessNotification() {
         MessageBoxW(
             nullptr,
             L"Media player successfully loaded and ready to use",
-            L"Taskbar Fluent Media Player",
+            L"Seamless Taskbar media player",
             MB_ICONINFORMATION | MB_OK | MB_TOPMOST | MB_SETFOREGROUND
         );
     }).detach();
@@ -26194,6 +26623,7 @@ static bool g_mediaIslandHot = false;
 [[clang::no_destroy]] static winrt::Windows::UI::Xaml::Media::Brush g_coverLit = nullptr;
 static bool g_coverHot = false;
 static void UpdateMediaIslandHover();
+static void UpdateCoverHover();
 static void ShowPlayerHover(bool on) {
     g_playerHoverOn = on;
     UpdateMediaIslandHover();
@@ -26867,6 +27297,12 @@ static Brush MakeBackgroundBrush() {
     if (t == L"mica" || t == L"mica_alt") {
         BYTE micaAlpha = (BYTE)((g_settings.micaOpacity / 100.0) * 255);
         auto col = winrt::Windows::UI::Color{micaAlpha, color1.R, color1.G, color1.B};
+        if (t == L"mica_alt") {
+            // The tinted choice leans halfway to Mocha mantle.
+            col.R = (BYTE)((col.R + 0x18) / 2);
+            col.G = (BYTE)((col.G + 0x18) / 2);
+            col.B = (BYTE)((col.B + 0x25) / 2);
+        }
         return MakeBrush(col);
     }
     if (t == L"solid") {
@@ -29217,6 +29653,9 @@ static void VizFrameTick() {
     QueryPerformanceCounter(&q);
     BarTickRecord(q.QuadPart);
     if (g_settings.island) UpdateMediaIslandHover();
+    // With cover clicks passed to the player the cover takes no pointer events,
+    // so its ring is lit from the cursor position instead.
+    else if (g_settings.disableAlbumArtClick) UpdateCoverHover();
     if (!g_settings.vizEnabled) return;
     DockFitTick();
     VizApplyFrame();
@@ -29403,29 +29842,6 @@ static double g_dockWidth = -1, g_dockFrom = 0, g_dockTarget = 0;
 static double g_dockOpacity = 1, g_dockOpacityFrom = 1, g_dockOpacityTarget = 1;
 static std::chrono::steady_clock::time_point g_dockStart;
 
-// Soft scrim for text and buttons over the behind-widget bars.
-[[maybe_unused]] static void ApplySoftScrim(Border const& b, uint8_t alpha = 0xB8) {
-    winrt::Windows::UI::Xaml::Media::LinearGradientBrush g;
-    g.StartPoint(winrt::Windows::Foundation::Point(0.0f, 0.5f));
-    g.EndPoint(winrt::Windows::Foundation::Point(1.0f, 0.5f));
-    GradientStop s0, s1, s2, s3;
-    s0.Color({0x00, 0x1E, 0x1E, 0x2E}); s0.Offset(0.0);
-    s1.Color({alpha, 0x1E, 0x1E, 0x2E}); s1.Offset(0.1);
-    s2.Color({alpha, 0x1E, 0x1E, 0x2E}); s2.Offset(0.9);
-    s3.Color({0x00, 0x1E, 0x1E, 0x2E}); s3.Offset(1.0);
-    g.GradientStops().Append(s0);
-    g.GradientStops().Append(s1);
-    g.GradientStops().Append(s2);
-    g.GradientStops().Append(s3);
-    b.Background(g);
-    b.SizeChanged([s1, s2](auto const&, SizeChangedEventArgs const& e) {
-        double w = e.NewSize().Width;
-        if (w <= 0) return;
-        double f = std::min(0.45, 8.0 / w);
-        s1.Offset(f);
-        s2.Offset(1.0 - f);
-    });
-}
 // Room kept around clipped media text so the shadow never gets cut into a box.
 static constexpr float kHaloPad = 16.0f;
 // The empty Canvas sits behind tb. Each shadow uses the text's alpha mask, with a small
@@ -29900,6 +30316,8 @@ static void RefreshThemeColors() {
             if (auto tb = fe.try_as<TextBlock>()) tb.Foreground(MakeBrush(textClr));
         if (auto fe = FindChildByName(g_playerGrid, kArtistBlockName))
             if (auto ab = fe.try_as<TextBlock>()) ab.Foreground(MakeBrush(artistClr));
+        if (auto fe = FindChildByName(g_playerGrid, kTimeTextName))
+            if (auto tt = fe.try_as<TextBlock>()) tt.Foreground(MakeBrush(textClr));
         for (const wchar_t* name : {kPrevBtnName, kPlayBtnName, kNextBtnName, kRewindBtnName, kForwardBtnName, kShuffleBtnName, kRepeatBtnName, kSwitchSessionsBtnName}) {
             if (auto fe = FindChildByName(g_playerGrid, name)) {
                 if (auto btn = fe.try_as<Button>()) {
@@ -30320,67 +30738,9 @@ static void AddLayoutAnchorOverlay(Grid const& target, const wchar_t* name, winr
         target.Children().Append(overlay);
     } catch (...) {}
 }
-static MenuFlyoutItem MakeActionContextMenuItem(const wchar_t* glyph, const wchar_t* label,
-                                                std::function<void()> onClick) {
-    MenuFlyoutItem item;
-    item.Text(label);
-    item.IsEnabled(true);
-    try {
-        FontIcon icon;
-        icon.Glyph(glyph);
-        icon.FontSize((double)g_settings.buttonIconSize);
-        bool useFluent = (ContextMenuIconStyle() == L"fluent_outline" || ContextMenuIconStyle() == L"fluent_filled");
-        try {
-            icon.FontFamily(FontFamily(useFluent ? L"Segoe Fluent Icons" : L"Segoe MDL2 Assets"));
-        } catch (...) {
-            try {
-                icon.FontFamily(FontFamily(L"Segoe MDL2 Assets"));
-            } catch (...) {}
-        }
-        icon.Foreground(MakeBrush(ContextMenuIconColor()));
-        icon.Opacity(1.0);
-        item.Icon(icon);
-    } catch (...) {}
-    item.Click([onClick](winrt::Windows::Foundation::IInspectable const&, RoutedEventArgs const&) {
-        if (g_unloading) return;
-        try {
-            onClick();
-        } catch (...) {}
-    });
-    return item;
-}
 // The gear and the "Settings" menu item open the mod's own settings window.
 static void OpenWindhawk() {
     smpset::OpenSettingsWindow();
-}
-static MenuFlyoutItem MakeMediaContextMenuItem(int cmd, const wchar_t* label, bool enabled, double iconOpacity) {
-    MenuFlyoutItem item;
-    item.Text(label);
-    item.IsEnabled(enabled);
-    try {
-        FontIcon icon;
-        icon.Glyph(GetGlyphWithStyle(cmd, ContextMenuIconStyle()));
-        icon.FontSize((double)g_settings.buttonIconSize);
-        bool useFluent = (ContextMenuIconStyle() == L"fluent_outline" || ContextMenuIconStyle() == L"fluent_filled");
-        try {
-            icon.FontFamily(FontFamily(useFluent ? L"Segoe Fluent Icons" : L"Segoe MDL2 Assets"));
-        } catch (...) {
-            try {
-                icon.FontFamily(FontFamily(L"Segoe MDL2 Assets"));
-            } catch (...) {}
-        }
-        icon.Foreground(MakeBrush(ContextMenuIconColor()));
-        icon.Opacity(iconOpacity);
-        item.Icon(icon);
-    } catch (...) {}
-    item.Click([cmd](winrt::Windows::Foundation::IInspectable const&, RoutedEventArgs const&) {
-        if (g_unloading) return;
-        try {
-            SendMediaCommandAsync(cmd);
-            DispatchMediaUpdate();
-        } catch (...) {}
-    });
-    return item;
 }
 // Keep the popup menu above the topmost taskbar.
 static LRESULT CALLBACK PlayerMenuHook(int code, WPARAM wp, LPARAM lp) {
@@ -30675,11 +31035,22 @@ static void ThemeMochaMenuItems(winrt::Windows::Foundation::Collections::IVector
         }
     }
 }
+// Menu icons follow Menu icon style and strength. The shipped colour keeps the
+// menu blue; any other Menu icon colour (empty means the button colour) is used as set.
+static constexpr wchar_t kDefaultContextMenuIconColor[] = L"0 0 0$255 255 255";
 static FontIcon MakeMochaMenuIcon(const wchar_t* glyph) {
     FontIcon icon;
     icon.Glyph(glyph);
-    icon.FontFamily(FontFamily(L"Segoe Fluent Icons, Segoe MDL2 Assets"));
-    icon.Foreground(MochaMenuBrush(kMochaBlue));
+    const std::wstring& style = ContextMenuIconStyle();
+    bool mdl2 = (style == L"mdl2_outline" || style == L"mdl2_filled");
+    icon.FontFamily(FontFamily(mdl2 ? L"Segoe MDL2 Assets, Segoe Fluent Icons"
+                                    : L"Segoe Fluent Icons, Segoe MDL2 Assets"));
+    if (g_settings.contextMenuIconColor == kDefaultContextMenuIconColor) {
+        icon.Foreground(MochaMenuBrush(kMochaBlue));
+        icon.Opacity(std::clamp(g_settings.contextMenuIconOpacity, 0, 100) / 100.0);
+    } else {
+        icon.Foreground(MochaMenuBrush(ContextMenuIconColor()));
+    }
     return icon;
 }
 static std::wstring PlainMenuLabel(const std::wstring& label) {
@@ -31675,29 +32046,6 @@ static Grid BuildMiniPlayerFlyoutContent() {
 
     }
 
-    Brush flyoutContentBackground{nullptr};
-    try {
-        winrt::Windows::UI::Xaml::Media::AcrylicBrush acrylic;
-        acrylic.BackgroundSource(winrt::Windows::UI::Xaml::Media::AcrylicBackgroundSource::Backdrop);
-        
-        winrt::Windows::UI::Color tint = isLight
-            ? winrt::Windows::UI::Color{0xff, 0xf2, 0xf2, 0xf2}
-            : winrt::Windows::UI::Color{0xFF, 0x24, 0x24, 0x24};
-        
-        acrylic.TintColor(tint);
-        acrylic.TintOpacity(isLight ? 0.0 : 0.5);
-        acrylic.TintLuminosityOpacity(isLight ? 0.9 : 0.96);
-        winrt::Windows::UI::Color fallback = isLight
-            ? winrt::Windows::UI::Color{0xff, 0xf2, 0xf2, 0xf2}
-            : winrt::Windows::UI::Color{0xFF, 0x24, 0x24, 0x24};
-        acrylic.FallbackColor(fallback);
-        
-        flyoutContentBackground = acrylic;
-    } catch (...) {
-        flyoutContentBackground = MakeBrush(isLight
-            ? winrt::Windows::UI::Color{0xf5, 0xf2, 0xf2, 0xf2}
-            : winrt::Windows::UI::Color{0xF5, 0x24, 0x24, 0x24});
-    }
     // The taskbar's own blur recipe, over the desktop behind the flyout.
     if (auto glass = smpglass::Make(bg)) {
         bg.Background(glass);
@@ -31978,10 +32326,8 @@ static Grid BuildMiniPlayerFlyoutContent() {
         Border sep;
         sep.Height(1);
         sep.Margin({-16, 0, -16, 0});
-        bool isLight = IsSystemLightTheme();
-        sep.Background(MakeBrush(isLight
-            ? winrt::Windows::UI::Color{0x20, 0x00, 0x00, 0x00}
-            : winrt::Windows::UI::Color{0x20, 0xFF, 0xFF, 0xFF}));
+        // Same line as the one above the bottom bar.
+        sep.Background(MochaMenuBrush(winrt::Windows::UI::Color{0x80, 0x45, 0x47, 0x5A}));
         sep.Visibility(Visibility::Collapsed);
         g_miniPlayerSessionListSepRef = sep;
         content.Children().Append(sep);
@@ -34184,7 +34530,7 @@ static Border MakeMediaIsland() {
     island.IsHitTestVisible(false);
     island.HorizontalAlignment(HorizontalAlignment::Left);
     island.VerticalAlignment(VerticalAlignment::Center);
-    island.Height(34);
+    island.Height((double)g_settings.islandHeight);
     island.CornerRadius({10, 10, 10, 10});
     island.Background(house::DockFill());
     island.BorderThickness({2, 2, 2, 2});
@@ -34200,25 +34546,12 @@ static Border MakeMediaIsland() {
     divider.Fill(SolidColorBrush(winrt::Windows::UI::Color{0xFF, 0x58, 0x5B, 0x70}));
     divider.IsHitTestVisible(false);
     if (g_settings.vizOverlay) divider.Visibility(Visibility::Collapsed);
-    // Player hover: fills the inner band from the island's left edge to the
-    // divider. Width is set in PlaceMediaIsland.
-    Border hover;
-    hover.Name(L"TaskbarIsland_MediaPlayerHover");
-    hover.HorizontalAlignment(HorizontalAlignment::Left);
-    hover.VerticalAlignment(VerticalAlignment::Stretch);
-    hover.CornerRadius(g_settings.vizOverlay ? winrt::Windows::UI::Xaml::CornerRadius{8, 8, 8, 8}
-                                             : winrt::Windows::UI::Xaml::CornerRadius{8, 0, 0, 8});
-    hover.Background(house::HoverFill());
-    hover.BorderBrush(SolidColorBrush(winrt::Windows::UI::Color{0xFF, 0x89, 0xB4, 0xFA}));
-    hover.BorderThickness({1, 1, 1, 1});
-    hover.IsHitTestVisible(false);
-    hover.Opacity(0.0);
-    try { hover.OpacityTransition(winrt::Windows::UI::Xaml::ScalarTransition()); } catch (...) {}
+    // Player hover lights the island's own edge (UpdateMediaIslandHover). There is
+    // no inner band: hover changes an edge and never a fill.
     Grid content;
-    content.Children().Append(hover);
     content.Children().Append(divider);
     island.Child(content);
-    g_mediaPlayerHover = hover;
+    g_mediaPlayerHover = nullptr;
     g_mediaDivider = divider;
     g_mediaIslandHot = false;
     Grid::SetColumn(island, 0);
@@ -35256,7 +35589,7 @@ static void RefreshPlayerContents() {
         if (auto fe = FindChildByName(g_playerGrid, L"PauseIconOverlay"))
             if (auto overlay = fe.try_as<Border>()) {
                 try {
-                    bool showPause = !isPlaying && hasMedia && !thumbBytes.empty();
+                    bool showPause = !isPlaying && hasMedia;
                     overlay.Visibility(showPause ? Visibility::Visible : Visibility::Collapsed);
                     if (auto pauseIcon = overlay.Child().try_as<TextBlock>()) {
                         pauseIcon.Text(GetGlyph(2, true));
@@ -35565,9 +35898,13 @@ static void RefreshPlayerContents() {
     if (g_settings.showAppIcon) {
         if (auto fe = FindChildByName(g_playerGrid, kAppIconImageName))
             if (auto img = fe.try_as<Controls::Image>()) {
+                // The fetch only refetches while the cached size differs, so the
+                // cache is left for the fetch to update. One request per new size.
+                static int s_requestedAppIconSize = -1;
                 bool sizeChanged = (g_cachedAppIconSize != g_settings.appIconSize);
-                if (sizeChanged && !appIconBytes.empty()) {
-                    g_cachedAppIconSize = g_settings.appIconSize;
+                if (sizeChanged && !appIconBytes.empty() &&
+                    s_requestedAppIconSize != g_settings.appIconSize) {
+                    s_requestedAppIconSize = g_settings.appIconSize;
                     FetchMediaPropertiesAsync();
                 }
                 if (!appIconBytes.empty()) {
@@ -35746,7 +36083,9 @@ static void UpdateVisibility() {
                     try {
                         RunFromWindowThread(g_taskbarWnd, [](void* param) {
                             try {
-                                if (g_playerGrid) {
+                                // Media can come back inside the 200 ms; the show path
+                                // puts the opacity back to 1, so only a still-faded grid folds.
+                                if (g_playerGrid && g_playerGrid.Opacity() < 0.5) {
                                     g_playerGrid.Visibility(Visibility::Collapsed);
                                     if (g_injectionParent) {
                                         if (auto targetGrid = g_injectionParent.try_as<Grid>()) {
@@ -36363,6 +36702,10 @@ std::atomic<bool> g_mediaIsPlaying{false};
 std::atomic<bool> g_mediaOverrideActive{false};
 std::atomic<float> g_mediaOverrideH{50.0f};
 std::atomic<float> g_mediaOverrideV{95.0f};
+// The strip's spot on its own and the room it can travel, both against the
+// taskbar, kept by RepositionAndRepaintMediaControls for the nudge to start from.
+std::atomic<float> g_mediaAnchorH{50.0f}, g_mediaAnchorV{50.0f};
+std::atomic<float> g_mediaTravelX{0.0f}, g_mediaTravelY{0.0f};
 
 std::atomic<HWND> g_overlayWnd{nullptr};
 ComPtr<IDXGISwapChain1> g_swapChain;
@@ -36876,7 +37219,7 @@ void RemoveTaskbarEvents() {
 
 DWORD WINAPI SettingsIssueDialogThread(LPVOID param) {
     std::wstring* text = (std::wstring*)param;
-    MessageBox(nullptr, text->c_str(), L"Seamless Media Player - Visualizer Settings",
+    MessageBox(nullptr, text->c_str(), L"Seamless Taskbar media player - audio bar settings",
                MB_OK | MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND);
     delete text;
     return 0;
@@ -36886,7 +37229,7 @@ void FlushSettingsIssues() {
     if (g_settingsIssues.empty()) return;
 
     std::wstring body =
-        L"Seamless Media Player found something worth flagging in your settings.\r\n\r\n"
+        L"Seamless Taskbar's media player found something worth flagging in your settings.\r\n\r\n"
         L"Anything listed as \"you typed / expected\" couldn't be read at all, so a fallback "
         L"value is being used -- the setting is saved, it just isn't doing anything. Anything "
         L"else is a heads-up about a setting that works exactly as configured but may not do "
@@ -37611,14 +37954,19 @@ static bool g_gsmtcStarted = false;
 
 std::thread* g_mediaCmdThread = nullptr;
 std::atomic<bool> g_mediaCmdPending{false};
-std::atomic<int> g_mediaCmdQueued{-1};
+// Clicks queue up so two quick ones (play, then next) both reach the app. The
+// pending flag only changes under the lock, so a click never lands in a queue
+// the worker has already finished with.
+std::mutex g_mediaCmdMutex;
+std::vector<int> g_mediaCmdQueue;
 
 void SendMediaCommand(int cmd) {
-    g_mediaCmdQueued.store(cmd, std::memory_order_relaxed);
-
-    bool expected = false;
-    if (!g_mediaCmdPending.compare_exchange_strong(expected, true))
-        return;
+    {
+        std::lock_guard<std::mutex> lock(g_mediaCmdMutex);
+        if (g_mediaCmdQueue.size() < 8) g_mediaCmdQueue.push_back(cmd);
+        if (g_mediaCmdPending.load(std::memory_order_relaxed)) return;
+        g_mediaCmdPending.store(true, std::memory_order_relaxed);
+    }
 
     if (g_mediaCmdThread) {
         if (g_mediaCmdThread->joinable())
@@ -37628,21 +37976,32 @@ void SendMediaCommand(int cmd) {
     }
 
     g_mediaCmdThread = new std::thread([]() {
-        int cmd = g_mediaCmdQueued.load(std::memory_order_relaxed);
-        try {
-            winrt::init_apartment(winrt::apartment_type::multi_threaded);
-            auto mgr = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().get();
-            if (mgr) {
-                auto session = mgr.GetCurrentSession();
-                if (session) {
-                    if (cmd == 0)      session.TrySkipPreviousAsync().get();
-                    else if (cmd == 1) session.TryTogglePlayPauseAsync().get();
-                    else if (cmd == 2) session.TrySkipNextAsync().get();
+        try { winrt::init_apartment(winrt::apartment_type::multi_threaded); } catch (...) {}
+        for (;;) {
+            int cmd = -1;
+            {
+                std::lock_guard<std::mutex> lock(g_mediaCmdMutex);
+                if (g_mediaCmdQueue.empty() || g_unloading.load(std::memory_order_relaxed)) {
+                    g_mediaCmdQueue.clear();
+                    g_mediaCmdPending.store(false, std::memory_order_relaxed);
+                    break;
                 }
+                cmd = g_mediaCmdQueue.front();
+                g_mediaCmdQueue.erase(g_mediaCmdQueue.begin());
             }
-        } catch (...) {}
+            try {
+                auto mgr = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().get();
+                if (mgr) {
+                    auto session = mgr.GetCurrentSession();
+                    if (session) {
+                        if (cmd == 0)      session.TrySkipPreviousAsync().get();
+                        else if (cmd == 1) session.TryTogglePlayPauseAsync().get();
+                        else if (cmd == 2) session.TrySkipNextAsync().get();
+                    }
+                }
+            } catch (...) {}
+        }
         try { winrt::uninit_apartment(); } catch (...) {}
-        g_mediaCmdPending.store(false, std::memory_order_relaxed);
     });
 }
 
@@ -38066,6 +38425,22 @@ void RepositionAndRepaintMediaControls() {
         std::max(inset, float(workWidth)-barsWidth-width-g_mediaGap*dpiScale-panelPad-inset));
     int x = mi.rcWork.left + (int)std::lround(blockX+barsWidth+g_mediaGap*dpiScale);
     int y = mi.rcWork.top + std::clamp((workHeight-height)/2+(int)std::lround(g_taskbarVerticalOffset*dpiScale),0,std::max(0,workHeight-height));
+    {
+        float travelX = (float)std::max(0, workWidth - width);
+        float travelY = (float)std::max(0, workHeight - height);
+        g_mediaTravelX.store(travelX, std::memory_order_relaxed);
+        g_mediaTravelY.store(travelY, std::memory_order_relaxed);
+        if ((g_settings.keyMoveEnabled || g_settings.dragEnabled) &&
+            g_mediaOverrideActive.load(std::memory_order_relaxed)) {
+            x = mi.rcWork.left + (int)std::lround(travelX * g_mediaOverrideH.load(std::memory_order_relaxed) / 100.f);
+            y = mi.rcWork.top + (int)std::lround(travelY * g_mediaOverrideV.load(std::memory_order_relaxed) / 100.f);
+        } else {
+            g_mediaAnchorH.store(travelX > 1.f ? std::clamp((x - mi.rcWork.left) / travelX * 100.f, 0.f, 100.f) : 50.f,
+                                 std::memory_order_relaxed);
+            g_mediaAnchorV.store(travelY > 1.f ? std::clamp((y - mi.rcWork.top) / travelY * 100.f, 0.f, 100.f) : 50.f,
+                                 std::memory_order_relaxed);
+        }
+    }
 
     Wh_Log(L"[Media] Reposition xywh=(%d,%d,%d,%d) work=(%ld,%ld,%ld,%ld) monitor=%d dpiScale=%.2f",
            x, y, width, height, mi.rcWork.left, mi.rcWork.top, mi.rcWork.right, mi.rcWork.bottom,
@@ -39033,6 +39408,13 @@ struct VizLayout {
 std::atomic<bool> g_dragOverrideActive{false};
 std::atomic<float> g_dragOverrideH{50.0f};
 std::atomic<float> g_dragOverrideV{50.0f};
+// Where the bars sit on their own, as a percentage of the room they can travel
+// along the taskbar, so a drag or nudge starts from the spot on screen. The
+// travel itself comes from ComputeVizLayout, so a pixel step lands exactly.
+std::atomic<float> g_vizAnchorH{0.0f}, g_vizAnchorV{50.0f};
+std::atomic<float> g_vizTravelX{0.0f}, g_vizTravelY{0.0f};
+// A saved move only counts while one of the move settings is on.
+bool VizMoveOn() { return g_settings.keyMoveEnabled || g_settings.dragEnabled; }
 // True only while a drag is actively in progress -- tells the render path to
 // freeze the bars and show just the background/border box moving.
 std::atomic<bool> g_dragRenderPauseActive{false};
@@ -39214,6 +39596,10 @@ bool ComputeVizLayout(VizLayout* out) {
     float blockY = ((taskbar.bottom-taskbar.top) - totalHeight)*0.5f + g_taskbarVerticalOffset*g_dpiScale;
     float yInset = g_settings.backgroundEnabled ? std::max(g_settings.bgPaddingT,g_settings.bgPaddingB)*g_dpiScale : 0.f;
     blockY = std::clamp(blockY, yInset, std::max(yInset, float(taskbar.bottom-taskbar.top)-totalHeight-yInset));
+    float travelX = std::max(inset, available) - inset;
+    float travelY = std::max(0.f, float(taskbar.bottom-taskbar.top) - totalHeight - 2.f*yInset);
+    g_vizTravelX.store(travelX, std::memory_order_relaxed);
+    g_vizTravelY.store(travelY, std::memory_order_relaxed);
 
     float padL = g_settings.backgroundEnabled ? (float)g_settings.bgPaddingL * g_dpiScale : 0.f;
     float padR = g_settings.backgroundEnabled ? (float)g_settings.bgPaddingR * g_dpiScale : 0.f;
@@ -39287,7 +39673,16 @@ bool ComputeVizLayout(VizLayout* out) {
     float insetR = padR + margin + textSide;
     float insetB = padB + margin + textBottom;
 
-    blockX = std::max(blockX, WidgetAwareOffset(g_dpiScale) + padL + textSide);
+    if (VizMoveOn() && g_dragOverrideActive.load(std::memory_order_relaxed)) {
+        blockX = inset + travelX * g_dragOverrideH.load(std::memory_order_relaxed) / 100.f;
+        blockY = yInset + travelY * g_dragOverrideV.load(std::memory_order_relaxed) / 100.f;
+    } else {
+        blockX = std::max(blockX, WidgetAwareOffset(g_dpiScale) + padL + textSide);
+        g_vizAnchorH.store(travelX > 1.f ? std::clamp((blockX - inset) / travelX * 100.f, 0.f, 100.f) : 0.f,
+                           std::memory_order_relaxed);
+        g_vizAnchorV.store(travelY > 1.f ? std::clamp((blockY - yInset) / travelY * 100.f, 0.f, 100.f) : 50.f,
+                           std::memory_order_relaxed);
+    }
     float rawOriginX = blockX - insetL;
     float rawOriginY = blockY - insetT;
 
@@ -39479,10 +39874,10 @@ void BeginDrag(POINT pt) {
     g_dragStartCursor = pt;
     g_dragStartH = g_dragOverrideActive.load(std::memory_order_relaxed)
                        ? g_dragOverrideH.load(std::memory_order_relaxed)
-                       : g_settings.horizontalPosition;
+                       : g_vizAnchorH.load(std::memory_order_relaxed);
     g_dragStartV = g_dragOverrideActive.load(std::memory_order_relaxed)
                        ? g_dragOverrideV.load(std::memory_order_relaxed)
-                       : g_settings.verticalPosition;
+                       : g_vizAnchorV.load(std::memory_order_relaxed);
     g_dragRenderPauseActive.store(true, std::memory_order_relaxed);
 
     Wh_Log(L"[Drag] BEGIN cursor=(%d,%d) startH=%.2f startV=%.2f",
@@ -39494,28 +39889,9 @@ void BeginDrag(POINT pt) {
 // Mirrors the sizing math in ComputeVizLayout so a pixel delta converts to the
 // same percent delta that layout will turn back into pixels.
 bool GetVizTravelRange(float* travelX, float* travelY) {
-    HMONITOR monitor = g_cachedMonitor;
-    if (!monitor) monitor = MonitorFromPoint({0, 0}, MONITOR_DEFAULTTONEAREST);
-    MONITORINFO mi{.cbSize = sizeof(mi)};
-    if (!GetMonitorInfo(monitor, &mi)) return false;
-
-    int barCount = std::max(1, std::min(g_settings.barCount, VIZ_BARS_MAX));
-    float barW = (float)std::max(1, g_settings.barWidth) * g_dpiScale;
-    float barGap = (float)std::max(0, g_settings.barGap) * g_dpiScale;
-    float maxSize = (float)std::max(2, g_settings.barMaxSize) * g_dpiScale;
-    bool horizontal = (g_settings.orientation == VizOrientation::Horizontal);
-    float barsThickness = barCount * barW + (barCount - 1) * barGap;
-    float totalWidth, totalHeight;
-    if (g_settings.shape == VizShape::Radial) {
-        totalWidth = totalHeight = maxSize * 2.0f;
-    } else {
-        totalWidth  = horizontal ? barsThickness : maxSize;
-        totalHeight = horizontal ? maxSize       : barsThickness;
-    }
-
-    *travelX = (float)(mi.rcWork.right  - mi.rcWork.left) - totalWidth;
-    *travelY = (float)(mi.rcWork.bottom - mi.rcWork.top)  - totalHeight;
-    return true;
+    *travelX = g_vizTravelX.load(std::memory_order_relaxed);
+    *travelY = g_vizTravelY.load(std::memory_order_relaxed);
+    return *travelX > 1.0f || *travelY > 1.0f;
 }
 
 void UpdateDrag(POINT pt) {
@@ -39630,9 +40006,9 @@ void NudgeVisualizerPx(int dxPx, int dyPx) {
 
     bool active = g_dragOverrideActive.load(std::memory_order_relaxed);
     float h = active ? g_dragOverrideH.load(std::memory_order_relaxed)
-                     : g_settings.horizontalPosition;
+                     : g_vizAnchorH.load(std::memory_order_relaxed);
     float v = active ? g_dragOverrideV.load(std::memory_order_relaxed)
-                     : g_settings.verticalPosition;
+                     : g_vizAnchorV.load(std::memory_order_relaxed);
 
     if (dxPx && travelX > 1.0f) h = std::clamp(h + (dxPx / travelX) * 100.0f, 0.0f, 100.0f);
     if (dyPx && travelY > 1.0f) v = std::clamp(v + (dyPx / travelY) * 100.0f, 0.0f, 100.0f);
@@ -39652,21 +40028,9 @@ void NudgeVisualizerPx(int dxPx, int dyPx) {
 // RepositionAndRepaintMediaControls so a pixel delta converts to the same
 // percent delta that repositioning will turn back into pixels.
 bool GetMediaTravelRange(float* travelX, float* travelY) {
-    float dpiScale = GetMediaControlsDpiScale();
-    int size = std::max(1, (int)std::lround(g_settings.mediaIconSize * dpiScale));
-    int spacing = std::max(0, (int)std::lround(g_settings.mediaIconSpacing * dpiScale));
-    int pad = GetMediaPlatePaddingPx();
-    int width = size * 3 + spacing * 2 + pad * 2;
-    int height = size + pad * 2;
-
-    HMONITOR monitor = TaskbarMonitor();
-    if (!monitor) monitor = MonitorFromPoint({0, 0}, MONITOR_DEFAULTTONEAREST);
-    MONITORINFO mi = {sizeof(mi)};
-    if (!GetMonitorInfo(monitor, &mi)) return false;
-
-    *travelX = (float)(mi.rcWork.right - mi.rcWork.left - width);
-    *travelY = (float)(mi.rcWork.bottom - mi.rcWork.top - height);
-    return true;
+    *travelX = g_mediaTravelX.load(std::memory_order_relaxed);
+    *travelY = g_mediaTravelY.load(std::memory_order_relaxed);
+    return *travelX > 1.0f || *travelY > 1.0f;
 }
 
 // Moves the media strip by an exact pixel delta. Percentage-based like the
@@ -39678,9 +40042,9 @@ void NudgeMediaControlsPx(int dxPx, int dyPx) {
 
     bool active = g_mediaOverrideActive.load(std::memory_order_relaxed);
     float h = active ? g_mediaOverrideH.load(std::memory_order_relaxed)
-                     : g_settings.mediaHorizontalPosition;
+                     : g_mediaAnchorH.load(std::memory_order_relaxed);
     float v = active ? g_mediaOverrideV.load(std::memory_order_relaxed)
-                     : g_settings.mediaVerticalPosition;
+                     : g_mediaAnchorV.load(std::memory_order_relaxed);
 
     if (dxPx && travelX > 1.0f) h = std::clamp(h + (dxPx / travelX) * 100.0f, 0.0f, 100.0f);
     if (dyPx && travelY > 1.0f) v = std::clamp(v + (dyPx / travelY) * 100.0f, 0.0f, 100.0f);
@@ -39753,7 +40117,7 @@ void ResetMoveTarget(VizMoveTarget target) {
 
 LRESULT CALLBACK MoveKeyboardHookProc(int nCode, WPARAM wParam, LPARAM lParam) {
     if (nCode == HC_ACTION && !g_unloading.load(std::memory_order_relaxed) &&
-        g_settings.keyMoveEnabled) {
+        g_settings.keyMoveEnabled && !g_placementOverlay.load(std::memory_order_relaxed)) {
         KBDLLHOOKSTRUCT* kb = (KBDLLHOOKSTRUCT*)lParam;
         bool isDown = (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN);
         bool isUp   = (wParam == WM_KEYUP   || wParam == WM_SYSKEYUP);
@@ -39781,7 +40145,11 @@ LRESULT CALLBACK MoveKeyboardHookProc(int nCode, WPARAM wParam, LPARAM lParam) {
             // Same combo + 1/2/3/4 picks what the direction keys steer. One
             // combo places every movable piece rather than needing a shortcut
             // each, and the choice sticks until it's changed again.
-            if (kb->vkCode >= '1' && kb->vkCode <= '4') {
+            // Only pieces that are on screen can be picked; other keys pass through.
+            if (kb->vkCode == '1' ||
+                (kb->vkCode == '2' && g_settings.nowPlayingEnabled) ||
+                (kb->vkCode == '3' && g_settings.peakFreqEnabled) ||
+                (kb->vkCode == '4' && g_settings.mediaControlsEnabled)) {
                 if (isDown) {
                     g_keyMoveTarget = (kb->vkCode == '2') ? VizMoveTarget::NowPlaying
                                     : (kb->vkCode == '3') ? VizMoveTarget::PeakFreq
@@ -39814,7 +40182,7 @@ LRESULT CALLBACK MoveKeyboardHookProc(int nCode, WPARAM wParam, LPARAM lParam) {
 
 LRESULT CALLBACK DragMouseHookProc(int nCode, WPARAM wParam, LPARAM lParam) {
     if (nCode == HC_ACTION && !g_unloading.load(std::memory_order_relaxed) &&
-        g_settings.dragEnabled) {
+        g_settings.dragEnabled && !g_placementOverlay.load(std::memory_order_relaxed)) {
         MSLLHOOKSTRUCT* info = (MSLLHOOKSTRUCT*)lParam;
         UINT downMsg = DragButtonDownMsg();
         UINT upMsg = DragButtonUpMsg();
@@ -40708,14 +41076,9 @@ void RenderVisualizer() {
             // Same look as the player hover: Mocha crust at 75 %, 1 px blue border,
             // filling the island's right half inside its outline.
             ComPtr<ID2D1SolidColorBrush> fill, edge;
-            D2D1_RECT_F box;
-            if (VizHoverBox(g_dpiScale, &box)) {
-                box.left -= layout.originX; box.right -= layout.originX;
-                box.top -= layout.originY; box.bottom -= layout.originY;
-            } else {
-                box = D2D1::RectF(blockX-3*g_dpiScale, blockY-3*g_dpiScale,
-                    blockX+totalWidth+3*g_dpiScale, blockY+totalHeight+3*g_dpiScale);
-            }
+            // Only reached when the island publishes no hover box, so it hugs the bars.
+            D2D1_RECT_F box = D2D1::RectF(blockX-3*g_dpiScale, blockY-3*g_dpiScale,
+                blockX+totalWidth+3*g_dpiScale, blockY+totalHeight+3*g_dpiScale);
             float r = 8*g_dpiScale;
             if (SUCCEEDED(g_dc->CreateSolidColorBrush(D2D1::ColorF(0x181825, 0.75f), &fill)) &&
                 SUCCEEDED(g_dc->CreateSolidColorBrush(D2D1::ColorF(0x89b4fa, 1.f), &edge))) {
@@ -42026,8 +42389,6 @@ void LoadSettings() {
     g_settingsIssues.clear();
     g_settings = Settings{};
     g_settings.showSettingsErrors = false;
-    g_settings.keyMoveEnabled = false;
-    g_settings.dragEnabled = false;
     g_settings.pauseOnFullscreen = VizIntSetting(L"performance.hideWhenFullscreen") != 0;
     {
         PCWSTR placement = VizStringSetting(L"position.placement");
@@ -42036,13 +42397,37 @@ void LoadSettings() {
     }
     g_settings.followTaskbarAutoHide = VizIntSetting(L"performance.followTaskbarAutoHide") != 0;
     g_settings.pauseWhenObscured = VizIntSetting(L"performance.pauseWhenObscured") != 0;
-    g_settings.autoHideEnabled = false;
+    g_settings.autoHideEnabled = VizIntSetting(L"performance.fadeWhenQuiet") != 0;
+    {
+        int fadeDelay = VizIntSetting(L"performance.fadeDelaySeconds");
+        g_settings.autoHideDelaySeconds = fadeDelay > 0 ? std::clamp(fadeDelay, 1, 600) : 15;
+    }
     g_settings.mediaHideWhenCovered = false;
     auto number=[](PCWSTR name,int lo,int hi) { return std::clamp(VizIntSetting(name),lo,hi); };
     auto text=[](PCWSTR name) { PCWSTR p=VizStringSetting(name); std::wstring result=p?p:L""; Wh_FreeStringSetting(p); return result; };
     g_taskbarOffset = number(L"position.taskbarOffset",0,16000);
     g_taskbarVerticalOffset = number(L"position.verticalOffset",-128,128);
     g_mediaGap = number(L"media_controls.gap",0,200);
+    g_settings.keyMoveEnabled = VizIntSetting(L"position.keyMove") != 0;
+    {
+        std::wstring keys = text(L"position.keyMoveKeys");
+        g_settings.keyMoveKeys = keys == L"wasd" ? VizKeyMoveKeys::Wasd
+                               : keys == L"both" ? VizKeyMoveKeys::Both : VizKeyMoveKeys::Arrows;
+        int step = VizIntSetting(L"position.keyMoveStep");
+        g_settings.keyMoveStep = step > 0 ? std::min(step, 50) : 1;
+        int fastStep = VizIntSetting(L"position.keyMoveFastStep");
+        g_settings.keyMoveFastStep = fastStep > 0 ? std::min(fastStep, 200) : 10;
+    }
+    g_settings.dragEnabled = VizIntSetting(L"position.dragMove") != 0;
+    {
+        std::wstring button = text(L"position.dragButton");
+        g_settings.dragButton = button == L"left" ? VizDragButton::Left
+                              : button == L"right" ? VizDragButton::Right : VizDragButton::Middle;
+        std::wstring key = text(L"position.dragModifier");
+        g_settings.dragModifier = key == L"alt" ? VizDragModifier::Alt
+                                : key == L"shift" ? VizDragModifier::Shift
+                                : key == L"win" ? VizDragModifier::Win : VizDragModifier::Ctrl;
+    }
     std::wstring shape=text(L"appearance.shape");
     g_settings.shape=shape==L"mountain"?VizShape::Mountain:shape==L"mirror"?VizShape::Mirror:
         shape==L"wave"?VizShape::Wave:shape==L"breathe"?VizShape::Breathe:shape==L"dots"?VizShape::Dots:VizShape::Stereo;
@@ -42160,9 +42545,10 @@ DWORD WINAPI UiThreadProc(LPVOID) {
         Wh_Log(L"CoInitializeEx on UI thread failed, hr=0x%08X", comHr);
     }
 
-    // Desktop keyboard-position overrides do not apply to the taskbar mod.
-
     CreateMessageWindow();
+    // Drag and keyboard moves are opt-in: the input hooks only start when one is on.
+    LoadPositionOverride();
+    if (g_settings.keyMoveEnabled || g_settings.dragEnabled) InitInputHooks();
     CreateMediaControlWindow();
     CreateOverlayWindow();
     if (!g_overlayWnd && g_messageWnd) {
@@ -42208,6 +42594,7 @@ void WhTool_ModUninit() {
 
     g_unloading = true;
 
+    UninitInputHooks();
     StopRenderThread();
 
     if (g_overlayWnd) SendMessage(g_overlayWnd, WM_APP_CLEANUP, 0, 0);
@@ -42282,6 +42669,9 @@ void ApplySettingsChanged() {
     VizColorMode oldColorMode = g_settings.colorMode;
 
     LoadSettings();
+
+    if (g_settings.keyMoveEnabled || g_settings.dragEnabled) InitInputHooks();
+    else UninitInputHooks();
 
     // Creation at startup can fail (or the window can have been destroyed
     // since), and until now nothing retried -- turning Media Controls on in
@@ -42711,9 +43101,6 @@ enum class RevealTrigger { Never, Hover, Rest, Click };
 // GapClose: hide instantly, hold the gap a beat, then ease the row shut.
 enum class AnimKind { Accordion, GapClose };
 
-// Long enough for Windows' close churn to pass, short enough to read as one
-// motion.
-constexpr double kGapHoldMs = 250.0;
 
 // --- STATE ---
 
@@ -42729,6 +43116,8 @@ struct {
     std::atomic<CurveId> animationCurve;
     std::atomic<int> animationDurationMs;
     std::atomic<int> snappinessPct;
+    std::atomic<int> gapHoldMs;
+    std::atomic<int> ghostWindowMs;
 } g_settings;
 
 bool IsHoverLike(RevealTrigger t) {
@@ -43329,6 +43718,12 @@ void DetachSlides(FrameContext& ctx) {
 
 // Windows' domain: a parked container's running state is the husk's, not the
 // app's.
+// One tolerance for "off the bar": a button hanging past either edge is off,
+// even if its left edge is still inside the frame.
+bool IsOffBarX(double x, double width, double frameWidth) {
+    return frameWidth > 0 && (x < -1 || x + width > frameWidth + 1);
+}
+
 bool IsParkedOffBar(FrameContext& ctx, FrameworkElement const& button) {
     auto frame = ctx.frame.get();
     if (!frame) {
@@ -43338,7 +43733,7 @@ bool IsParkedOffBar(FrameContext& ctx, FrameworkElement const& button) {
         double x =
             button.TransformToVisual(frame).TransformPoint(Point{0, 0}).X;
         double frameWidth = frame.ActualWidth();
-        return x < -1 || (frameWidth > 0 && x > frameWidth);
+        return IsOffBarX(x, button.ActualWidth(), frameWidth);
     } catch (winrt::hresult_error const&) {
         return false;
     }
@@ -43546,8 +43941,7 @@ bool BuildAnimPlan(FrameContext& ctx,
                      .TransformPoint(Point{0, 0})
                      .X;
             double width = element.ActualWidth();
-            bool onBar = frameWidth <= 0 ||
-                         (*x >= -1 && *x + width <= frameWidth + 1);
+            bool onBar = !IsOffBarX(*x, width, frameWidth);
             // The promoted-slot state widens the button beside the chevron and
             // shifts its glyph, so track the glyph, not the edge.
             if (onBar) {
@@ -43584,16 +43978,29 @@ bool BuildAnimPlan(FrameContext& ctx,
 
     bool priorCollapse = ctx.appliedCollapse == 1;
     SetCollapseState(ctx, ctx.animButtons, targetCollapse);
+    // UpdateLayout can throw; never leave the row flipped or the applied
+    // state changed when it does. Restore the old state, then rethrow.
+    auto updateLayoutGuarded = [&]() {
+        try {
+            frame.UpdateLayout();
+        } catch (...) {
+            try {
+                SetCollapseState(ctx, ctx.animButtons, priorCollapse);
+            } catch (...) {
+            }
+            throw;
+        }
+    };
     // Hiding icons can pull others out of the overflow, which re-runs layout;
     // one pass measures a half-settled row.
     for (int pass = 0; pass < 3; pass++) {
-        frame.UpdateLayout();
+        updateLayoutGuarded();
     }
     // The flip can seat a retired container back in the row, on top of a
     // real icon; the pre-plan check ran while it was still collapsed.
     if (auto repeater = ctx.repeater.get()) {
         if (HidePhantomButtons(ctx, repeater, frame, L"plan") > 0) {
-            frame.UpdateLayout();
+            updateLayoutGuarded();
         }
     }
     try {
@@ -43665,7 +44072,7 @@ bool BuildAnimPlan(FrameContext& ctx,
         // keeps the final layout live from frame one instead.
         SetCollapseState(ctx, ctx.animButtons, priorCollapse);
         for (int pass = 0; pass < 3; pass++) {
-            frame.UpdateLayout();
+            updateLayoutGuarded();
         }
     }
 
@@ -43806,7 +44213,7 @@ void RestoreRepairedPhantoms(FrameContext& ctx, FrameworkElement frame) {
             if (FindVisibleIcon(element, 3)) {
                 why = L"has icon";
                 restore = true;
-            } else if (x < 0 || (frameWidth > 0 && x > frameWidth)) {
+            } else if (IsOffBarX(x, element.ActualWidth(), frameWidth)) {
                 why = L"off bar";
                 restore = true;
             }
@@ -43865,7 +44272,7 @@ int HidePhantomButtons(FrameContext& ctx,
             // Parked containers and overflow entries sit thousands of pixels
             // off-screen; not this check's business.
             double frameWidth = frame.ActualWidth();
-            if (candidate.x < 0 || (frameWidth > 0 && candidate.x > frameWidth)) {
+            if (IsOffBarX(candidate.x, child.ActualWidth(), frameWidth)) {
                 return false;
             }
             candidate.hasIcon = FindVisibleIcon(child, 3) != nullptr;
@@ -44307,7 +44714,7 @@ void OnRenderingTick(void* key) {
 
         if (!ctx->animSwapped) {
             double now = NowMs();
-            if (now - ctx->animStartMs < kGapHoldMs) {
+            if (now - ctx->animStartMs < (double)g_settings.gapHoldMs) {
                 return;
             }
             ctx->animSwapped = true;
@@ -45310,7 +45717,7 @@ void __cdecl TaskListButton_UpdateVisualStates_Hook(void* pThis) {
                 }
             }
             if (ctx && ctx->appliedCollapse == 1 &&
-                NowMs() - ctx->collapseLandedMs < 1000.0) {
+                NowMs() - ctx->collapseLandedMs < (double)g_settings.ghostWindowMs) {
                 if (winrt::get_class_name(element) ==
                         L"Taskbar.TaskListButton" &&
                     element.Visibility() == Visibility::Visible &&
@@ -45419,13 +45826,12 @@ bool ParseHotkey(std::wstring spec, UINT* modifiers, UINT* vk) {
 }
 
 // Never waits on a taskbar thread, or unload could strand the worker.
+// Never waits on a taskbar thread, or unload could strand the worker.
 void ToggleCollapse() {
     bool revealed = FlipReveal() == RevealState::Revealed;
     g_emptyHoverSinceTick = 0;
     g_lastPointerQualified = false;
-    g_instantApplyGen++;
     Wh_Log(L"Hotkey toggled reveal to %d", (int)revealed);
-    WakeAllFramesAsync();
 
     bool anyFrames;
     {
@@ -45825,6 +46231,10 @@ void LoadSettings() {
         std::clamp(Wh_GetIntSetting(L"AnimationDurationMs"), 0, 5000);
     g_settings.snappinessPct =
         std::clamp(Wh_GetIntSetting(L"SnappinessPct"), 0, 100);
+    g_settings.gapHoldMs =
+        std::clamp(Wh_GetIntSetting(L"GapHoldMs"), 0, 2000);
+    g_settings.ghostWindowMs =
+        std::clamp(Wh_GetIntSetting(L"GhostWindowMs"), 0, 5000);
 
     auto mode = WindhawkUtils::StringSetting::make(L"AnimationMode");
     g_settings.animationMode = wcscmp(mode.get(), L"slide") == 0
@@ -46286,6 +46696,16 @@ struct Settings {
     int chipStyle = 0;  // 0 mixed (day and temperature filled, month outlined), 1 filled, 2 outlined
     bool hideBubbleTail = false;
     double pillGap = 0;
+    int hourPadding = 1;  // 12-hour hour below 10: 0 none, 1 figure space, 2 leading zero
+    std::vector<std::wstring> weekdayNames;  // seven, Sunday first; empty for the defaults
+    std::vector<std::wstring> monthNames;    // twelve; empty for the defaults
+    bool monthFirst = false;
+    double trayEndPadding = 6;
+    bool trayHoverFill = false;
+    double trayHoverRadius = 10;
+    int weatherKeepHours = 3;
+    int conditionMaxChars = 0;
+    bool weatherPlaceholder = false;
 
     // Whether the weather can be fetched at all: it's opt-in, and the location
     // is only detected from the IP address if that's explicitly enabled.
@@ -46394,6 +46814,38 @@ Settings LoadSettings() {
     s.hideBubbleTail = Wh_GetIntSetting(L"hideBubbleTail");
     int pillGap = Wh_GetIntSetting(L"pillGap");
     s.pillGap = pillGap < 0 ? 0 : pillGap > 12 ? 12 : pillGap;
+
+    std::wstring hourPadding = str(L"hourPadding");
+    s.hourPadding = hourPadding == L"none" ? 0 : hourPadding == L"zero" ? 2 : 1;
+    // A list with the wrong number of names falls back to the built-in ones.
+    auto names = [&](PCWSTR name, size_t count) {
+        std::vector<std::wstring> out;
+        std::wstring text = Trim(str(name));
+        if (text.empty()) return out;
+        std::wstring_view view = text;
+        for (size_t start = 0;;) {
+            size_t comma = view.find(L',', start);
+            out.push_back(Trim(view.substr(
+                start, comma == std::wstring_view::npos ? std::wstring_view::npos : comma - start)));
+            if (comma == std::wstring_view::npos) break;
+            start = comma + 1;
+        }
+        if (out.size() != count) out.clear();
+        return out;
+    };
+    s.weekdayNames = names(L"weekdayNames", 7);
+    s.monthNames = names(L"monthNames", 12);
+    s.monthFirst = str(L"dateOrder") == L"monthFirst";
+    int trayEndPadding = Wh_GetIntSetting(L"trayEndPadding");
+    s.trayEndPadding = trayEndPadding < 0 ? 0 : trayEndPadding > 16 ? 16 : trayEndPadding;
+    s.trayHoverFill = Wh_GetIntSetting(L"trayHoverFill");
+    int trayHoverRadius = Wh_GetIntSetting(L"trayHoverRadius");
+    s.trayHoverRadius = trayHoverRadius < 2 ? 10 : trayHoverRadius > 16 ? 16 : trayHoverRadius;
+    int keepHours = Wh_GetIntSetting(L"weather.keepHours");
+    s.weatherKeepHours = keepHours < 1 ? 3 : keepHours > 24 ? 24 : keepHours;
+    int conditionMaxChars = Wh_GetIntSetting(L"weather.conditionMaxChars");
+    s.conditionMaxChars = conditionMaxChars < 0 ? 0 : conditionMaxChars > 40 ? 40 : conditionMaxChars;
+    s.weatherPlaceholder = Wh_GetIntSetting(L"weather.showPlaceholder");
 
     return s;
 }
@@ -46776,7 +47228,7 @@ void WeatherThreadProc(HANDLE stopEvent,
     constexpr ULONGLONG kMaxRetryMs = 10 * 60 * 1000;
 
     HINTERNET session =
-        WinHttpOpen(L"MicrographicsClock-WindhawkMod/1.0",
+        WinHttpOpen(L"SeamlessTaskbarClock-WindhawkMod/1.0",
                     WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
                     WINHTTP_NO_PROXY_BYPASS, 0);
     if (!session) {
@@ -46867,7 +47319,13 @@ void StartWeatherThread(const Settings& settings) {
 }
 
 WeatherData GetWeatherSnapshot() {
-    constexpr ULONGLONG kMaxAgeMs = 3 * 60 * 60 * 1000;
+    // Kept for clock.weather.keepHours, and never less than two update intervals so a
+    // long interval does not blank the weather between refreshes.
+    const ULONGLONG keepMs =
+        static_cast<ULONGLONG>(g_settings.weatherKeepHours) * 60 * 60 * 1000;
+    const ULONGLONG twoUpdatesMs =
+        static_cast<ULONGLONG>(g_settings.weatherUpdateMinutes) * 2 * 60 * 1000;
+    const ULONGLONG kMaxAgeMs = std::max(keepMs, twoUpdatesMs);
 
     std::lock_guard<std::mutex> lock(g_weatherMutex);
     WeatherData data = g_weather;
@@ -47441,9 +47899,16 @@ void SetTrayEnds(Panel panel, bool left, bool right) {
     if (!(panel.CornerRadius() == corners)) panel.CornerRadius(corners);
     // The hidden-icons end gets breathing room from its own padding; give the far end
     // the same room after the last icon so both ends of the dock match.
+    double room = g_settings.trayEndPadding;
     if (!left) {
-        Thickness pad{0.0, 0.0, right ? 6.0 : 0.0, 0.0};
+        Thickness pad{0.0, 0.0, right ? room : 0.0, 0.0};
         if (!(panel.Padding() == pad)) panel.Padding(pad);
+    } else {
+        // A piece that is both ends keeps its own left padding and takes the end room
+        // on the right; once something sits after it again, that room goes back.
+        Thickness pd = panel.Padding();
+        double want = right ? room : (room > 0 && pd.Right == room ? 0.0 : pd.Right);
+        if (pd.Right != want) panel.Padding({pd.Left, pd.Top, want, pd.Bottom});
     }
 }
 
@@ -47500,7 +47965,8 @@ void UpdateTrayEnds() {
                         Thickness b = p.BorderThickness();
                         if (b.Left != 0 || b.Right != 0) p.BorderThickness({0, b.Top, 0, b.Bottom});
                         Thickness pd = p.Padding();
-                        if (pd.Right == 6.0) p.Padding({pd.Left, pd.Top, 0, pd.Bottom});
+                        if (g_settings.trayEndPadding > 0 && pd.Right == g_settings.trayEndPadding)
+                            p.Padding({pd.Left, pd.Top, 0, pd.Bottom});
                     };
                     if (auto grid = item.panel.try_as<Controls::Grid>()) collapse(grid);
                     else if (auto stack = item.panel.try_as<Controls::StackPanel>()) collapse(stack);
@@ -47578,8 +48044,10 @@ void AddTrayHover(Controls::Grid grid) {
     }
     Controls::Border layer;
     layer.IsHitTestVisible(false);
-    layer.CornerRadius({10, 10, 10, 10});
-    layer.Background(house::HoverFill());
+    double radius = g_settings.trayHoverRadius;
+    layer.CornerRadius({radius, radius, radius, radius});
+    // Hover lights the edge only, like every other hover; the fill is opt-in.
+    if (g_settings.trayHoverFill) layer.Background(house::HoverFill());
     layer.BorderBrush(IslandEdgeBrush(true));
     layer.BorderThickness({2, 2, 2, 2});
     layer.Opacity(0);
@@ -47587,8 +48055,26 @@ void AddTrayHover(Controls::Grid grid) {
     fade.Duration(std::chrono::milliseconds(150));
     layer.OpacityTransition(fade);
     auto weak = winrt::make_weak(layer);
-    auto entered = grid.PointerEntered([weak](auto const&, auto const&) {
-        if (auto item = weak.get()) item.Opacity(1);
+    auto weakGrid = winrt::make_weak(grid);
+    auto entered = grid.PointerEntered([weak, weakGrid](auto const&, auto const&) {
+        auto item = weak.get();
+        if (!item) return;
+        // A hover on a dock piece (the hidden-icons end, the quick settings end)
+        // follows that piece's current corners, square at a join, inside its 2 px edge.
+        try {
+            if (auto owner = weakGrid.get()) {
+                for (auto const& segment : g_traySegments) {
+                    if (segment.panel != owner) continue;
+                    CornerRadius c = owner.CornerRadius();
+                    auto inner = [](double v) { return v > 2.0 ? v - 2.0 : 0.0; };
+                    CornerRadius want{inner(c.TopLeft), inner(c.TopRight),
+                                      inner(c.BottomRight), inner(c.BottomLeft)};
+                    if (!(item.CornerRadius() == want)) item.CornerRadius(want);
+                    break;
+                }
+            }
+        } catch (...) {}
+        item.Opacity(1);
     });
     auto exited = grid.PointerExited([weak](auto const&, auto const&) {
         if (auto item = weak.get()) item.Opacity(0);
@@ -47745,9 +48231,13 @@ DisplayState GetDisplayState(const SYSTEMTIME& time,
                                          L"SEP", L"OCT", L"NOV", L"DEC"};
 
     DisplayState state;
-    state.weekday = kWeekdays[time.wDayOfWeek % 7];
+    state.weekday = g_settings.weekdayNames.size() == 7
+                        ? g_settings.weekdayNames[time.wDayOfWeek % 7]
+                        : std::wstring(kWeekdays[time.wDayOfWeek % 7]);
     state.day = std::to_wstring(time.wDay);
-    state.month = kMonths[(time.wMonth + 11) % 12];
+    state.month = g_settings.monthNames.size() == 12
+                      ? g_settings.monthNames[(time.wMonth + 11) % 12]
+                      : std::wstring(kMonths[(time.wMonth + 11) % 12]);
 
     auto twoDigits = [](int value) {
         std::wstring s = std::to_wstring(value);
@@ -47759,6 +48249,9 @@ DisplayState GetDisplayState(const SYSTEMTIME& time,
     } else {
         int hour = time.wHour % 12;
         state.time = std::to_wstring(hour ? hour : 12);
+        // A figure space is as wide as a digit, so 9:05 lines up with 10:05.
+        if (state.time.size() < 2 && g_settings.hourPadding == 1) state.time = L"\u2007" + state.time;
+        else if (state.time.size() < 2 && g_settings.hourPadding == 2) state.time = L"0" + state.time;
     }
     state.time += L":" + twoDigits(time.wMinute);
     if (g_settings.showSeconds) {
@@ -47776,6 +48269,13 @@ DisplayState GetDisplayState(const SYSTEMTIME& time,
         state.unit = weather.fahrenheit ? L"F" : L"C";
         state.condition = description.label;
         state.icon = description.icon;
+    } else if (g_settings.ShouldFetchWeather() && g_settings.weatherPlaceholder) {
+        // No reading yet, or the last one is too old: hold the row's place.
+        state.hasWeather = true;
+        state.temperature = L"--";
+        state.unit = g_settings.weatherFahrenheit ? L"F" : L"C";
+        state.condition = L"--";
+        state.icon = WeatherIcon::Cloud;
     }
 
     return state;
@@ -47904,6 +48404,8 @@ Controls::TextBlock MakeText(const BuildContext& context,
     block.Foreground(brush);
     // Trim the line box to the cap height, to center the text optically.
     block.TextLineBounds(TextLineBounds::Tight);
+    // Only bites when a width limit is set, like clock.weather.conditionMaxChars.
+    block.TextTrimming(winrt::Windows::UI::Xaml::TextTrimming::CharacterEllipsis);
     block.IsTextScaleFactorEnabled(false);
     block.VerticalAlignment(VerticalAlignment::Center);
     block.HorizontalAlignment(HorizontalAlignment::Center);
@@ -48055,11 +48557,15 @@ void BuildClockFace(ClockInstance& instance,
         weekday.Margin({0, 0, f * 0.38, 0});
         items.Append(weekday);
 
-        // The two pills touch at their tips unless clock.pillGap spaces them.
-        items.Append(MakePill(context, state.day, true));
+        // The two pills touch at their tips unless clock.pillGap spaces them;
+        // clock.dateOrder picks which comes first.
+        auto day = MakePill(context, state.day, true);
         auto month = MakePill(context, state.month, false);
-        month.Margin({g_settings.pillGap, 0, 0, 0});
-        items.Append(month);
+        auto first = g_settings.monthFirst ? month : day;
+        auto second = g_settings.monthFirst ? day : month;
+        second.Margin({g_settings.pillGap, 0, 0, 0});
+        items.Append(first);
+        items.Append(second);
 
         auto time = MakeText(context, state.time, context.textBrush);
         time.Margin({f * 0.5, 0, 0, 0});
@@ -48095,7 +48601,13 @@ void BuildClockFace(ClockInstance& instance,
             Wh_Log(L"Failed to create the weather icon: %08X", e.code().value);
         }
 
-        items.Append(MakeBubble(context, state.condition));
+        auto bubble = MakeBubble(context, state.condition);
+        if (g_settings.conditionMaxChars > 0) {
+            // About 0.62 em per letter in the monospaced clock font, plus the pill ends.
+            bubble.MaxWidth(std::round(g_settings.conditionMaxChars * f * 0.62 +
+                                       2 * m.pillPadding + m.pillHeight * 0.16));
+        }
+        items.Append(bubble);
 
         rows.Append(row);
     }
@@ -48483,6 +48995,7 @@ bool RunFromWindowThread(HWND hWnd,
     struct RUN_FROM_WINDOW_THREAD_PARAM {
         RunFromWindowThreadProc_t proc;
         void* procParam;
+        bool invoked;
     };
 
     DWORD dwThreadId = GetWindowThreadProcessId(hWnd, nullptr);
@@ -48505,6 +49018,7 @@ bool RunFromWindowThread(HWND hWnd,
                         reinterpret_cast<RUN_FROM_WINDOW_THREAD_PARAM*>(
                             cwp->lParam);
                     param->proc(param->procParam);
+                    param->invoked = true;
                 }
             }
 
@@ -48512,18 +49026,29 @@ bool RunFromWindowThread(HWND hWnd,
         },
         nullptr, dwThreadId);
     if (!hook) {
+        Wh_Log(L"SetWindowsHookEx failed for taskbar thread %u: %u", dwThreadId,
+               GetLastError());
         return false;
     }
 
     RUN_FROM_WINDOW_THREAD_PARAM param;
     param.proc = proc;
     param.procParam = procParam;
+    param.invoked = false;
     SendMessage(hWnd, runFromWindowThreadRegisteredMsg, 0,
                 reinterpret_cast<LPARAM>(&param));
 
-    UnhookWindowsHookEx(hook);
+    if (!UnhookWindowsHookEx(hook)) {
+        Wh_Log(L"UnhookWindowsHookEx failed for taskbar thread %u: %u", dwThreadId,
+               GetLastError());
+    }
 
-    return true;
+    // SendMessage only returns after the taskbar thread handled the message, so the
+    // flag is final here. False means the callback never ran there.
+    if (!param.invoked) {
+        Wh_Log(L"Taskbar thread dispatch failed for thread %u", dwThreadId);
+    }
+    return param.invoked;
 }
 
 using TrayUI_StartTaskbar_t = void(WINAPI*)(void* pThis);
@@ -49216,6 +49741,9 @@ static std::unordered_set<void*> s_trayOverflowToolTips;
 static std::mutex s_toolTipsMutex;
 
 static bool IsAreaSuppressed(ToolTipArea area) {
+    if (area == ToolTipArea::Unknown) {
+        return false;
+    }
     if (area == ToolTipArea::TrayOverflow) {
         return g_settings.hideTrayOverflowTooltips.load(
             std::memory_order_relaxed);
@@ -49437,7 +49965,7 @@ static ToolTipArea IdentifyToolTipArea(void* pThis) {
         return callerArea;
     }
 
-    return ToolTipArea::TaskbarApp;
+    return ToolTipArea::Unknown;
 }
 
 using CreateWindowExW_t = decltype(&CreateWindowExW);
@@ -49594,7 +50122,7 @@ static BOOL WINAPI SystemParametersInfoW_Hook(UINT uiAction,
                 *static_cast<UINT*>(pvParam) = 0;
             } else {
                 *static_cast<UINT*>(pvParam) =
-                    static_cast<UINT>((delayMs + 1) / 2);
+                    static_cast<UINT>(delayMs);
             }
             return TRUE;
         }
@@ -49684,13 +50212,16 @@ static bool SuppressToolTip(void* pToolTip) {
 
     // Install global hook on ToolTip::put_IsOpen exactly once if not already hooked eagerly
     if (!g_putIsOpenHooked.exchange(true)) {
-        WindhawkUtils::SetFunctionHook(
+        if (WindhawkUtils::SetFunctionHook(
             reinterpret_cast<void*>(put_IsOpen),
             reinterpret_cast<void*>(ToolTip_put_IsOpen_Hook),
-            reinterpret_cast<void**>(&g_toolTipPutIsOpenOriginal));
-        Wh_ApplyHookOperations();
-        Wh_Log(
-            L"[HOOK] Hooked ToolTip::put_IsOpen on first live instance");
+            reinterpret_cast<void**>(&g_toolTipPutIsOpenOriginal))) {
+            Wh_ApplyHookOperations();
+            Wh_Log(
+                L"[HOOK] Hooked ToolTip::put_IsOpen on first live instance");
+        } else {
+            g_putIsOpenHooked.store(false, std::memory_order_relaxed);
+        }
     }
 
     // Immediately close the tooltip instance
@@ -49776,14 +50307,17 @@ static void WINAPI EagerHookToolTipOnTaskbarThread(void* /*procParam*/) {
                 auto put_IsOpen =
                     reinterpret_cast<ToolTip_put_IsOpen_t>(vtable[9]);
                 if (!g_putIsOpenHooked.exchange(true)) {
-                    WindhawkUtils::SetFunctionHook(
+                    if (WindhawkUtils::SetFunctionHook(
                         reinterpret_cast<void*>(put_IsOpen),
                         reinterpret_cast<void*>(ToolTip_put_IsOpen_Hook),
-                        reinterpret_cast<void**>(&g_toolTipPutIsOpenOriginal));
-                    Wh_ApplyHookOperations();
-                    Wh_Log(
-                        L"[HOOK] Hooked ToolTip::put_IsOpen eagerly on "
-                        L"Taskbar UI thread");
+                        reinterpret_cast<void**>(&g_toolTipPutIsOpenOriginal))) {
+                        Wh_ApplyHookOperations();
+                        Wh_Log(
+                            L"[HOOK] Hooked ToolTip::put_IsOpen eagerly on "
+                            L"Taskbar UI thread");
+                    } else {
+                        g_putIsOpenHooked.store(false, std::memory_order_relaxed);
+                    }
                 }
             }
         }
@@ -50647,9 +51181,10 @@ Color ColorSetting(PCWSTR name, Color fallback) {
 
 int IntSetting(PCWSTR name, int fallback, int low, int high) {
     // Windhawk returns 0 for a cleared number field; 0 is valid for some fields,
-    // so only out-of-range values fall back.
+    // so values are clamped to the allowed range instead of being thrown away.
     int value = Wh_GetIntSetting(name);
-    return value < low || value > high ? fallback : value;
+    (void)fallback;
+    return std::clamp(value, low, high);
 }
 
 void ApplyFolderLooks(Settings& s);
@@ -51736,8 +52271,6 @@ struct DrawerState {
     bool closing{};
     bool innerCloseAnimating{};
     bool innerCloseReady{};
-    bool groupCloseAnimating{};
-    bool groupCloseReady{};
     HWND outerWindow{};
     void* nativeManager{};
     // Seamless look: the native panel background and the footer button parts.
@@ -51770,12 +52303,8 @@ struct DrawerState {
     // Folder groups: three footer buttons, each holding collected icons.
     Controls::Grid footerGrid{nullptr};
     Controls::Button groupButtons[3]{nullptr};
-    Flyout groupFlyout{nullptr};
-    ItemsControl groupItems{nullptr};
     winrt::event_token groupClicks[3]{};
     winrt::event_token groupMenus[3]{};
-    winrt::event_token groupClosing{};
-    winrt::event_token groupClosed{};
     int groupOpen{-1};
     // While a folder is open the drawer's own list shows its icons: the list
     // it replaced, and the folder list put in its place.
@@ -52640,7 +53169,7 @@ void ShowGroupMenu(DrawerState& state, int slot) {
     };
 
     size_t held = 0;
-    PCWSTR emptyText = L"Empty folder";
+    PCWSTR emptyText = Text(L"Empty folder", L"\u6e05\u7a7a\u6587\u4ef6\u5939");
     bool emptyEnabled = false;
     std::function<void()> emptyAction;
     if (slot < 3) {
@@ -52671,14 +53200,15 @@ void ShowGroupMenu(DrawerState& state, int slot) {
                 }
             }
         }
-        emptyText = healthy ? L"Empty folder" : L"Reset saved collection";
+        emptyText = healthy ? Text(L"Empty folder", L"\u6e05\u7a7a\u6587\u4ef6\u5939")
+                              : Text(L"Reset saved collection", L"\u91cd\u7f6e\u5df2\u4fdd\u5b58\u7684\u56fe\u6807");
         emptyEnabled = !healthy || anyOverflow;
         emptyAction = [] { EmptyOverflowFolder(); };
     }
 
     if (held == 0) {
         Controls::MenuFlyoutItem hint;
-        hint.Text(L"Drag tray icons here");
+        hint.Text(Text(L"Drag tray icons here", L"\u5c06\u6258\u76d8\u56fe\u6807\u62d6\u5230\u8fd9\u91cc"));
         hint.IsEnabled(false);
         look(hint);
         state.picker.Items().Append(hint);
@@ -52696,7 +53226,7 @@ void ShowGroupMenu(DrawerState& state, int slot) {
     Color currentColor = slot == 3 ? s.chevronColor : s.groupColors[slot];
 
     Controls::MenuFlyoutSubItem icons;
-    icons.Text(L"Icon");
+    icons.Text(Text(L"Icon", L"\u56fe\u6807"));
     icons.Icon(glyphIcon(currentGlyph, currentColor));
     look(icons);
     for (auto const& choice : kFolderGlyphs) {
@@ -52713,7 +53243,7 @@ void ShowGroupMenu(DrawerState& state, int slot) {
     state.picker.Items().Append(icons);
 
     Controls::MenuFlyoutSubItem colors;
-    colors.Text(L"Color");
+    colors.Text(Text(L"Color", L"\u989c\u8272"));
     colors.Icon(glyphIcon(L"\xE790", currentColor));  // Color.
     look(colors);
     for (auto const& choice : kFolderColors) {
@@ -52729,9 +53259,15 @@ void ShowGroupMenu(DrawerState& state, int slot) {
     }
     state.picker.Items().Append(colors);
 
-    state.picker.Items().Append(Controls::MenuFlyoutSeparator());
+    auto separator = Controls::MenuFlyoutSeparator();
+    if (styled) {
+        auto divider = Media::SolidColorBrush(s.dividerColor);
+        separator.Foreground(divider);
+        separator.Background(divider);
+    }
+    state.picker.Items().Append(separator);
     Controls::MenuFlyoutItem settings;
-    settings.Text(L"Settings");
+    settings.Text(Text(L"Settings", L"\u8bbe\u7f6e"));
     settings.Icon(glyphIcon(L"\xE713", s.text));  // Settings.
     look(settings);
     onClick(settings, [] { ::stset::OpenSettingsWindow(); });
@@ -52863,10 +53399,6 @@ void RemoveDrawer() noexcept {
         if (state.groupMenus[slot].value && state.groupButtons[slot])
             state.groupButtons[slot].ContextRequested(state.groupMenus[slot]);
     }
-    if (state.groupClosing.value)
-        state.groupFlyout.Closing(state.groupClosing);
-    if (state.groupClosed.value)
-        state.groupFlyout.Closed(state.groupClosed);
     if (state.loaded.value)
         state.root.Loaded(state.loaded);
     if (state.unloaded.value)
@@ -52908,9 +53440,7 @@ void RemoveDrawer() noexcept {
         if (state.inner)
             state.inner.Hide();
     });
-    CleanupStep(L"Hide folder group flyout", [&] {
-        if (state.groupFlyout)
-            state.groupFlyout.Hide();
+    CleanupStep(L"Close folder view", [&] {
         CloseFolderView(state);
     });
     // Detach inner views first. An unrelated cleanup failure must never skip
@@ -52973,8 +53503,12 @@ Color WithAlpha(Color color, double factor) {
 
 Media::Brush MakeBackgroundBrush(Settings const& s) {
     double strength = s.backgroundOpacity / 100.0;
-    if (!s.acrylic)
-        return Media::SolidColorBrush(WithAlpha(s.background, strength));
+    if (!s.acrylic) {
+        // Solid means solid: fully opaque behind the text.
+        Color opaque = s.background;
+        opaque.A = 255;
+        return Media::SolidColorBrush(opaque);
+    }
     Color opaque = s.background;
     opaque.A = 255;
     Media::AcrylicBrush brush;
@@ -52986,7 +53520,7 @@ Media::Brush MakeBackgroundBrush(Settings const& s) {
     brush.TintOpacity(strength * (s.background.A / 255.0));
     brush.TintLuminosityOpacity(
         winrt::Windows::Foundation::IReference<double>(s.luminosity / 100.0));
-    brush.FallbackColor(WithAlpha(opaque, 0.85));
+    brush.FallbackColor(WithAlpha(opaque, strength * (s.background.A / 255.0)));
     return brush;
 }
 
@@ -53028,10 +53562,30 @@ bool PanelInUpperHalf(DrawerState const& state) {
     return (rect.top + rect.bottom) / 2 < (monitor.rcMonitor.top + monitor.rcMonitor.bottom) / 2;
 }
 
+// Away from the taskbar: read the work-area inset to find the taskbar edge.
+Placement AutoPlacement(DrawerState const& state) {
+    RECT rect;
+    MONITORINFO monitor{sizeof(monitor)};
+    if (state.outerWindow && GetWindowRect(state.outerWindow, &rect) &&
+        GetMonitorInfoW(MonitorFromWindow(state.outerWindow, MONITOR_DEFAULTTONEAREST), &monitor)) {
+        RECT const& work = monitor.rcWork;
+        RECT const& area = monitor.rcMonitor;
+        if (work.left > area.left)
+            return Placement::Right;
+        if (work.right < area.right)
+            return Placement::Left;
+        if (work.top > area.top)
+            return Placement::Below;
+        if (work.bottom < area.bottom)
+            return Placement::Above;
+    }
+    return PanelInUpperHalf(state) ? Placement::Below : Placement::Above;
+}
+
 Placement EffectivePlacement(DrawerState const& state, Settings const& s) {
     if (s.placement != Placement::Auto)
         return s.placement;
-    return PanelInUpperHalf(state) ? Placement::Below : Placement::Above;
+    return AutoPlacement(state);
 }
 
 Controls::Primitives::FlyoutPlacementMode InnerPlacementMode(DrawerState const& state,
@@ -53079,6 +53633,37 @@ PCWSTR ChevronGlyph(DrawerState const& state, Settings const& s) {
     return L"\xE70E";  // ChevronUp, the original glyph.
 }
 
+float TrayMotionScale() {
+        BOOL winAnim = TRUE;
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &winAnim, 0);
+        if (!winAnim) return 0.0f;
+        auto parseLevel = [](PCWSTR s) -> float {
+            if (!_wcsicmp(s, L"veryQuick")) return 0.5f;
+            if (!_wcsicmp(s, L"quick")) return 0.75f;
+            if (!_wcsicmp(s, L"relaxed")) return 1.5f;
+            if (!_wcsicmp(s, L"slow")) return 2.0f;
+            if (!_wcsicmp(s, L"normal")) return 1.0f;
+            return -1.0f;
+        };
+        DWORD en = 1, sz = sizeof(en);
+        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Enabled",
+                         RRF_RT_REG_DWORD, nullptr, &en, &sz) == ERROR_SUCCESS && !en)
+            return 0.0f;
+        WCHAR sp[32]{};
+        sz = sizeof(sp);
+        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
+                         RRF_RT_REG_SZ, nullptr, sp, &sz) == ERROR_SUCCESS) {
+            float sc = parseLevel(sp);
+            if (sc > 0.0f) return sc;
+        }
+        DWORD pct = 100;
+        sz = sizeof(pct);
+        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
+                         RRF_RT_REG_DWORD, nullptr, &pct, &sz) == ERROR_SUCCESS)
+            return std::clamp((float)pct, 25.0f, 400.0f) / 100.0f;
+        return 1.0f;
+}
+
 void AnimateArrow(DrawerState& state) {
     if (!state.arrowRotation)
         return;
@@ -53087,11 +53672,17 @@ void AnimateArrow(DrawerState& state) {
     double target = state.open && s.theme && s.rotate && arrow ? 180.0 : 0.0;
     if (state.arrowRotation.Angle() == target)
         return;
+    float scale = TrayMotionScale();
+    if (scale <= 0.0f) {
+        state.arrowRotation.Angle(target);
+        return;
+    }
     using namespace Media::Animation;
     DoubleAnimation animation;
     animation.To(winrt::Windows::Foundation::IReference<double>(target));
+    int durationMs = std::clamp((int)lroundf(220.0f * scale), 40, 1200);
     animation.Duration(DurationHelper::FromTimeSpan(
-        winrt::Windows::Foundation::TimeSpan{std::chrono::milliseconds(220)}));
+        winrt::Windows::Foundation::TimeSpan{std::chrono::milliseconds(durationMs)}));
     CubicEase ease;
     ease.EasingMode(EasingMode::EaseOut);
     animation.EasingFunction(ease);
@@ -53104,16 +53695,33 @@ void AnimateArrow(DrawerState& state) {
     state.arrowStoryboard.Begin();
 }
 
+// What the second drawer will show: tucked icons minus the ones in folders.
+size_t VisibleOverflowCount(DrawerState const& state) {
+    return state.selectedModels.size() > state.groupedCount
+               ? state.selectedModels.size() - state.groupedCount
+               : 0;
+}
+
 void UpdateCount(DrawerState& state) {
     if (!state.countText)
         return;
     auto s = CurrentSettings();
-    size_t count = state.selectedModels.size();
-    bool show = s.theme && s.showCount && count > 0 && !state.accessibility.HighContrast();
+    size_t count = VisibleOverflowCount(state);
+    bool show = s.theme && s.showCount && count > 0;
     state.countText.Text(std::to_wstring(count));
     state.countText.Visibility(show ? Visibility::Visible : Visibility::Collapsed);
     state.chevron.Width(show ? std::numeric_limits<double>::quiet_NaN() : 32.0);
     state.chevron.Padding(show ? Thickness{10, 0, 12, 0} : Thickness{0, 0, 0, 0});
+    bool canOpen = state.open || count > 0;
+    state.chevron.IsEnabled(canOpen);
+    if (canOpen && count == 0) {
+        // Open with nothing to show: keep the button usable to close.
+    } else if (!canOpen) {
+        Controls::ToolTipService::SetToolTip(state.chevron,
+            winrt::box_value(winrt::hstring(Text(L"Nothing hidden", L"\u6ca1\u6709\u9690\u85cf\u7684\u56fe\u6807"))));
+    } else {
+        state.chevron.ClearValue(Controls::ToolTipService::ToolTipProperty());
+    }
 }
 
 void ApplyPanelLook(DrawerState& state, Settings const& s, bool themed) {
@@ -53170,11 +53778,6 @@ void ApplyFlyoutLooks(DrawerState& state, Settings const& s, bool themed) {
             MakePresenterStyle(winrt::xaml_typename<Controls::FlyoutPresenter>(), s, s.innerPadding));
     else
         state.inner.ClearValue(Controls::Flyout::FlyoutPresenterStyleProperty());
-    if (themed && s.matchStyle)
-        state.groupFlyout.FlyoutPresenterStyle(
-            MakePresenterStyle(winrt::xaml_typename<Controls::FlyoutPresenter>(), s, s.innerPadding));
-    else
-        state.groupFlyout.ClearValue(Controls::Flyout::FlyoutPresenterStyleProperty());
     if (themed && s.styleMenu)
         state.picker.MenuFlyoutPresenterStyle(MakePresenterStyle(
             winrt::xaml_typename<Controls::MenuFlyoutPresenter>(), s, std::nullopt));
@@ -53303,18 +53906,20 @@ void UpdateDrawerAppearance(DrawerState& state) {
             auto& button = state.groupButtons[slot];
             if (!button)
                 continue;
-            bool show = themed && s.groupEnabled[slot];
+            bool show = (themed || highContrast) && s.groupEnabled[slot];
             button.Visibility(show ? Visibility::Visible : Visibility::Collapsed);
             button.Height(state.chevron.Height());
             if (!show)
                 continue;
             if (auto icon = button.Content().try_as<Controls::FontIcon>()) {
                 icon.Glyph(state.groupOpen == slot ? L"\xE838" : GroupGlyph(s.groupGlyphs[slot]));
-                icon.Foreground(brush(s.groupColors[slot]));
+                icon.Foreground(highContrast
+                                      ? brush(UISettings{}.GetColorValue(UIColorType::Foreground))
+                                      : brush(s.groupColors[slot]));
             }
-            PCWSTR fallback = slot == 0 ? L"Left folder"
-                              : slot == 1 ? L"Centre folder"
-                                          : L"Right folder";
+            PCWSTR fallback = slot == 0 ? Text(L"Left folder", L"\u5de6\u4fa7\u6587\u4ef6\u5939")
+                              : slot == 1 ? Text(L"Centre folder", L"\u4e2d\u95f4\u6587\u4ef6\u5939")
+                                          : Text(L"Right folder", L"\u53f3\u4fa7\u6587\u4ef6\u5939");
             Automation::AutomationProperties::SetName(
                 button, s.groupNames[slot].empty() ? fallback : s.groupNames[slot].c_str());
             Controls::ToolTipService::SetToolTip(
@@ -53350,7 +53955,7 @@ void UpdateDrawerAppearance(DrawerState& state) {
         state.footer.Margin(Thickness{width, 0, width, width});
         state.footer.CornerRadius(CornerRadius{0, 0, inner, inner});
         b.normal.Color(Color{0, 0, 0, 0});
-        b.hover.Color(s.hoverColor);
+        b.hover.Color(Color{0, 0, 0, 0});
         b.pressed.Color(s.pressedColor);
         b.foreground.Color(s.chevronColor);
         b.border.Color(Color{0, 0, 0, 0});
@@ -53364,7 +53969,7 @@ void UpdateDrawerAppearance(DrawerState& state) {
         state.footer.Margin(Thickness{0, 0, 0, 0});
         state.footer.CornerRadius(CornerRadius{0, 0, 8, 8});
         b.normal.Color(dark ? Color{22, 255, 255, 255} : Color{10, 0, 0, 0});
-        b.hover.Color(dark ? Color{36, 255, 255, 255} : Color{18, 0, 0, 0});
+        b.hover.Color(b.normal.Color());
         b.pressed.Color(dark ? Color{14, 255, 255, 255} : Color{8, 0, 0, 0});
         b.foreground.Color(dark ? Color{255, 255, 255, 255} : Color{228, 0, 0, 0});
         b.border.Color(dark ? Color{20, 255, 255, 255} : Color{16, 0, 0, 0});
@@ -53388,7 +53993,7 @@ void UpdateDrawerAppearance(DrawerState& state) {
 }
 
 void ShowInner(DrawerState& state) {
-    if (state.selectedModels.empty() || state.open)
+    if (VisibleOverflowCount(state) == 0 || state.open)
         return;
     auto s = CurrentSettings();
     if (state.arrow)
@@ -53415,7 +54020,7 @@ void TryAutoOpen(DrawerState& state) {
 
 // Opens one folder group's flyout with the same icon template as the drawer.
 void ShowGroupFlyout(DrawerState& state, int slot) {
-    if (slot < 0 || slot >= 3 || !state.groupButtons[slot] || !state.groupFlyout)
+    if (slot < 0 || slot >= 3 || !state.groupButtons[slot])
         return;
     std::vector<std::wstring> keys;
     if (!ReadGroup(slot, keys))
@@ -53555,8 +54160,8 @@ Controls::Border CreateDrawerFooter() {
         group.Resources().Insert(winrt::box_value(L"ButtonBorderBrushPointerOver"), b.borderHover);
         group.Resources().Insert(winrt::box_value(L"ButtonBorderBrushPressed"), b.borderPressed);
         Controls::FontIcon icon;
-        icon.FontFamily(Media::FontFamily(L"Segoe Fluent Icons"));
-        icon.FontSize(13);
+        icon.FontFamily(Media::FontFamily(L"Segoe Fluent Icons,Segoe MDL2 Assets"));
+        icon.FontSize(12);
         group.Content(icon);
         footerHost.Children().Append(group);
     }
@@ -53890,20 +54495,12 @@ void InstallDrawer(Grid const& root) {
     for (int slot = 0; slot < 3; ++slot)
         state->groupButtons[slot] = state->footerGrid.Children().GetAt(slot).as<Button>();
     state->inner = Flyout();
-    state->groupFlyout = Flyout();
-    state->groupItems = ItemsControl();
-    state->groupFlyout.ShouldConstrainToRootBounds(false);
-    state->groupFlyout.Placement(Controls::Primitives::FlyoutPlacementMode::Top);
-    state->groupItems.MinWidth(40);
-    state->groupItems.MinHeight(40);
-    state->groupItems.Background(Media::SolidColorBrush(Color{0, 0, 0, 0}));
-    state->groupFlyout.Content(state->groupItems);
     state->innerItems = ItemsControl();
     state->picker = Controls::MenuFlyout();
     state->menuTimer = DispatcherTimer();
     state->menuTimer.Interval(winrt::Windows::Foundation::TimeSpan{std::chrono::milliseconds(100)});
     auto arrow = Controls::FontIcon();
-    arrow.FontFamily(Media::FontFamily(L"Segoe Fluent Icons"));
+    arrow.FontFamily(Media::FontFamily(L"Segoe Fluent Icons,Segoe MDL2 Assets"));
     arrow.Glyph(L"\xE70E");  // Official ChevronUp font asset, not a literal caret.
     arrow.FontSize(12);
     arrow.RenderTransformOrigin(winrt::Windows::Foundation::Point{0.5f, 0.5f});
@@ -53986,7 +54583,7 @@ void InstallDrawer(Grid const& root) {
             if (!g_drawer || g_unloading)
                 return;
             auto& state = *g_drawer;
-            if (state.selectedModels.empty())
+            if (VisibleOverflowCount(state) == 0 && !state.open)
                 return;
             if (state.open)
                 state.inner.Hide();
@@ -54041,128 +54638,8 @@ void InstallDrawer(Grid const& root) {
             });
     }
     auto drawerMotionScale = []() -> float {
-        BOOL winAnim = TRUE;
-        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &winAnim, 0);
-        if (!winAnim) return 0.0f;
-        auto parseLevel = [](PCWSTR s) -> float {
-            if (!_wcsicmp(s, L"veryQuick")) return 0.5f;
-            if (!_wcsicmp(s, L"quick")) return 0.75f;
-            if (!_wcsicmp(s, L"relaxed")) return 1.5f;
-            if (!_wcsicmp(s, L"slow")) return 2.0f;
-            if (!_wcsicmp(s, L"normal")) return 1.0f;
-            return -1.0f;
-        };
-        DWORD en = 1, sz = sizeof(en);
-        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Enabled",
-                         RRF_RT_REG_DWORD, nullptr, &en, &sz) == ERROR_SUCCESS && !en)
-            return 0.0f;
-        WCHAR sp[32]{};
-        sz = sizeof(sp);
-        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
-                         RRF_RT_REG_SZ, nullptr, sp, &sz) == ERROR_SUCCESS) {
-            float sc = parseLevel(sp);
-            if (sc > 0.0f) return sc;
-        }
-        DWORD pct = 100;
-        sz = sizeof(pct);
-        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\Motion", L"Speed",
-                         RRF_RT_REG_DWORD, nullptr, &pct, &sz) == ERROR_SUCCESS)
-            return std::clamp((float)pct, 25.0f, 400.0f) / 100.0f;
-        return 1.0f;
+        return TrayMotionScale();
     };
-    current.groupClosing = current.groupFlyout.Closing(
-        [drawerMotionScale](Controls::Primitives::FlyoutBase const& sender,
-                            Controls::Primitives::FlyoutBaseClosingEventArgs const& args) noexcept {
-            UiCallbackScope callbackScope;
-            if (g_unloading || !g_runtimeAvailable)
-                return;
-            try {
-                if (!g_drawer) return;
-                if (ShouldHoldForMenu(*g_drawer)) {
-                    args.Cancel(true);
-                    Wh_Log(L"Group light-dismiss deferred while owned app menu is active");
-                    return;
-                }
-                if (g_drawer->groupCloseReady) {
-                    g_drawer->groupCloseReady = false;
-                    return;
-                }
-                if (g_drawer->groupCloseAnimating) {
-                    args.Cancel(true);
-                    return;
-                }
-                float scale = drawerMotionScale();
-                auto target = g_drawer->groupItems.try_as<FrameworkElement>();
-                if (scale <= 0.0f || !target) return;
-                args.Cancel(true);
-                g_drawer->groupCloseAnimating = true;
-                int ms = std::clamp((int)lroundf(120.0f * scale), 40, 600);
-                auto tf = target.RenderTransform().try_as<Media::CompositeTransform>();
-                if (!tf) {
-                    tf = Media::CompositeTransform();
-                    target.RenderTransform(tf);
-                }
-                Media::Animation::Storyboard sb;
-                Media::Animation::DoubleAnimation fade;
-                fade.To(0.0);
-                fade.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds(ms)));
-                Media::Animation::QuadraticEase fe;
-                fe.EasingMode(Media::Animation::EasingMode::EaseIn);
-                fade.EasingFunction(fe);
-                Media::Animation::Storyboard::SetTarget(fade, target);
-                Media::Animation::Storyboard::SetTargetProperty(fade, L"Opacity");
-                sb.Children().Append(fade);
-                Media::Animation::DoubleAnimation slide;
-                slide.To(-8.0);
-                slide.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds(ms)));
-                Media::Animation::QuadraticEase se;
-                se.EasingMode(Media::Animation::EasingMode::EaseIn);
-                slide.EasingFunction(se);
-                Media::Animation::Storyboard::SetTarget(slide, target);
-                Media::Animation::Storyboard::SetTargetProperty(
-                    slide, L"(UIElement.RenderTransform).(CompositeTransform.TranslateY)");
-                sb.Children().Append(slide);
-                auto finish = [sender]() {
-                    if (g_drawer) {
-                        g_drawer->groupCloseAnimating = false;
-                        g_drawer->groupCloseReady = true;
-                    }
-                    try { sender.Hide(); } catch (...) {
-                        if (g_drawer) g_drawer->groupCloseReady = false;
-                    }
-                };
-                sb.Completed([finish](auto const&, auto const&) { finish(); });
-                DispatcherTimer fb;
-                fb.Interval(winrt::Windows::Foundation::TimeSpan{std::chrono::milliseconds(ms + 120)});
-                auto tok = std::make_shared<winrt::event_token>();
-                *tok = fb.Tick([fb, tok, finish](auto const&, auto const&) mutable {
-                    try { fb.Stop(); fb.Tick(*tok); } catch (...) {}
-                    if (g_drawer && g_drawer->groupCloseAnimating) finish();
-                });
-                fb.Start();
-                sb.Begin();
-            } catch (...) {
-                if (g_drawer) g_drawer->groupCloseAnimating = false;
-                LogException(L"Keep folder group during app menu");
-            }
-        });
-    current.groupClosed = current.groupFlyout.Closed([](auto const&, auto const&) noexcept {
-        UiCallbackScope callbackScope;
-        if (g_unloading || !g_runtimeAvailable)
-            return;
-        if (g_drawer) {
-            g_drawer->groupOpen = -1;
-            g_drawer->groupCloseAnimating = false;
-            g_drawer->groupCloseReady = false;
-            try {
-                if (auto target = g_drawer->groupItems.try_as<FrameworkElement>()) {
-                    target.Opacity(1.0);
-                    if (auto tf = target.RenderTransform().try_as<Media::CompositeTransform>())
-                        tf.TranslateY(0.0);
-                }
-            } catch (...) {}
-        }
-    });
     current.opened = current.inner.Opened([drawerMotionScale](auto const&, auto const&) noexcept {
         UiCallbackScope callbackScope;
         if (g_unloading || !g_runtimeAvailable)
@@ -54187,13 +54664,29 @@ void InstallDrawer(Grid const& root) {
                         tf = Media::CompositeTransform();
                         target.RenderTransform(tf);
                     }
+                    auto openSettings = CurrentSettings();
+                    auto place = openSettings.theme
+                                     ? EffectivePlacement(*g_drawer, openSettings)
+                                     : Placement::Above;
+                    bool slideOnX = place == Placement::Left || place == Placement::Right;
+                    double startX = place == Placement::Right ? -8.0
+                                      : place == Placement::Left  ? 8.0
+                                                              : 0.0;
+                    double startY = place == Placement::Below ? -8.0
+                                      : place == Placement::Above ? 8.0
+                                                              : 0.0;
+                    PCWSTR slideProp = slideOnX
+                                       ? L"(UIElement.RenderTransform).(CompositeTransform.TranslateX)"
+                                       : L"(UIElement.RenderTransform).(CompositeTransform.TranslateY)";
                     if (scale <= 0.0f) {
                         target.Opacity(1.0);
+                        tf.TranslateX(0.0);
                         tf.TranslateY(0.0);
                     } else {
                         int ms = std::clamp((int)lroundf(160.0f * scale), 40, 800);
                         target.Opacity(0.0);
-                        tf.TranslateY(-8.0);
+                        tf.TranslateX(startX);
+                        tf.TranslateY(startY);
                         Media::Animation::Storyboard sb;
                         Media::Animation::DoubleAnimation fade;
                         fade.From(0.0);
@@ -54206,15 +54699,14 @@ void InstallDrawer(Grid const& root) {
                         Media::Animation::Storyboard::SetTargetProperty(fade, L"Opacity");
                         sb.Children().Append(fade);
                         Media::Animation::DoubleAnimation slide;
-                        slide.From(-8.0);
+                        slide.From(slideOnX ? startX : startY);
                         slide.To(0.0);
                         slide.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds(ms)));
                         Media::Animation::QuadraticEase se;
                         se.EasingMode(Media::Animation::EasingMode::EaseOut);
                         slide.EasingFunction(se);
                         Media::Animation::Storyboard::SetTarget(slide, target);
-                        Media::Animation::Storyboard::SetTargetProperty(
-                            slide, L"(UIElement.RenderTransform).(CompositeTransform.TranslateY)");
+                        Media::Animation::Storyboard::SetTargetProperty(slide, slideProp);
                         sb.Children().Append(slide);
                         sb.Begin();
                     }
@@ -54264,15 +54756,27 @@ void InstallDrawer(Grid const& root) {
                 Media::Animation::Storyboard::SetTarget(fade, target);
                 Media::Animation::Storyboard::SetTargetProperty(fade, L"Opacity");
                 sb.Children().Append(fade);
+                auto closeSettings = CurrentSettings();
+                auto closePlace = closeSettings.theme && g_drawer
+                                      ? EffectivePlacement(*g_drawer, closeSettings)
+                                      : Placement::Above;
+                bool closeSlideOnX = closePlace == Placement::Left ||
+                                     closePlace == Placement::Right;
+                double dest = closePlace == Placement::Left  ? 8.0
+                                : closePlace == Placement::Below ? -8.0
+                                : closePlace == Placement::Above ? 8.0
+                                                             : -8.0;
+                PCWSTR closeSlideProp = closeSlideOnX
+                                          ? L"(UIElement.RenderTransform).(CompositeTransform.TranslateX)"
+                                          : L"(UIElement.RenderTransform).(CompositeTransform.TranslateY)";
                 Media::Animation::DoubleAnimation slide;
-                slide.To(-8.0);
+                slide.To(dest);
                 slide.Duration(DurationHelper::FromTimeSpan(std::chrono::milliseconds(ms)));
                 Media::Animation::QuadraticEase se;
                 se.EasingMode(Media::Animation::EasingMode::EaseIn);
                 slide.EasingFunction(se);
                 Media::Animation::Storyboard::SetTarget(slide, target);
-                Media::Animation::Storyboard::SetTargetProperty(
-                    slide, L"(UIElement.RenderTransform).(CompositeTransform.TranslateY)");
+                Media::Animation::Storyboard::SetTargetProperty(slide, closeSlideProp);
                 sb.Children().Append(slide);
                 auto finish = [sender]() {
                     if (g_drawer) {
@@ -54395,9 +54899,7 @@ void InstallDrawer(Grid const& root) {
             if (g_drawer->open)
                 Wh_Log(L"COEXISTENCE NOT VERIFIED: outer unloaded while inner was open");
             g_drawer->inner.Hide();
-            g_drawer->groupFlyout.Hide();
             CloseFolderView(*g_drawer);
-            g_drawer->picker.Hide();
         } catch (...) {
             LogException(L"Outer drawer unloaded");
         }
@@ -54427,7 +54929,6 @@ void InstallDrawer(Grid const& root) {
     root.Children().Append(current.footer);
     HookQuietFocus(root);
     HookQuietFocus(current.innerItems);
-    HookQuietFocus(current.groupItems);
     // A normal revocable event avoids a throwing property-callback removal.
     // The mirrored collection still handles icon additions/removals directly.
     current.sourceLayout = current.nativeItems.LayoutUpdated([](auto const&, auto const&) noexcept {
@@ -54487,7 +54988,6 @@ LRESULT CALLBACK UiWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM l
             RefreshClassification(*g_drawer);
             QuietFocusTree(g_drawer->root, false, 0);
             QuietFocusTree(g_drawer->innerItems, false, 0);
-            QuietFocusTree(g_drawer->groupItems, false, 0);
             TryAutoOpen(*g_drawer);
         } catch (...) {
             LogException(L"Refresh saved collection");
@@ -54817,9 +55317,7 @@ void WINAPI Hide_Hook(void* self) {
             if (g_drawer->open)
                 Wh_Log(L"Native outer Hide requested while inner is open; inspect coexistence");
             g_drawer->inner.Hide();
-            g_drawer->groupFlyout.Hide();
             CloseFolderView(*g_drawer);
-            g_drawer->picker.Hide();
         }
     } catch (...) {
         LogException(L"Native outer hide");
@@ -55808,10 +56306,10 @@ static const PCWSTR kStringsEn[] = {
     /* SettingsRemovedSignInSaveFailed */ L"The stored sign-in was deleted, but settings could not be saved. The account remains configured but signed out.",
     /* SettingsDeletedSignInRetained */ L"The stored sign-in could not be deleted and remains retained for this account.",
     /* SettingsOn */ L"On",
-    /* SettingsBaseUsageColor */ L"Base usage color",
-    /* SettingsThreshold1Color */ L"Threshold 1 color",
-    /* SettingsThreshold2Color */ L"Threshold 2 color",
-    /* SettingsThreshold3Color */ L"Threshold 3 color",
+    /* SettingsBaseUsageColor */ L"Base usage colour",
+    /* SettingsThreshold1Color */ L"Threshold 1 colour",
+    /* SettingsThreshold2Color */ L"Threshold 2 colour",
+    /* SettingsThreshold3Color */ L"Threshold 3 colour",
     /* SettingsReset */ L"Reset",
     /* SettingsRestoreDefaults */ L"Restore defaults",
     /* SettingsRestoreDefaultsCaption */ L"Return every setting on this page to its default value. Accounts and sign-ins are kept.",
@@ -55852,7 +56350,7 @@ static const PCWSTR kStringsEn[] = {
     /* SettingsLayout */ L"Layout",
     /* SettingsDisplay */ L"Display",
     /* SettingsBehavior */ L"Behaviour",
-    /* SettingsArcs */ L"Arcs",
+    /* SettingsArcs */ L"Tiles",
     /* SettingsVisible */ L"Visible",
     /* SettingsSignIn */ L"Sign-in",
     /* SettingsPreviewTestData */ L"Preview test data",
@@ -55866,7 +56364,7 @@ static const PCWSTR kStringsEn[] = {
     /* SettingsShowQuotaAs */ L"Show quota as",
     /* SettingsUsed */ L"Used",
     /* SettingsRemainingLeft */ L"Remaining (left)",
-    /* SettingsFillTheArcsWithWhatIsLeft */ L"Fill the meters with what is left or what is used.",
+    /* SettingsFillTheArcsWithWhatIsLeft */ L"Fill the tiles with what is left or what is used.",
     /* SettingsTileSize */ L"Tile size",
     /* SettingsAutomatic */ L"Automatic",
     /* SettingsAutomaticFollowsTheTaskbarHeight */ L"Size of the account tiles on the taskbar.",
@@ -55882,7 +56380,7 @@ static const PCWSTR kStringsEn[] = {
     /* SettingsShowPersistentMarkers */ L"Persistent pace markers",
     /* SettingsShowPersistentMarkersCaption */ L"Keep pace markers visible when usage is on pace.",
     /* SettingsPaceMarkerColor */ L"Pace marker colour",
-    /* SettingsColorOfThePaceDotsAndTicks */ L"Color of the pace dots and ticks.",
+    /* SettingsColorOfThePaceDotsAndTicks */ L"Colour of the pace dots and ticks.",
     /* SettingsShowAmountsForExtraUsageCredits */ L"Show amounts for extra usage/credits",
     /* SettingsDollarsOrCreditsInsteadOfPercentages */ L"Currency or credit amounts in place of percentages for extra usage and credits.",
     /* SettingsShowAdditionalOpenAIRateLimits */ L"Show additional rate limits",
@@ -55892,7 +56390,7 @@ static const PCWSTR kStringsEn[] = {
     /* SettingsMarkStaleDataWith */ L"Mark stale data",
     /* SettingsFlagARefreshThatFailedOrIs */ L"Show an indicator when a refresh failed or is overdue.",
     /* SettingsSystemAccent */ L"System accent",
-    /* SettingsUseSystemAccentForUsageColors */ L"Use system accent color for usage",
+    /* SettingsUseSystemAccentForUsageColors */ L"Use system accent colour for usage",
     /* SettingsUseTheCurrentWindowsAccentForValid */ L"Use the current Windows accent for valid usage.",
     /* SettingsUsageColors */ L"Usage colours",
     /* SettingsDefault */ L"Default",
@@ -55914,7 +56412,7 @@ static const PCWSTR kStringsEn[] = {
     /* SettingsReplacesThePercentageOnAnthropicExtraUsage */ L"Applies to extra usage and credits: amounts show what was spent in Used mode and what is left in Remaining mode. Amount badges show the total when this is on, and the used or remaining amount when it is off.",
     /* SettingsAddsEveryExtraOpenAIRateLimitCodex */ L"Adds extra model rate limits (such as Codex Spark and gpt-reserve) to the flyout and tooltip, and shows the Spark plan name when available.",
     /* SettingsShowsFableWeeklyUsageInTheFlyout */ L"Shows the Fable weekly usage (when available) in the flyout and tooltip. While it is hidden, its alerts and arc are off as well.",
-    /* SettingsUsesTheWindowsAccentForValidUsage */ L"Default and Accessible are built-in palettes. Custom uses the colors and thresholds below. System accent uses the Windows defined accent color and keeps your custom threshold percentages.",
+    /* SettingsUsesTheWindowsAccentForValidUsage */ L"Default and Accessible are built-in palettes. Custom uses the colours and thresholds below. System accent uses the Windows defined accent colour and keeps your custom threshold percentages.",
     /* SettingsTileSizeInLogicalPixels16To */ L"16 to 64 logical pixels, which scale with Windows display scaling (for example, 40 is 60 physical pixels at 150%). The taskbar is not resized: on a shorter taskbar the tile is limited to its height, and the clickable area stays at least 24 px or the taskbar height.",
     /* SettingsReSign */ L"Re-sign",
     /* SettingsChooseColorsAndWhenTheyApply */ L"Choose colors and when they apply.",
@@ -55931,7 +56429,7 @@ static const PCWSTR kStringsEn[] = {
     /* SettingsPaceMarkerHelp */ L"Dots sit on the tile arcs and ticks on the flyout bars. They appear only for windows with a known reset time, when usage is more than 5 percentage points ahead of or behind the elapsed share, or always with Persistent pace markers. Stale data hides them.",
     /* SettingsWindowTitle */ L"Taskbar AI Usage Plus Settings",
     /* SettingsAutomaticTileSizeHelp */ L"Automatic sizes tiles from the taskbar height. Custom uses the fixed size set in Custom tile size.",
-    /* EditorArcsOnTheTile */ L"Arcs on the tile",
+    /* EditorArcsOnTheTile */ L"Tiles on the taskbar",
     /* EditorShowCreditsArcMax */ L"Show credits arc, max:",
     /* EditorShowMonthlyExtraUsageArc */ L"Show monthly extra-usage arc",
     /* EditorUseTheCodexSignInOnThis */ L"Use the Codex sign-in on this PC",
@@ -59440,7 +59938,7 @@ static winrt::Windows::UI::Color UsageColor(double pct, bool stale, int yellowTh
 #ifdef WH_VERSION
 static constexpr PCWSTR kModVersion = WH_VERSION;
 #else
-static constexpr PCWSTR kModVersion = L"1.2.2";
+static constexpr PCWSTR kModVersion = L"unknown";
 #endif
 static constexpr PCWSTR kAboutQuotaBarsUrl = L"https://github.com/Cleroth/windhawk-taskbar-ai-quota";
 static constexpr PCWSTR kAboutMediaPlayerUrl = L"https://github.com/Salyts/Taskbar-Fluent-Media-Player";
@@ -60567,6 +61065,9 @@ struct LoginDialogState {
     std::wstring result;
     HWND edit = nullptr;
     HFONT font = nullptr;
+    HBRUSH backBrush = nullptr;
+    HBRUSH editBrush = nullptr;
+    HBRUSH btnBrush = nullptr;
     UINT dpi = 96;
     bool ok = false;
     bool done = false;
@@ -60596,12 +61097,9 @@ static void LayoutLoginDialog(HWND hWnd, LoginDialogState& state, UINT dpi) {
     } else {
         fontDescription.lfHeight = -MulDiv(9, (int)dpi, 72);
         fontDescription.lfQuality = CLEARTYPE_QUALITY;
-        wcscpy_s(fontDescription.lfFaceName,
-                 g_uiLanguage.load(std::memory_order_relaxed) == UiLanguage::ChineseSimplified ?
-                     UiGdiFontFace() : L"Segoe UI");
-    }
-    if (g_uiLanguage.load(std::memory_order_relaxed) == UiLanguage::ChineseSimplified)
         wcscpy_s(fontDescription.lfFaceName, UiGdiFontFace());
+    }
+    wcscpy_s(fontDescription.lfFaceName, UiGdiFontFace());
     HFONT font = CreateFontIndirectW(&fontDescription);
     if (font) {
         for (HWND child : {GetDlgItem(hWnd, 100), GetDlgItem(hWnd, 101),
@@ -60616,6 +61114,23 @@ static void LayoutLoginDialog(HWND hWnd, LoginDialogState& state, UINT dpi) {
 
 static LRESULT CALLBACK LoginDlgProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     switch (msg) {
+        case WM_CTLCOLORSTATIC:
+        case WM_CTLCOLOREDIT:
+        case WM_CTLCOLORBTN: {
+            auto* st = reinterpret_cast<LoginDialogState*>(GetWindowLongPtrW(hWnd, GWLP_USERDATA));
+            HDC dc = reinterpret_cast<HDC>(wParam);
+            SetTextColor(dc, RGB(0xCD, 0xD6, 0xF4));
+            if (msg == WM_CTLCOLOREDIT) {
+                SetBkColor(dc, RGB(0x11, 0x11, 0x1B));
+                return st && st->editBrush ? reinterpret_cast<LRESULT>(st->editBrush) : DefWindowProcW(hWnd, msg, wParam, lParam);
+            }
+            if (msg == WM_CTLCOLORBTN) {
+                SetBkColor(dc, RGB(0x31, 0x32, 0x44));
+                return st && st->btnBrush ? reinterpret_cast<LRESULT>(st->btnBrush) : DefWindowProcW(hWnd, msg, wParam, lParam);
+            }
+            SetBkColor(dc, RGB(0x18, 0x18, 0x25));
+            return st && st->backBrush ? reinterpret_cast<LRESULT>(st->backBrush) : DefWindowProcW(hWnd, msg, wParam, lParam);
+        }
         case WM_CREATE: {
             auto* cs = reinterpret_cast<CREATESTRUCTW*>(lParam);
             auto* st = reinterpret_cast<LoginDialogState*>(cs->lpCreateParams);
@@ -60692,7 +61207,10 @@ static HWND CreateLoginInputDialog(const std::wstring& title, const std::wstring
     wc.hInstance = hInst;
     wc.lpszClassName = kClass;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-    wc.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);
+    if (!st.backBrush) st.backBrush = CreateSolidBrush(RGB(0x18, 0x18, 0x25));
+    if (!st.editBrush) st.editBrush = CreateSolidBrush(RGB(0x11, 0x11, 0x1B));
+    if (!st.btnBrush) st.btnBrush = CreateSolidBrush(RGB(0x31, 0x32, 0x44));
+    wc.hbrBackground = st.backBrush ? st.backBrush : (HBRUSH)(COLOR_BTNFACE + 1);
     if (!RegisterClassExW(&wc)) {
         if (GetLastError() != ERROR_CLASS_ALREADY_EXISTS ||
             !UnregisterClassW(kClass, hInst) || !RegisterClassExW(&wc)) {
@@ -60746,6 +61264,9 @@ static void CloseLoginInputDialog(HWND wnd, LoginDialogState& st) {
     g_loginWnd.store(nullptr);
     if (IsWindow(wnd)) DestroyWindow(wnd);
     if (st.font) DeleteObject(st.font);
+    if (st.backBrush) DeleteObject(st.backBrush);
+    if (st.editBrush) DeleteObject(st.editBrush);
+    if (st.btnBrush) DeleteObject(st.btnBrush);
     // The class must not keep an address inside the mod after it is unloaded.
     UnregisterClassW(kLoginDialogClass, GetModuleHandleW(nullptr));
 }
@@ -65664,7 +66185,7 @@ static UiPalette GetUiPalette(bool light) {
         // Dock hover, copied from the media island recipe (styler rule 38): mantle fill and
         // blue ring on hover and pressed, never a grey fill.
         p.tileHover = {0xBF, 0x18, 0x18, 0x25};
-        p.tilePressed = {0xBF, 0x18, 0x18, 0x25};
+        p.tilePressed = {0xE6, 0x11, 0x11, 0x1B};
         p.tileHoverBorder = {0xFF, 0x89, 0xB4, 0xFA};
         p.tileActive = {0x12, 0xFF, 0xFF, 0xFF};
         p.tileActiveBorder = {0x1C, 0xFF, 0xFF, 0xFF};
@@ -65851,8 +66372,8 @@ static Style MakeTileStyle(UiColor hover, UiColor pressed, UiColor hoverBorder) 
 </VisualStateGroup>
 </VisualStateManager.VisualStateGroups>
 <Border x:Name="Ring"
-        Background="Transparent"
-        BorderBrush="Transparent"
+        Background="{TemplateBinding Background}"
+        BorderBrush="{TemplateBinding BorderBrush}"
         BorderThickness="2"
         CornerRadius="{TemplateBinding CornerRadius}">
 <Border.BackgroundTransition>
@@ -65926,7 +66447,6 @@ static Style MakeMochaChipStyle() {
 <VisualState x:Name="Normal"/>
 <VisualState x:Name="PointerOver">
 <Storyboard>
-<DoubleAnimation Storyboard.TargetName="HoverFill" Storyboard.TargetProperty="Opacity" To="1" Duration="0"/>
 <DoubleAnimation Storyboard.TargetName="HoverEdge" Storyboard.TargetProperty="Opacity" To="1" Duration="0"/>
 <DoubleAnimation Storyboard.TargetName="Content" Storyboard.TargetProperty="Opacity" To="1" Duration="0"/>
 </Storyboard>
@@ -66462,19 +66982,55 @@ static Geometry MakeArcGeometry(ArcSpec const& spec, double fraction, double cx,
     return geometry;
 }
 
-// Pace dot on an arc ("Dot" style from the original mod): a circle at position `fraction` (0-1) of
-// the arc, with the same origin and direction as the fill.
+// Pace marker on an arc at position `fraction` (0-1) of the arc, with the same origin and
+// direction as the fill. Dot is a circle; Line, Notch and Caret are small filled shapes drawn
+// around the same point (radial direction along the arc radius, tangent across it).
 static Geometry MakeArcDotGeometry(ArcSpec const& spec, double fraction, double cx, double cy,
-                                   double r, double dotRadius) {
+                                   double r, double dotRadius, PaceTickStyle style) {
     fraction = std::clamp(fraction, 0.0, 1.0);
     double deg = spec.startDeg + spec.sweepDeg * fraction;
     double px, py;
     ArcPointDeg(cx, cy, r, deg, &px, &py);
-    EllipseGeometry dot;
-    dot.Center({(float)px, (float)py});
-    dot.RadiusX(dotRadius);
-    dot.RadiusY(dotRadius);
-    return dot;
+    if (style == PaceTickStyle::Dot) {
+        EllipseGeometry dot;
+        dot.Center({(float)px, (float)py});
+        dot.RadiusX(dotRadius);
+        dot.RadiusY(dotRadius);
+        return dot;
+    }
+    constexpr double kPi = 3.14159265358979323846;
+    double rad = deg * kPi / 180.0;
+    double rx = std::cos(rad), ry = std::sin(rad);
+    double tx = -ry, ty = rx;
+    auto at = [&](double radial, double tangent) {
+        return winrt::Windows::Foundation::Point{(float)(px + rx * radial + tx * tangent),
+                                                 (float)(py + ry * radial + ty * tangent)};
+    };
+    std::vector<winrt::Windows::Foundation::Point> pts;
+    if (style == PaceTickStyle::Line) {
+        pts = {at(dotRadius * 1.4, -0.75), at(dotRadius * 1.4, 0.75), at(-dotRadius * 1.4, 0.75),
+               at(-dotRadius * 1.4, -0.75)};
+    } else if (style == PaceTickStyle::Notch) {
+        pts = {at(dotRadius * 1.6, 0), at(0, dotRadius * 0.9), at(-dotRadius * 1.6, 0),
+               at(0, -dotRadius * 0.9)};
+    } else {  // Caret: a triangle pointing outward.
+        pts = {at(dotRadius * 1.6, 0), at(-dotRadius * 0.6, dotRadius * 1.1),
+               at(-dotRadius * 0.6, -dotRadius * 1.1)};
+    }
+    PathFigure figure;
+    figure.StartPoint(pts[0]);
+    figure.IsClosed(true);
+    figure.IsFilled(true);
+    PathSegmentCollection segments;
+    for (size_t i = 1; i < pts.size(); i++) {
+        LineSegment line;
+        line.Point(pts[i]);
+        segments.Append(line);
+    }
+    figure.Segments(segments);
+    PathGeometry geometry;
+    geometry.Figures().Append(figure);
+    return geometry;
 }
 
 static wuxs::Path MakeArcPath(double size, double thickness, Brush const& stroke) {
@@ -66621,6 +67177,7 @@ struct UiSettingsSnapshot {
     UiColor usageAccent{};
     bool showStaleWarning = true;
     bool fillEmptyArcs = true;
+    PaceTickStyle paceTickStyle = PaceTickStyle::Caret;
     COLORREF paceTickColor = kDefaultPaceTickColor;
 };
 
@@ -66638,6 +67195,7 @@ static UiSettingsSnapshot SnapshotUiSettingsLocked(Settings const& s) {
     snap.usageColors = s.usageColors;
     snap.showStaleWarning = s.showStaleWarning;
     snap.fillEmptyArcs = s.fillEmptyArcs;
+    snap.paceTickStyle = s.paceTickStyle;
     snap.paceTickColor = s.paceTickColor;
     return snap;
 }
@@ -67051,6 +67609,16 @@ static void AttachFlyoutPointerTracking(QuotaUiInstance& state);
 static constexpr int kHoverDwellMs = 350;
 static constexpr int kHoverGraceMs = 300;
 
+static int AiHoverDwellMs() {
+    int v = Wh_GetIntSetting(L"hoverDwellMs");
+    return v == 0 ? kHoverDwellMs : std::clamp(v, 0, 2000);
+}
+
+static int AiHoverGraceMs() {
+    int v = Wh_GetIntSetting(L"hoverGraceMs");
+    return v == 0 ? kHoverGraceMs : std::clamp(v, 0, 2000);
+}
+
 static void RevokeButtonClicks(std::vector<ButtonClickHandler>& handlers) {
     for (auto& handler : handlers) {
         if (!handler.button) continue;
@@ -67228,7 +67796,7 @@ static Border MakeDivider(UiPalette const& pal, double sideMargin) {
     Border divider;
     divider.Height(1);
     divider.Margin({sideMargin, 0, sideMargin, 0});
-    divider.Background(SolidColorBrush(pal.divider));
+    divider.Background(FlyoutSolidBrush(pal.divider));
     divider.IsHitTestVisible(false);
     return divider;
 }
@@ -67300,7 +67868,7 @@ static FrameworkElement MakeTicketIcon(UiColor stroke) {
 // with the amount in a pill over it and the reset in small text below. All rows share the left
 // column (auto width), so the bars line up.
 static void AddFlyoutSectionRow(Grid const& grid, int row, FlyoutSectionModel const& sec,
-                                UiPalette const& pal, COLORREF paceTickColor,
+                                UiPalette const& pal, COLORREF paceTickColor, PaceTickStyle paceStyle,
                                 FlyoutSectionRefs& refs) {
     // Each section takes two rows of the shared grid (row and row + 1):
     //  - top: the title (pinned to the top) and the bar (a little lower, close to the detail);
@@ -67408,7 +67976,7 @@ static void AddFlyoutSectionRow(Grid const& grid, int row, FlyoutSectionModel co
     track.VerticalAlignment(VerticalAlignment::Center);
     track.CornerRadius({kBarRadius, kBarRadius, kBarRadius, kBarRadius});
     track.Background(MakeStripeBrush(pal));
-    track.BorderBrush(SolidColorBrush(pal.trackBorder));
+    track.BorderBrush(FlyoutSolidBrush(pal.trackBorder));
     track.BorderThickness({1, 1, 1, 1});
     bar.Children().Append(track);
 
@@ -67452,15 +68020,38 @@ static void AddFlyoutSectionRow(Grid const& grid, int row, FlyoutSectionModel co
     paceHost.ColumnDefinitions().Append(paceColumn);
     paceHost.ColumnDefinitions().Append(paceRestColumn);
     Border pace;
-    pace.Width(3);
-    pace.Height(kBarHeight + 4);
-    pace.CornerRadius({1.5, 1.5, 1.5, 1.5});
+    switch (paceStyle) {
+        case PaceTickStyle::Line:
+            pace.Width(2);
+            pace.Height(kBarHeight + 4);
+            pace.CornerRadius({0, 0, 0, 0});
+            pace.Margin({0, -2, -1, -2});
+            break;
+        case PaceTickStyle::Notch:
+            pace.Width(6);
+            pace.Height(12);
+            pace.CornerRadius({1, 1, 1, 1});
+            pace.Margin({0, 0, -3, 0});
+            break;
+        case PaceTickStyle::Dot:
+            pace.Width(8);
+            pace.Height(8);
+            pace.CornerRadius({4, 4, 4, 4});
+            pace.Margin({0, 0, -4, 0});
+            break;
+        default:  // Caret: the previous 3 DIP rounded bar.
+            pace.Width(3);
+            pace.Height(kBarHeight + 4);
+            pace.CornerRadius({1.5, 1.5, 1.5, 1.5});
+            pace.Margin({0, -2, -1.5, -2});
+            break;
+    }
     pace.HorizontalAlignment(HorizontalAlignment::Right);
-    pace.Margin({0, -2, -1.5, -2});
+    pace.VerticalAlignment(VerticalAlignment::Center);
     pace.Background(FlyoutSolidBrush(UiColor{0xFF, GetRValue(paceTickColor),
                                             GetGValue(paceTickColor),
                                             GetBValue(paceTickColor)}));
-    pace.BorderBrush(SolidColorBrush(UiColor{0x99, 0x00, 0x00, 0x00}));
+    pace.BorderBrush(FlyoutSolidBrush(UiColor{0x99, 0x00, 0x00, 0x00}));
     pace.BorderThickness({0.5, 0.5, 0.5, 0.5});
     Grid::SetColumn(pace, 0);
     paceHost.Children().Append(pace);
@@ -67709,7 +68300,7 @@ static void ApplyNativeFlyoutMica(QuotaUiInstance& state, Grid const& layout,
         }
         if (!background) return;
         auto outline = compositor.CreateRoundedRectangleGeometry();
-        outline.CornerRadius({7.f, 7.f});
+        outline.CornerRadius({6.f, 6.f});
         auto size = compositor.CreateExpressionAnimation(L"host.Size");
         size.SetReferenceParameter(L"host", hostVisual);
         outline.StartAnimation(L"Size", size);
@@ -67726,10 +68317,12 @@ static FrameworkElement BuildFlyoutContent(QuotaUiInstance& state, int accountIn
     UiPalette pal = GetUiPalette(state.lightTheme);
     FlyoutUi& fo = state.flyout;
     COLORREF paceTickColor;
+    PaceTickStyle paceStyle = PaceTickStyle::Caret;
     int emailDisplay = 1;
     {
         std::lock_guard<std::mutex> lk(g_settingsMutex);
         paceTickColor = g_settings.paceTickColor;
+        paceStyle = g_settings.paceTickStyle;
         fo.material = g_settings.flyoutMaterial;
         emailDisplay = g_settings.emailDisplay;
     }
@@ -67753,7 +68346,10 @@ static FrameworkElement BuildFlyoutContent(QuotaUiInstance& state, int accountIn
     outer.Padding({12, 12, 12, 12});
 
     Border card;
-    card.Width(360);
+    {
+        int flyoutWidth = Wh_GetIntSetting(L"flyoutWidth");
+        card.Width(flyoutWidth == 0 ? 360 : std::clamp(flyoutWidth, 300, 520));
+    }
     card.CornerRadius({8, 8, 8, 8});
     card.BorderThickness({2, 2, 2, 2});
     // Single-color gradient: a neutral SolidColorBrush comes out dimmed in this popup (see
@@ -67798,13 +68394,29 @@ static FrameworkElement BuildFlyoutContent(QuotaUiInstance& state, int accountIn
     layout.RowDefinitions().Append(footerRow);
 
     Border bodyBackground;
-    bodyBackground.CornerRadius({7, 7, 0, 0});
+    bodyBackground.CornerRadius({6, 6, 0, 0});
     bodyBackground.Background(MakeAcrylicBrush(pal.acrylicTint, pal));
     Grid::SetRow(bodyBackground, 0);
     layout.Children().Append(bodyBackground);
 
     StackPanel body;
-    bodyBackground.Child(body);
+    ScrollViewer bodyScroll;
+    bodyScroll.VerticalScrollBarVisibility(ScrollBarVisibility::Auto);
+    bodyScroll.HorizontalScrollBarVisibility(ScrollBarVisibility::Disabled);
+    {
+        double maxBody = 520.0;
+        if (HMONITOR mon = MonitorFromWindow(state.hWnd, MONITOR_DEFAULTTONEAREST)) {
+            MONITORINFO mi{sizeof(mi)};
+            if (GetMonitorInfoW(mon, &mi)) {
+                double scale = state.rasterizationScale > 0 ? state.rasterizationScale : 1.0;
+                double workDip = (mi.rcWork.bottom - mi.rcWork.top) / scale;
+                maxBody = std::clamp(workDip - 110.0, 200.0, 2000.0);
+            }
+        }
+        bodyScroll.MaxHeight(maxBody);
+    }
+    bodyScroll.Content(body);
+    bodyBackground.Child(bodyScroll);
 
     // Header: logo, label and plan.
     Grid header;
@@ -67983,6 +68595,8 @@ static FrameworkElement BuildFlyoutContent(QuotaUiInstance& state, int accountIn
     constexpr double kDigitHeightEm = 0.7;
     credits.VerticalAlignment(VerticalAlignment::Bottom);
     credits.Margin({0, 0, 0, (kTicketIconHeight - kCreditsFontSize * kDigitHeightEm) / 2});
+    credits.TextTrimming(TextTrimming::CharacterEllipsis);
+    credits.MaxWidth(90);
     credits.Text(m.resetCredits);
     creditsContent.Children().Append(credits);
     setPillContent(creditsPill, creditsContent);
@@ -68034,7 +68648,7 @@ static FrameworkElement BuildFlyoutContent(QuotaUiInstance& state, int accountIn
 
         Button signInButton;
         if (state.accentButtonStyle) signInButton.Style(state.accentButtonStyle);
-        signInButton.Background(SolidColorBrush(pal.accent));
+        signInButton.Background(FlyoutSolidBrush(pal.accent));
         signInButton.CornerRadius({4, 4, 4, 4});
         signInButton.Padding({11, 5, 11, 6});
         TextBlock signInText;
@@ -68086,7 +68700,7 @@ static FrameworkElement BuildFlyoutContent(QuotaUiInstance& state, int accountIn
                 sections.RowDefinitions().Append(sectionRow);
             }
             FlyoutSectionRefs refs;
-            AddFlyoutSectionRow(sections, row, m.sections[k], pal, paceTickColor, refs);
+            AddFlyoutSectionRow(sections, row, m.sections[k], pal, paceTickColor, paceStyle, refs);
             row += 2;
             fo.sections.push_back(std::move(refs));
         }
@@ -68115,7 +68729,7 @@ static FrameworkElement BuildFlyoutContent(QuotaUiInstance& state, int accountIn
     errorBox.Margin({16, 0, 16, 12});
     errorBox.Padding({12, 8, 12, 8});
     errorBox.CornerRadius({4, 4, 4, 4});
-    errorBox.Background(SolidColorBrush(pal.errorBack));
+    errorBox.Background(FlyoutSolidBrush(pal.errorBack));
     TextBlock error;
     error.FontSize(12);
     error.TextWrapping(TextWrapping::Wrap);
@@ -68128,7 +68742,7 @@ static FrameworkElement BuildFlyoutContent(QuotaUiInstance& state, int accountIn
 
     // Footer: darker acrylic band with "Updated", dashboard, refresh and settings.
     Border footer;
-    footer.CornerRadius({0, 0, 7, 7});
+    footer.CornerRadius({0, 0, 6, 6});
     footer.Background(MakeAcrylicBrush(pal.footerTint, pal));
     footer.BorderBrush(FlyoutSolidBrush(pal.divider));  // Same reason as the card border.
     footer.BorderThickness({0, 1, 0, 0});
@@ -68633,7 +69247,7 @@ static void OnHoverTileEntered(HWND hWnd, int accountIndex, bool isMouse) {
     if (fo.flyout && !fo.hoverOpened) return;
     EnsureHoverTimers(*state);
     state->hoverDwellIndex = accountIndex;
-    StartHoverTimer(state->hoverDwellTimer, kHoverDwellMs);
+    StartHoverTimer(state->hoverDwellTimer, AiHoverDwellMs());
 }
 
 static void OnHoverTileExited(HWND hWnd, int accountIndex) {
@@ -68648,7 +69262,7 @@ static void OnHoverTileExited(HWND hWnd, int accountIndex) {
     }
     FlyoutUi& fo = state->flyout;
     if (fo.flyout && fo.hoverOpened && !state->pointerOverFlyout && state->hoverGraceTimer) {
-        StartHoverTimer(state->hoverGraceTimer, kHoverGraceMs);
+        StartHoverTimer(state->hoverGraceTimer, AiHoverGraceMs());
     }
 }
 
@@ -68662,7 +69276,7 @@ static void OnHoverFlyoutPointer(HWND hWnd, bool entered) {
         StopHoverTimer(state->hoverGraceTimer);
     } else if (fo.flyout && fo.hoverOpened && state->hoverTileIndex != fo.accountIndex &&
                state->hoverGraceTimer) {
-        StartHoverTimer(state->hoverGraceTimer, kHoverGraceMs);
+        StartHoverTimer(state->hoverGraceTimer, AiHoverGraceMs());
     }
 }
 
@@ -68730,6 +69344,19 @@ static void OnTileClicked(HWND hWnd, int accountIndex) {
         if (!fo.lastClosedWasHover) return;
     }
     fo.lastClosedIndex = -1;
+    {
+        bool openDashboard = false;
+        {
+            std::lock_guard<std::mutex> lk(g_settingsMutex);
+            openDashboard = g_settings.clickAction == ClickAction::OpenDashboard;
+        }
+        if (openDashboard && accountIndex >= 0 &&
+            accountIndex < (int)state->models.size() && state->models[accountIndex].hasDashboard) {
+            CloseAccountFlyout(*state);
+            OpenDashboardForIdentity(state->models[accountIndex].identity);
+            return;
+        }
+    }
     CloseAccountFlyout(*state);
     ShowAccountFlyout(*state, accountIndex);
 }
@@ -69141,8 +69768,10 @@ static Grid BuildQuotaGrid(QuotaUiInstance& state) {
         // Group dock island: the AI tiles carry their own dock chrome (34 px tall, 2 px
         // surface1 border, radius 10, the house dock fill) so no
         // styler rules are needed.
+        int dockHeightSetting = Wh_GetIntSetting(L"dockHeight");
+        double dockHeight = dockHeightSetting == 0 ? 34.0 : std::clamp(dockHeightSetting, 28, 48);
         Border groupDock;
-        groupDock.Height(34);
+        groupDock.Height(dockHeight);
         groupDock.BorderThickness({2, 2, 2, 2});
         groupDock.CornerRadius({10, 10, 10, 10});
         groupDock.BorderBrush(house::RestEdge());
@@ -69153,7 +69782,7 @@ static Grid BuildQuotaGrid(QuotaUiInstance& state) {
 
         // The group island is 34 px tall (the one dock height in the 48 px bar); its 2 px
         // border leaves room for 28 px of content with 1 px clearance.
-        constexpr double kDockContentLimit = 28.0;
+        double kDockContentLimit = dockHeight - 6.0;
         double size = std::min(state.tileSize, kDockContentLimit);
         double buttonSize = std::min(std::max(size, state.buttonSize), kDockContentLimit);
         HWND hWnd = state.hWnd;
@@ -69253,8 +69882,7 @@ static Grid BuildQuotaGrid(QuotaUiInstance& state) {
                 wuxs::Path dot;
                 dot.Width(size - 2);
                 dot.Height(size - 2);
-                dot.StrokeThickness(0.75);
-                dot.Stroke(SolidColorBrush(UiColor{0xB3, 0x00, 0x00, 0x00}));
+                // No stroke: the pace marker is a filled shape with no dark rim.
                 dot.IsHitTestVisible(false);
                 dot.Visibility(Visibility::Collapsed);
                 content.Children().Append(dot);
@@ -69430,15 +70058,16 @@ static void UpdateQuotaUi(QuotaUiInstance& state) {
         refreshAccountIdentity = g_refreshAccountIdentity.load();
     }
     UiPalette pal = GetUiPalette(state.lightTheme);
-    TileMetrics metrics = ComputeTileMetrics(state.tileSize);
+    double tileSize = std::min(state.tileSize, 28.0);
+    TileMetrics metrics = ComputeTileMetrics(tileSize);
     snapshot.usageAccent = pal.accent;
     try {
         if (winrt::Windows::UI::ViewManagement::AccessibilitySettings().HighContrast()) {
             snapshot.useAccentUsageColor = true;
         }
     } catch (...) {}
-    double center = state.tileSize / 2.0;
-    double radius = ComputeTileRing(state.tileSize, metrics).radius;
+    double center = tileSize / 2.0;
+    double radius = ComputeTileRing(tileSize, metrics).radius;
     try {
         state.models.clear();
         state.models.reserve(data.size());
@@ -69499,7 +70128,8 @@ static void UpdateQuotaUi(QuotaUiInstance& state) {
                         dot.Visibility(Visibility::Collapsed);
                     } else {
                         dot.Data(MakeArcDotGeometry(ui.arcSpecs[k], pace / 100.0, center - 1,
-                                                    center - 1, radius, metrics.paceDotRadius));
+                                                    center - 1, radius, metrics.paceDotRadius,
+                                                    snapshot.paceTickStyle));
                         COLORREF c = snapshot.paceTickColor;
                         dot.Fill(SolidColorBrush(UiColor{0xFF, GetRValue(c), GetGValue(c),
                                                          GetBValue(c)}));
@@ -69778,6 +70408,8 @@ static void UpdateTilePlacement(HWND hWnd) {
         if (!visible) return;
         auto origin = tracked.TransformToVisual(state->layoutHost).TransformPoint({0, 0});
         double left = state->trackLeft ? origin.X - gap : origin.X + tracked.ActualWidth();
+        double hostWidth = state->layoutHost.ActualWidth();
+        if (hostWidth > gap) left = std::clamp(left, 0.0, hostWidth - gap);
         SetTileOffset(quota, left);
         state->placementErrors = 0;
     } catch (...) {
@@ -69982,7 +70614,8 @@ static bool InjectQuotaGrid(HWND hWnd) {
             customTileSize = g_settings.tileSize;
             position = g_settings.tilePosition;
         }
-        state->tileSize = ComputeTileSize(trayHeight, customTileSize);
+        // BuildQuotaGrid caps the tile at 28 DIP; clamp once here so every later update uses the same size.
+        state->tileSize = std::min(ComputeTileSize(trayHeight, customTileSize), 28.0);
         // Minimum click area: 24 DIP or the taskbar height if smaller.
         state->buttonSize = std::max(state->tileSize,
                                      trayHeight >= 1 ? std::min(24.0, trayHeight) : 24.0);
@@ -85360,30 +85993,33 @@ static std::vector<SetField> Set_NeedsConfirm(std::vector<SetField> fields, std:
 static std::vector<SetField> Set_MakeFields() {
     using K = SetField;
     return {
-{K::Choice, L"barMode", L"Show quota as", L"Fill the meters with what is left or what is used.", L"remaining", {{L"remaining", L"Remaining (left)"}, {L"used", L"Used"}}, 0, 100, 0, L"Tiles"},
-{K::Choice, L"tileSizeMode", L"Tile size", L"Size of the account tiles on the taskbar.", L"auto", {{L"auto", L"Automatic"}, {L"custom", L"Custom"}}, 0, 100, 0, L"Tiles"},
-{K::Number, L"tileSize", L"Custom tile size (px)", L"Fixed tile size used when Tile size is Custom.", L"40", {}, 16, 64, 0, L"Tiles"},
-{K::Number, L"accountMargin", L"Tile spacing (px)", L"Space between account tiles.", L"3", {}, 0, 500, 0, L"Tiles"},
+{K::Choice, L"barMode", Tr(Str::SettingsShowQuotaAs), Tr(Str::SettingsFillTheArcsWithWhatIsLeft), L"remaining", {{L"remaining", Tr(Str::SettingsRemainingLeft)}, {L"used", Tr(Str::SettingsUsed)}}, 0, 100, 0, L"Tiles"},
+{K::Choice, L"tileSizeMode", Tr(Str::SettingsTileSize), Tr(Str::SettingsAutomaticFollowsTheTaskbarHeight), L"auto", {{L"auto", Tr(Str::SettingsAutomatic)}, {L"custom", Tr(Str::CommonCustom)}}, 0, 100, 0, L"Tiles"},
+{K::Number, L"tileSize", Tr(Str::SettingsCustomTileSizePx), Tr(Str::SettingsLogicalPixels16To64LimitedBy), L"40", {}, 16, 64, 0, L"Tiles"},
+{K::Number, L"dockHeight", L"Tiles dock height (px)", L"Height of the dock behind the account tiles.", L"34", {}, 28, 48, 0, L"Tiles"},
+{K::Number, L"accountMargin", Tr(Str::SettingsTileSpacingPx), Tr(Str::SettingsSpaceBetweenAccountTiles), L"3", {}, 0, 500, 0, L"Tiles"},
 {K::Choice, L"tilePosition", L"Tile position", L"Where the tiles sit on the taskbar.", L"tray_left", {}, 0, 100, 0, L"Placement"},
 {K::Choice, L"monitorMode", L"Taskbar monitors", L"Choose where account tiles appear.", L"primary", {{L"primary", L"Primary monitor only"}, {L"all", L"All monitors"}, {L"specific", L"Specific display"}}, 0, 100, 0, L"Placement"},
 {K::Choice, L"monitorNumber", L"Specific display", L"Display whose taskbar shows the tiles. Used when Taskbar monitors is Specific display.", L"1", {}, 0, 100, 0, L"Placement"},
-{K::Number, L"rightMargin", L"Right tray gap (px)", L"Space between the last tile and the system tray.", L"4", {}, 0, 500, 0, L"Placement"},
-{K::Choice, L"usagePalette", L"Usage colours", L"Default and Accessible are built-in palettes. Custom uses the colours and thresholds below. System accent uses the Windows accent and keeps your thresholds.", L"default", {{L"default", L"Default"}, {L"accessible", L"Accessible"}, {L"custom", L"Custom"}, {L"accent", L"System accent"}}, 0, 100, 1, L"Taskbar"},
-{K::Color, L"usageColor0", L"Base colour", L"Below the first threshold.", L"#43A047", {}, 0, 0, 1, L"Taskbar"},
-{K::Number, L"yellowThreshold", L"First threshold (%)", L"Usage at which the second colour starts.", L"50", {}, 0, 100, 1, L"Taskbar"},
-{K::Color, L"usageColor1", L"First threshold colour", L"", L"#FDD835", {}, 0, 0, 1, L"Taskbar"},
-{K::Number, L"orangeThreshold", L"Second threshold (%)", L"Usage at which the third colour starts.", L"75", {}, 0, 100, 1, L"Taskbar"},
-{K::Color, L"usageColor2", L"Second threshold colour", L"", L"#FB8C00", {}, 0, 0, 1, L"Taskbar"},
-{K::Number, L"redThreshold", L"Third threshold (%)", L"Usage at which the fourth colour starts.", L"90", {}, 0, 100, 1, L"Taskbar"},
-{K::Color, L"usageColor3", L"Third threshold colour", L"", L"#E53935", {}, 0, 0, 1, L"Taskbar"},
-{K::Check, L"showPaceTicks", L"Show pace markers", L"Dots and ticks mark the elapsed share of each quota window.", L"1", {}, 0, 100, 1, L"Taskbar"},
-{K::Color, L"paceTickColor", L"Pace marker colour", L"Colour of the pace dots and ticks.", L"#DEDEDE", {}, 0, 0, 1, L"Taskbar"},
-{K::Check, L"persistentPaceMarkers", L"Persistent pace markers", L"Keep pace markers visible when usage is on pace.", L"0", {}, 0, 100, 1, L"Taskbar"},
-{K::Check, L"showStaleWarning", L"Mark stale data", L"Show an indicator when a refresh failed or is overdue.", L"1", {}, 0, 100, 1, L"Taskbar"},
+{K::Number, L"rightMargin", Tr(Str::SettingsRightTrayGapPx), Tr(Str::SettingsSpaceBetweenTheLastTileAndThe), L"4", {}, 0, 500, 0, L"Placement"},
+{K::Choice, L"usagePalette", Tr(Str::SettingsUsageColors), Tr(Str::SettingsUsesTheWindowsAccentForValidUsage), L"default", {{L"default", Tr(Str::SettingsDefault)}, {L"accessible", Tr(Str::SettingsAccessible)}, {L"custom", Tr(Str::CommonCustom)}, {L"accent", Tr(Str::SettingsSystemAccent)}}, 0, 100, 1, L"Taskbar"},
+{K::Color, L"usageColor0", Tr(Str::SettingsBaseColor), Tr(Str::SettingsBelowFirstThreshold), L"#A6E3A1", {}, 0, 0, 1, L"Taskbar"},
+{K::Number, L"yellowThreshold", Tr(Str::SettingsFirstThreshold), L"Usage at which the second colour starts.", L"50", {}, 0, 100, 1, L"Taskbar"},
+{K::Color, L"usageColor1", L"First threshold colour", L"", L"#F9E2AF", {}, 0, 0, 1, L"Taskbar"},
+{K::Number, L"orangeThreshold", Tr(Str::SettingsSecondThreshold), L"Usage at which the third colour starts.", L"75", {}, 0, 100, 1, L"Taskbar"},
+{K::Color, L"usageColor2", L"Second threshold colour", L"", L"#FAB387", {}, 0, 0, 1, L"Taskbar"},
+{K::Number, L"redThreshold", Tr(Str::SettingsThirdThreshold), L"Usage at which the fourth colour starts.", L"90", {}, 0, 100, 1, L"Taskbar"},
+{K::Color, L"usageColor3", L"Third threshold colour", L"", L"#F38BA8", {}, 0, 0, 1, L"Taskbar"},
+{K::Check, L"showPaceTicks", Tr(Str::SettingsShowPaceMarkers), Tr(Str::SettingsMarkTheElapsedPartOfEachQuota), L"1", {}, 0, 100, 1, L"Taskbar"},
+{K::Color, L"paceTickColor", Tr(Str::SettingsPaceMarkerColor), Tr(Str::SettingsColorOfThePaceDotsAndTicks), L"#CDD6F4", {}, 0, 0, 1, L"Taskbar"},
+{K::Choice, L"paceTickStyle", L"Pace marker style", L"Shape of the pace markers on the tiles and in the flyout.", L"caret", {{L"caret", L"Caret"}, {L"line", L"Line"}, {L"notch", L"Notch"}, {L"dot", L"Dot"}}, 0, 100, 1, L"Taskbar"},
+{K::Check, L"persistentPaceMarkers", Tr(Str::SettingsShowPersistentMarkers), Tr(Str::SettingsShowPersistentMarkersCaption), L"0", {}, 0, 100, 1, L"Taskbar"},
+{K::Check, L"showStaleWarning", Tr(Str::SettingsMarkStaleDataWith), Tr(Str::SettingsFlagARefreshThatFailedOrIs), L"1", {}, 0, 100, 1, L"Taskbar"},
 {K::Check, L"fillEmptyArcs", L"Fill empty rings", L"Antigravity only. When Google does not report a ticked quota, its part of the ring shows the closest quota that has data instead of staying grey.", L"1", {}, 0, 100, 1, L"Taskbar"},
-{K::Choice, L"flyoutMaterial", L"Flyout material", L"Changes the flyout's background appearance.", L"default", {{L"default", L"Default"}, {L"mica", L"Soft glass"}, {L"micaalt", L"Soft glass, tinted"}, {L"acrylic", L"Glass"}}, 0, 100, 1, L"Flyout"},
+{K::Choice, L"flyoutMaterial", Tr(Str::SettingsFlyoutMaterial), Tr(Str::SettingsFlyoutMaterialHelp), L"default", {{L"default", Tr(Str::SettingsDefault)}, {L"mica", L"Mica"}, {L"micaalt", L"Mica Alt"}, {L"acrylic", L"Acrylic"}}, 0, 100, 1, L"Flyout"},
 {K::Choice, L"emailDisplay", L"Account email", L"Show the account's email under its name in the flyout.", L"1", {{L"0", L"Always show"}, {L"1", L"Blurred until hover"}, {L"2", L"Blurred until click"}, {L"3", L"Hidden"}}, 0, 100, 1, L"Flyout"},
-{K::Check, L"showExtraBarAmounts", L"Show amounts for extra usage/credits", L"Currency or credit amounts in place of percentages for extra usage and credits.", L"0", {}, 0, 100, 1, L"Flyout"},
+{K::Number, L"flyoutWidth", L"Flyout width (px)", L"Width of the account flyout.", L"360", {}, 300, 520, 1, L"Flyout"},
+{K::Check, L"showExtraBarAmounts", Tr(Str::SettingsShowAmountsForExtraUsageCredits), Tr(Str::SettingsDollarsOrCreditsInsteadOfPercentages), L"0", {}, 0, 100, 1, L"Flyout"},
 {K::Check, L"flyoutAnimation", L"Open and close animation", L"Smoothly fade and slide the usage flyout in and out.", L"1", {}, 0, 100, 1, L"Flyout"},
 {K::Choice, L"animationSpeed", L"Animation speed", L"Follow the global motion speed or pick a speed for the usage flyout.", L"global", {{L"global", L"Follow global speed"}, {L"veryQuick", L"Very quick"}, {L"quick", L"Quick"}, {L"normal", L"Normal"}, {L"relaxed", L"Relaxed"}, {L"slow", L"Slow"}}, 0, 100, 1, L"Flyout"},
 {K::Check, L"visualTest", L"Preview test data", L"Show sample usage on the taskbar tiles so appearance changes can be previewed.", L"0", {}, 0, 100, 1, L"Tools"},
@@ -85391,6 +86027,9 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"pollMinutes", L"Custom interval (minutes)", L"Time between quota checks when Polling interval is Custom.", L"5", {}, 2, 1440, 2, L"Behaviour"},
 {K::Choice, L"notifyThreshold", L"Notify at threshold", L"Notify when consumed usage crosses this level.", L"3", {}, 0, 100, 2, L"Behaviour"},
 {K::Check, L"openFlyoutOnHover", L"Open flyout on hover", L"Show the usage flyout when the pointer rests on a tile, without clicking.", L"0", {}, 0, 100, 2, L"Behaviour"},
+{K::Number, L"hoverDwellMs", L"Hover wait (ms)", L"How long the pointer rests on a tile before the flyout opens on hover.", L"350", {}, 0, 2000, 2, L"Behaviour"},
+{K::Number, L"hoverGraceMs", L"Hover grace (ms)", L"How long the flyout stays open after the pointer leaves a hover-opened flyout.", L"300", {}, 0, 2000, 2, L"Behaviour"},
+{K::Check, L"legacySettingsWindow", L"Old settings window", L"On, the tile menu opens the old settings window instead of the current one.", L"0", {}, 0, 100, 4, L"Settings window"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 4, L"Settings window"},
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 4, L"Settings window"},
 {K::Check, L"settingsTrayIcon", L"Tray icon", L"An icon in the system tray. Click it to open these settings. Turned off, the settings open from the flyout or the tile menu.", L"0", {}, 0, 100, 4, L"Settings window"},
@@ -88316,7 +88955,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     p.Text(w.fBig.get(), L"Taskbar AI Usage Plus", {x, row.top + 18, row.right - 16, row.top + 46}, mocha::text);
     std::wstring ver = std::wstring(L"Version ") + kModVersion + L"  \u00B7  MIT license  \u00B7  A Windhawk mod";
     p.Text(w.fHint.get(), ver, {x, row.top + 48, row.right - 16, row.top + 68}, mocha::subtext0);
-    p.Text(w.fHint.get(), L"Your Claude, Codex, Antigravity and Copilot usage limits as ring tiles on the taskbar.",
+    p.Text(w.fHint.get(), L"Your Claude, Codex, Antigravity and Copilot usage limits as tiles on the taskbar.",
            {x, row.top + 72, row.right - 16, row.top + 110}, mocha::subtext1);
     p.Text(w.fHint.get(), L"Made by DavidHiFi and Sof2245. Quota bars idea by Cleroth.",
            {x, row.top + 112, row.right - 16, row.bottom - 8}, mocha::overlay2);
@@ -90000,11 +90639,15 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             else Set_MoveFocus(w, shift ? -1 : 1);
             return true;
         case VK_SPACE:
-        case VK_RETURN:
+        case VK_RETURN: {
+            // Footer buttons answer only after Tab reached them: focus -1 is both "nothing yet"
+            // and Reset, so a first Enter used to reset every setting.
+            bool wasKbd = w.kbd;
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (wasKbd && w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
             return true;
+        }
         case VK_LEFT:
         case VK_RIGHT:
             w.kbd = true;
@@ -90812,7 +91455,10 @@ struct AcctCtx {
 
 static bool Ai_IsYaml(PCWSTR key) {
     return wcscmp(key, L"settingsGlass") == 0 || wcscmp(key, L"nativeSettingsTitleBar") == 0 ||
-           wcscmp(key, L"settingsTrayIcon") == 0 || wcscmp(key, L"settingsAutoApply") == 0;
+           wcscmp(key, L"settingsTrayIcon") == 0 || wcscmp(key, L"settingsAutoApply") == 0 ||
+           wcscmp(key, L"flyoutWidth") == 0 || wcscmp(key, L"dockHeight") == 0 ||
+           wcscmp(key, L"hoverDwellMs") == 0 || wcscmp(key, L"hoverGraceMs") == 0 ||
+           wcscmp(key, L"legacySettingsWindow") == 0;
 }
 
 static Settings Ai_Snapshot() {
@@ -90928,6 +91574,10 @@ static bool Ai_Load(SetField& f) {
     else if (k == L"persistentPaceMarkers") v = yes(s.persistentPaceMarkers);
     else if (k == L"showStaleWarning") v = yes(s.showStaleWarning);
     else if (k == L"fillEmptyArcs") v = yes(s.fillEmptyArcs);
+    else if (k == L"paceTickStyle")
+        v = s.paceTickStyle == PaceTickStyle::Line ? L"line" :
+            s.paceTickStyle == PaceTickStyle::Notch ? L"notch" :
+            s.paceTickStyle == PaceTickStyle::Dot ? L"dot" : L"caret";
     else if (k == L"flyoutMaterial") v = kAiMaterials[std::clamp((int)s.flyoutMaterial, 0, 3)];
     else if (k == L"emailDisplay") v = num(s.emailDisplay);
     else if (k == L"showExtraBarAmounts") v = yes(s.showExtraBarAmounts);
@@ -91024,6 +91674,12 @@ static int Ai_ApplyConfig(SetWindow& w) {
         if (has(L"persistentPaceMarkers")) s.persistentPaceMarkers = on(L"persistentPaceMarkers");
         if (has(L"showStaleWarning")) s.showStaleWarning = on(L"showStaleWarning");
         if (has(L"fillEmptyArcs")) s.fillEmptyArcs = on(L"fillEmptyArcs");
+        if (has(L"paceTickStyle")) {
+            const std::wstring st = cur(L"paceTickStyle");
+            s.paceTickStyle = st == L"line" ? PaceTickStyle::Line :
+                              st == L"notch" ? PaceTickStyle::Notch :
+                              st == L"dot" ? PaceTickStyle::Dot : PaceTickStyle::Caret;
+        }
         if (has(L"flyoutMaterial")) {
             const std::wstring m = cur(L"flyoutMaterial");
             for (int i = 0; i < 4; i++)
@@ -91565,6 +92221,10 @@ static void OpenLegacySettingsWindow() {
 
 static void OpenSettingsWindow() {
     if (g_unloading) return;
+    if (Wh_GetIntSetting(L"legacySettingsWindow")) {
+        OpenLegacySettingsWindow();
+        return;
+    }
     aiset::RequestOpen();
 }
 
@@ -94108,9 +94768,12 @@ static bool TransformIconFrame(
             auto mix = [t](BYTE a, BYTE b) {
                 return static_cast<BYTE>(std::lround(a + (b - a) * t));
             };
-            frame->pixels[i + 0] = mix(appearance.b0, appearance.b1);
-            frame->pixels[i + 1] = mix(appearance.g0, appearance.g1);
-            frame->pixels[i + 2] = mix(appearance.r0, appearance.r1);
+            frame->pixels[i + 0] = ScaleIconChannel(mix(appearance.b0, appearance.b1),
+                appearance.brightness, kDefaultIconBrightness);
+            frame->pixels[i + 1] = ScaleIconChannel(mix(appearance.g0, appearance.g1),
+                appearance.brightness, kDefaultIconBrightness);
+            frame->pixels[i + 2] = ScaleIconChannel(mix(appearance.r0, appearance.r1),
+                appearance.brightness, kDefaultIconBrightness);
             frame->pixels[i + 3] = static_cast<BYTE>(
                 (frame->pixels[i + 3] * appearance.alpha + 127) / 255);
         }
@@ -95549,21 +96212,11 @@ static void ShowQueuedSeparatorAnchorHint(
         }
         callout.IsHitTestVisible(false);
 
-        bool lightTheme =
-            element.ActualTheme() == ElementTheme::Light;
-
-        Color backgroundColor =
-            lightTheme
-                ? Color{0xF7, 0xF9, 0xF9, 0xF9}
-                : Color{0xF7, 0x2B, 0x2B, 0x2B};
-        Color foregroundColor =
-            lightTheme
-                ? Color{0xFF, 0x1B, 0x1B, 0x1B}
-                : Color{0xFF, 0xFF, 0xFF, 0xFF};
-        Color borderColor =
-            lightTheme
-                ? Color{0x24, 0x00, 0x00, 0x00}
-                : Color{0x28, 0xFF, 0xFF, 0xFF};
+        // House look, like every other taskbar popup: Mocha base fill,
+        // Mocha text and a blue 2 px edge (house::kEdgeWidth).
+        Color backgroundColor = Color{0xF7, 0x1E, 0x1E, 0x2E};
+        Color foregroundColor = Color{0xFF, 0xCD, 0xD6, 0xF4};
+        Color borderColor = Color{0xFF, 0x89, 0xB4, 0xFA};
 
         SolidColorBrush backgroundBrush{backgroundColor};
         SolidColorBrush foregroundBrush{foregroundColor};
@@ -95572,14 +96225,20 @@ static void ShowQueuedSeparatorAnchorHint(
         Border card;
         card.Background(backgroundBrush);
         card.BorderBrush(borderBrush);
-        card.BorderThickness(Thickness{1, 1, 1, 1});
-        card.CornerRadius(CornerRadius{8, 8, 8, 8});
+        card.BorderThickness(Thickness{2, 2, 2, 2});
+        card.CornerRadius(CornerRadius{10, 10, 10, 10});
         card.Padding(Thickness{12, 7, 12, 7});
         card.IsHitTestVisible(false);
 
         TextBlock label;
         label.Text(L"Drag to anchor this separator");
         label.FontSize(12);
+        {
+            auto fontSetting = WindhawkUtils::StringSetting::make(L"look.fontFamily");
+            std::wstring fam = fontSetting.get();
+            label.FontFamily(FontFamily(winrt::hstring(
+                fam.empty() ? std::wstring(L"FiraCode Nerd Font") : fam)));
+        }
         label.Foreground(foregroundBrush);
         label.TextWrapping(TextWrapping::NoWrap);
         label.IsHitTestVisible(false);
@@ -100628,6 +101287,11 @@ void ShowModernXAMLCardOnUIThread(const std::wstring& titleText,
 
             auto lblBlock = MakeText(label, 13, kSubtext, cfg);
             lblBlock.Margin({0, 0, 16, 0});
+            // Cap the label so a long adapter or IP label cannot squeeze
+            // the value out of the row.
+            lblBlock.MaxWidth(170);
+            lblBlock.TextTrimming(wux::TextTrimming::CharacterEllipsis);
+            lblBlock.TextWrapping(wux::TextWrapping::NoWrap);
             rowGrid.Children().Append(lblBlock);
             wuxc::Grid::SetColumn(lblBlock, 0);
 
@@ -100670,23 +101334,24 @@ void ShowModernXAMLCardOnUIThread(const std::wstring& titleText,
         okButton.Width(76);
         okButton.Height(30);
         okButton.CornerRadius({8, 8, 8, 8});
-        okButton.BorderThickness({0, 0, 0, 0});
+        okButton.BorderThickness({2, 2, 2, 2});
         okButton.HorizontalAlignment(wux::HorizontalAlignment::Right);
         // Lightweight styling so hover and press stay Mocha instead of the
-        // system grey: blue at rest, lavender on hover, mauve when pressed.
+        // system grey: one blue fill at rest, hover and press; only the
+        // 2 px edge reacts (lavender on hover, mauve when pressed).
         auto res = okButton.Resources();
         auto put = [&](const wchar_t* key, wuxm::SolidColorBrush brush) {
             res.Insert(winrt::box_value(key), brush);
         };
         put(L"ButtonBackground", MakeBrush(kBlue));
-        put(L"ButtonBackgroundPointerOver", MakeBrush(kLavender));
-        put(L"ButtonBackgroundPressed", MakeBrush(kMauve));
+        put(L"ButtonBackgroundPointerOver", MakeBrush(kBlue));
+        put(L"ButtonBackgroundPressed", MakeBrush(kBlue));
         put(L"ButtonForeground", MakeBrush(kCrust));
         put(L"ButtonForegroundPointerOver", MakeBrush(kCrust));
         put(L"ButtonForegroundPressed", MakeBrush(kCrust));
         put(L"ButtonBorderBrush", MakeBrush(kBlue, 0));
-        put(L"ButtonBorderBrushPointerOver", MakeBrush(kBlue, 0));
-        put(L"ButtonBorderBrushPressed", MakeBrush(kBlue, 0));
+        put(L"ButtonBorderBrushPointerOver", MakeBrush(kLavender));
+        put(L"ButtonBorderBrushPressed", MakeBrush(kMauve));
         okButton.Background(MakeBrush(kBlue));
         okButton.Foreground(MakeBrush(kCrust));
 
@@ -102651,6 +103316,7 @@ constexpr const wchar_t* kStockNames[] = {
 struct HiddenEntry {
     winrt::weak_ref<wux::UIElement> element;
     void* abi = nullptr;
+    wux::Visibility visibility = wux::Visibility::Visible;
 };
 std::vector<HiddenEntry> g_hidden;
 wux::DispatcherTimer g_timer{nullptr};
@@ -102829,7 +103495,7 @@ void Restore() {
     for (auto const& entry : g_hidden) {
         try {
             if (auto element = entry.element.get()) {
-                element.Visibility(wux::Visibility::Visible);
+                element.Visibility(entry.visibility);
             }
         } catch (...) {
         }
@@ -102899,18 +103565,22 @@ void ApplyOnUi() {
             if (wanted(entry.abi)) {
                 return false;
             }
-            element.Visibility(wux::Visibility::Visible);
+            element.Visibility(entry.visibility);
             return true;
         });
         for (auto const& element : want) {
             void* abi = winrt::get_abi(element);
             bool tracked = std::any_of(g_hidden.begin(), g_hidden.end(),
                                        [abi](HiddenEntry const& e) { return e.abi == abi; });
-            if (element.Visibility() == wux::Visibility::Visible) {
-                element.Visibility(wux::Visibility::Collapsed);
+            // Remember the visibility the element had before we hid it
+            // (Visible or Hidden by Windows or another module), and put
+            // that back on restore instead of forcing Visible.
+            const wux::Visibility original = element.Visibility();
+            if (original != wux::Visibility::Collapsed) {
                 if (!tracked) {
-                    g_hidden.push_back({winrt::make_weak(element), abi});
+                    g_hidden.push_back({winrt::make_weak(element), abi, original});
                 }
+                element.Visibility(wux::Visibility::Collapsed);
             }
         }
     } catch (...) {
@@ -105271,7 +105941,7 @@ ThemeColors GetPickerThemeColors(const std::wstring& theme) {
     if (theme == L"monochrome")
         return {0x202020, 0x202020, 0xd0d0d0, 0xb8b8b8, 0xf4f4f4, 0xb8b8b8};
     if (theme == L"catppuccin")
-        return {0x211e32, 0x302d47, 0xcfa1ff, 0x89dceb, 0xcdd6f4, 0xa6adc8};
+        return {0x1e1e2e, 0x313244, 0x89b4fa, 0xcba6f7, 0xcdd6f4, 0xa6adc8};
     if (theme == L"catppuccin-latte")
         return {0xeff1f5, 0xe6e9ef, 0x8839ef, 0x179299, 0x4c4f69, 0x6c6f85};
     if (theme == L"emberveil")
@@ -105318,12 +105988,13 @@ ThemeColors GetPickerThemeColors(const std::wstring& theme) {
 }
 
 void ApplyPickerThemeColors() {
-    // Pinned to Catppuccin Mocha, the Seamless look.
-    g_background = RGB(0x1E, 0x1E, 0x2E);
-    g_surface = RGB(0x31, 0x32, 0x44);
-    g_text = RGB(0xCD, 0xD6, 0xF4);
-    g_muted = RGB(0xA6, 0xAD, 0xC8);
-    g_accent = RGB(0x89, 0xB4, 0xFA);
+    const ThemeColors colors = GetPickerThemeColors(GetEffectivePickerTheme());
+    g_background = ThemeHexToColor(colors.background);
+    g_surface = ThemeHexToColor(colors.surface);
+    g_text = ThemeHexToColor(colors.text);
+    g_muted = ThemeHexToColor(colors.muted);
+    g_accent = ThemeHexToColor(colors.accent);
+    g_accent2 = ThemeHexToColor(colors.secondary);
     g_edge = g_edgeRest;
 }
 
@@ -105511,8 +106182,11 @@ bool RegisterPickerHotkey(HWND hwnd) {
 }
 
 void LoadSettings() {
-    g_configuredTheme = L"catppuccin";
-    g_automaticTheme = false;
+    g_configuredTheme = ReadConfiguredStringSetting(L"pickerTheme");
+    if (g_configuredTheme.empty()) {
+        g_configuredTheme = L"catppuccin";
+    }
+    g_automaticTheme = Wh_GetIntSetting(L"pickerAutoTheme") != 0;
     const std::wstring material = ReadConfiguredStringSetting(L"material");
     g_configuredMaterial = _wcsicmp(material.c_str(), L"solid") == 0 ? L"solid" : L"acrylic";
     g_pickerPosition = ReadConfiguredStringSetting(L"position");
@@ -109830,9 +110504,12 @@ bool ConfigurePickerBackdrop(HWND hwnd) {
     // on current Windows builds.
     policy.flags = 0;
     // Keep the theme surface visible over desktop colors. Blur needs a
-    // stronger tint to blend antialiased thumbnail edges with the base color.
+    // stronger tint to blend antialiased thumbnail edges with the base
+    // color, so its range starts at a 106 floor; strength 40 still lands
+    // on the old fixed 208, and moving the slider now moves blur too.
     const DWORD tintOpacity = acrylic ?
-        (DWORD)std::lround(g_glassStrength * 255.0 / 100.0) : 208;
+        (DWORD)std::lround(g_glassStrength * 255.0 / 100.0) :
+        (DWORD)std::clamp(std::lround(106.0 + g_glassStrength * 255.0 / 100.0), 106L, 255L);
     policy.gradientColor = (tintOpacity << 24) |
                            (static_cast<DWORD>(g_background) & 0x00ffffffu);
     PickerWindowCompositionAttributeData data{19, &policy, sizeof(policy)};
@@ -109931,7 +110608,7 @@ bool DrawPickerRingShapes(Gdiplus::Graphics& graphics, int width, int height,
         }
     }
     // Tile edges: 2px at inset 1 on radius r - 1, rest grey or lit blue to mauve.
-    for (size_t slot = 0; ok && slot < g_pageSize; ++slot) {
+    for (size_t slot = 0; slot < g_pageSize; ++slot) {
         const BYTE state = g_tileEdgeState[slot];
         RECT tile{};
         if (!state || !g_tiles[slot] || !IsWindowVisible(g_tiles[slot]) ||
@@ -109959,13 +110636,13 @@ bool DrawPickerRingShapes(Gdiplus::Graphics& graphics, int width, int height,
                                        GetBValue(g_edgeHover2)),
                 Gdiplus::LinearGradientModeHorizontal);
             Gdiplus::Pen tilePen(&brush, 2.0f);
-            ok = graphics.DrawPath(&tilePen, &tilePath) == Gdiplus::Ok;
+            graphics.DrawPath(&tilePen, &tilePath);
         } else {
             Gdiplus::Pen tilePen(
                 Gdiplus::Color(255, GetRValue(g_edge), GetGValue(g_edge),
                                GetBValue(g_edge)),
                 2.0f);
-            ok = graphics.DrawPath(&tilePen, &tilePath) == Gdiplus::Ok;
+            graphics.DrawPath(&tilePen, &tilePath);
         }
     }
     return ok;
@@ -112397,13 +113074,13 @@ static wm::Brush DockFill() { return house::DockFill(); }
 
 static void BuildPill(PillUi& p, int kind) {
     wc::Border b;
-    b.Height(34);
-    b.MinWidth(34);
+    b.Height(house::kHeight);
+    b.MinWidth(house::kHeight);
     b.Padding(wux::Thickness{10, 0, 10, 0});
     // 4 px apart; the AI usage dock to the right adds its own left 4, so that gap is 4 too.
     b.Margin(wux::Thickness{4, 0, 0, 0});
-    b.CornerRadius(wux::CornerRadius{10, 10, 10, 10});
-    b.BorderThickness(wux::Thickness{2, 2, 2, 2});
+    b.CornerRadius(wux::CornerRadius{house::kRadius, house::kRadius, house::kRadius, house::kRadius});
+    b.BorderThickness(wux::Thickness{house::kEdgeWidth, house::kEdgeWidth, house::kEdgeWidth, house::kEdgeWidth});
     b.Background(DockFill());
     b.BorderBrush(RestEdge());
     b.VerticalAlignment(wux::VerticalAlignment::Center);
@@ -112423,7 +113100,9 @@ static void BuildPill(PillUi& p, int kind) {
     wc::Image img;
     img.Width(18);
     img.Height(18);
-    img.Margin(wux::Thickness{0, 0, 8, 0});
+    // No right margin here: the text's left margin is the one 8 px gap
+    // after the icon (the glyph is cleared when an icon shows).
+    img.Margin(wux::Thickness{0, 0, 0, 0});
     img.Stretch(wm::Stretch::Uniform);
     img.VerticalAlignment(wux::VerticalAlignment::Center);
     img.Visibility(wux::Visibility::Collapsed);
@@ -112453,6 +113132,14 @@ static void BuildPill(PillUi& p, int kind) {
             if (active) bd.BorderBrush(GradBrush());
             else bd.BorderBrush(RestEdge());
         }
+    });
+    // Pressed: a plain mauve edge, distinct from the hover gradient. The
+    // fill never changes; releasing back over the pill returns to hover.
+    b.PointerPressed([](IInspectable const& s, wux::Input::PointerRoutedEventArgs const&) {
+        if (auto bd = s.try_as<wc::Border>()) bd.BorderBrush(Solid(0xCB, 0xA6, 0xF7));
+    });
+    b.PointerReleased([](IInspectable const& s, wux::Input::PointerRoutedEventArgs const&) {
+        if (auto bd = s.try_as<wc::Border>()) bd.BorderBrush(GradBrush());
     });
     const int k = kind;
     b.Tapped([k](IInspectable const&, wux::Input::TappedRoutedEventArgs const& e) {
@@ -112674,7 +113361,7 @@ static void UpdateSlot(Slot& s) {
         if (!st.visible) continue;
         // 4 px between docks: only a dock with a visible dock before it adds
         // the gap, so the first one does not double up with its neighbour's.
-        p.border.Margin({0, 0, 4.0, 0});
+        p.border.Margin({0, 0, hasVisiblePrevious ? 4.0 : 0.0, 0});
         hasVisiblePrevious = true;
         if (p.glyph.Text() != st.glyph) p.glyph.Text(st.glyph);
         if (st.text.empty()) {
@@ -113178,6 +113865,10 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
     fill(n.todo, card);
     RECT searchField = n.search, titleField = n.title;
     g.cards = {searchField, titleField, n.notes, n.todo, n.addField};
+    // Opaque backing for the header strip, painted before its buttons and
+    // fields, so glyph edges blend into the card colour instead of the
+    // key colour showing as a dark fringe.
+    fill(n.hdr, card);
     fill(searchField, field);
     fill(titleField, field);
     auto buttonFrame = [&](RECT rect, bool hovered) {
@@ -113222,7 +113913,6 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
         gr.DrawLine(&pen, x - e, y - e, x + e, y + e);
         gr.DrawLine(&pen, x - e, y + e, x + e, y - e);
     }
-    const PCWSTR labels[] = {L"<", L">", L"+", g_activeNote == g_pinnedNote ? L"Unpin" : L"Pin"};
     int right = n.close.left - gap;
     for (int i = 3; i >= 0; --i) {
         int width = i == 3 ? S(g, 56) : side;
@@ -113231,11 +113921,17 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
         g.hits.push_back({button, 4 + i, 0});
         buttonFrame(button, g.hoverHit == hit);
         if (i == 3) {
-            gr.SetPixelOffsetMode(gp::PixelOffsetModeDefault);
-            PaintText(gr, labels[i], button, (float)S(g, 12), false, text, false, true);
-            gr.SetPixelOffsetMode(gp::PixelOffsetModeHalf);
+            // Pin as a vector glyph like its neighbours: a ring head on a
+            // stem, same pen and centred box as the chevrons and plus.
+            gp::Pen pinPen(text, 1.75f * g.scale);
+            glyphPen(pinPen);
+            const float x = (button.left + button.right) / 2.f, y = (button.top + button.bottom) / 2.f;
+            gr.DrawLine(&pinPen, x, y - d, x, y + d);
+            gr.DrawEllipse(&pinPen, x - d * 0.55f, y - d * 0.95f, d * 1.1f, d * 1.1f);
         } else {
-            gp::Pen glyph(text, 1.75f * g.scale);
+            // Dimmed at the note cap, so a dead click reads as full.
+            gp::Color glyphCol = (i == 2 && g_noteCount >= kMaxNotes) ? gp::Color(255, 0x6C, 0x70, 0x86) : text;
+            gp::Pen glyph(glyphCol, 1.75f * g.scale);
             glyphPen(glyph);
             const float x = (button.left + button.right) / 2.f, y = (button.top + button.bottom) / 2.f;
             if (i == 2) {
@@ -113329,7 +114025,9 @@ static void PaintCard(gp::Graphics& gr, Glass& g) {
     RECT whole = Rc(S(g, 8), S(g, 8), g.w - S(g, 8), g.h - S(g, 8));
     FillCard(gr, g, whole, card, RadFor(g, whole) / std::max(0.01f, g.scale));
     g.cards = {whole};
-    gr.SetTextRenderingHint(gp::TextRenderingHintClearTypeGridFit);
+    // Grey anti-aliasing, like the notes sheet: ClearType fringes go
+    // rainbow on a layered colour-keyed window.
+    gr.SetTextRenderingHint(gp::TextRenderingHintAntiAliasGridFit);
     PaintText(gr, g_cardSt.title, c.title, (float)S(g, 15), true, text);
     PaintText(gr, g_cardSt.body, c.body, (float)S(g, 12), false, gp::Color(255, 0xA6, 0xAD, 0xC8), true, false, false);
     struct B { RECT r; const std::wstring* s; int id; bool primary; } bs[2] = {{c.a, &g_cardSt.btnA, g_cardSt.idA, true},
@@ -113342,14 +114040,35 @@ static void PaintCard(gp::Graphics& gr, Glass& g) {
         if (bs[i].primary) {
             gp::LinearGradientBrush lb(gp::PointF((float)bs[i].r.left, (float)bs[i].r.top),
                                        gp::PointF((float)bs[i].r.right, (float)bs[i].r.bottom),
-                                       gp::Color(hov ? 255 : 230, 0x89, 0xB4, 0xFA), gp::Color(hov ? 255 : 230, 0xCB, 0xA6, 0xF7));
+                                        gp::Color(230, 0x89, 0xB4, 0xFA), gp::Color(230, 0xCB, 0xA6, 0xF7));
             gp::GraphicsPath p;
             RoundPath(p, (float)bs[i].r.left, (float)bs[i].r.top, (float)(bs[i].r.right - bs[i].r.left),
                       (float)(bs[i].r.bottom - bs[i].r.top), (float)S(g, 8));
             gr.FillPath(&lb, &p);
+            if (hov) {
+                gp::GraphicsPath ep;
+                float stroke = 2.f * g.scale, half = stroke / 2;
+                RoundPath(ep, (float)bs[i].r.left + half, (float)bs[i].r.top + half,
+                          (float)(bs[i].r.right - bs[i].r.left) - stroke,
+                          (float)(bs[i].r.bottom - bs[i].r.top) - stroke, (float)S(g, 8) - half);
+                gp::Pen edge(&lb, stroke);
+                gr.DrawPath(&edge, &ep);
+            }
             PaintText(gr, *bs[i].s, bs[i].r, (float)S(g, 12), true, gp::Color(255, 0x18, 0x18, 0x25), false, true);
         } else {
-            FillRoundAA(gr, bs[i].r, (float)S(g, 8), hov ? gp::Color(255, 0x58, 0x5B, 0x70) : field);
+            FillRoundAA(gr, bs[i].r, (float)S(g, 8), field);
+            if (hov) {
+                gp::GraphicsPath ep;
+                float stroke = 2.f * g.scale, half = stroke / 2;
+                RoundPath(ep, (float)bs[i].r.left + half, (float)bs[i].r.top + half,
+                          (float)(bs[i].r.right - bs[i].r.left) - stroke,
+                          (float)(bs[i].r.bottom - bs[i].r.top) - stroke, (float)S(g, 8) - half);
+                gp::LinearGradientBrush accent(gp::PointF((float)bs[i].r.left, (float)bs[i].r.top),
+                                               gp::PointF((float)bs[i].r.right, (float)bs[i].r.bottom),
+                                               gp::Color(255, 0x89, 0xB4, 0xFA), gp::Color(255, 0xCB, 0xA6, 0xF7));
+                gp::Pen edge(&accent, stroke);
+                gr.DrawPath(&edge, &ep);
+            }
             PaintText(gr, *bs[i].s, bs[i].r, (float)S(g, 12), false, text, false, true);
         }
     }
@@ -113954,7 +114673,29 @@ static void ShowCard(const std::wstring& title, const std::wstring& body, const 
     g_card.kind = 1;
     g_card.activatable = false;
     if (g_card.shown) HideAll(g_card);
-    OpenGlass(g_card, kFocus, 340, 150, c.focusMotion);
+    // Grow past the usual 150 when the body wraps past three lines (about
+    // 44 characters a line at the card width), so text never runs under
+    // the buttons. Capped so a very long message still fits the screen.
+    int cardH = 150;
+    {
+        int lines = 1, col = 0;
+        std::wstring word;
+        auto finishWord = [&]() {
+            if (word.empty()) return;
+            int wl = (int)word.size();
+            if (col > 0 && col + 1 + wl > 44) { lines++; col = wl; }
+            else col += (col > 0 ? 1 : 0) + wl;
+            word.clear();
+        };
+        for (wchar_t ch : body) {
+            if (ch == L' ' || ch == L'\n') { finishWord(); if (ch == L'\n') { lines++; col = 0; } }
+            else word.push_back(ch);
+        }
+        finishWord();
+        if (lines > 3) cardH += (lines - 3) * 17;
+        if (cardH > 320) cardH = 320;
+    }
+    OpenGlass(g_card, kFocus, 340, cardH, c.focusMotion);
     if (g_card.content) SetTimer(g_card.content, kTimerCardClose, (UINT)autoCloseSec * 1000, nullptr);
 }
 
@@ -114016,7 +114757,10 @@ static void FocusTick() {
 
 static void OnCardClick(int id) {
     if (id == 1) {
-        FocusStop();
+        // "Skip break" only skips the break: work starts again. Off a
+        // break, button 1 keeps its old stop-everything meaning.
+        if (g_focus.phase == 2) FocusStart();
+        else FocusStop();
         return;
     }
     if (id == 2) {
@@ -114535,6 +115279,7 @@ struct Cfg {
     bool edgeLive = false;
     bool tip = true;
     int gap = 4;
+    int nameWidth = 140;
     std::wstring tvs;
 };
 
@@ -114561,6 +115306,9 @@ static Cfg LoadCfg() {
     c.dot = ::Wh_GetIntSetting(L"moonlight.statusDot") != 0;
     c.edgeLive = ::Wh_GetIntSetting(L"moonlight.edgeWhileLive") != 0;
     c.tip = ::Wh_GetIntSetting(L"moonlight.hideTip") == 0;
+    c.nameWidth = ::Wh_GetIntSetting(L"moonlight.nameWidth");
+    if (c.nameWidth <= 0) c.nameWidth = 140;
+    c.nameWidth = std::clamp(c.nameWidth, 40, 400);
     c.tvs = Trim(GS(L"moonlight.tvs"));
     if (c.tvs.empty()) c.tvs = kDefaultTvs;
     int g = ::Wh_GetIntSetting(L"media.AppearanceSettings.BackgroundStyleSettings.islandGap");
@@ -115091,11 +115839,36 @@ static void Poll() {
     ApplyIcons(pids);
 }
 
+// One command-line argument, quoted the way CommandLineToArgvW reads it
+// back: quotes get a backslash, and a run of backslashes before a quote
+// or the closing quote is doubled.
+static std::wstring QuoteArg(const std::wstring& s) {
+    std::wstring out = L"\"";
+    size_t backslashes = 0;
+    for (wchar_t ch : s) {
+        if (ch == L'\\') {
+            backslashes++;
+        } else if (ch == L'"') {
+            out.append(backslashes * 2, L'\\');
+            out.push_back(L'\\');
+            out.push_back(ch);
+            backslashes = 0;
+        } else {
+            out.append(backslashes, L'\\');
+            backslashes = 0;
+            out.push_back(ch);
+        }
+    }
+    out.append(backslashes * 2, L'\\');
+    out.push_back(L'"');
+    return out;
+}
+
 // A TV: scrcpy runs adb connect itself (--tcpip) and opens the screen. Sound stays on the TV.
 static void ConnectTv(Host& h) {
     std::wstring exe = ScrcpyExe();
     if (exe.empty() || !SafeSerial(h.serial)) return;
-    std::wstring cmd = L"\"" + exe + L"\" --tcpip=" + h.serial + L" --no-audio --max-size=1920 --window-title=\"" + h.name + L"\"";
+    std::wstring cmd = QuoteArg(exe) + L" --tcpip=" + h.serial + L" --no-audio --max-size=1920 --window-title=" + QuoteArg(h.name);
     if (RunHidden(exe, cmd)) {
         h.launchTick = GetTickCount64();
         h.closeTick = 0;
@@ -115111,7 +115884,7 @@ static void Connect(Host& h) {
     std::wstring exe = MoonlightExe(c);
     if (exe.empty()) return;
     std::wstring dir = exe.substr(0, exe.find_last_of(L'\\'));
-    std::wstring cmd = L"\"" + exe + L"\" stream \"" + h.name + L"\" \"" + c.app + L"\" --no-quit-after";
+    std::wstring cmd = QuoteArg(exe) + L" stream " + QuoteArg(h.name) + L" " + QuoteArg(c.app) + L" --no-quit-after";
     STARTUPINFOW si{sizeof(si)};
     PROCESS_INFORMATION pi{};
     if (CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, CREATE_NEW_PROCESS_GROUP, nullptr,
@@ -115335,7 +116108,7 @@ constexpr double kGlyph = 17.0;  // DIPs; the glyph fills it edge to edge, like 
 static wc::Grid BuildGlyph() {
     // Material "remote desktop": a screen with an arrow going into it, in the house gradient.
     wc::Grid g;
-    g.Width(kGlyph + 2);
+    g.Width(kGlyph);
     g.Height(kGlyph);
     g.IsHitTestVisible(false);
     wm::LinearGradientBrush brush;
@@ -115356,9 +116129,9 @@ static wc::Grid BuildGlyph() {
     t.HorizontalAlignment(wux::HorizontalAlignment::Center);
     t.VerticalAlignment(wux::VerticalAlignment::Center);
     t.TextLineBounds(wux::TextLineBounds::Tight);
-    // The glyph's ink sits right of and below its text box; pull it onto the dock centre.
-    wm::TranslateTransform nudge; nudge.X(-2); nudge.Y(-2);
-    t.RenderTransform(nudge);
+    // Centred both ways in a square cell with tight line bounds: the ink
+    // box is centred on the dock centre at any font size or DPI, with no
+    // hand-tuned offset.
     g.Children().Append(t);
     return g;
 }
@@ -115514,6 +116287,8 @@ static BtnUi BuildButton() {
     text.Margin(wux::Thickness{8, 0, 0, 0});
     text.VerticalAlignment(wux::VerticalAlignment::Center);
     text.TextWrapping(wux::TextWrapping::NoWrap);
+    text.TextTrimming(wux::TextTrimming::CharacterEllipsis);
+    text.MaxWidth(140);
     text.Visibility(wux::Visibility::Collapsed);
     row.Children().Append(text);
     root.Children().Append(row);
@@ -115537,6 +116312,7 @@ static BtnUi BuildButton() {
 static void SetButtonState(BtnUi& b, int state, const std::wstring& name, Cfg const& cfg) {
     std::wstring shown = state != kIdle && cfg.names ? name : L"";
     int look = (cfg.dot ? 1 : 0) | (cfg.tip ? 2 : 0);
+    if (cfg.nameWidth > 0) b.text.MaxWidth(cfg.nameWidth);
     if (b.state == state && b.shown == shown && b.look == look) return;
     b.state = state;
     b.shown = shown;
@@ -115620,6 +116396,16 @@ static bool Ensure(Slot& s) {
         auto b = sender.try_as<wc::Border>();
         if (g_hotBox == winrt::get_abi(b)) g_hotBox = nullptr;
         EdgeFor(b, false);
+    });
+    // Pressed: a plain mauve edge, distinct from hover; releasing back
+    // over the dock returns to the hover or live edge.
+    box.PointerPressed([](IInspectable const& sender, wux::Input::PointerRoutedEventArgs const&) {
+        auto b = sender.try_as<wc::Border>();
+        if (b) b.BorderBrush(Solid(0xCB, 0xA6, 0xF7));
+    });
+    box.PointerReleased([](IInspectable const& sender, wux::Input::PointerRoutedEventArgs const&) {
+        auto b = sender.try_as<wc::Border>();
+        if (b) EdgeFor(b, g_hotBox == winrt::get_abi(b));
     });
     {
         winrt::weak_ref<wc::Border> weak = box;
@@ -120080,14 +120866,14 @@ void LoadSettings() {
         g_settings.IndCornerJoin = join == L"split" ? 0 : join == L"all" ? 2 : 1;
     }
     WindhawkUtils::StringSetting indLegStr(Wh_GetStringSetting(L"Corners.LegLength"));
-    g_settings.IndLeg = ParseDouble(indLegStr.get(), 5.0);
+    g_settings.IndLeg = std::clamp(ParseDouble(indLegStr.get(), 5.0), 0.0, 64.0);
     WindhawkUtils::StringSetting indStyleStr(Wh_GetStringSetting(L"Corners.CornerStyle"));
     g_settings.IndDiagonal = indStyleStr.get() && wcscmp(indStyleStr.get(), L"diagonal") == 0;
     g_settings.IndStraight = indStyleStr.get() && wcscmp(indStyleStr.get(), L"straight") == 0;
     g_settings.IndRoundedEnds = Wh_GetIntSetting(L"Corners.RoundedEnds") != 0;
 
     WindhawkUtils::StringSetting minLenStr(Wh_GetStringSetting(L"Minimized.Length"));
-    g_settings.MinLength = ParseDouble(minLenStr.get(), 12.0);
+    g_settings.MinLength = std::clamp(ParseDouble(minLenStr.get(), 12.0), 0.0, 64.0);
     g_settings.MinRounded = Wh_GetIntSetting(L"Minimized.Rounded") != 0;
     g_settings.MinHiddenEnabled = Wh_GetIntSetting(L"Minimized.HiddenEnabled") != 0;
     WindhawkUtils::StringSetting minHiddenOpStr(Wh_GetStringSetting(L"Minimized.HiddenOpacity"));
@@ -124966,6 +125752,7 @@ bool RunFromWindowThread(HWND hWnd, RunFromWindowThreadProc_t proc, void* procPa
     struct RUN_FROM_WINDOW_THREAD_PARAM {
         RunFromWindowThreadProc_t proc;
         void* procParam;
+           bool ran = false;
     };
 
     DWORD dwThreadId = GetWindowThreadProcessId(hWnd, nullptr);
@@ -124986,6 +125773,7 @@ bool RunFromWindowThread(HWND hWnd, RunFromWindowThreadProc_t proc, void* procPa
                 if (cwp->message == runFromWindowThreadRegisteredMsg) {
                     RUN_FROM_WINDOW_THREAD_PARAM* param = (RUN_FROM_WINDOW_THREAD_PARAM*)cwp->lParam;
                     param->proc(param->procParam);
+                    param->ran = true;
                 }
             }
             return CallNextHookEx(nullptr, nCode, wParam, lParam);
@@ -124998,11 +125786,12 @@ bool RunFromWindowThread(HWND hWnd, RunFromWindowThreadProc_t proc, void* procPa
     RUN_FROM_WINDOW_THREAD_PARAM param;
     param.proc = proc;
     param.procParam = procParam;
+    param.ran = false;
     SendMessage(hWnd, runFromWindowThreadRegisteredMsg, 0, (LPARAM)&param);
 
     UnhookWindowsHookEx(hook);
 
-    return true;
+    return param.ran;
 }
 
 // Collects every TaskListButton under `root` without descending into the
@@ -139315,11 +140104,15 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             else Set_MoveFocus(w, shift ? -1 : 1);
             return true;
         case VK_SPACE:
-        case VK_RETURN:
+        case VK_RETURN: {
+            // Footer buttons answer only after Tab reached them: focus -1 is both "nothing yet"
+            // and Reset, so a first Enter used to reset every setting.
+            bool wasKbd = w.kbd;
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (wasKbd && w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
             return true;
+        }
         case VK_LEFT:
         case VK_RIGHT:
             w.kbd = true;
@@ -221646,11 +222439,15 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             else Set_MoveFocus(w, shift ? -1 : 1);
             return true;
         case VK_SPACE:
-        case VK_RETURN:
+        case VK_RETURN: {
+            // Footer buttons answer only after Tab reached them: focus -1 is both "nothing yet"
+            // and Reset, so a first Enter used to reset every setting.
+            bool wasKbd = w.kbd;
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (wasKbd && w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
             return true;
+        }
         case VK_LEFT:
         case VK_RIGHT:
             w.kbd = true;
