@@ -116262,6 +116262,9 @@ static BtnUi BuildButton() {
 
     wc::StackPanel row;
     row.Orientation(wc::Orientation::Horizontal);
+    // Centred in the button: with the name text collapsed the icon alone sits in the
+    // middle of the box instead of hugging its left edge (owner, 2026-12-14).
+    row.HorizontalAlignment(wux::HorizontalAlignment::Center);
     row.VerticalAlignment(wux::VerticalAlignment::Center);
 
     wc::Grid icon;
@@ -117595,6 +117598,26 @@ static void ApplyUi() {
                                 dx[i] = std::round(rightStart - gap - s.r[i]);
                                 rightStart = s.l[i] + dx[i];
                             }
+                        }
+                    }
+                    // Final guarantee, whatever group a pair fell into: every shown dock
+                    // keeps at least the shared gap from the shown dock before it (owner,
+                    // 2026-12-14: the notes dock hugged the AI usage dock). The tray set
+                    // already packs from the right edge, and the left chain (system info,
+                    // media, moonlight) follows its own spacing, so both keep their rules.
+                    {
+                        std::vector<int> all;
+                        for (int i = 0; i < kDockCount; ++i)
+                            if (s.shown[i]) all.push_back(i);
+                        std::sort(all.begin(), all.end(), [&](int x, int y) { return s.l[x] + dx[x] < s.l[y] + dx[y]; });
+                        auto leftChain = [](int d) { return d == kSysinfo || d == kMedia || d == kMoonlight; };
+                        for (size_t k = 1; k < all.size(); ++k) {
+                            int a = all[k - 1], b = all[k];
+                            if (isTraySet(b) || a == kTitle || b == kTitle) continue;
+                            if (leftChain(a) && leftChain(b)) continue;
+                            float need = s.r[a] + dx[a] + gap;
+                            float have = s.l[b] + dx[b];
+                            if (have < need) dx[b] = std::round(dx[b] + (need - have));
                         }
                     }
                     static std::wstring lastLog;

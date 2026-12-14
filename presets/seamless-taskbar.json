@@ -1715,7 +1715,7 @@
         "speedTest.language": "auto",
         "speedTest.nativeSettingsTitleBar": 1,
         "speedTest.networkDisplay": "always",
-        "speedTest.provider": "fast",
+        "speedTest.provider": "builtin",
         "speedTest.providerUrl": "",
         "speedTest.serverDisplay": "always",
         "speedTest.settingsAutoApply": 0,
