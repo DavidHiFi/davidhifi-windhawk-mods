@@ -316,7 +316,7 @@
         "tiling.offMonitors": "",
         "tiling.resizeStep": 5,
         "tiling.singleNoGaps": 0,
-        "typingCaret": 1,
+        "typingCaret": "0",
         "typingCaretBlink": 1,
         "typingCaretBlinkMs": 1150,
         "typingCaretBottom": "#CBA6F7",

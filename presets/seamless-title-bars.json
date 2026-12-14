@@ -109,7 +109,7 @@
         "titleFont.family": "FiraCode Nerd Font",
         "titleFont.weight": "500",
         "trayMinimize.enabled": 1,
-        "typingCaret": 1,
+        "typingCaret": "0",
         "typingCaretBlink": 1,
         "typingCaretBlinkMs": 1150,
         "typingCaretBottom": "#CBA6F7",

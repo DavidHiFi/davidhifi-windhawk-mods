@@ -146,7 +146,7 @@
         "stackSpacing": 100,
         "style": "flip3d",
         "tiltAngle": 30,
-        "typingCaret": 1,
+        "typingCaret": "0",
         "typingCaretBlink": 1,
         "typingCaretBlinkMs": 1150,
         "typingCaretBottom": "#CBA6F7",

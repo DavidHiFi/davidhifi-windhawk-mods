@@ -311,7 +311,7 @@
         "themeToolPlus.unknownFlag1": 0,
         "themeToolPlus.unknownFlag2": 0,
         "themeToolPlus.updateLogonUI": 1,
-        "typingCaret": 1,
+        "typingCaret": "0",
         "typingCaretBlink": 1,
         "typingCaretBlinkMs": 1150,
         "typingCaretBottom": "#CBA6F7",
