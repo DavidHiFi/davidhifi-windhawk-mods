@@ -67,7 +67,7 @@
         "toggleForegroundApp": "Ctrl+Alt+F",
         "typingCaret": "0",
         "typingCaretBlink": 1,
-        "typingCaretBlinkMs": 1150,
+        "typingCaretBlinkMs": "1060",
         "typingCaretBottom": "#CBA6F7",
         "typingCaretGap": 3,
         "typingCaretGradient": 1,
