@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.81
+// @version         0.5.83
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -94,6 +94,12 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.82
+
+- Pressing the Windows key over a full-screen game now brings this bar up with Halo
+  Launcher, on the first press. The bar stays raised while Halo is open and settles
+  back under the game when Halo closes.
 
 ## What's new in 0.5.77
 
@@ -112977,7 +112983,7 @@ static double SpeedFactor(const wchar_t* s, bool& off) {
     }
     if (*s >= L'0' && *s <= L'9') {
         int pct = _wtoi(s);
-        if (pct >= 10 && pct <= 1000) return 100.0 / pct;
+        if (pct >= 25 && pct <= 400) return pct / 100.0;
     }
     return -1.0;
 }
@@ -113003,7 +113009,7 @@ static int MotionMs(bool own, int baseMs, const wchar_t* ownSpeed = L"global") {
                          RRF_RT_REG_SZ | RRF_RT_REG_DWORD, &type, buf, &size) == ERROR_SUCCESS) {
             if (type == REG_DWORD) {
                 DWORD pct = *(DWORD*)buf;
-                if (pct >= 10 && pct <= 1000) k = 100.0 / pct;
+                if (pct >= 25 && pct <= 400) k = pct / 100.0;
             } else {
                 double g = SpeedFactor(buf, off);
                 if (off) return 0;
@@ -230770,10 +230776,20 @@ HHOOK g_hook = nullptr;
 [[clang::no_destroy]] std::mutex g_lock;
 [[clang::no_destroy]] std::condition_variable g_cv;
 bool g_stop = false;
-struct Held { HWND bar; bool wasTop; DWORD until; };
+struct Held { HWND bar; bool wasTop; };
 [[clang::no_destroy]] std::vector<Held> g_held;
+HWND g_subBars[8] = {};
+int g_subCount = 0;
 
 bool IsTop(HWND w) { return (GetWindowLongPtrW(w, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0; }
+bool HeldBar(HWND bar) {
+    std::lock_guard<std::mutex> lk(g_lock);
+    return std::any_of(g_held.begin(), g_held.end(), [&](const Held& h) { return h.bar == bar; });
+}
+bool HaloOpen() {
+    HWND h = FindWindowW(L"HaloLauncher", nullptr);
+    return h && IsWindowVisible(h);
+}
 
 // Window moves never run under g_lock, and other threads post them (SWP_ASYNCWINDOWPOS):
 // a synchronous move from the worker waits on the bar's thread, which may itself be
@@ -230797,6 +230813,44 @@ void Release(const Held& h) {
         SetWindowPos(h.bar, fg, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | a);
 }
 
+// Explorer puts the bar back under a full-screen window inside its own window-position
+// handling, so a plain SetWindowPos from the worker is undone before it shows (proven in
+// the test PC, 2026-12-04: the style never even changed). While a bar is held, every
+// z-order change is pointed at the top here, in the bar's own message flow, so Explorer's
+// push-down cannot land. The worker's re-lift stays as the backstop.
+LRESULT CALLBACK BarProc(HWND hWnd, UINT msg, WPARAM wp, LPARAM lp, DWORD_PTR) {
+    if (msg == WM_WINDOWPOSCHANGING && HeldBar(hWnd)) {
+        LRESULT result = DefSubclassProc(hWnd, msg, wp, lp);
+        auto* pos = reinterpret_cast<WINDOWPOS*>(lp);
+        if (pos && !(pos->flags & SWP_NOZORDER)) pos->hwndInsertAfter = HWND_TOPMOST;
+        return result;
+    }
+    return DefSubclassProc(hWnd, msg, wp, lp);
+}
+
+void TrackSubclass(HWND bar, bool* added) {
+    if (added) *added = false;
+    if (!bar) return;
+    {
+        std::lock_guard<std::mutex> lk(g_lock);
+        if (g_stop) return;
+        for (int i = 0; i < g_subCount; i++)
+            if (g_subBars[i] == bar) return;
+        if (g_subCount >= 8) return;
+        g_subBars[g_subCount++] = bar;
+    }
+    if (!WindhawkUtils::SetWindowSubclassFromAnyThread(bar, BarProc, 0)) {
+        std::lock_guard<std::mutex> lk(g_lock);
+        for (int i = 0; i < g_subCount; i++)
+            if (g_subBars[i] == bar) {
+                g_subBars[i] = g_subBars[--g_subCount];
+                break;
+            }
+        return;
+    }
+    if (added) *added = true;
+}
+
 void OnReveal(HWND bar, bool on) {
     std::optional<Held> release;
     bool lift = false;
@@ -230804,8 +230858,7 @@ void OnReveal(HWND bar, bool on) {
         std::lock_guard<std::mutex> lk(g_lock);
         auto it = std::find_if(g_held.begin(), g_held.end(), [&](const Held& h) { return h.bar == bar; });
         if (on) {
-            if (it == g_held.end()) g_held.push_back({bar, IsTop(bar), GetTickCount() + 30000});
-            else it->until = GetTickCount() + 30000;
+            if (it == g_held.end()) g_held.push_back({bar, IsTop(bar)});
             lift = true;
         } else if (it != g_held.end()) {
             release = *it;
@@ -230837,35 +230890,56 @@ void AllowFor(HWND bar) {
     if (bar) ChangeWindowMessageFilterEx(bar, g_msg, MSGFLT_ALLOW, nullptr);
 }
 
-// Waits for the bar, hooks its thread, then keeps a lifted bar on top while held
-// (Explorer may push it down again while the game stays full screen).
-void Worker() {
+// Finds every bar in this process, allows the reveal message on it and guards its
+// z-order. Returns the primary bar's thread id (0 when there is no primary bar yet).
+DWORD ScanBars() {
     DWORD tid = 0;
-    for (int i = 0; i < 600 && !tid; i++) {
-        HWND bar = FindWindowW(L"Shell_TrayWnd", nullptr);
-        if (bar) {
+    HWND bar = FindWindowW(L"Shell_TrayWnd", nullptr);
+    if (bar) {
+        DWORD pid = 0;
+        if (GetWindowThreadProcessId(bar, &pid) && pid == GetCurrentProcessId()) {
             tid = GetWindowThreadProcessId(bar, nullptr);
             AllowFor(bar);
-            for (HWND s = nullptr; (s = FindWindowExW(nullptr, s, L"Shell_SecondaryTrayWnd", nullptr));)
-                AllowFor(s);
-            std::lock_guard<std::mutex> lk(g_lock);
-            if (!g_stop) g_hook = SetWindowsHookExW(WH_GETMESSAGE, GetMsgProc, nullptr, tid);
-            Wh_Log(L"Bar reveal: listening (%s)", g_hook ? L"ok" : L"hook failed");
-            break;
+            bool added = false;
+            TrackSubclass(bar, &added);
+            if (added) Wh_Log(L"Bar reveal: guarding the primary bar");
         }
-        std::unique_lock<std::mutex> lk(g_lock);
-        if (g_cv.wait_for(lk, std::chrono::milliseconds(200), [] { return g_stop; })) return;
     }
+    for (HWND s = nullptr; (s = FindWindowExW(nullptr, s, L"Shell_SecondaryTrayWnd", nullptr));) {
+        DWORD pid = 0;
+        if (GetWindowThreadProcessId(s, &pid) && pid == GetCurrentProcessId()) {
+            AllowFor(s);
+            TrackSubclass(s, nullptr);
+        }
+    }
+    return tid;
+}
+
+// Hooks the bar's thread, then keeps a lifted bar on top while held (Explorer may push
+// it down again while the game stays full screen). A held bar is let go when Halo asks,
+// when the bar dies, or when Halo is gone without asking. Bars and the hook are re-found
+// on every pass, so a bar recreated after a shell restart is picked up again.
+void Worker() {
     std::unique_lock<std::mutex> lk(g_lock);
     while (!g_stop) {
-        g_cv.wait_for(lk, std::chrono::milliseconds(g_held.empty() ? 5000 : 200), [] { return g_stop; });
+        lk.unlock();
+        DWORD tid = ScanBars();
+        if (!g_hook && tid) {
+            std::lock_guard<std::mutex> hold(g_lock);
+            if (!g_stop && !g_hook) {
+                g_hook = SetWindowsHookExW(WH_GETMESSAGE, GetMsgProc, nullptr, tid);
+                if (g_hook) Wh_Log(L"Bar reveal: listening (ok)");
+            }
+        }
+        lk.lock();
+        bool held = !g_held.empty();
+        g_cv.wait_for(lk, std::chrono::milliseconds(held ? 200 : 5000), [] { return g_stop; });
         if (g_stop) break;
-        DWORD now = GetTickCount();
         std::vector<Held> release;
         std::vector<HWND> lift;
         for (size_t i = g_held.size(); i-- > 0;) {
             Held& h = g_held[i];
-            if (!IsWindow(h.bar) || (int)(now - h.until) > 0) {
+            if (!IsWindow(h.bar) || !HaloOpen()) {
                 release.push_back(h);
                 g_held.erase(g_held.begin() + i);
             } else if (!IsTop(h.bar)) {
@@ -230889,19 +230963,26 @@ void Start() {
 
 void Stop() {
     std::vector<Held> release;
+    HWND subs[8] = {};
+    int subCount = 0;
     {
         std::lock_guard<std::mutex> lk(g_lock);
         g_stop = true;
         if (g_hook) UnhookWindowsHookEx(g_hook);
         g_hook = nullptr;
         release.swap(g_held);
+        subCount = g_subCount;
+        for (int i = 0; i < subCount; i++) subs[i] = g_subBars[i];
+        g_subCount = 0;
     }
     g_cv.notify_all();
-    for (const Held& h : release) Release(h);
     if (g_worker) {
         if (g_worker->joinable()) g_worker->join();
         g_worker.reset();
     }
+    for (const Held& h : release) Release(h);
+    for (int i = 0; i < subCount; i++)
+        WindhawkUtils::RemoveWindowSubclassFromAnyThread(subs[i], BarProc);
 }
 }  // namespace tbreveal
 
