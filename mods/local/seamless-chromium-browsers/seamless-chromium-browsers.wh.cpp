@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.5
+// @version         1.4.6
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -5240,7 +5240,7 @@ static HICON g_origClassIcon = nullptr;
 static HICON g_origClassIconSm = nullptr;
 static bool g_classIconReplaced = false;
 
-static HICON MakeBadgeIcon(int size, WCHAR glyph) {
+static HICON MakeBadgeIcon_Big(int size, WCHAR glyph) {
     if (size < 16) size = 16;
     BITMAPINFO bi{};
     bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
@@ -5302,6 +5302,12 @@ static HICON MakeBadgeIcon(int size, WCHAR glyph) {
     DeleteObject(color);
     DeleteObject(glyphBm);
     return icon;
+}
+
+// Drawn at 4x and shrunk, so glyph edges stay smooth at the shown size
+// instead of stepping when Windows enlarges the icon (tray flyout).
+static HICON MakeBadgeIcon(int size, WCHAR glyph) {
+    return Crisp_ShrinkIcon(MakeBadgeIcon_Big((size > 0 ? size : 16) * 4, glyph), 4);
 }
 
 // Helium's logo at one size as top-down BGRA with straight alpha, repainted.

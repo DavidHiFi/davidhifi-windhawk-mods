@@ -1,7 +1,7 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-15T02:17:44+08:00",
+  "generatedAt": "2026-12-15T02:20:07+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 47,
@@ -149,7 +149,7 @@
       "name": "Seamless Chromium Browsers",
       "author": "DavidHiFi, bardelyne",
       "github": "https://github.com/DavidHiFi/davids-windhawk-mods",
-      "version": "1.4.5",
+      "version": "1.4.6",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
