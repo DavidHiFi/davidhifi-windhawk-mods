@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@zoomit",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "animateZoom": 1,
         "animateZoomOut": 1,
