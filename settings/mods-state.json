@@ -228,7 +228,7 @@
     "include": "windhawk-mod.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.7.2"
+    "version": "1.7.3"
   },
   "local@pointer-afterimage-plus": {
     "disabled": true,
