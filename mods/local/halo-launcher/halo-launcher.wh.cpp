@@ -7809,13 +7809,20 @@ void ChatAppendUtf8(std::string& out, unsigned cp) {
 bool ChatParseReply(const std::string& body, std::wstring& reply) {
     size_t at = body.find("\"choices\"");
     size_t from = at == std::string::npos ? 0 : at;
-    at = body.find("\"content\"", from);
-    if (at == std::string::npos) return false;
-    at = body.find(':', at + 9);
-    if (at == std::string::npos) return false;
-    at++;
-    while (at < body.size() && (body[at] == ' ' || body[at] == '\t' || body[at] == '\r' || body[at] == '\n')) at++;
-    if (at >= body.size() || body[at] != '"') return false;
+    size_t msg = body.find("\"message\"", from);
+    if (msg != std::string::npos) from = msg;
+    while (true) {
+        at = body.find("\"content\"", from);
+        if (at == std::string::npos) return false;
+        char p = at > 0 ? body[at - 1] : '\0';
+        if ((p >= '0' && p <= '9') || (p >= 'A' && p <= 'Z') || (p >= 'a' && p <= 'z') || p == '_') { from = at + 9; continue; }
+        at = body.find(':', at + 9);
+        if (at == std::string::npos) return false;
+        at++;
+        while (at < body.size() && (body[at] == ' ' || body[at] == '\t' || body[at] == '\r' || body[at] == '\n')) at++;
+        if (at < body.size() && body[at] == '"') break;
+        from = at;
+    }
     at++;
     std::string raw;
     bool done = false;
@@ -9497,7 +9504,6 @@ DWORD WINAPI ThreadProc(void*) {
     int code = g_engine.exitCode;
     if (code && !g_unloading) {
         Wh_Log(L"Ending the process with %d so it starts fresh", code);
-        RelaunchSelf(code);
         ExitProcess(code);
     }
     return 0;
