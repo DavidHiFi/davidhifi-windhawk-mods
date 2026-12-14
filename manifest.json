@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-14T03:33:52+08:00",
+  "generatedAt": "2026-12-14T15:34:20+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 48,
-    "enabled": 46,
+    "enabled": 48,
     "local": 42
   },
   "mods": [
@@ -392,7 +392,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-tools/seamless-tools.wh.cpp",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "local@seamless-wallpaper",
@@ -555,7 +555,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/zoomit/zoomit.wh.cpp",
-      "enabled": false,
+      "enabled": true,
       "category": "Tools"
     },
     {

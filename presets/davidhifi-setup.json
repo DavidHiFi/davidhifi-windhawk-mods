@@ -5354,7 +5354,7 @@
     },
     {
       "id": "local@seamless-tools",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "aiTextFixer.customPrompt": "",
         "aiTextFixer.customTrigger": "",
@@ -6648,7 +6648,7 @@
     },
     {
       "id": "local@zoomit",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "animateZoom": 1,
         "animateZoomOut": 1,

@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-tools",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "aiTextFixer.customPrompt": "",
         "aiTextFixer.customTrigger": "",
