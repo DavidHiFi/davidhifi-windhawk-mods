@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.75
+// @version         0.5.76
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -94,6 +94,11 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.76
+
+- Turning off the system info module clears the edge it published, so the docks beside it close
+  up right away instead of keeping its space.
 
 ## What's new in 0.5.74
 
@@ -22121,6 +22126,9 @@ bool RemoveWidget() {
         }
     }
 
+    if (HWND taskbar = g_taskbarWindow.load()) {
+        RemovePropW(taskbar, L"WindhawkTaskbarSystemInfoRightDip");
+    }
     g_infoIsland = nullptr;
     g_islandDivider = nullptr;
     g_islandDivider2 = nullptr;
