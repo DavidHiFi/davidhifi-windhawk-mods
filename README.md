@@ -119,7 +119,7 @@ The line installs Windhawk or moves it to the 2.0 preview, keeps your mods and s
 - [Seamless Clipboard Manager](mods/local/seamless-clipboard-manager): everything you copy in a list you open with Win+V.
 - [Seamless Crash Watch](mods/local/seamless-crash-watch): a notice when a program crashes, and an AI agent to find out why.
 - [Seamless Dictate](mods/local/seamless-dictate): hold a shortcut and speak to type in any app.
-- [Seamless Download Manager](mods/local/seamless-download-manager): split downloads that resume, from the tray.
+- [Seamless Download Manager](https://github.com/DavidHiFi/seamless-download-manager): our split download app that resumes, from the tray. It is a standalone app, not a Windhawk mod.
 - [Seamless Launchpad](mods/local/seamless-launchpad): a fullscreen grid of all your apps in place of Start.
 - [Seamless Snipper](mods/local/seamless-snipper): snip a region, a window or the whole screen.
 - [Seamless Sound Manager](mods/local/seamless-sound-manager): change every Windows sound with one of 161 schemes.

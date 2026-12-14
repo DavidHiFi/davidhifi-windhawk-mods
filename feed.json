@@ -7685,20 +7685,6 @@
       "sha256": "e44f95ce0ad2735f76172d4bef8f02082bdfbb19f732981323215524afbbfdd9"
     },
     {
-      "id": "seamless-download-core",
-      "name": "Seamless download engine",
-      "kind": "dep",
-      "why": "The download manager does its downloading with it. Small, runs inside the mod, no admin rights.",
-      "admin": false,
-      "auto": true,
-      "optional": false,
-      "mods": [
-        "local@seamless-download-manager"
-      ],
-      "url": "https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/ecb90b45f0dc935a21a3e3ff23408963dbbfcbd0/deps/seamless-download-core.ps1",
-      "sha256": "98c2290b6970bd4581632154824074a74b803a17fb413be8580f6b287ad91666"
-    },
-    {
       "id": "mocha-steam",
       "name": "Mocha Steam",
       "kind": "app",
