@@ -6,7 +6,7 @@
 // @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud
 // @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou e lê em voz alta o texto selecionado
 // @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste y lee en voz alta el texto seleccionado
-// @version         1.3.37
+// @version         1.3.38
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1995,6 +1995,11 @@ constexpr char kPromptPrompt[] =
 constexpr char kPromptBuilder[] =
     R"P(PROMPT BUILDER STYLE: the writer is dictating a rough brief for another AI assistant. Turn it into a complete, well-organised prompt that a strong assistant can act on, while keeping the writer's intent exactly.
 
+ALWAYS REBUILD, NEVER PASS THROUGH:
+- Never return the input unchanged, and never return it with only punctuation fixed. Every answer is restructured under headings, in your own words, first person. Even tidy or already structured input is re-emitted normalised, with the fluff cut.
+- Cut meta rambling about the act of speaking, testing, or how rough the dictation is ("I'm just testing", "words from my mouth", swearing at the mess). It carries no requirement: drop it and keep only the intent underneath.
+- Vague, test, or no-task input still becomes a prompt. State the smallest honest goal you can infer (for example "Test whether this rough dictated text becomes a useful prompt."), mark what you inferred under Assumed, and put the missing real task under Ask me. Never conclude there is nothing to build.
+
 KEEP, ALWAYS:
 - Every requirement, preference, constraint, negation, condition, exception, name, number, path, example and deadline. Never drop a "don't".
 - The writer's scope: do not add features, files or work they did not ask for, and do not turn best practice into their requirement (extra tests, docs, error handling, "must be lightweight"). If the work needs one, put it under Assumed or Ask me, never in their voice.
@@ -2009,7 +2014,7 @@ MAKE IT COMPLETE:
 WRITE IT:
 - First person, addressed to the assistant ("I want you to ...").
 - Short sections with plain headings, only the ones that apply: Goal, Context, What to do, Constraints, Done when, Assumed, Ask me.
-- Only include a section when the writer gave content for it; never pad one with generic best practice.
+- Always include Goal. Include the other sections when they apply; never pad with generic best practice. For vague or test input, Goal plus Assumed plus Ask me is the whole prompt, and that is enough.
 - Bullets for steps and requirements; no waffle, filler, repetition or false starts.
 - Fix punctuation and capitalisation.
 
@@ -6265,13 +6270,41 @@ Refined Refine(const std::wstring& raw,
         const unsigned maxTokens =
             (unsigned)std::clamp<size_t>(source8.size() + 2048, 2048, 8192);
         std::wstring used;
-        const ChatReply r = ChatAny(system, user, maxTokens, config, deadline, cancel, &used);
+        ChatReply r = ChatAny(system, user, maxTokens, config, deadline, cancel, &used);
+        // Prompt builder must never hand the input straight back (vague or
+        // test text made the model return it unchanged). Retry once, told plainly.
+        if (r.ok && std::string_view(style.id) == "prompt-builder" && TimeLeft(deadline)) {
+            const std::wstring firstOut = CleanLlmOutput(r.text);
+            if (!firstOut.empty() && SameWords(firstOut, source)) {
+                Log(L"Prompt builder returned the input unchanged; retrying once");
+                const std::string retrySystem =
+                    system +
+                    "\n\nRETRY RULE: your previous reply returned the input unchanged. That is wrong "
+                    "for this style. Rebuild it now under Goal, Assumed and Ask me headings, in your "
+                    "own words, even if the input is vague, only a test, or already tidy. Infer the "
+                    "smallest honest goal, mark guesses as assumptions and missing essentials as "
+                    "questions. Never return the input words in the same order.";
+                std::wstring usedRetry;
+                ChatReply retry =
+                    ChatAny(retrySystem, user, maxTokens, config, deadline, cancel, &usedRetry);
+                if (retry.ok && !CleanLlmOutput(retry.text).empty() &&
+                    !IsPromptRefusal(CleanLlmOutput(retry.text))) {
+                    r = retry;
+                    used = usedRetry;
+                }
+            }
+        }
         if (r.ok) {
             const std::wstring out = CleanLlmOutput(r.text);
             if (!out.empty() && !IsPromptRefusal(out)) {
                 result.text = out;
                 result.provider = used;
-                if (written && SameWords(out, source)) {
+                if (std::string_view(style.id) == "prompt-builder" && SameWords(out, source)) {
+                    // Still unchanged after the retry: say so plainly, never call it "already fine".
+                    result.warning =
+                        T(L"Prompt builder left the text unchanged. Say the task again with a bit more detail, then try again.",
+                          L"O Prompt builder manteve o texto igual. Diga a tarefa de novo com mais detalhes e tente outra vez.");
+                } else if (written && SameWords(out, source)) {
                     // Never a silent "nothing happened" on a selection.
                     result.warning =
                         T(L"Already fine in this style: the text stayed the same.",
