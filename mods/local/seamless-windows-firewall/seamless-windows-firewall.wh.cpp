@@ -2,7 +2,7 @@
 // @id              seamless-windows-firewall
 // @name            Seamless Windows Firewall
 // @description     Block or allow any app's internet in one click, from the tray icon or a shortcut
-// @version 1.3.7
+// @version 1.3.9
 // @author          DavidHiFi, Ashix
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -74,6 +74,13 @@ Change or clear any of them in the settings.
 - The Blocked list has a second view, Blocked by Windows Firewall, that shows
   the apps your own firewall rules block. Change those in Windows Defender
   Firewall.
+
+## What's new in 1.3.8
+
+- A program on a network share blocked from the right-click menu now shows
+  in the panel as the same program, so allowing it there lifts the block.
+- The tray shield is a clean solid shield now, blue first with mauve only
+  toward one corner, drawn big and shrunk down so it stays smooth.
 
 ## What's new in 1.3.7
 
@@ -6562,41 +6569,10 @@ static HICON MakeBadgeIcon_Big(int size) {
     bi.bmiHeader.biPlanes = 1;
     bi.bmiHeader.biBitCount = 32;
     void* bits = nullptr;
-    void* glyphBits = nullptr;
     HDC screen = GetDC(nullptr);
     HBITMAP color = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
-    HBITMAP glyph = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &glyphBits, nullptr, 0);
     ReleaseDC(nullptr, screen);
-    if (!color || !glyph) {
-        if (color) DeleteObject(color);
-        if (glyph) DeleteObject(glyph);
-        return nullptr;
-    }
-    HDC dc = CreateCompatibleDC(nullptr);
-    HGDIOBJ old = SelectObject(dc, glyph);
-    memset(glyphBits, 0, (size_t)size * size * 4);
-    HFONT font = CreateFontW(-(int)(size * 0.62f), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0,
-                             ANTIALIASED_QUALITY, 0, L"Segoe Fluent Icons");
-    HGDIOBJ oldFont = SelectObject(dc, font);
-    WCHAR face[64]{};
-    GetTextFaceW(dc, 64, face);
-    if (_wcsicmp(face, L"Segoe Fluent Icons") != 0) {
-        SelectObject(dc, oldFont);
-        DeleteObject(font);
-        font = CreateFontW(-(int)(size * 0.62f), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0,
-                           ANTIALIASED_QUALITY, 0, L"Segoe MDL2 Assets");
-        oldFont = SelectObject(dc, font);
-    }
-    SetBkMode(dc, TRANSPARENT);
-    SetTextColor(dc, RGB(255, 255, 255));
-    RECT r{0, 0, size, size};
-    WCHAR g[2] = {(WCHAR)0xEA18, 0};
-    DrawTextW(dc, g, 1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-    GdiFlush();
-    SelectObject(dc, oldFont);
-    DeleteObject(font);
-    SelectObject(dc, old);
-    DeleteDC(dc);
+    if (!color) return nullptr;
 
     // Mocha blue 89B4FA to mauve CBA6F7: a rounded-square plate in the gradient
     // with the white shield glyph over it. A bare gradient outline at tray size
@@ -6605,11 +6581,33 @@ static HICON MakeBadgeIcon_Big(int size) {
     const float c1[3] = {0xCB / 255.f, 0xA6 / 255.f, 0xF7 / 255.f};
     const float half = size * 0.5f, rad = size * 0.24f;
     uint32_t* px = (uint32_t*)bits;
-    const uint32_t* gp = (const uint32_t*)glyphBits;
+    // Solid shield silhouette (points in units of the icon size, origin at the
+    // centre). Drawn as a shape, not a font glyph: the old glyph came out as a
+    // thin outline that vanished at tray size and read as a blank plate.
+    const float shp[7][2] = {{-0.30f, -0.34f}, {0.30f, -0.34f}, {0.30f, 0.02f}, {0.21f, 0.21f},
+                             {0.0f, 0.40f}, {-0.21f, 0.21f}, {-0.30f, 0.02f}};
+    auto shieldCov = [&](float px_, float py_) {
+        float nx = (px_ + 0.5f) / size - 0.5f, ny = (py_ + 0.5f) / size - 0.5f;
+        bool inside = false;
+        float best = 1e9f;
+        for (int i = 0, j = 6; i < 7; j = i++) {
+            float ax = shp[j][0], ay = shp[j][1], bx = shp[i][0], by = shp[i][1];
+            float dx = bx - ax, dy = by - ay;
+            float len2 = dx * dx + dy * dy;
+            float tt = len2 > 0 ? std::clamp(((nx - ax) * dx + (ny - ay) * dy) / len2, 0.0f, 1.0f) : 0.0f;
+            float ex = nx - (ax + dx * tt), ey = ny - (ay + dy * tt);
+            best = std::min(best, std::sqrt(ex * ex + ey * ey));
+            if ((ay > ny) != (by > ny) && nx < (bx - ax) * (ny - ay) / (by - ay) + ax) inside = !inside;
+        }
+        float d = best * (float)size;  // Distance to the shield edge, in pixels.
+        return inside ? std::clamp(0.5f + d, 0.0f, 1.0f) : std::clamp(0.5f - d, 0.0f, 1.0f);
+    };
     for (int y = 0; y < size; y++)
         for (int x = 0; x < size; x++) {
-            float t = std::clamp((x + y) / (2.0f * (size - 1)), 0.0f, 1.0f);
-            float cov = ((gp[y * size + x] >> 8) & 0xFF) / 255.0f;
+            // Blue-weighted gradient: blue carries most of the plate, mauve
+            // only reaches the far corner.
+            float t = std::pow(std::clamp((x + y) / (2.0f * (size - 1)), 0.0f, 1.0f), 1.35f);
+            float cov = shieldCov((float)x, (float)y);
             float qx = std::fabs(x + 0.5f - half) - (half - rad);
             float qy = std::fabs(y + 0.5f - half) - (half - rad);
             float d = std::sqrt(std::max(qx, 0.0f) * std::max(qx, 0.0f) +
@@ -6630,7 +6628,6 @@ static HICON MakeBadgeIcon_Big(int size) {
     HICON icon = CreateIconIndirect(&ii);
     DeleteObject(mask);
     DeleteObject(color);
-    DeleteObject(glyph);
     return icon;
 }
 
@@ -10354,6 +10351,10 @@ static void ContextMenuRequest(const std::wstring& s, HWND senderHwnd) {
         return;
     }
     if (verb != L'B' && verb != L'A') return;
+    // Strip long-path prefixes so a network program blocked from the menu
+    // matches the same program in the panel list.
+    if (path.rfind(L"\\\\?\\UNC\\", 0) == 0) path = L"\\\\" + path.substr(8);
+    else if (path.rfind(L"\\\\?\\", 0) == 0) path = path.substr(4);
     std::wstring low = ToLower(path);
     // A drive path, a UNC path or a \\?\ long path; anything else is not a program file.
     bool rooted = path.size() >= 2 &&
@@ -17083,7 +17084,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             }
             if (wParam == kSetTimerId) {
                 Set_StepWindowAnim(*w);
-                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
+                // Ending the close animation destroys the window and frees w (WM_NCDESTROY resets g_setWin).
+                if (g_setWin && g_setWin.get() == w && !w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;
