@@ -2,7 +2,7 @@
 // @id           better-volume-mixer-plus
 // @name         Seamless Volume Mixer
 // @description  A compact tray volume mixer with per-app volume up to 1000%, a per-app compressor, and per-app output and input devices
-// @version      1.4.48
+// @version      1.4.49
 // @author       DavidHiFi, 0Allu, shubho
 // @github       https://github.com/DavidHiFi
 // @homepage     https://github.com/DavidHiFi/davids-windhawk-mods
@@ -121,10 +121,10 @@ Boost and compressor from
   $description: 0 to 100. Text and controls stay solid. Windows blurs behind it where it can.
 - restingEdges: true
   $name: Edges at rest
-  $description: Give every row a thin grey edge even when the pointer is not over it, so each one reads as its own card. The blue to mauve edge still fades in on hover. On by default.
-- buttonEdges: true
+  $description: Give each row, the output picker and the page buttons a thin grey edge even when the pointer is not over them, so each one reads as its own card. The blue to mauve edge still fades in on hover. On by default.
+- buttonEdges: false
   $name: Edges on small buttons
-  $description: Draw the resting edge around the small buttons inside each row (compressor, expand, percentage, pin and mute). Turn off for a cleaner row with edges only on hover. On by default.
+  $description: Draw the resting edge around the small buttons (compressor, expand, percentage, pin, mute and close). Off by default for a cleaner row; the hover and switched-on gradient shows either way.
 - edgeWidth: 2
   $name: Edge width
   $description: Width of the resting and hover edges, in pixels at 100% scaling. Valid range is 1 to 4; default is 2.
@@ -1497,7 +1497,7 @@ struct Settings {
     bool exactVolumeEntry = true;
     bool trayVolumeNumber = false;
     bool restingEdges = true;
-    bool buttonEdges = true;
+    bool buttonEdges = false;
     bool ringHoverOnly = true;
     int edgeWidth = 2;
     int restEdgeOpacity = 90;
