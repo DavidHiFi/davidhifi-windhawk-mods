@@ -2,7 +2,7 @@
 // @id              seamless-clipboard-manager
 // @name            Seamless Clipboard Manager
 // @description     Keeps everything you copy, text and images, in a searchable list you open with Win+V
-// @version         1.5.5
+// @version         1.5.6
 // @author          DavidHiFi, Scott Brogden, Ditto contributors
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -20,6 +20,11 @@
 Keeps what you copy in a list you open with Win+V: text, images, copied files and the formatting of text from web pages and Word. Pick a clip and press Enter to paste it.
 
 ![Seamless Clipboard Manager preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-clipboard-manager.png)
+
+## What's new in 1.5.6
+
+- Right-click menus get the blue to mauve edge while the mouse is over them.
+- The scrollbar thumb in the list and in text boxes fades from blue to mauve, like the settings window.
 
 ## What's new in 1.5.4
 
@@ -5979,10 +5984,7 @@ void PaintDock(Ctx& c, const Layout& l, bool offscreen) {
         float fr = (f.bottom - f.top) / 2;
         bool on = L.q.filter != kFilterAll, hot = L.hoverHit == Hit::Filter;
         if (on) c.Glow(f, fr, 0, 1.0f, 2);
-        else {
-            c.rt->FillRoundedRectangle({f, fr, fr}, c.B(mocha::surface0, 0.55f));
-            c.rt->DrawRoundedRectangle({Inset(f, 1, 1), fr - 1, fr - 1}, c.B(mocha::surface1, 1.0f), 2);
-        }
+        else c.rt->FillRoundedRectangle({f, fr, fr}, c.B(mocha::surface0, 0.55f));
         if (hot) c.Glow(f, fr, 0, L.hoverT, 2);
         DrawLine(c, FilterName(L.q.filter), on ? T.uiBold.get() : T.ui.get(), f, on || hot ? mocha::text : mocha::subtext0,
                  1, true);
@@ -6023,8 +6025,7 @@ void PaintDock(Ctx& c, const Layout& l, bool offscreen) {
         c.rt->FillRoundedRectangle({yes, pr, pr}, c.B(mocha::red, hy ? 1.0f : 0.85f));
         DrawLine(c, L"Delete", T.uiBold.get(), yes, mocha::crust, 1, true);
         c.rt->FillRoundedRectangle({no, pr, pr}, c.B(mocha::surface0, hn ? 0.9f : 0.6f));
-        if (hn) c.Glow(no, pr, 0.14f, 0.85f, 2);
-        else c.rt->DrawRoundedRectangle({Inset(no, 1, 1), pr - 1, pr - 1}, c.B(mocha::surface1, 1.0f), 2);
+        c.Glow(no, pr, hn ? 0.14f : 0, hn ? 0.85f : 0.30f);
         DrawLine(c, L"Cancel", T.uiBold.get(), no, mocha::text, 1, true);
         DrawLine(c, value, T.ui.get(), {inner.left + 4, s.top, yes.left - 8, s.bottom}, valueColor);
         return;
@@ -6150,7 +6151,11 @@ void PaintList(ID2D1RenderTarget* rt, float w, float h, bool offscreen) {
         D2D1_RECT_F track{cx - wdt / 2, l.scroll.top, cx + wdt / 2, l.scroll.bottom};
         if (hot) c.rt->FillRoundedRectangle({track, wdt / 2, wdt / 2}, c.B(mocha::surface0, 0.9f));
         D2D1_RECT_F thumb{track.left, thumbTop, track.right, thumbTop + thumbH};
-        if (L.dragThumb) c.rt->FillRoundedRectangle({thumb, wdt / 2, wdt / 2}, c.BRef(g_set.accentColor2));
+        float ta = (L.dragThumb || hot) ? 1.0f : 0.7f;
+        auto tg = c.Gradient({thumb.left, thumb.top}, {thumb.left, thumb.bottom}, D2DColorRef(g_set.accentColor, ta),
+                             D2DColorRef(g_set.accentColor2, ta));
+        if (tg) c.rt->FillRoundedRectangle({thumb, wdt / 2, wdt / 2}, tg.get());
+        else if (L.dragThumb) c.rt->FillRoundedRectangle({thumb, wdt / 2, wdt / 2}, c.BRef(g_set.accentColor2));
         else if (hot) c.rt->FillRoundedRectangle({thumb, wdt / 2, wdt / 2}, c.BRef(g_set.accentColor));
         else c.rt->FillRoundedRectangle({thumb, wdt / 2, wdt / 2}, c.B(mocha::overlay1));
     }
@@ -6838,6 +6843,7 @@ struct MenuLevel {
     std::vector<float> top, height;  // Per item, DIPs inside the window.
     int hover = -1;                  // Highlighted item.
     int open = -1;                   // Item whose submenu is the next level.
+    bool mouseIn = false;            // Pointer is over this level: its edge turns to the accent gradient.
 };
 
 struct MenuSession {
@@ -6940,10 +6946,17 @@ void PaintMenu(ID2D1RenderTarget* rt, const MenuLevel& lv, bool offscreen) {
         }
     }
     // The border is always ours: Seamless Borders does not ring popups.
+    // At rest it is the plain Mocha edge; while the pointer is over the flyout it turns blue to mauve.
     const float bw = 2;
     D2D1_RECT_F edge{bw / 2, bw / 2, w - bw / 2, h - bw / 2};
     float r2 = rad - bw / 2;
-    rt->DrawRoundedRectangle({edge, r2, r2}, c.B(mocha::surface1, 1.0f), bw);
+    if (lv.mouseIn) {
+        auto eg = c.Accent(edge);
+        if (eg) rt->DrawRoundedRectangle({edge, r2, r2}, eg.get(), bw);
+        else rt->DrawRoundedRectangle({edge, r2, r2}, c.B(mocha::surface1, 1.0f), bw);
+    } else {
+        rt->DrawRoundedRectangle({edge, r2, r2}, c.B(mocha::surface1, 1.0f), bw);
+    }
 }
 
 // Whole-surface fade by layer opacity (the window itself stays opaque so the backdrop keeps working).
@@ -7381,6 +7394,10 @@ LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             TRACKMOUSEEVENT tme{sizeof(tme), TME_LEAVE, hwnd, 0};
             TrackMouseEvent(&tme);
+            if (!lv.mouseIn) {
+                lv.mouseIn = true;
+                InvalidateRect(hwnd, nullptr, FALSE);
+            }
             int i = MenuItemAt(lv, GET_X_LPARAM(lp) / lv.scale, GET_Y_LPARAM(lp) / lv.scale);
             if (i >= 0 && !MenuSelectable((*lv.items)[(size_t)i])) i = -1;
             if (i != lv.hover) {
@@ -7393,6 +7410,10 @@ LRESULT CALLBACK MenuProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }
         case WM_MOUSELEAVE:
+            if (lv.mouseIn) {
+                lv.mouseIn = false;
+                InvalidateRect(hwnd, nullptr, FALSE);
+            }
             if (lv.hover != -1 && lv.open != lv.hover) {
                 int oldHover = lv.hover;
                 lv.hover = -1;
@@ -9161,8 +9182,15 @@ void PaintTextBox(Ctx& c, TextBox& tb) {
         if (hot) c.rt->FillRoundedRectangle({track, wdt / 2, wdt / 2}, c.B(mocha::surface0, 0.9f));
         auto th = EdThumb(tb, g);
         D2D1_RECT_F thumb{track.left, th.top, track.right, th.bottom};
-        auto* brush = tb.dragThumb ? c.BRef(g_set.accentColor2) : hot ? c.BRef(g_set.accentColor) : c.B(mocha::overlay1);
-        c.rt->FillRoundedRectangle({thumb, wdt / 2, wdt / 2}, brush);
+        float ta = (tb.dragThumb || hot) ? 1.0f : 0.7f;
+        auto tg = c.Gradient({thumb.left, thumb.top}, {thumb.left, thumb.bottom}, D2DColorRef(g_set.accentColor, ta),
+                             D2DColorRef(g_set.accentColor2, ta));
+        if (tg) {
+            c.rt->FillRoundedRectangle({thumb, wdt / 2, wdt / 2}, tg.get());
+        } else {
+            auto* brush = tb.dragThumb ? c.BRef(g_set.accentColor2) : hot ? c.BRef(g_set.accentColor) : c.B(mocha::overlay1);
+            c.rt->FillRoundedRectangle({thumb, wdt / 2, wdt / 2}, brush);
+        }
     }
 }
 
