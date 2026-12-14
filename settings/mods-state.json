@@ -728,11 +728,11 @@
     "version": "0.115.4"
   },
   "local@halo-launcher": {
-    "disabled": false,
+    "disabled": true,
     "include": "windhawk-mod.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.6.43"
+    "version": "0.6.44"
   },
   "local@network-speedtest-plus": {
     "disabled": false,
