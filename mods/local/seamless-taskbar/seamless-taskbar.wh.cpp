@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.78
+// @version         0.5.79
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -113079,7 +113079,7 @@ static void BuildPill(PillUi& p, int kind) {
     b.Height(house::kHeight);
     b.MinWidth(house::kHeight);
     b.Padding(wux::Thickness{10, 0, 10, 0});
-    // 4 px apart; the AI usage dock to the right adds its own left 4, so that gap is 4 too.
+    // Margin is set per pill in UpdateSlot: 4 px after each shown pill.
     b.Margin(wux::Thickness{4, 0, 0, 0});
     b.CornerRadius(wux::CornerRadius{house::kRadius, house::kRadius, house::kRadius, house::kRadius});
     b.BorderThickness(wux::Thickness{house::kEdgeWidth, house::kEdgeWidth, house::kEdgeWidth, house::kEdgeWidth});
@@ -113355,16 +113355,15 @@ static void UpdateSlot(Slot& s) {
         std::lock_guard<std::mutex> lk(g_mx);
         for (int k = 0; k < kKinds; ++k) snap[k] = g_pill[k];
     }
-    bool hasVisiblePrevious = false;
     for (int k = 0; k < kKinds; ++k) {
         PillUi& p = s.pills[k];
         const PillState& st = snap[k];
         p.border.Visibility(st.visible ? wux::Visibility::Visible : wux::Visibility::Collapsed);
         if (!st.visible) continue;
-        // 4 px between docks: only a dock with a visible dock before it adds
-        // the gap, so the first one does not double up with its neighbour's.
-        p.border.Margin({0, 0, hasVisiblePrevious ? 4.0 : 0.0, 0});
-        hasVisiblePrevious = true;
+        // 4 px after every shown pill: the gap to the next pill, and after the
+        // last one the gap to the AI usage dock, which adds no left gap of its
+        // own (its 4 px is on its right), so the notes pill sat flush against it.
+        p.border.Margin({0, 0, 4.0, 0});
         if (p.glyph.Text() != st.glyph) p.glyph.Text(st.glyph);
         if (st.text.empty()) {
             p.text.Visibility(wux::Visibility::Collapsed);
@@ -116131,9 +116130,10 @@ static wc::Grid BuildGlyph() {
     t.HorizontalAlignment(wux::HorizontalAlignment::Center);
     t.VerticalAlignment(wux::VerticalAlignment::Center);
     t.TextLineBounds(wux::TextLineBounds::Tight);
-    // Centred both ways in a square cell with tight line bounds: the ink
-    // box is centred on the dock centre at any font size or DPI, with no
-    // hand-tuned offset.
+    // XAML centres the typographic box, not the ink, and this glyph's ink sits
+    // 2.5 px right and 2 px low in its box (measured on the live bar at this
+    // font size), so the margin pulls it back onto the dock centre.
+    t.Margin(wux::Thickness{-2.5, -2.0, 2.5, 2.0});
     g.Children().Append(t);
     return g;
 }
