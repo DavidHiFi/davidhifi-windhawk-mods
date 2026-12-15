@@ -128,16 +128,14 @@ choose More info, then Run anyway.
 Log file: %LOCALAPPDATA%\\SeamlessWorkshopSetup\\installer.log";
 
 struct CliSink<'a> {
-    out: &'a mut Option<std::fs::File>,
+    out: &'a mut (dyn Write + Send),
     last_percent: Option<u32>,
 }
 
 impl CliSink<'_> {
     fn write_line(&mut self, text: &str) {
-        if let Some(file) = self.out.as_mut() {
-            let _ = writeln!(file, "{text}");
-            let _ = file.flush();
-        }
+        let _ = writeln!(self.out, "{text}");
+        let _ = self.out.flush();
     }
 }
 
@@ -148,29 +146,27 @@ impl Sink for CliSink<'_> {
         self.write_line(line);
     }
     fn progress(&mut self, percent: Option<u32>, label: &str) {
-        if let Some(file) = self.out.as_mut() {
-            match percent {
-                Some(p) if self.last_percent != Some(p) && (p % 10 == 0 || p == 100) => {
-                    self.last_percent = Some(p);
-                    let _ = write!(file, "\r{label}... {p}%");
-                    let _ = file.flush();
-                }
-                None => {
-                    if self.last_percent.is_none() {
-                        let _ = write!(file, "{label}...");
-                        let _ = file.flush();
-                        self.last_percent = Some(0);
-                    }
-                }
-                _ => {}
+        match percent {
+            Some(p) if self.last_percent != Some(p) && (p % 10 == 0 || p == 100) => {
+                self.last_percent = Some(p);
+                let _ = write!(self.out, "\r{label}... {p}%");
+                let _ = self.out.flush();
             }
+            None => {
+                if self.last_percent.is_none() {
+                    let _ = write!(self.out, "{label}...");
+                    let _ = self.out.flush();
+                    self.last_percent = Some(0);
+                }
+            }
+            _ => {}
         }
     }
 }
 
 fn cli_install(opts: &Opts, elevated_flag: bool) -> ExitCode {
     let _ = win::attach_parent_console();
-    let mut out = win::console_writer();
+    let mut out = win::console_out();
     if !opts.check && !elevated_flag && !win::is_elevated() {
         let mut params = gui::relaunch_params(opts);
         params.push_str(" --console");
@@ -178,15 +174,11 @@ fn cli_install(opts: &Opts, elevated_flag: bool) -> ExitCode {
             Ok(Some(code)) => return ExitCode::from(code.min(255) as u8),
             Ok(None) => return ExitCode::SUCCESS,
             Err(e) if e == "cancelled" => {
-                if let Some(file) = out.as_mut() {
-                    let _ = writeln!(file, "Admin prompt cancelled. Nothing was installed.");
-                }
+                let _ = writeln!(out, "Admin prompt cancelled. Nothing was installed.");
                 return ExitCode::from(1);
             }
             Err(e) => {
-                if let Some(file) = out.as_mut() {
-                    let _ = writeln!(file, "Seamless Workshop was not installed. {e}");
-                }
+                let _ = writeln!(out, "Seamless Workshop was not installed. {e}");
                 return ExitCode::from(1);
             }
         }
@@ -215,65 +207,54 @@ fn main() -> ExitCode {
         Ok(p) => p,
         Err(message) => {
             let _ = win::attach_parent_console();
-            if let Some(mut file) = win::console_writer() {
-                let _ = writeln!(file, "{message}");
-                let _ = writeln!(file, "Run with --help to see the options.");
-            }
+            let mut file = win::console_out();
+            let _ = writeln!(file, "{message}");
+            let _ = writeln!(file, "Run with --help to see the options.");
             return ExitCode::from(2);
         }
     };
     match parsed.mode {
         Mode::Help => {
             let _ = win::attach_parent_console();
-            if let Some(mut file) = win::console_writer() {
-                let _ = writeln!(file, "{HELP}");
-            }
+            let mut file = win::console_out();
+            let _ = writeln!(file, "{HELP}");
             ExitCode::SUCCESS
         }
         Mode::Version => {
             let _ = win::attach_parent_console();
-            if let Some(mut file) = win::console_writer() {
-                let _ = writeln!(file, "SeamlessWorkshop-Setup {}", env!("CARGO_PKG_VERSION"));
-            }
+            let mut file = win::console_out();
+            let _ = writeln!(file, "SeamlessWorkshop-Setup {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
         Mode::SelfTest => {
             let _ = win::attach_parent_console();
-            let mut file = win::console_writer();
+            let mut file = win::console_out();
             let failures = core::self_test();
             if failures.is_empty() {
-                if let Some(f) = file.as_mut() {
-                    let _ = writeln!(f, "self-test: all checks passed");
-                }
+                let _ = writeln!(file, "self-test: all checks passed");
                 ExitCode::SUCCESS
             } else {
-                if let Some(f) = file.as_mut() {
-                    for failure in &failures {
-                        let _ = writeln!(f, "self-test FAILED: {failure}");
-                    }
+                for failure in &failures {
+                    let _ = writeln!(file, "self-test FAILED: {failure}");
                 }
                 ExitCode::from(1)
             }
         }
         Mode::VerifyFile(ref path) => {
             let _ = win::attach_parent_console();
-            let mut file = win::console_writer();
+            let mut file = win::console_out();
             match win::authenticode(path) {
                 Some((status, subject)) => {
-                    if let Some(f) = file.as_mut() {
-                        let _ = writeln!(f, "Status: {status}");
-                        let _ = writeln!(f, "Signer: {subject}");
-                    }
+                    let _ = writeln!(file, "Status: {status}");
+                    let _ = writeln!(file, "Signer: {subject}");
                     ExitCode::SUCCESS
                 }
                 None => {
-                    if let Some(f) = file.as_mut() {
-                        let _ = writeln!(
-                            f,
-                            "{}: no readable signature (unsigned, or the file is missing)",
-                            path.display()
-                        );
-                    }
+                    let _ = writeln!(
+                        file,
+                        "{}: no readable signature (unsigned, or the file is missing)",
+                        path.display()
+                    );
                     ExitCode::from(1)
                 }
             }

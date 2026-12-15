@@ -423,7 +423,11 @@ pub fn attach_parent_console() -> bool {
     unsafe { AttachConsole(u32::MAX).is_ok() }
 }
 
-/// Open CONOUT$ for CLI printing (Rust's cached stdout handle is invalid without a console).
-pub fn console_writer() -> Option<std::fs::File> {
-    std::fs::OpenOptions::new().write(true).open("CONOUT$").ok()
+/// Where CLI printing goes: CONOUT$ when a console was attached, otherwise the
+/// inherited stdout handle (which is where CI runners and redirected terminals listen).
+pub fn console_out() -> Box<dyn std::io::Write + Send> {
+    match std::fs::OpenOptions::new().write(true).open("CONOUT$") {
+        Ok(file) => Box::new(file),
+        Err(_) => Box::new(std::io::stdout()),
+    }
 }
