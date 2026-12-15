@@ -6,7 +6,7 @@
 // @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud
 // @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou e lê em voz alta o texto selecionado
 // @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste y lee en voz alta el texto seleccionado
-// @version         1.3.38
+// @version         1.3.39
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -68,8 +68,6 @@ your own key: **Groq** is recommended (very fast, and its key is free).
 - **Read aloud.** Select text and press Ctrl+Alt+R to hear it. Windows' own
   voices work offline; Gemini and OpenAI voices sound more natural and use
   your saved keys. Press it again, or Esc, to stop.
-- **Floating button** (off by default). Select text in any app and a small
-  Polish and Read aloud button shows above it. It never takes the focus.
 - **About 100 languages** to speak in, detected by itself or chosen. The
   settings and the bar are in English, Spanish, Portuguese, French, German,
   Japanese, Chinese, Russian, Hindi and Bengali.
@@ -162,9 +160,6 @@ be turned off.
   read the selection.
 - Command, Polish and Read aloud don't work in terminals (Ctrl+C stops the
   program there).
-- The floating button only sees selections that apps report to Windows'
-  accessibility (most editors, browsers and Office do; rich text boxes, as in
-  WordPad, are watched through their caret).
 - Ctrl+Alt is AltGr on many keyboards: where AltGr+K types a character (for
   example Hungarian or Czech), Command starts without a shortcut; choose one
   in the settings. The same goes for Polish (P) and Read aloud (R).
@@ -3345,8 +3340,6 @@ struct Config {
     std::string ttsVoice;
     // 50 to 200 (% of normal).
     int ttsSpeed = 100;
-    // A small Polish / Read button above selected text (off by default).
-    bool floatingButton = false;
     bool holdMode = false;
     // Seconds of quiet after speech that end a press-once recording (0 = off).
     int autoStopSilence = 0;
@@ -3740,7 +3733,6 @@ std::string ConfigToJson(const Config& c) {
                        ",\"ttsEngine\":" + JsonQuote(c.ttsEngine) +
                        ",\"ttsVoice\":" + JsonQuote(c.ttsVoice) +
                        ",\"ttsSpeed\":" + std::to_string(c.ttsSpeed) +
-                       ",\"floatingButton\":" + boolean(c.floatingButton) +
                        ",\"sounds\":" + boolean(c.sounds) +
                        ",\"accent\":" + JsonQuote(c.accent) +
                        ",\"overlayWidth\":" + JsonQuote(c.overlayWidth) +
@@ -3833,7 +3825,6 @@ Config ConfigFromJson(std::string_view text) {
     if (const Json* v = json.Get("ttsSpeed"); v && v->type == Json::Type::Number) {
         c.ttsSpeed = (int)v->number;
     }
-    boolean("floatingButton", &c.floatingButton);
     str("accent", &c.accent);
     str("overlayWidth", &c.overlayWidth);
     str("overlayGlass", &c.overlayGlass);
@@ -9728,9 +9719,9 @@ void Escape() {
 ////////////////////////////////////////////////////////////////////////////////
 // Polish (the selected typed text, cleaned up in a style) and Read aloud (the
 // selection, spoken: Windows' own voices offline, or Gemini's or OpenAI's
-// with the saved keys). The floating button offers both above selected text.
+// with the saved keys). The Polish shortcut offers both in its list.
 
-// The window the floating button was shown for (its clicks act there).
+// The window the Polish list was shown for (its clicks act there).
 std::atomic<HWND> g_pillTarget;
 void ShowPill(HWND target, bool pick);
 void HidePill();
@@ -10371,17 +10362,15 @@ void ReadAloud(HWND target) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The floating button: a small pill above selected text (opt-in), or the
-// Polish style list when the Polish shortcut has no style set. It never takes
-// the focus, so the selection stays where it is.
+// The pill: the Polish style list (with Read aloud) when the Polish shortcut
+// has no style set. It never takes the focus, so the selection stays where it
+// is.
 
 extern HMODULE g_module;
 const WCHAR kPillClass[] = L"SeamlessDictatePill_" WH_MOD_ID;
 constexpr UINT WM_APP_PILL_SHOW = WM_APP + 71;
 constexpr UINT WM_APP_PILL_HIDE = WM_APP + 72;
-constexpr UINT_PTR kPillCheckTimer = 1;
 constexpr UINT_PTR kPillHideTimer = 2;
-constexpr UINT_PTR kPillConfigTimer = 3;
 // While the list is up: the motion, the hover fades and the click-away check.
 constexpr UINT_PTR kPillTickTimer = 4;
 constexpr float kPillOpenMs = 160, kPillCloseMs = 120, kPillRingMs = 150;
@@ -10403,19 +10392,7 @@ struct PillItem {
 
 struct PillState {
     HWND hwnd = nullptr;
-    HWINEVENTHOOK selectionHook = nullptr;
     HWINEVENTHOOK focusHook = nullptr;
-    // Rich edit boxes never send a selection change. While one has the focus,
-    // its caret moves (that thread only) stand in for it.
-    HWINEVENTHOOK editFocusHook = nullptr;
-    HWINEVENTHOOK caretHook = nullptr;
-    DWORD caretThread = 0;
-    HWND caretEdit = nullptr;
-    bool byCaret = false;
-    // The last selection change (checked once it settles).
-    HWND changed = nullptr;
-    int checks = 0;
-    std::wstring shownFor;
     // Where the selection is on screen (empty when unknown).
     RECT anchor{};
     bool pick = false;
@@ -10865,7 +10842,6 @@ static void PillTick(PillState& pill) {
         GetCursorPos(&at);
         GetWindowRect(pill.hwnd, &box);
         if (!PtInRect(&box, at)) {
-            pill.shownFor.clear();
             PillHide(pill);
             return;
         }
@@ -10981,146 +10957,15 @@ void PillShow(PillState& pill, HWND target, bool pick) {
     SetTimer(pill.hwnd, kPillHideTimer, pick ? 20000 : 6000, nullptr);
 }
 
-void PillHooks(PillState& pill, bool on);
-
-bool IsRichEdit(HWND hwnd) {
-    WCHAR cls[80]{};
-    if (!hwnd || !GetClassNameW(hwnd, cls, ARRAYSIZE(cls))) {
-        return false;
-    }
-    CharLowerW(cls);
-    return wcsstr(cls, L"richedit") != nullptr;
-}
-
-void CALLBACK PillWinEvent(HWINEVENTHOOK, DWORD event, HWND hwnd, LONG object, LONG, DWORD, DWORD);
-
-// Watches the caret of the focused box when it's a rich edit box (only that
-// app's thread, so the hook stays quiet), and nothing otherwise.
-void PillWatchCaret(PillState& pill, HWND focus) {
-    DWORD pid = 0;
-    const DWORD thread = IsRichEdit(focus) ? GetWindowThreadProcessId(focus, &pid) : 0;
-    if (thread && thread == pill.caretThread && pill.caretHook) {
-        pill.caretEdit = focus;
-        return;
-    }
-    if (pill.caretHook) {
-        UnhookWinEvent(std::exchange(pill.caretHook, nullptr));
-    }
-    pill.caretThread = 0;
-    pill.caretEdit = nullptr;
-    if (thread && pid != GetCurrentProcessId()) {
-        pill.caretHook = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE,
-                                         nullptr, PillWinEvent, pid, thread,
-                                         WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
-        if (pill.caretHook) {
-            pill.caretThread = thread;
-            pill.caretEdit = focus;
-        }
-    }
-}
-
-void CALLBACK PillWinEvent(HWINEVENTHOOK, DWORD event, HWND hwnd, LONG object, LONG, DWORD, DWORD) {
+void CALLBACK PillWinEvent(HWINEVENTHOOK, DWORD event, HWND hwnd, LONG, LONG, DWORD, DWORD) {
     PillState* pill = g_pill;
     if (!pill) {
         return;
     }
-    if (event == EVENT_SYSTEM_FOREGROUND) {
-        if (hwnd != pill->hwnd) {
-            PillHide(*pill);
-        }
-        return;
+    // Another app came to the front: the button or the list goes.
+    if (event == EVENT_SYSTEM_FOREGROUND && hwnd != pill->hwnd) {
+        PillHide(*pill);
     }
-    if (event == EVENT_OBJECT_FOCUS) {
-        PillWatchCaret(*pill, hwnd);
-        return;
-    }
-    if (event == EVENT_OBJECT_LOCATIONCHANGE) {
-        if (object != OBJID_CARET) {
-            return;
-        }
-        pill->byCaret = true;
-    } else {
-        pill->byCaret = false;
-    }
-    // A selection change (or a rich edit caret move): checked once it
-    // settles (a drag sends many).
-    pill->changed = hwnd;
-    pill->checks = 0;
-    SetTimer(pill->hwnd, kPillCheckTimer, 350, nullptr);
-}
-
-void PillHooks(PillState& pill, bool on) {
-    if (on && !pill.selectionHook) {
-        pill.selectionHook = SetWinEventHook(
-            EVENT_OBJECT_TEXTSELECTIONCHANGED, EVENT_OBJECT_TEXTSELECTIONCHANGED, nullptr,
-            PillWinEvent, 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
-        pill.editFocusHook = SetWinEventHook(EVENT_OBJECT_FOCUS, EVENT_OBJECT_FOCUS, nullptr,
-                                             PillWinEvent, 0, 0,
-                                             WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
-        GUITHREADINFO gui{sizeof(gui)};
-        if (GetGUIThreadInfo(0, &gui)) {
-            PillWatchCaret(pill, gui.hwndFocus);
-        }
-        Log(L"Floating button on");
-    } else if (!on && pill.selectionHook) {
-        UnhookWinEvent(std::exchange(pill.selectionHook, nullptr));
-        if (pill.editFocusHook) {
-            UnhookWinEvent(std::exchange(pill.editFocusHook, nullptr));
-        }
-        PillWatchCaret(pill, nullptr);
-        PillHide(pill, true);
-        Log(L"Floating button off");
-    }
-}
-
-void PillCheckSelection(PillState& pill) {
-    // Still dragging or holding Shift: later.
-    if ((KeyDown(VK_LBUTTON) || KeyDown(VK_SHIFT)) && pill.checks++ < 40) {
-        SetTimer(pill.hwnd, kPillCheckTimer, 250, nullptr);
-        return;
-    }
-    KillTimer(pill.hwnd, kPillCheckTimer);
-    if (g_speaking) {
-        return;
-    }
-    const HWND foreground = GetForegroundWindow();
-    if (!foreground || IsConsoleWindow(foreground)) {
-        PillHide(pill);
-        return;
-    }
-    if (pill.byCaret) {
-        // A caret move is mostly typing: a cheap look at the box first, and
-        // the slower UI Automation read only when something is selected. (No
-        // pointers in this message, so it's safe across apps; both halves read
-        // 0xFFFF past 64K characters, so that case goes on to the full read.)
-        DWORD_PTR sel = 0;
-        if (!pill.caretEdit ||
-            !SendMessageTimeoutW(pill.caretEdit, EM_GETSEL, 0, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK,
-                                 150, &sel) ||
-            (LOWORD(sel) == HIWORD(sel) && LOWORD(sel) != 0xFFFF)) {
-            pill.shownFor.clear();
-            if (!pill.pick) {
-                PillHide(pill);
-            }
-            return;
-        }
-    }
-    RECT bounds{};
-    const std::wstring selected = Trim(FocusedSelection(pill, &bounds));
-    if (selected.size() < 2 || !HasWords(selected)) {
-        pill.shownFor.clear();
-        if (!pill.pick) {
-            PillHide(pill);
-        }
-        return;
-    }
-    // The same selection again (a repaint, a click on it): once is enough.
-    if (selected == pill.shownFor) {
-        return;
-    }
-    pill.shownFor = selected;
-    pill.anchor = bounds;
-    PillShow(pill, foreground, false);
 }
 
 void PillClick(PillState& pill, int index) {
@@ -11206,14 +11051,10 @@ LRESULT CALLBACK PillWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             PillHide(*pill);
             return 0;
         case WM_TIMER:
-            if (wp == kPillCheckTimer) {
-                PillCheckSelection(*pill);
-            } else if (wp == kPillHideTimer) {
+            if (wp == kPillHideTimer) {
                 PillHide(*pill);
             } else if (wp == kPillTickTimer) {
                 PillTick(*pill);
-            } else if (wp == kPillConfigTimer) {
-                PillHooks(*pill, CurrentConfig().floatingButton);
             }
             return 0;
         case WM_APP_PILL_SHOW:
@@ -11272,14 +11113,11 @@ DWORD WINAPI PillThreadProc(void*) {
         pill.focusHook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr,
                                          PillWinEvent, 0, 0,
                                          WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
-        PillHooks(pill, CurrentConfig().floatingButton);
-        SetTimer(pill.hwnd, kPillConfigTimer, 2000, nullptr);
         MSG msg;
         while (GetMessage(&msg, nullptr, 0, 0) > 0) {
             TranslateMessage(&msg);
             DispatchMessage(&msg);
         }
-        PillHooks(pill, false);
         if (pill.focusHook) {
             UnhookWinEvent(std::exchange(pill.focusHook, nullptr));
         }
@@ -11320,7 +11158,7 @@ void StopPill() {
     }
     PostThreadMessage(g_pillThreadId, WM_QUIT, 0, 0);
     if (WaitForSingleObject(g_pillThread, 5000) != WAIT_OBJECT_0) {
-        Log(L"The floating button thread didn't stop in time");
+        Log(L"The pill thread didn't stop in time");
     }
     CloseHandle(g_pillThread);
     g_pillThread = nullptr;
@@ -21347,8 +21185,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"correctionCue", L"Correction cue", L"The word or phrase you say to fix yourself, like \"sorry\" or \"scratch that\". Empty: the AI uses its general rule. Up to 50 characters.", L"", {}, 0, 100, 0, L"Clean-up"},
 {K::Check, L"appStylesEnabled", L"Use a style per app", L"Dictating into one of your listed apps uses its style instead of the active one.", L"1", {}, 0, 100, 0, L"Clean-up"},
 {K::Check, L"livePreview", L"Live text while speaking", L"Shows what you say in the bar as you speak, through the first voice provider. It uses its free limits faster.", L"1", {}, 0, 100, 0, L"After you speak"},
-{K::Choice, L"polishStyle", L"Polish style", L"What the Polish shortcut and the floating button do to selected text you typed. Ask each time shows the list.", L"fix", {}, 0, 100, 0, L"Polish typed text"},
-{K::Check, L"floatingButton", L"Floating button over selected text", L"Select text in any app and a small Polish and Read aloud button shows above it. It never takes the focus.", L"0", {}, 0, 100, 0, L"Polish typed text"},
+{K::Choice, L"polishStyle", L"Polish style", L"What the Polish shortcut does to selected text you typed. Ask each time shows the list.", L"fix", {}, 0, 100, 0, L"Polish typed text"},
 {K::Check, L"autoPaste", L"Paste automatically", L"The text goes straight to where the cursor is. Off, it only goes to the clipboard.", L"1", {}, 0, 100, 0, L"After you speak"},
 {K::Check, L"historyEnabled", L"Keep a history", L"This session's dictations, only in memory. Nothing is saved to disk.", L"1", {}, 0, 100, 0, L"After you speak"},
 {K::Check, L"sounds", L"Start and stop sounds", L"A short click when recording starts and ends.", L"1", {}, 0, 100, 0, L"After you speak"},
@@ -26998,7 +26835,7 @@ static bool Dict_Read(const ::Config& c, const std::wstring& k, std::wstring& ou
     DICT_STR(ttsEngine) DICT_STR(ttsVoice)
     DICT_BOOL(removeFillers) DICT_BOOL(livePreview) DICT_BOOL(micPrivacy) DICT_BOOL(appStylesEnabled)
     DICT_BOOL(autoPaste) DICT_BOOL(historyEnabled) DICT_BOOL(sounds) DICT_BOOL(glassLight) DICT_BOOL(waveGradient) DICT_BOOL(windowGlass)
-    DICT_BOOL(floatingButton) DICT_BOOL(providerFailover)
+    DICT_BOOL(providerFailover)
     if (k == L"ttsSpeed") { out = std::to_wstring(c.ttsSpeed); return true; }
     if (k == L"autoStopSilence") { out = std::to_wstring(c.autoStopSilence); return true; }
     if (k == L"overlayTop") { out = c.overlayTop ? L"1" : L"0"; return true; }
@@ -27035,7 +26872,7 @@ static void Dict_Write(::Config& c, const std::wstring& k, const std::wstring& v
     DICT_STR(polishStyle) DICT_STR(readAloudHotkey) DICT_STR(ttsEngine) DICT_STR(ttsVoice)
     DICT_BOOL(removeFillers) DICT_BOOL(livePreview) DICT_BOOL(micPrivacy) DICT_BOOL(appStylesEnabled)
     DICT_BOOL(autoPaste) DICT_BOOL(historyEnabled) DICT_BOOL(sounds) DICT_BOOL(glassLight) DICT_BOOL(waveGradient) DICT_BOOL(windowGlass)
-    DICT_BOOL(floatingButton) DICT_BOOL(providerFailover)
+    DICT_BOOL(providerFailover)
     if (k == L"ttsSpeed") { c.ttsSpeed = std::clamp(_wtoi(v.c_str()), 50, 200); return; }
     if (k == L"autoStopSilence") { c.autoStopSilence = std::clamp(_wtoi(v.c_str()), 0, 60); return; }
     if (k == L"overlayTop") { c.overlayTop = v == L"1"; return; }
