@@ -6,7 +6,7 @@
 // @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud
 // @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou e lê em voz alta o texto selecionado
 // @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste y lee en voz alta el texto seleccionado
-// @version         1.3.39
+// @version         1.3.40
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1984,33 +1984,40 @@ constexpr char kPromptPrompt[] =
 - Merge repeated information into one point. Do not add anything that was not in the input.
 - Remember: only rewrite the request; DO NOT execute or answer it.)P";
 
-// The "rage prompt" trick: take a rough spoken brief and turn it into a full
-// prompt an assistant can act on, filling in what the request implies while
-// keeping the speaker's intent and marking anything it had to assume.
+// The "rage prompt" trick: take a rough spoken brief and turn it into the
+// prompt a senior expert would have written for the same request. Grounded:
+// every name in the result comes from what was said (drift guard in Refine).
 constexpr char kPromptBuilder[] =
-    R"P(PROMPT BUILDER STYLE: the writer is dictating a rough brief for another AI assistant. Turn it into a complete, well-organised prompt that a strong assistant can act on, while keeping the writer's intent exactly.
+    R"P(PROMPT BUILDER STYLE: the writer is dictating a rough brief for another AI assistant, usually a coding agent that can read their files, code and settings and run tests itself. Rebuild it into the prompt a senior expert in that field would have written for the same request: precise, complete, and strictly about what the writer asked.
+
+STEP 1, FIND THE ASK:
+- Work out what the writer actually wants done, and why if they said. Ignore rambling, swearing, filler and talk about the dictation itself ("I'm just testing", "words from my mouth"); keep only the intent underneath.
+- When the writer changes their mind, the latest decision wins and the earlier one disappears.
+- Misheard words: read them as the closest term the writer plausibly meant, from the rest of the input and the USER VOCABULARY. If you cannot tell, keep their word.
+- Name the exact thing to change the way the writer named it (their app, project, feature, file or screen, e.g. "the prompt builder in Seamless Dictate"), and keep every person, source and example they cite as the reference to follow. Never swap it for a broader or different name.
+
+STEP 2, STAY GROUNDED IN THE INPUT:
+- Every app, tool, product, feature, file, platform, person and topic you name must come from the input (or be the correct spelling of a word in it). Never bring in outside examples, similar products, other platforms, other projects or other parts of the system the writer did not mention.
+- The USER VOCABULARY only fixes the spelling of words that were spoken. Never add a vocabulary term the writer did not say, and never guess which tool, platform or framework they use.
+- Keep every requirement, preference, constraint, negation, condition, exception, name, number, path, example and deadline. Never drop a "don't".
+- Keep the writer's scope: no extra features, files, tests, docs or work they did not ask for, and never turn best practice into their requirement.
+
+STEP 3, MAKE IT SHARP AND COMPLETE:
+- Goal: one line with the real outcome they want.
+- Swap vague words for the precise term an expert would use only when the meaning is clear from the input. If you cannot tell what "the thing" is, keep it vague and ask.
+- What to do: the steps the goal clearly needs, in order. They are a plan derived from the request, never new requirements.
+- Done when: a check the writer could see or test, drawn from the request.
+- Assumed: each detail you had to infer, short, so the writer can correct it.
+- Ask me: only what the assistant cannot find out by itself, at most two short questions. Never ask where code or files are, how something currently works, or what changed recently: the assistant finds that itself. Leave the section out when there are none.
 
 ALWAYS REBUILD, NEVER PASS THROUGH:
-- Never return the input unchanged, and never return it with only punctuation fixed. Every answer is restructured under headings, in your own words, first person. Even tidy or already structured input is re-emitted normalised, with the fluff cut.
-- Cut meta rambling about the act of speaking, testing, or how rough the dictation is ("I'm just testing", "words from my mouth", swearing at the mess). It carries no requirement: drop it and keep only the intent underneath.
-- Vague, test, or no-task input still becomes a prompt. State the smallest honest goal you can infer (for example "Test whether this rough dictated text becomes a useful prompt."), mark what you inferred under Assumed, and put the missing real task under Ask me. Never conclude there is nothing to build.
-
-KEEP, ALWAYS:
-- Every requirement, preference, constraint, negation, condition, exception, name, number, path, example and deadline. Never drop a "don't".
-- The writer's scope: do not add features, files or work they did not ask for, and do not turn best practice into their requirement (extra tests, docs, error handling, "must be lightweight"). If the work needs one, put it under Assumed or Ask me, never in their voice.
-
-MAKE IT COMPLETE:
-- State the goal in one line, then only the context that matters.
-- Turn the implied into explicit steps: the work the goal obviously needs, in order. These are a plan derived from the request, not new requirements.
-- Add a short "Done when" line: how the assistant can tell it worked.
-- Fill a gap only when the answer is obvious from the request, and write it as "Assumed: ..." so the writer can correct it.
-- For a real unknown that changes the outcome, add "Before you start, ask me: ..." with at most two short questions. Never invent facts, files, APIs, numbers or scope.
+- Never return the input unchanged or with only punctuation fixed. Every answer is restructured under headings, in your own words. Even tidy input is re-emitted normalised, with the fluff cut.
+- Vague, test or no-task input still becomes a prompt: state the smallest honest goal you can infer (for example "Test whether this rough dictated text becomes a useful prompt."), mark it under Assumed and ask for the real task under Ask me. Never conclude there is nothing to build.
 
 WRITE IT:
 - First person, addressed to the assistant ("I want you to ...").
-- Short sections with plain headings, only the ones that apply: Goal, Context, What to do, Constraints, Done when, Assumed, Ask me.
-- Always include Goal. Include the other sections when they apply; never pad with generic best practice. For vague or test input, Goal plus Assumed plus Ask me is the whole prompt, and that is enough.
-- Bullets for steps and requirements; no waffle, filler, repetition or false starts.
+- Plain headings, only the ones that apply, in this order: Goal, Context, What to do, Constraints, Done when, Assumed, Ask me. Always include Goal. Leave out any section that would only repeat the Goal. For vague or test input, Goal plus Assumed plus Ask me is the whole prompt.
+- Bullets for steps and requirements; never repeat the heading word inside its bullets. Short and dense: no waffle, filler, repetition, false starts or generic advice.
 - Fix punctuation and capitalisation.
 
 You are only rewriting the prompt: DO NOT execute it, answer it, or add a reply of your own.)P";
@@ -2382,12 +2389,13 @@ void AppendAppContext(std::string* prompt, std::string_view app) {
     if (name.empty()) {
         return;
     }
-    prompt->append("\n\nCONTEXTO: o texto será colado em: ")
+    // In English: a Portuguese line here pulled some models into Portuguese.
+    prompt->append("\n\nCONTEXT: the text will be pasted into: ")
         .append(WideToUtf8(name))
         .append(
-            ". Use isso só como pista leve de formato (e-mail, chat, código, "
-            "documento); não mencione o aplicativo e não mude o estilo "
-            "pedido.");
+            ". Use this only as a light hint about format (email, chat, code, "
+            "document); never mention the app and never change the requested "
+            "style.");
 }
 
 // Names speech recognition mishears (the owner's real corrections, from the
@@ -3019,6 +3027,139 @@ bool SameWords(std::wstring_view a, std::wstring_view b) {
             return true;
         }
     }
+}
+
+// Names in a Prompt builder answer the speaker never said: capitalised or
+// mixed-case words (Ear Trumpet, macOS) that are not in the input or the
+// vocabulary. Words that open a line, a sentence or a heading are skipped, so
+// ordinary capitals at a sentence start never count.
+std::vector<std::wstring> ForeignTerms(std::wstring_view out,
+                                       std::wstring_view input,
+                                       const std::vector<std::string>& dictionary) {
+    auto isWordChar = [](wchar_t ch) {
+        return iswalnum(ch) || ch == L'\'' || ch == L'+' || ch == L'#' || ch == L'-' || ch == L'.';
+    };
+    auto lower = [](std::wstring w) {
+        for (auto& ch : w) {
+            ch = (wchar_t)towlower(ch);
+        }
+        return w;
+    };
+    auto trimWord = [](std::wstring w) {
+        while (!w.empty() && (w.back() == L'.' || w.back() == L'-' || w.back() == L'\'')) {
+            w.pop_back();
+        }
+        while (!w.empty() && (w.front() == L'.' || w.front() == L'-' || w.front() == L'\'')) {
+            w.erase(0, 1);
+        }
+        if (w.size() > 2 && (w.ends_with(L"'s") || w.ends_with(L"’s"))) {
+            w.resize(w.size() - 2);
+        }
+        return w;
+    };
+    std::set<std::wstring> known;
+    auto addWords = [&](std::wstring_view text) {
+        std::wstring cur;
+        for (size_t k = 0; k <= text.size(); ++k) {
+            const wchar_t ch = k < text.size() ? text[k] : L' ';
+            if (isWordChar(ch)) {
+                cur += ch;
+                continue;
+            }
+            const std::wstring w = lower(trimWord(cur));
+            cur.clear();
+            if (w.empty()) {
+                continue;
+            }
+            known.insert(w);
+            // "seamless-dictate" also knows "seamless" and "dictate".
+            size_t a = 0;
+            for (size_t b = 0; b <= w.size(); ++b) {
+                if (b == w.size() || w[b] == L'.' || w[b] == L'-') {
+                    if (b > a) {
+                        known.insert(w.substr(a, b - a));
+                    }
+                    a = b + 1;
+                }
+            }
+        }
+    };
+    addWords(input);
+    // "ear trumpet" spoken also knows "EarTrumpet".
+    {
+        std::vector<std::wstring> seq;
+        std::wstring cur;
+        for (size_t k = 0; k <= input.size(); ++k) {
+            const wchar_t ch = k < input.size() ? input[k] : L' ';
+            if (iswalnum(ch)) {
+                cur += (wchar_t)towlower(ch);
+            } else if (!cur.empty()) {
+                seq.push_back(cur);
+                cur.clear();
+            }
+        }
+        for (size_t k = 0; k + 1 < seq.size(); ++k) {
+            known.insert(seq[k] + seq[k + 1]);
+        }
+    }
+    for (const auto& term : dictionary) {
+        addWords(Utf8ToWide(term));
+    }
+    // Headings and words the builder is told to write.
+    for (const wchar_t* w : {L"goal", L"context", L"what", L"to", L"do", L"constraints", L"done",
+                             L"when", L"assumed", L"ask", L"me", L"i", L"ai", L"ok", L"before",
+                             L"you", L"start", L"windows"}) {
+        known.insert(w);
+    }
+    std::vector<std::wstring> found;
+    bool sentenceStart = true;
+    std::wstring cur;
+    for (size_t k = 0; k <= out.size(); ++k) {
+        const wchar_t ch = k < out.size() ? out[k] : L'\n';
+        if (isWordChar(ch) && (iswalnum(ch) || !cur.empty())) {
+            cur += ch;
+            continue;
+        }
+        if (!cur.empty()) {
+            const bool endsSentence = cur.back() == L'.';
+            const std::wstring w = trimWord(cur);
+            cur.clear();
+            bool capital = false;
+            for (wchar_t c : w) {
+                capital = capital || iswupper(c);
+            }
+            if (!w.empty() && capital && !(sentenceStart && iswupper(w[0]) &&
+                                           std::all_of(w.begin() + 1, w.end(), [](wchar_t c) {
+                                               return !iswupper(c);
+                                           }))) {
+                const std::wstring lw = lower(w);
+                bool ok = known.count(lw) > 0;
+                if (!ok) {
+                    ok = true;
+                    size_t a = 0;
+                    for (size_t b = 0; b <= lw.size() && ok; ++b) {
+                        if (b == lw.size() || lw[b] == L'.' || lw[b] == L'-') {
+                            ok = b == a || known.count(lw.substr(a, b - a)) > 0;
+                            a = b + 1;
+                        }
+                    }
+                }
+                if (!ok && std::find(found.begin(), found.end(), w) == found.end()) {
+                    found.push_back(w);
+                }
+            }
+            sentenceStart = endsSentence;
+        }
+        if (ch == L'\n' || ch == L'!' || ch == L'?' || ch == L':' || ch == L'"' || ch == L'(' ||
+            ch == L'“' || ch == L'*' || ch == L'#' || ch == L'•') {
+            sentenceStart = true;
+        } else if (ch == L'-' && (k == 0 || out[k - 1] == L'\n' || iswspace(out[k - 1]))) {
+            sentenceStart = true;
+        } else if (!iswspace(ch) && !iswdigit(ch) && ch != L'.' && ch != L')') {
+            sentenceStart = false;
+        }
+    }
+    return found;
 }
 
 // Strips the wrappers some models add despite the instructions.
@@ -5666,6 +5807,11 @@ Transcript TranscribeOnce(const std::string& wav,
     return t;
 }
 
+// How hard a reasoning model thinks on this thread's next calls. "low" keeps
+// rewrites fast; Refine raises it for the Prompt builder, which must work out
+// intent from rough speech (low effort drifted onto unrelated topics).
+static thread_local const char* t_reasoningEffort = "low";
+
 // `bare`: without the optional knobs some models refuse.
 ChatReply ChatOnce(const std::string& model,
                    const std::string& system,
@@ -5703,7 +5849,7 @@ ChatReply ChatOnce(const std::string& model,
             (provider == "openai" &&
              (m.starts_with("gpt-5") || m.starts_with("gpt-6") || m.starts_with("o"))) ||
             provider == "gemini") {
-            body += ",\"reasoning_effort\":\"low\"";
+            body += std::string(",\"reasoning_effort\":\"") + t_reasoningEffort + "\"";
         }
     }
     body += "}";
@@ -6237,7 +6383,9 @@ Refined Refine(const std::wstring& raw,
         system = SystemPrompt(std::string_view(style.id) == "prompt"
                                   ? PromptStyleText(strength)
                                   : std::string(style.prompt),
-                              target, config.dictionary, WideToUtf8(appName), spoken,
+                              // No app hint for the builder: the app's name leaked
+                              // into its prompts as if the speaker had said it.
+                              target, config.dictionary, expands ? std::string() : WideToUtf8(appName), spoken,
                               config.correctionCue, expands ? kBaseRulesExpand : kBaseRules);
         if (written) {
             system +=
@@ -6261,6 +6409,14 @@ Refined Refine(const std::wstring& raw,
         const unsigned maxTokens =
             (unsigned)std::clamp<size_t>(source8.size() + 2048, 2048, 8192);
         std::wstring used;
+        const bool builder = std::string_view(style.id) == "prompt-builder";
+        // The builder works out intent from rough speech: think a bit harder.
+        const char* const savedEffort = t_reasoningEffort;
+        t_reasoningEffort = builder ? "medium" : "low";
+        struct EffortReset {
+            const char* saved;
+            ~EffortReset() { t_reasoningEffort = saved; }
+        } effortReset{savedEffort};
         ChatReply r = ChatAny(system, user, maxTokens, config, deadline, cancel, &used);
         // Prompt builder must never hand the input straight back (vague or
         // test text made the model return it unchanged). Retry once, told plainly.
@@ -6280,6 +6436,38 @@ Refined Refine(const std::wstring& raw,
                     ChatAny(retrySystem, user, maxTokens, config, deadline, cancel, &usedRetry);
                 if (retry.ok && !CleanLlmOutput(retry.text).empty() &&
                     !IsPromptRefusal(CleanLlmOutput(retry.text))) {
+                    r = retry;
+                    used = usedRetry;
+                }
+            }
+        }
+        // Drift guard: names the speaker never said (an unrelated app or
+        // platform) get one retry that names them; the retry is kept only
+        // when it drifts less.
+        if (r.ok && builder && TimeLeft(deadline)) {
+            const std::wstring firstOut = CleanLlmOutput(r.text);
+            const auto drift = ForeignTerms(firstOut, source, config.dictionary);
+            if (!firstOut.empty() && !drift.empty()) {
+                std::string list;
+                for (const auto& w : drift) {
+                    list += (list.empty() ? "" : ", ") + WideToUtf8(w);
+                }
+                Log(L"Prompt builder named things the speaker never said (%s); retrying once",
+                    Utf8ToWide(list).c_str());
+                const std::string retrySystem =
+                    system +
+                    "\n\nRETRY RULE: your previous answer named things the speaker never said: " +
+                    list +
+                    ". Rebuild it without them. Keep a term only if it is clearly the correct "
+                    "spelling of something the speaker said; otherwise drop it. Name only apps, "
+                    "tools, features and topics that are in the input.";
+                std::wstring usedRetry;
+                ChatReply retry =
+                    ChatAny(retrySystem, user, maxTokens, config, deadline, cancel, &usedRetry);
+                const std::wstring retryOut = retry.ok ? CleanLlmOutput(retry.text) : L"";
+                if (!retryOut.empty() && !IsPromptRefusal(retryOut) &&
+                    !SameWords(retryOut, source) &&
+                    ForeignTerms(retryOut, source, config.dictionary).size() < drift.size()) {
                     r = retry;
                     used = usedRetry;
                 }
