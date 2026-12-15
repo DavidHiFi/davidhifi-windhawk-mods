@@ -665,7 +665,7 @@ unsafe extern "system" fn wnd_proc(
                 scale(dpi, 24),
                 scale(dpi, 56),
                 scale(dpi, 512),
-                scale(dpi, 22),
+                scale(dpi, 38),
                 0,
                 body_font,
             );
@@ -675,9 +675,9 @@ unsafe extern "system" fn wnd_proc(
                 "Press Install to begin. Windows asks for admin rights once.",
                 ID_STATUS,
                 scale(dpi, 24),
-                scale(dpi, 86),
+                scale(dpi, 98),
                 scale(dpi, 512),
-                scale(dpi, 44),
+                scale(dpi, 36),
                 0,
                 body_font,
             );
@@ -687,7 +687,7 @@ unsafe extern "system" fn wnd_proc(
                 "",
                 ID_PROGRESS,
                 scale(dpi, 24),
-                scale(dpi, 136),
+                scale(dpi, 140),
                 scale(dpi, 512),
                 scale(dpi, 14),
                 windows::Win32::UI::Controls::PBS_SMOOTH as i32,
@@ -699,10 +699,10 @@ unsafe extern "system" fn wnd_proc(
                 "",
                 ID_LOG,
                 scale(dpi, 24),
-                scale(dpi, 160),
+                scale(dpi, 162),
                 scale(dpi, 512),
-                scale(dpi, 196),
-                (ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY) | 0x0010_0000,
+                scale(dpi, 188),
+                (ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY) | 0x0020_0000 | 0x0080_0000,
                 small_font,
             );
             let h_note = child(hwnd, w!("Static"), "This setup program is not signed, so Windows may warn about it. If SmartScreen appears, choose More info, then Run anyway.", ID_NOTE, scale(dpi, 24), scale(dpi, 364), scale(dpi, 512), scale(dpi, 38), 0, small_font);
@@ -797,6 +797,15 @@ unsafe extern "system" fn wnd_proc(
                 .lock()
                 .map(|s| s.phase == Phase::Error)
                 .unwrap_or(false);
+            if id == ID_LOG {
+                // A read-only edit gets this message instead of WM_CTLCOLOREDIT.
+                unsafe {
+                    let _ = SetBkMode(hdc, windows::Win32::Graphics::Gdi::OPAQUE);
+                    let _ = SetBkColor(hdc, colorref(MANTLE));
+                    let _ = SetTextColor(hdc, colorref(TEXT));
+                }
+                return LRESULT(brush(MANTLE).0 as isize);
+            }
             unsafe {
                 let _ = SetBkMode(hdc, TRANSPARENT);
                 let _ = SetTextColor(
