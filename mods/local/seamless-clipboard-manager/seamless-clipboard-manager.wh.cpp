@@ -2,7 +2,7 @@
 // @id              seamless-clipboard-manager
 // @name            Seamless Clipboard Manager
 // @description     Keeps everything you copy, text and images, in a searchable list you open with Win+V
-// @version         1.5.7
+// @version         1.5.8
 // @author          DavidHiFi, Scott Brogden, Ditto contributors
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -963,7 +963,7 @@ struct HaloHandoff {
 
 bool Hotkey_Parse(const std::wstring& text, UINT& mods, UINT& vk);   // "Win+V", "Ctrl+Shift+F12", "Ctrl+`"
 std::wstring Hotkey_Format(UINT mods, UINT vk);
-void Hotkeys_Register();           // On g_msgWnd; retries every 5 s (kTimerHotkeyRetry) while any fails.
+void Hotkeys_Register();           // On g_msgWnd; retries every 5 s (kTimerHotkeyRetry) while any fails; also the Win+V hook watchdog.
 void Hotkeys_Unregister();
 void Hotkeys_OnHotkey(int id);     // WM_HOTKEY
 std::wstring Hotkeys_Status();     // e.g. "Win+V is used by another app" or "" when all registered.
@@ -4260,39 +4260,71 @@ static void Cap_ApplyWinVTakeover(bool enabled) {
 }
 
 // Explorer can still act on Win+V in an existing session. Consume the chord before it reaches the shell.
+// The decision is kept pure (key state passed in) so the harness can replay whole chords. The hook
+// callback itself only posts messages and returns at once: doing SendInput inside it risks the
+// callback running long, and Windows silently drops a low-level hook that runs long, after which
+// Win+V stays dead until the mod restarts. The fake key is sent by the hook thread after the
+// callback has returned.
+struct Cap_WinVState {
+    bool held = false;  // A Win+V keydown was swallowed and its keyup is still owed.
+};
+struct Cap_WinVDecision {
+    bool consume = false;        // Swallow the key event (the hook returns 1).
+    bool postHotkey = false;     // Post WM_HOTKEY for the Win+V shortcut.
+    bool injectFakeKey = false;  // Send the fake key that keeps Start from opening.
+};
+static Cap_WinVDecision Cap_WinVDecide(Cap_WinVState& s, int vk, bool down, bool active, bool winDown,
+                                       bool otherDown) {
+    Cap_WinVDecision d;
+    if ((vk == VK_LWIN || vk == VK_RWIN) && !down) {
+        s.held = false;  // Win released: a V key-up that was missed must not block the next chord.
+    } else if (vk == 'V' && active) {
+        if (down) {
+            if (winDown && !otherDown) {
+                if (!s.held) {
+                    d.postHotkey = true;
+                    d.injectFakeKey = true;
+                }
+                s.held = true;
+                d.consume = true;
+            }
+        } else if (s.held) {
+            s.held = false;
+            d.consume = true;
+        }
+    }
+    return d;
+}
 static HHOOK g_capWinVHook;
-static bool g_capWinVHeld;
+static Cap_WinVState g_capWinVState;
+static constexpr UINT kCapWinVInjectMsg = WM_USER + 0x531;  // Hook thread: send the fake key now.
 
 static LRESULT CALLBACK Cap_WinVHookProc(int code, WPARAM wp, LPARAM lp) {
     if (code == HC_ACTION) {
         auto* k = reinterpret_cast<KBDLLHOOKSTRUCT*>(lp);
-        if ((k->vkCode == VK_LWIN || k->vkCode == VK_RWIN) && (wp == WM_KEYUP || wp == WM_SYSKEYUP)) {
-            g_capWinVHeld = false;  // Win released: a V key-up that was missed must not block the next chord.
-        } else if (k->vkCode == 'V' && g_capWinVHotkeyId) {
-            if (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN) {
-                bool win = ((GetAsyncKeyState(VK_LWIN) | GetAsyncKeyState(VK_RWIN)) & 0x8000) != 0;
-                bool other = ((GetAsyncKeyState(VK_CONTROL) | GetAsyncKeyState(VK_MENU) | GetAsyncKeyState(VK_SHIFT)) &
-                              0x8000) != 0;
-                if (win && !other) {
-                    if (!g_capWinVHeld) {
-                        // An unused key between Win down and Win up keeps Start from opening.
-                        INPUT in[2] = {};
-                        in[0].type = in[1].type = INPUT_KEYBOARD;
-                        in[0].ki.wVk = in[1].ki.wVk = 0xE8;
-                        in[1].ki.dwFlags = KEYEVENTF_KEYUP;
-                        SendInput(2, in, sizeof(INPUT));
-                        PostMessageW(g_msgWnd, WM_HOTKEY, (WPARAM)g_capWinVHotkeyId, 0);
-                    }
-                    g_capWinVHeld = true;
-                    return 1;
-                }
-            } else if (g_capWinVHeld) {
-                g_capWinVHeld = false;
-                return 1;
-            }
+        bool down = wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN;
+        // Key state is only polled for a V keydown, as before; every other key passes straight on.
+        bool winDown = false, otherDown = false;
+        if (down && k->vkCode == 'V' && g_capWinVHotkeyId) {
+            winDown = ((GetAsyncKeyState(VK_LWIN) | GetAsyncKeyState(VK_RWIN)) & 0x8000) != 0;
+            otherDown = ((GetAsyncKeyState(VK_CONTROL) | GetAsyncKeyState(VK_MENU) | GetAsyncKeyState(VK_SHIFT)) & 0x8000) != 0;
         }
+        Cap_WinVDecision d = Cap_WinVDecide(g_capWinVState, (int)k->vkCode, down, g_capWinVHotkeyId != 0, winDown, otherDown);
+        if (d.postHotkey) PostMessageW(g_msgWnd, WM_HOTKEY, (WPARAM)g_capWinVHotkeyId, 0);
+        if (d.injectFakeKey) PostThreadMessageW(GetCurrentThreadId(), kCapWinVInjectMsg, 0, 0);
+        if (d.consume) return 1;
     }
     return CallNextHookEx(nullptr, code, wp, lp);
+}
+
+// An unused key between Win down and Win up keeps Start from opening. Runs on the hook thread
+// after the callback returned, never inside it.
+static void Cap_SendWinVFakekey() {
+    INPUT in[2] = {};
+    in[0].type = in[1].type = INPUT_KEYBOARD;
+    in[0].ki.wVk = in[1].ki.wVk = 0xE8;
+    in[1].ki.dwFlags = KEYEVENTF_KEYUP;
+    SendInput(2, in, sizeof(INPUT));
 }
 
 // The low-level hook lives on its own thread, so a busy UI thread (a settings window, a list
@@ -4313,6 +4345,10 @@ static DWORD WINAPI Cap_WinVHookThread(LPVOID param) {
     SetEvent(start->ready);
     if (!start->hook) return 1;
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        if (msg.message == kCapWinVInjectMsg) {
+            Cap_SendWinVFakekey();
+            continue;
+        }
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
@@ -4354,10 +4390,27 @@ static bool Cap_UpdateWinVHook(int hotkeyId) {
         g_capWinVThread = nullptr;
         g_capWinVHook = nullptr;
     }
-    if (g_capWinVHotkeyId != hotkeyId) g_capWinVHeld = false;
+    if (g_capWinVHotkeyId != hotkeyId) g_capWinVState.held = false;
     g_capWinVHotkeyId = hotkeyId;
 #endif
     return true;
+}
+
+// The hook thread dying on its own takes the hook with it, but the stale handle still looks
+// installed, so nothing would ever reinstall it and Win+V stays dead. Spot the dead thread, clear
+// the stale state, then install as usual. Runs from the 5 s timer while the takeover is on, and
+// from every hotkey registration.
+static bool Cap_WatchdogWinVHook(int wantId) {
+#ifndef SCM_HARNESS
+    if (g_capWinVThread && WaitForSingleObject(g_capWinVThread, 0) == WAIT_OBJECT_0) {
+        Wh_Log(L"Win+V hook thread died; reinstalling the hook");
+        CloseHandle(g_capWinVThread);
+        g_capWinVThread = nullptr;
+        g_capWinVThreadId = 0;
+        g_capWinVHook = nullptr;
+    }
+#endif
+    return Cap_UpdateWinVHook(wantId);
 }
 
 void Hotkeys_Register() {
@@ -4387,8 +4440,8 @@ void Hotkeys_Register() {
         for (int n = 0; n < 10; n++) add(10 + n, L"", posMods, n == 9 ? '0' : '1' + n);
     int takeOver = Cap_WinVTakeoverHotkey();
     Cap_ApplyWinVTakeover(takeOver != 0);
-    bool hookReady = Cap_UpdateWinVHook(takeOver);
-    if (!Cap_TryRegisterAll() || !hookReady) SetTimer(g_msgWnd, kTimerHotkeyRetry, 5000, nullptr);
+    bool hookReady = Cap_WatchdogWinVHook(takeOver);
+    if (!Cap_TryRegisterAll() || !hookReady || takeOver) SetTimer(g_msgWnd, kTimerHotkeyRetry, 5000, nullptr);
 }
 
 void Hotkeys_Unregister() {
@@ -4458,11 +4511,13 @@ void Capture_OnTimer(UINT_PTR id) {
     } else if (id == kTimerTrayRetry) {
         Tray_Create();  // Retries until the tray add succeeds, then kills itself.
     } else if (id == kTimerHotkeyRetry) {
-        bool hookReady = Cap_UpdateWinVHook(Cap_WinVTakeoverHotkey());
-        if (Cap_TryRegisterAll() && hookReady) {
+        int takeOver = Cap_WinVTakeoverHotkey();
+        bool hookReady = Cap_WatchdogWinVHook(takeOver);
+        if (Cap_TryRegisterAll() && hookReady && !takeOver) {
             KillTimer(g_msgWnd, kTimerHotkeyRetry);
             Wh_Log(L"All keys are registered now");
         }
+        // With the takeover on, the timer stays armed: it is the hook watchdog now.
     }
 }
 
@@ -5033,6 +5088,38 @@ int Harness_TestCapture() {
         g_set = savedSet;
     }
 
+    // Win+V chord decisions, replayed with synthetic key state (the live hook polls real keys).
+    {
+        auto chord = [](Cap_WinVState& s, int vk, bool down, bool win, bool other) {
+            return Cap_WinVDecide(s, vk, down, true, win, other);
+        };
+        Cap_WinVState s;
+        auto first = chord(s, 'V', true, true, false);
+        auto repeat = chord(s, 'V', true, true, false);
+        auto up = chord(s, 'V', false, true, false);
+        auto second = chord(s, 'V', true, true, false);
+        Cap_Check(first.postHotkey && first.consume && first.injectFakeKey,
+                  L"win+v chord: first press posts once and is swallowed");
+        Cap_Check(!repeat.postHotkey && repeat.consume,
+                  L"win+v chord: holding V down does not post again");
+        Cap_Check(up.consume && !up.postHotkey, L"win+v chord: the V key-up is swallowed");
+        Cap_Check(second.postHotkey, L"win+v chord: a fresh press posts again");
+        Cap_WinVState wedged;
+        chord(wedged, 'V', true, true, false);
+        chord(wedged, VK_LWIN, false, false, false);  // The V key-up never arrived.
+        auto healed = chord(wedged, 'V', true, true, false);
+        Cap_Check(healed.postHotkey, L"win+v chord: a lost V key-up does not wedge the next press");
+        Cap_WinVState plain;
+        auto plainV = chord(plain, 'V', true, false, false);
+        auto ctrlV = chord(plain, 'V', true, true, true);
+        auto other = chord(plain, 'A', true, true, false);
+        Cap_Check(!plainV.consume && !plainV.postHotkey && !ctrlV.consume && !ctrlV.postHotkey && !other.consume,
+                  L"win+v chord: plain V, Ctrl+V and other keys pass through");
+        Cap_WinVState off;
+        auto offV = Cap_WinVDecide(off, 'V', true, false, true, false);
+        Cap_Check(!offV.consume && !offV.postHotkey && !off.held,
+                  L"win+v chord: with the takeover off the key passes through");
+    }
     Wh_Log(L"capture test: %d failed", g_capFails);
     return g_capFails ? 1 : 0;
 }
