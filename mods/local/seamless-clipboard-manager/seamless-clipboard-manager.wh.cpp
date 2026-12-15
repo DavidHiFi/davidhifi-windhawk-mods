@@ -2,7 +2,7 @@
 // @id              seamless-clipboard-manager
 // @name            Seamless Clipboard Manager
 // @description     Keeps everything you copy, text and images, in a searchable list you open with Win+V
-// @version         1.5.6
+// @version         1.5.7
 // @author          DavidHiFi, Scott Brogden, Ditto contributors
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -20,6 +20,12 @@
 Keeps what you copy in a list you open with Win+V: text, images, copied files and the formatting of text from web pages and Word. Pick a clip and press Enter to paste it.
 
 ![Seamless Clipboard Manager preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-clipboard-manager.png)
+
+## What's new in 1.5.7
+
+- Bring over your Ditto clips at any time, in one click, from the tray menu. Clips you already have are skipped, and a notice tells you how many came over and that you can uninstall Ditto.
+- Finds Ditto's history in more places: the installed app, a portable copy, Scoop, or a custom database folder.
+- New "Stream Proof" switch. When on, the clip list, preview, menus and other windows of this mod are hidden from screen sharing, recording and streaming apps such as OBS, Discord, Teams and Zoom. You still see them on your own screen.
 
 ## What's new in 1.5.6
 
@@ -52,7 +58,9 @@ Keeps what you copy in a list you open with Win+V: text, images, copied files an
 
 ## Coming from Ditto
 
-This mod replaces Ditto. The first time it starts, it brings over your Ditto clips, groups and pins. It only reads Ditto's database and never changes it. Once your clips are here, quit Ditto so the two don't both save every copy.
+This mod replaces Ditto. The first time it starts, it brings over your Ditto clips, groups and pins, and a notice says how many came over. It looks for Ditto's history where Ditto keeps it: its usual folder, a custom database folder set in Ditto, a portable copy, or Scoop. It only reads Ditto's database and never changes it.
+
+Installed Ditto after this mod, or kept using it for a while? Right-click the tray icon and pick "Bring over Ditto clips". One click, no questions: clips you already have are skipped, groups and pins come along. When the notice says it's done, you can uninstall Ditto.
 
 Win+V normally opens the Windows clipboard history. The mod turns that off and takes Win+V for itself. If you'd rather keep Windows' own clipboard history, turn off "Replace Windows clipboard history" in the settings and pick another key.
 
@@ -369,6 +377,9 @@ Based on [Ditto](https://github.com/sabrogden/Ditto) by Scott Brogden and the Di
 - sensitiveExpireMinutes: 0
   $name: Delete password manager clips after (minutes)
   $description: "0 to 1440 (Suggested: 0). 0 keeps them. Only matters when the switch above is off. Checked every 10 minutes."
+- streamProof: false
+  $name: Stream Proof
+  $description: Hides the clip list, preview, menus and this mod's other windows from screen sharing, recording and streaming apps, such as OBS, Discord, Teams and Zoom. You still see them on your screen. Screenshots leave them out too.
 */
 // ==/WindhawkModSettings==
 
@@ -399,6 +410,7 @@ Based on [Ditto](https://github.com/sabrogden/Ditto) by Scott Brogden and the Di
 #include <wincodec.h>
 #include <oleacc.h>
 #include <imm.h>
+#include <tlhelp32.h>
 
 #include <algorithm>
 #include <atomic>
@@ -413,6 +425,7 @@ Based on [Ditto](https://github.com/sabrogden/Ditto) by Scott Brogden and the Di
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <tuple>
 
 // Crisp icons (2026-11-26): tray icons are drawn at 4x the size the taskbar shows them and shrunk
 // here with a box filter, so curves and glyph edges are smooth instead of stretched and stepped.
@@ -729,6 +742,7 @@ struct Settings {
     int compactMaxMB = 256;         // "compactMaxMB" 0..4096, default 256 (0 = never rewrite the file)
     bool ignorePasswordManagers = false;  // "ignorePasswordManagers" default false
     int sensitiveExpireMinutes = 0; // "sensitiveExpireMinutes" 0..1440, default 0 (keep)
+    bool streamProof = false;       // "streamProof" default false: our windows are left out of screen capture
 };
 extern Settings g_set;
 void LoadSettings();  // 90-main.cpp
@@ -837,6 +851,16 @@ struct ClipQuery {
 enum ClipFilter { kFilterAll = 0, kFilterText, kFilterLinks, kFilterImages, kFilterFiles, kFilterCount };
 
 bool Db_Open();                    // Opens <StoragePath()>\clips.db; on first run imports Ditto's database (see spec).
+// Ditto migration. Db_DittoPath: the best Ditto database on this PC, or "". Db_MergeDitto adds its
+// clips, groups and pins to ours, skipping clips we already have; reads Ditto's file, never writes it.
+struct DittoMergeResult { bool ok = false; int added = 0, skipped = 0, groups = 0; std::wstring src; };
+std::wstring Db_DittoPath();
+DittoMergeResult Db_MergeDitto(const std::wstring& src);
+extern int g_dittoFirstRunCount;   // Clips the first-run copy brought over (-1: none happened).
+// Stream Proof: WDA_EXCLUDEFROMCAPTURE on every top-level window of the UI thread (and new ones).
+void StreamProof_Apply(HWND hwnd);
+void StreamProof_Update();          // Settings changed: apply or clear on every window, start/stop the hook.
+void StreamProof_Stop();
 void Db_Close();
 bool Db_IsOpen();
 std::wstring Db_LastError();
@@ -1004,8 +1028,8 @@ void Settings_Close();
 bool Settings_IsOpen();
 void Settings_Reload();            // Settings changed outside the window: show them, apply the frame.
 // The tray menu, drawn by the shared engine menu. Returns one of these ids, or 0.
-enum : UINT { kCapMenuShow = 1, kCapMenuPause, kCapMenuSettings, kCapMenuDeleteAll };
-int Settings_TrayMenu(HWND owner, POINT pt, bool paused);
+enum : UINT { kCapMenuShow = 1, kCapMenuPause, kCapMenuSettings, kCapMenuDeleteAll, kCapMenuDitto };
+int Settings_TrayMenu(HWND owner, POINT pt, bool paused, bool ditto = false);
 // Harness only: render the settings window to a PNG (PrintWindow of an off-screen window).
 bool Settings_RenderToPng(const std::wstring& path);
 
@@ -1356,19 +1380,119 @@ static std::string SqlQuote(const std::string& s) {
     return out + "'";
 }
 
-static std::wstring DittoDbPath() {
+static std::wstring ExpandPath(const std::wstring& raw) {
+    wchar_t path[MAX_PATH * 2];
+    DWORD n = ExpandEnvironmentStringsW(raw.c_str(), path, ARRAYSIZE(path));
+    return n && n <= ARRAYSIZE(path) ? std::wstring(path) : std::wstring();
+}
+
+static std::wstring FolderOf(const std::wstring& file) {
+    size_t slash = file.find_last_of(L"\\/");
+    return slash == std::wstring::npos ? std::wstring() : file.substr(0, slash);
+}
+
+// Every folder a Ditto.exe could live in: running copies, the uninstall entries, the usual installs.
+static std::vector<std::wstring> DittoExeFolders() {
+    std::vector<std::wstring> dirs;
+    auto add = [&](const std::wstring& d) {
+        if (d.empty()) return;
+        for (const auto& x : dirs)
+            if (_wcsicmp(x.c_str(), d.c_str()) == 0) return;
+        dirs.push_back(d);
+    };
+    if (HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0); snap != INVALID_HANDLE_VALUE) {
+        PROCESSENTRY32W pe{sizeof(pe)};
+        for (BOOL more = Process32FirstW(snap, &pe); more; more = Process32NextW(snap, &pe)) {
+            if (_wcsicmp(pe.szExeFile, L"Ditto.exe") != 0) continue;
+            if (HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pe.th32ProcessID)) {
+                wchar_t img[MAX_PATH * 2];
+                DWORD len = ARRAYSIZE(img);
+                if (QueryFullProcessImageNameW(p, 0, img, &len)) add(FolderOf(img));
+                CloseHandle(p);
+            }
+        }
+        CloseHandle(snap);
+    }
+    for (HKEY root : {HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE}) {
+        for (REGSAM view : {KEY_WOW64_64KEY, KEY_WOW64_32KEY}) {
+            HKEY un;
+            if (RegOpenKeyExW(root, L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall", 0, KEY_READ | view, &un) !=
+                ERROR_SUCCESS)
+                continue;
+            wchar_t name[256];
+            for (DWORD i = 0, n = ARRAYSIZE(name); RegEnumKeyExW(un, i, name, &n, nullptr, nullptr, nullptr, nullptr) == ERROR_SUCCESS;
+                 i++, n = ARRAYSIZE(name)) {
+                wchar_t disp[256], loc[MAX_PATH * 2];
+                DWORD ds = sizeof disp, ls = sizeof loc;
+                if (RegGetValueW(un, name, L"DisplayName", RRF_RT_REG_SZ, nullptr, disp, &ds) != ERROR_SUCCESS ||
+                    _wcsnicmp(disp, L"Ditto", 5) != 0)
+                    continue;
+                if (RegGetValueW(un, name, L"InstallLocation", RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ, nullptr, loc, &ls) ==
+                    ERROR_SUCCESS) {
+                    std::wstring d = loc;
+                    while (!d.empty() && (d.back() == L'\\' || d.back() == L'"')) d.pop_back();
+                    if (!d.empty() && d.front() == L'"') d.erase(0, 1);
+                    add(d);
+                }
+            }
+            RegCloseKey(un);
+        }
+    }
+    for (PCWSTR d : {L"%ProgramFiles%\\Ditto", L"%ProgramFiles(x86)%\\Ditto", L"%LOCALAPPDATA%\\Programs\\Ditto",
+                     L"%USERPROFILE%\\scoop\\apps\\ditto\\current", L"%USERPROFILE%\\scoop\\persist\\ditto"})
+        add(ExpandPath(d));
+    return dirs;
+}
+
+// Ditto's own order: the DBPath3 it saved (registry, or Ditto.Settings beside a portable Ditto.exe)
+// is what Ditto opens, so the first of those that exists wins. Fallback guesses (its usual folder,
+// beside the program) use newest-wins, so an old leftover never beats the one Ditto is using.
+static std::wstring FindDittoDb() {
 #ifdef SCM_HARNESS
     if (wchar_t env[MAX_PATH * 2]; GetEnvironmentVariableW(L"SCM_DITTO_DB", env, ARRAYSIZE(env))) return env;
 #endif
-    wchar_t raw[MAX_PATH * 2], path[MAX_PATH * 2];
+    std::vector<std::wstring> cands, fallback;
+    wchar_t raw[MAX_PATH * 2];
     DWORD size = sizeof raw;
     if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Ditto", L"DBPath3", RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ | RRF_NOEXPAND,
-                     nullptr, raw, &size) == ERROR_SUCCESS &&
-        ExpandEnvironmentStringsW(raw, path, ARRAYSIZE(path)) && FileExists(path))
-        return path;
-    if (ExpandEnvironmentStringsW(L"%APPDATA%\\Ditto\\Ditto.db", path, ARRAYSIZE(path)) && FileExists(path)) return path;
-    return {};
+                     nullptr, raw, &size) == ERROR_SUCCESS)
+        cands.push_back(ExpandPath(raw));
+    fallback.push_back(ExpandPath(L"%APPDATA%\\Ditto\\Ditto.db"));
+    for (const auto& dir : DittoExeFolders()) {
+        std::wstring ini = dir + L"\\Ditto.Settings";
+        if (FileExists(ini)) {
+            wchar_t v[MAX_PATH * 2] = L"";
+            GetPrivateProfileStringW(L"Ditto", L"DBPath3", L"", v, ARRAYSIZE(v), ini.c_str());
+            if (*v) {
+                std::wstring p = ExpandPath(v);
+                if (p.size() > 1 && p[1] != L':' && p[0] != L'\\') p = dir + L"\\" + p;  // Portable: relative to the exe.
+                cands.push_back(p);
+            }
+        }
+        fallback.push_back(dir + L"\\Ditto.db");
+    }
+    for (const auto& c : cands) {
+        WIN32_FILE_ATTRIBUTE_DATA fa;
+        if (!c.empty() && GetFileAttributesExW(c.c_str(), GetFileExInfoStandard, &fa) &&
+            !(fa.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && (fa.nFileSizeLow || fa.nFileSizeHigh))
+            return c;
+    }
+    std::wstring best;
+    FILETIME bestTime{};
+    for (const auto& c : fallback) {
+        WIN32_FILE_ATTRIBUTE_DATA fa;
+        if (c.empty() || !GetFileAttributesExW(c.c_str(), GetFileExInfoStandard, &fa) ||
+            (fa.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || (!fa.nFileSizeLow && !fa.nFileSizeHigh))
+            continue;
+        if (best.empty() || CompareFileTime(&fa.ftLastWriteTime, &bestTime) > 0) {
+            best = c;
+            bestTime = fa.ftLastWriteTime;
+        }
+    }
+    return best;
 }
+
+static std::wstring DittoDbPath() { return FindDittoDb(); }
 
 static int g_drained;  // MainDeletes rows removed by the last Drain()
 
@@ -1787,6 +1911,182 @@ static void Db_CompactOnce(sqlite3* db, const std::wstring& path) {
            ok ? L"done" : L"failed, nothing lost", GetTickCount64() - t0);
 }
 
+int g_dittoFirstRunCount = -1;
+
+// Adds a Ditto database to ours. Ditto's file is only read (a private copy is made first, the same
+// way the first-run import does it). A clip is skipped when we already hold one with the same
+// content (Ditto's CRC, which we compute the same way) in the same place; a group is reused when
+// one of the same name already sits under the same parent. Brought-over clips go below the clips
+// already here, keep their order, pins and groups, and are never sent to other computers.
+std::wstring Db_DittoPath() { return dbx::FindDittoDb(); }
+
+DittoMergeResult Db_MergeDitto(const std::wstring& src) {
+    DittoMergeResult r;
+    r.src = src;
+    if (!g_db || src.empty()) return r;
+    std::wstring tmp = StoragePath() + L"\\ditto.merge.tmp";
+    DeleteDbFiles(tmp);
+    ULONGLONG t0 = GetTickCount64();
+    bool copied = false;
+    if (sqlite3* s = OpenFile(ReadOnlyUri(src), kOpenReadOnly | kOpenUri)) {
+        api.busy_timeout(s, 10000);
+        copied = QueryInt(s, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'Main'", 0) == 1 &&
+                 Exec(s, ("VACUUM INTO " + SqlQuote(WideToUtf8(tmp))).c_str());
+        api.close_v2(s);
+    }
+    if (!copied) {
+        if (g_err.empty()) g_err = L"Could not read Ditto's database.";
+        Wh_Log(L"db: Ditto merge could not copy %s (%s)", src.c_str(), g_err.c_str());
+        DeleteDbFiles(tmp);
+        return r;
+    }
+    // Bring the copy up to our schema first, so every column exists whatever Ditto version wrote it.
+    if (sqlite3* t = OpenFile(WideToUtf8(tmp), kOpenReadWrite)) {
+        copied = Exec(t, "BEGIN") && EnsureSchema(t) && Exec(t, "COMMIT");
+        api.close_v2(t);
+    } else copied = false;
+    if (!copied || !Exec(g_db, ("ATTACH DATABASE " + SqlQuote(WideToUtf8(tmp)) + " AS dm").c_str())) {
+        DeleteDbFiles(tmp);
+        return r;
+    }
+    const char* cols =
+        "lDate, mText, lShortCut, lDontAutoDelete, CRC, bIsGroup, lParentID, QuickPasteText, clipOrder, clipGroupOrder, "
+        "globalShortCut, lastPasteDate, stickyClipOrder, stickyClipGroupOrder, MoveToGroupShortCut, GlobalMoveToGroupShortCut";
+    bool ok = Exec(g_db, "BEGIN IMMEDIATE");
+    int64_t maxBefore = QueryInt(g_db, "SELECT COALESCE(MAX(lID), 0) FROM main.Main");
+    ok = ok && Exec(g_db, "CREATE TEMP TABLE IF NOT EXISTS dmap(old INTEGER PRIMARY KEY, new INTEGER, added INTEGER);"
+                          "DELETE FROM temp.dmap;");
+    // Offsets that put Ditto's clips under ours, keeping Ditto's own order among them.
+    double offMain = 0, offGroup = 0;
+    if (ok && QueryInt(g_db, "SELECT COUNT(*) FROM main.Main") > 0) {
+        Stmt o("SELECT (SELECT MIN(clipOrder) FROM main.Main) - (SELECT MAX(clipOrder) FROM dm.Main) - 1, "
+               "(SELECT MIN(clipGroupOrder) FROM main.Main) - (SELECT MAX(clipGroupOrder) FROM dm.Main) - 1", g_db, false);
+        if (o.Row()) {
+            offMain = o.IsNull(0) ? 0 : std::min(0.0, o.D(0));
+            offGroup = o.IsNull(1) ? 0 : std::min(0.0, o.D(1));
+        }
+    }
+    // Groups first, parents before children, so a child's parent is already mapped.
+    if (ok) {
+        std::vector<std::pair<int64_t, int64_t>> groups;  // (old id, old parent)
+        {
+            Stmt g("SELECT lID, COALESCE(lParentID, -1) FROM dm.Main WHERE bIsGroup = 1 ORDER BY lID", g_db, false);
+            if (!g) { ok = false; Wh_Log(L"db: Ditto merge: dm.Main group list needs lID, lParentID and bIsGroup, but Ditto's database does not have them (%s)", g_err.c_str()); }
+            while (g.Row()) groups.push_back({g.I64(0), g.I64(1)});
+        }
+        std::map<int64_t, int64_t> map;
+        for (size_t pass = 0; ok && !groups.empty() && pass < 64; pass++) {
+            std::vector<std::pair<int64_t, int64_t>> later;
+            for (auto [oldId, oldParent] : groups) {
+                int64_t parent = -1;
+                if (oldParent > 0) {
+                    auto it = map.find(oldParent);
+                    bool parentExists = false;
+                    {
+                        Stmt pe("SELECT 1 FROM dm.Main WHERE bIsGroup = 1 AND lID = ?", g_db, false);
+                        parentExists = pe.Int(1, oldParent).Row();
+                    }
+                    if (it == map.end() && parentExists) { later.push_back({oldId, oldParent}); continue; }
+                    if (it != map.end()) parent = it->second;
+                }
+                int64_t newId = 0;
+                bool added = false;
+                {
+                    Stmt same("SELECT m.lID FROM main.Main m, dm.Main d WHERE d.lID = ? AND m.bIsGroup = 1 "
+                              "AND m.mText = d.mText AND (CASE WHEN m.lParentID > 0 THEN m.lParentID ELSE -1 END) = ? LIMIT 1", g_db, false);
+                    if (same.Int(1, oldId).Int(2, parent).Row()) newId = same.I64(0);
+                }
+                if (!newId) {
+                    std::string insSql = std::string("INSERT INTO main.Main(") + cols + ") SELECT " +
+                             "lDate, mText, lShortCut, lDontAutoDelete, CRC, bIsGroup, ?2, QuickPasteText, clipOrder + ?3, "
+                             "clipGroupOrder + ?4, globalShortCut, lastPasteDate, stickyClipOrder, stickyClipGroupOrder, "
+                             "MoveToGroupShortCut, GlobalMoveToGroupShortCut FROM dm.Main WHERE lID = ?1";
+                    Stmt ins(insSql.c_str(), g_db, false);
+                    ok = ins.Int(1, oldId).Int(2, parent).Dbl(3, offMain).Dbl(4, offGroup).Run();
+                    newId = api.last_insert_rowid(g_db);
+                    added = true;
+                    r.groups++;
+                }
+                map[oldId] = newId;
+                Stmt m("INSERT OR REPLACE INTO temp.dmap(old, new, added) VALUES(?, ?, ?)", g_db, false);
+                ok = ok && m.Int(1, oldId).Int(2, newId).Int(3, added).Run();
+                if (!ok) break;
+            }
+            if (later.size() == groups.size()) {  // A loop in Ditto's parents: put the rest at the top level.
+                for (auto& g : later) g.second = -1;
+            }
+            groups = std::move(later);
+        }
+        if (ok && !groups.empty())
+            Wh_Log(L"db: Ditto merge: %d group(s) nested too deep were skipped", (int)groups.size());
+    }
+    // Clips: one INSERT ... SELECT each, so an image is copied without passing through memory twice.
+    if (ok) {
+        std::vector<std::tuple<int64_t, int64_t, int64_t>> clips;  // (old id, old parent, crc)
+        {
+            Stmt c("SELECT lID, COALESCE(lParentID, -1), COALESCE(CRC, 0) FROM dm.Main WHERE bIsGroup = 0 ORDER BY lID", g_db, false);
+            if (!c) { ok = false; Wh_Log(L"db: Ditto merge: dm.Main clip list needs lID, lParentID, CRC and bIsGroup, but Ditto's database does not have them (%s)", g_err.c_str()); }
+            while (c.Row()) clips.push_back({c.I64(0), c.I64(1), c.I64(2)});
+        }
+        for (auto [oldId, oldParent, crc] : clips) {
+            int64_t parent = -1;
+            if (oldParent > 0) {
+                Stmt p("SELECT new FROM temp.dmap WHERE old = ?", g_db, false);
+                if (p.Int(1, oldParent).Row()) parent = p.I64(0);
+            }
+            bool have = false;
+            if (crc) {
+                Stmt same("SELECT 1 FROM main.Main WHERE CRC = ? AND bIsGroup = 0 AND (CASE WHEN lParentID > 0 THEN lParentID ELSE -1 END) = ? LIMIT 1");
+                have = same.Int(1, crc).Int(2, parent).Row();
+            } else {
+                Stmt same("SELECT 1 FROM main.Main m, dm.Main d WHERE d.lID = ? AND m.bIsGroup = 0 AND m.mText = d.mText "
+                          "AND (CASE WHEN m.lParentID > 0 THEN m.lParentID ELSE -1 END) = ? LIMIT 1", g_db, false);
+                have = same.Int(1, oldId).Int(2, parent).Row();
+            }
+            if (have) { r.skipped++; continue; }
+            std::string insSql = std::string("INSERT INTO main.Main(") + cols + ") SELECT " +
+                     "lDate, mText, lShortCut, lDontAutoDelete, CRC, 0, ?2, QuickPasteText, clipOrder + ?3, "
+                     "clipGroupOrder + ?4, globalShortCut, lastPasteDate, stickyClipOrder, stickyClipGroupOrder, "
+                     "MoveToGroupShortCut, GlobalMoveToGroupShortCut FROM dm.Main WHERE lID = ?1";
+            Stmt ins(insSql.c_str(), g_db, false);
+            ok = ins.Int(1, oldId).Int(2, parent).Dbl(3, offMain).Dbl(4, offGroup).Run();
+            int64_t newId = api.last_insert_rowid(g_db);
+            Stmt data("INSERT INTO main.Data(lParentID, strClipBoardFormat, ooData) "
+                      "SELECT ?1, strClipBoardFormat, ooData FROM dm.Data WHERE lParentID = ?2 ORDER BY lID", g_db, false);
+            ok = ok && data.Int(1, newId).Int(2, oldId).Run();
+            Stmt m("INSERT OR REPLACE INTO temp.dmap(old, new, added) VALUES(?, ?, 1)", g_db, false);
+            ok = ok && m.Int(1, oldId).Int(2, newId).Run();
+            if (!ok) break;
+            r.added++;
+        }
+    }
+    // Ditto's shortcuts come along only where none of ours already uses them.
+    ok = ok && Exec(g_db,
+        "UPDATE main.Main SET lShortCut = 0 WHERE lID IN (SELECT new FROM temp.dmap WHERE added = 1) AND lShortCut > 0 "
+        "AND EXISTS (SELECT 1 FROM main.Main o WHERE o.lShortCut = main.Main.lShortCut AND o.lID NOT IN (SELECT new FROM temp.dmap));"
+        "UPDATE main.Main SET MoveToGroupShortCut = 0 WHERE lID IN (SELECT new FROM temp.dmap WHERE added = 1) AND MoveToGroupShortCut > 0 "
+        "AND EXISTS (SELECT 1 FROM main.Main o WHERE o.MoveToGroupShortCut = main.Main.MoveToGroupShortCut AND o.lID NOT IN (SELECT new FROM temp.dmap));"
+        // Old history stays on this computer: Sync never sends these on.
+        "INSERT OR IGNORE INTO main.ScmSyncRemote(clipID) SELECT new FROM temp.dmap WHERE added = 1;"
+        "DELETE FROM temp.dmap;");
+    if (ok) ok = Exec(g_db, "COMMIT");
+    if (!ok) {
+        Exec(g_db, "ROLLBACK");
+        r.added = r.skipped = r.groups = 0;
+    }
+    if (Exec(g_db, "DETACH DATABASE dm")) DeleteDbFiles(tmp);
+    else Wh_Log(L"db: Ditto merge: could not detach the temp copy, it stays attached (%s)", g_err.c_str());
+    r.ok = ok;
+    if (ok) {
+        SetState(L"ImportedFromDitto", 1);
+        g_gen++;
+    }
+    Wh_Log(L"db: Ditto merge from %s: %s, %d clips added, %d already here, %d groups added, %llu ms (max id before %lld)",
+           src.c_str(), ok ? L"done" : L"failed, nothing changed", r.added, r.skipped, r.groups, GetTickCount64() - t0,
+           (long long)maxBefore);
+    return r;
+}
+
 bool Db_Open() {
     if (g_db) return true;
     if (!LoadApi()) return false;
@@ -1795,8 +2095,14 @@ bool Db_Open() {
     if (!FileExists(path)) {
         std::wstring src = DittoDbPath();
         if (src.empty()) Wh_Log(L"db: no Ditto database found, starting empty");
-        else if (ImportDitto(src, path)) SetState(L"ImportedFromDitto", 1);
-        else DeleteDbFiles(path);
+        else if (ImportDitto(src, path)) {
+            SetState(L"ImportedFromDitto", 1);
+            if (sqlite3* t = OpenFile(WideToUtf8(path), kOpenReadOnly)) {
+                int64_t n = QueryInt(t, "SELECT COUNT(*) FROM Main WHERE bIsGroup = 0", -1);
+                if (n >= 0) g_dittoFirstRunCount = (int)n;
+                api.close_v2(t);
+            }
+        } else DeleteDbFiles(path);
     }
     ULONGLONG t0 = GetTickCount64();
     sqlite3* db = OpenFile(WideToUtf8(path), kOpenReadWrite | kOpenCreate);
@@ -4232,8 +4538,84 @@ void Tray_OnTaskbarCreated() {
     Tray_Create();
 }
 
+// What clicking the current tray notice does.
+enum class TrayNoticeAction { None, ImportDitto, OpenApps };
+static TrayNoticeAction g_trayNoticeAction = TrayNoticeAction::None;
+
+// A Windows notification from the tray icon. Nothing takes focus; clicking it runs `action`.
+static bool Tray_Notice(const std::wstring& title, const std::wstring& text, TrayNoticeAction action) {
+    if (!g_capTrayAdded) return false;
+    NOTIFYICONDATAW nid = Cap_TrayData();
+    nid.uFlags = NIF_INFO;
+    nid.dwInfoFlags = NIIF_USER | NIIF_LARGE_ICON;
+    nid.hBalloonIcon = MakeAppIcon(GetSystemMetrics(SM_CXICON) * 2);
+    wcsncpy_s(nid.szInfoTitle, title.c_str(), _TRUNCATE);
+    wcsncpy_s(nid.szInfo, text.c_str(), _TRUNCATE);
+    bool ok = Shell_NotifyIconW(NIM_MODIFY, &nid) != FALSE;
+    if (nid.hBalloonIcon) DestroyIcon(nid.hBalloonIcon);
+    if (ok) g_trayNoticeAction = action;
+    return ok;
+}
+
+static bool DittoRunning() {
+    bool found = false;
+    if (HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0); snap != INVALID_HANDLE_VALUE) {
+        PROCESSENTRY32W pe{sizeof(pe)};
+        for (BOOL more = Process32FirstW(snap, &pe); more && !found; more = Process32NextW(snap, &pe))
+            found = _wcsicmp(pe.szExeFile, L"Ditto.exe") == 0;
+        CloseHandle(snap);
+    }
+    return found;
+}
+
+static std::wstring DittoDoneText(int added, int skipped) {
+    std::wstring t;
+    if (added == 0 && skipped > 0) t = L"Every Ditto clip was already here.";
+    else t = std::to_wstring(added) + (added == 1 ? L" clip" : L" clips") + L" came over from Ditto" +
+             (skipped ? L" (" + std::to_wstring(skipped) + L" you already had were skipped)." : L".");
+    if (g_set.maxClips > 0 && Db_CountClips(ClipQuery{}) > g_set.maxClips)
+        t += L" \"Clips to keep\" (" + std::to_wstring(g_set.maxClips) + L") keeps the newest ones.";
+    t += DittoRunning() ? L" Quit Ditto, then you can uninstall it. Click to open Installed apps."
+                        : L" You can uninstall Ditto now. Click to open Installed apps.";
+    return t;
+}
+
+// One click, no questions: bring Ditto's clips over and say how it went.
+void Ditto_ImportNow() {
+    std::wstring src = Db_DittoPath();
+    if (src.empty()) {
+        if (!Tray_Notice(L"Ditto not found", L"No Ditto history was found on this PC.", TrayNoticeAction::None))
+            Confirm_Open(L"Ditto not found", L"No Ditto history was found on this PC.", L"OK", [] {});
+        return;
+    }
+    DittoMergeResult r = Db_MergeDitto(src);
+    if (r.ok) PostMessageW(g_msgWnd, WM_SCM_CLIP_SAVED, 0, 0);
+    std::wstring title = r.ok ? L"Ditto clips are here" : L"Could not bring over Ditto clips";
+    std::wstring text = r.ok ? DittoDoneText(r.added, r.skipped) : L"Nothing changed. " + Db_LastError();
+    if (!Tray_Notice(title, text, r.ok ? TrayNoticeAction::OpenApps : TrayNoticeAction::None)) {
+        size_t cut = text.find(L" Click to open");
+        Confirm_Open(title, cut == std::wstring::npos ? text : text.substr(0, cut), L"OK", [] {});
+    } else if (r.ok) SetState(L"DittoOffered", 1);
+}
+
+// At start: report a first-run import, or offer once when Ditto turned up after our history began.
+void Ditto_StartupCheck() {
+    if (g_dittoFirstRunCount >= 0) {
+        if (Tray_Notice(L"Ditto clips are here", DittoDoneText(g_dittoFirstRunCount, 0), TrayNoticeAction::OpenApps))
+            SetState(L"DittoOffered", 1);
+        g_dittoFirstRunCount = -1;
+        return;
+    }
+    if (GetState(L"DittoOffered", 0) || GetState(L"ImportedFromDitto", 0)) return;
+    if (Db_DittoPath().empty()) return;
+    if (Tray_Notice(L"Ditto history found", L"Click here to bring your Ditto clips, groups and pins over. "
+                    L"Ditto's own file is not changed.", TrayNoticeAction::ImportDitto))
+        SetState(L"DittoOffered", 1);
+}
+
 static void Cap_TrayMenu(int x, int y) {
-    UINT cmd = (UINT)Settings_TrayMenu(g_msgWnd, POINT{x, y}, g_capturePaused);
+    bool ditto = !Db_DittoPath().empty();
+    UINT cmd = (UINT)Settings_TrayMenu(g_msgWnd, POINT{x, y}, g_capturePaused, ditto);
     switch (cmd) {
         case kCapMenuShow:
             List_Show();
@@ -4245,6 +4627,9 @@ static void Cap_TrayMenu(int x, int y) {
             break;
         case kCapMenuSettings:
             Settings_Open();
+            break;
+        case kCapMenuDitto:
+            Ditto_ImportNow();
             break;
         case kCapMenuDeleteAll:
             Confirm_Open(L"Delete all clips?", L"Pinned clips, groups and clips set to never delete are kept.",
@@ -4263,6 +4648,18 @@ void Tray_OnMessage(WPARAM wParam, LPARAM lParam) {
             break;
         case WM_CONTEXTMENU:
             Cap_TrayMenu(GET_X_LPARAM(wParam), GET_Y_LPARAM(wParam));
+            break;
+        case NIN_BALLOONUSERCLICK: {
+            TrayNoticeAction a = g_trayNoticeAction;
+            g_trayNoticeAction = TrayNoticeAction::None;
+            if (a == TrayNoticeAction::ImportDitto) Ditto_ImportNow();
+            else if (a == TrayNoticeAction::OpenApps)
+                ShellExecuteW(nullptr, L"open", L"ms-settings:appsfeatures", nullptr, nullptr, SW_SHOWNORMAL);
+            break;
+        }
+        case NIN_BALLOONTIMEOUT:
+        case NIN_BALLOONHIDE:
+            g_trayNoticeAction = TrayNoticeAction::None;
             break;
     }
 }
@@ -6321,6 +6718,7 @@ void ShowPreview() {
                                       kPreviewClass, L"Clip preview", WS_POPUP | WS_THICKFRAME, 0, 0, 100, 100,
                                       L.surf.hwnd, nullptr, g_hInstance, nullptr);
         if (!P.surf.hwnd) return;
+        StreamProof_Apply(P.surf.hwnd);
         ApplyBackdrop(P.surf.hwnd);
     }
     LoadPreviewContent();
@@ -7235,6 +7633,7 @@ HWND MenuCreateWindow(MenuLevel& lv, int x, int y, bool root) {
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (root ? 0 : WS_EX_NOACTIVATE);
     HWND hw = CreateWindowExW(ex, kScmMenuClass, L"", WS_POPUP, x, y, w, h, nullptr, nullptr, g_hInstance, nullptr);
     if (!hw) return nullptr;
+    StreamProof_Apply(hw);
     lv.hwnd = hw;
     lv.surf.hwnd = hw;
     lv.surf.retain = true;  // Partial repaints rely on the back buffer keeping its pixels.
@@ -8567,6 +8966,7 @@ bool EnsureListWindow() {
                                   MulDiv(g_set.windowHeight, (int)GetDpiForSystem(), 96), nullptr, nullptr,
                                   g_hInstance, nullptr);
     if (!L.surf.hwnd) return false;
+    StreamProof_Apply(L.surf.hwnd);
     ApplyBackdrop(L.surf.hwnd);
     return true;
 }
@@ -10041,6 +10441,7 @@ HWND CreateHelperWindow(PCWSTR cls, PCWSTR title, Form* f) {
     HWND h = CreateWindowExW(WS_EX_APPWINDOW, cls, title, style, CW_USEDEFAULT, CW_USEDEFAULT, 400, 300, nullptr,
                              nullptr, g_hInstance, f);
     if (h) {
+        StreamProof_Apply(h);
         ApplyDarkWindow(h);
         ApplyBackdrop(h);
     }
@@ -11104,6 +11505,7 @@ static std::vector<SetField> Set_MakeFields() {
         {K::Check, L"showPositions", L"Number the first ten clips", L"Shows 1 to 9 and 0 beside the first ten clips, to match the number keys.", L"1", {}, 0, 0, 1, L"Rows"},
         {K::Check, L"showThumbnails", L"Show image previews", L"Shows a small picture on clips that hold an image.", L"1", {}, 0, 0, 1, L"Rows"},
         {K::Check, L"showClipDetails", L"Show app and time", L"Small text at the right of each clip. Clips copied before this update show only the time.", L"1", {}, 0, 0, 1, L"Rows"},
+        {K::Check, L"streamProof", L"Stream Proof", L"Hides the clip list, preview, menus and this mod's other windows from screen sharing, recording and streaming apps, such as OBS, Discord, Teams and Zoom. You still see them on your screen. Screenshots leave them out too.", L"0", {}, 0, 0, 1, L"Screen sharing"},
         {K::Check, L"closeOnFocusLoss", L"Close when you click away", L"The list closes when you click anywhere else.", L"1", {}, 0, 0, 1, L"Behavior"},
         {K::Check, L"alwaysOnTop", L"Keep the list on top", L"The list stays above other windows while it is open.", L"1", {}, 0, 0, 1, L"Behavior"},
         {K::Check, L"confirmDelete", L"Ask before deleting", L"Asks first before a clip is deleted.", L"1", {}, 0, 0, 1, L"Behavior"},
@@ -11853,6 +12255,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
+    StreamProof_Apply(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
@@ -16523,6 +16926,7 @@ static bool Set_Create(bool render) {
         g_setWin.reset();
         return false;
     }
+    StreamProof_Apply(hwnd);
     w->hwnd = hwnd;
     SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
@@ -16644,14 +17048,15 @@ void Settings_SyncChanged() {
     if (Settings_IsOpen() && g_setWin->page == kSetSyncPage) PostMessageW(g_setWin->hwnd, WM_APP_SETTINGS_SYNC, 0, 0);
 }
 
-int Settings_TrayMenu(HWND owner, POINT pt, bool paused) {
+int Settings_TrayMenu(HWND owner, POINT pt, bool paused, bool ditto) {
     std::vector<SetMenuItem> rows = {
         Set_MenuRow(kCapMenuShow, L"\uEAC0", L"Show clips"),
         Set_MenuRow(kCapMenuPause, L"\uEAD1", L"Pause saving copies", paused),
         Set_MenuRow(kCapMenuSettings, L"\uEB51", L"Settings"),
         Set_MenuSep(),
-        Set_MenuRow(kCapMenuDeleteAll, L"\uEA81", L"Delete all clips..."),
     };
+    if (ditto) rows.push_back(Set_MenuRow(kCapMenuDitto, L"\uEA96", L"Bring over Ditto clips"));
+    rows.push_back(Set_MenuRow(kCapMenuDeleteAll, L"\uEA81", L"Delete all clips..."));
     int cmd = Set_TrayMenu(owner, rows, &pt);
     PostMessageW(owner, WM_NULL, 0, 0);
     return cmd;
@@ -17966,7 +18371,53 @@ void LoadSettings() {
     s.compactMaxMB = Clamped(L"compactMaxMB", 0, 4096);
     s.ignorePasswordManagers = Wh_GetIntSetting(L"ignorePasswordManagers") != 0;
     s.sensitiveExpireMinutes = Clamped(L"sensitiveExpireMinutes", 0, 1440);
+    s.streamProof = Wh_GetIntSetting(L"streamProof") != 0;
     g_set = std::move(s);
+}
+
+// Stream Proof. WDA_EXCLUDEFROMCAPTURE (Windows 10 2004+) leaves a window out of every capture path:
+// Windows.Graphics.Capture (OBS, Discord, Teams, Snipping Tool), desktop duplication and BitBlt
+// of the screen. Older Windows gets WDA_MONITOR, which shows the window as black instead.
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011
+#endif
+static HWINEVENTHOOK g_streamHook;
+
+static bool StreamProof_Target(HWND hwnd) {
+    return hwnd && IsWindow(hwnd) && hwnd != g_msgWnd && GetAncestor(hwnd, GA_ROOT) == hwnd &&
+           GetWindowThreadProcessId(hwnd, nullptr) == GetCurrentThreadId();
+}
+
+void StreamProof_Apply(HWND hwnd) {
+    if (!g_set.streamProof || !StreamProof_Target(hwnd)) return;
+    DWORD cur = 0;
+    if (GetWindowDisplayAffinity(hwnd, &cur) && cur != WDA_NONE) return;
+    if (!SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE)) SetWindowDisplayAffinity(hwnd, WDA_MONITOR);
+}
+
+static void CALLBACK StreamProof_Event(HWINEVENTHOOK, DWORD, HWND hwnd, LONG idObject, LONG idChild, DWORD, DWORD) {
+    if (idObject == OBJID_WINDOW && idChild == CHILDID_SELF) StreamProof_Apply(hwnd);
+}
+
+static BOOL CALLBACK StreamProof_Each(HWND hwnd, LPARAM on) {
+    if (!StreamProof_Target(hwnd)) return TRUE;
+    if (on) StreamProof_Apply(hwnd);
+    else SetWindowDisplayAffinity(hwnd, WDA_NONE);
+    return TRUE;
+}
+
+void StreamProof_Stop() {
+    if (g_streamHook) UnhookWinEvent(g_streamHook);
+    g_streamHook = nullptr;
+}
+
+void StreamProof_Update() {
+    // Catches every window this thread makes from now on (menus, dialogs, tooltips), at creation.
+    if (g_set.streamProof && !g_streamHook)
+        g_streamHook = SetWinEventHook(EVENT_OBJECT_CREATE, EVENT_OBJECT_SHOW, nullptr, StreamProof_Event,
+                                       GetCurrentProcessId(), GetCurrentThreadId(), WINEVENT_OUTOFCONTEXT);
+    if (!g_set.streamProof) StreamProof_Stop();
+    EnumThreadWindows(GetCurrentThreadId(), StreamProof_Each, g_set.streamProof);
 }
 
 static void ApplyAll() {
@@ -17980,6 +18431,7 @@ static void ApplyAll() {
     }
     List_ApplySettings();
     Sync_ApplySettings();  // Start or stop sharing to match the new settings.
+    StreamProof_Update();
 }
 
 static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
@@ -18057,6 +18509,7 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
             Sync_Stop();
             Capture_Stop();
             Hotkeys_Unregister();
+            StreamProof_Stop();
             Tray_Remove();
             Settings_Close();
             List_Destroy();
@@ -18097,6 +18550,7 @@ static DWORD WINAPI UiThread(LPVOID) {
     ApplyAll();
     Capture_Start();
     Db_Cleanup();
+    Ditto_StartupCheck();
     SetTimer(g_msgWnd, kTimerCleanup, 30 * 1000, nullptr);  // first pass soon, then it paces itself
 
     MSG msg;
