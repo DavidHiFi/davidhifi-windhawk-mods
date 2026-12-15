@@ -823,9 +823,10 @@ unsafe extern "system" fn wnd_proc(
             let item =
                 unsafe { &*(lparam.0 as *const windows::Win32::UI::Controls::DRAWITEMSTRUCT) };
             let id = item.CtlID as i32;
-            let disabled = (item.itemState & windows::Win32::UI::Controls::ODS_DISABLED).0 != 0;
-            let selected = (item.itemState & windows::Win32::UI::Controls::ODS_SELECTED).0 != 0;
-            let focused = (item.itemState & windows::Win32::UI::Controls::ODS_FOCUS).0 != 0;
+            let state_bits = item.itemState.0;
+            let disabled = state_bits & windows::Win32::UI::Controls::ODS_DISABLED.0 != 0;
+            let selected = state_bits & windows::Win32::UI::Controls::ODS_SELECTED.0 != 0;
+            let focused = state_bits & windows::Win32::UI::Controls::ODS_FOCUS.0 != 0;
             let hover = shared().lock().map(|s| s.hover_id == id).unwrap_or(false);
             let text = match id {
                 x if x == ID_INSTALL => {
