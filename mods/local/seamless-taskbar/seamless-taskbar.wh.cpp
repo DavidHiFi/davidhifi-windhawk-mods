@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.84
+// @version         0.5.85
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -94,6 +94,10 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.85
+
+- System info starts on: a fresh install shows the CPU, memory, GPU and network readings straight away, instead of an empty spot until the block is switched on by hand. The Workshop installs FiraCode Nerd Font with the taskbar (see deps), so the numbers and dock icons are not blank boxes when the font is missing.
 
 ## What's new in 0.5.82
 
@@ -562,7 +566,7 @@ The whole mod is published under GPL-3.0.
     If Explorer restarts 3 times within a minute, start with every module off so the
     taskbar comes back. Reload the mod to try again.
 - sysinfo:
-  - moduleOn: false
+  - moduleOn: true
     $name: Turn on system info and weather
     $description: Applies at once. The mod reloads.
   - width: 0
@@ -8214,7 +8218,7 @@ static std::vector<SetField> Set_MakeFields() {
     using K = SetField;
     return {
 {K::Check, L"safeStart", L"Safe start", L"If Explorer restarts 3 times within a minute, start with every module off so the taskbar comes back. Reload the mod to try again.", L"1", {}, 0, 100, 0, L"Safe start"},
-{K::Check, L"sysinfo.moduleOn", L"System info and weather", L"CPU, memory, GPU, network and weather blocks on the dock.", L"0", {}, 0, 100, 0, L"Modules"},
+{K::Check, L"sysinfo.moduleOn", L"System info and weather", L"CPU, memory, GPU, network and weather blocks on the dock.", L"1", {}, 0, 100, 0, L"Modules"},
 {K::Check, L"media.moduleOn", L"Media player and audio bars", L"The media island with cover art and controls, plus the audio bars.", L"0", {}, 0, 100, 0, L"Modules"},
 {K::Check, L"apps.moduleOn", L"Apps dock", L"Collapses the apps dock to running apps and opens it on hover.", L"0", {}, 0, 100, 0, L"Modules"},
 {K::Check, L"clock.moduleOn", L"Clock", L"The clock island with date, seconds and custom formats.", L"0", {}, 0, 100, 0, L"Modules"},
