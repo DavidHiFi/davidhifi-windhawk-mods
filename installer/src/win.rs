@@ -329,11 +329,7 @@ pub fn terminate_processes_starting_with(prefix: &str) -> usize {
                 .starts_with(&prefix.to_lowercase())
         {
             unsafe {
-                if let Ok(handle) = OpenProcess(
-                    windows::Win32::System::Threading::PROCESS_TERMINATE,
-                    false,
-                    hit.pid,
-                ) {
+                if let Ok(handle) = OpenProcess(PROCESS_TERMINATE, false, hit.pid) {
                     let _ = TerminateProcess(handle, 1);
                     let _ = CloseHandle(handle);
                     stopped += 1;
