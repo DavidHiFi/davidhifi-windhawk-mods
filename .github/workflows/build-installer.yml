@@ -39,10 +39,11 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
+      # Default checkout is right for every event: pushes and pull requests build
+      # their own code, a release builds the code at its tag, and a manual run with
+      # a tag builds main (where the installer source lives) and attaches afterwards.
       - name: Check out the repo
         uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.tag || github.ref }}
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
