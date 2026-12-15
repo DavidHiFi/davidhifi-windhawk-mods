@@ -30,7 +30,7 @@
 
 <br><br>
 
-<p>One PowerShell line sets it up. After that it keeps itself, your mods and their settings up to date.</p>
+<p>One setup program sets it up. After that it keeps itself, your mods and their settings up to date.</p>
 
 <a href="https://github.com/DavidHiFi/seamless-workshop/releases/latest"><img src="https://img.shields.io/badge/download-latest%20release-a6e3a1?style=for-the-badge&colorA=313244&logo=github&logoColor=cdd6f4" alt="Download the latest release" height="40"></a>
 <a href="https://discord.gg/PETWgTfS9x"><img src="https://img.shields.io/badge/join%20the%20discord-Davey%20Jones'%20Locker-b4befe?style=for-the-badge&colorA=313244&logo=discord&logoColor=cdd6f4" alt="Join the Discord server" height="40"></a>
@@ -43,16 +43,17 @@
 
 ## Install
 
-1. Open PowerShell, paste this line and press Enter. Windows asks for admin rights once.
-
-   ```powershell
-   irm https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/Install-SeamlessWorkshop.ps1 | iex
-   ```
-
+1. Download `SeamlessWorkshop-Setup.exe` from the [latest release](https://github.com/DavidHiFi/seamless-workshop/releases/latest) and run it. Press **Install** and allow the Windows admin prompt once. The program is not signed, so Windows may warn about it: choose **More info**, then **Run anyway**.
 2. Click the Seamless Workshop icon in the tray.
 3. Pick mods one at a time on the **Mods** page, or copy the whole setup from the **Updates** page.
 
-The line installs Windhawk or moves it to the 2.0 preview, keeps your mods and settings, and checks the download before it installs. Running it again is safe.
+The setup program installs Windhawk or moves it to the 2.0 preview, keeps your mods and settings, and checks every download before it installs. Running it again is safe.
+
+Prefer a script? One PowerShell line does the same thing:
+
+```powershell
+irm https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/Install-SeamlessWorkshop.ps1 | iex
+```
 
 ## Features
 
@@ -138,7 +139,7 @@ Retired mods and what replaced them are in [mods/retired](mods/retired).
 </details>
 
 > [!WARNING]
-> Seamless Workshop needs the Windhawk 2.0 preview, which is a test build. The install line gets it for you.
+> Seamless Workshop needs the Windhawk 2.0 preview, which is a test build. The setup program gets it for you.
 
 > [!NOTE]
 > Copying the whole setup builds about 180 mods on your PC, so it can take 15 to 30 minutes.
@@ -151,6 +152,8 @@ Retired mods and what replaced them are in [mods/retired](mods/retired).
 
 <br>
 
+- **Setup program source:** the [installer](installer) folder (Rust). Build it with `installer\build-installer.ps1`; new releases attach the built exe automatically.
+- **How releases work:** [RELEASING.md](RELEASING.md) explains who cuts each release and how the installer joins it.
 - **Only update Windhawk:** run [Update-Windhawk.ps1](Update-Windhawk.ps1). Add `-Check` to see versions without changing anything.
 - **Workshop by hand:** get `seamless-workshop.wh.cpp` from the [latest release](https://github.com/DavidHiFi/seamless-workshop/releases/latest), paste it into a new mod in Windhawk and compile.
 - **One mod on its own:** copy the `.wh.cpp` from its folder into a new mod in Windhawk and compile.

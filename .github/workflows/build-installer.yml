@@ -1,0 +1,90 @@
+# Builds SeamlessWorkshop-Setup.exe on a GitHub Windows runner and attaches it to releases.
+#
+# How releases work (see RELEASING.md):
+# - publish-mods.py on the tower cuts each Seamless Workshop release (tag v<feed version>).
+# - This workflow builds the installer on every push to main that touches installer/,
+#   on every pull request that touches it, and when a release is published.
+# - On a release (or a manual run with a tag), it uploads the exe and its SHA-256 file
+#   to that release, then re-runs release-scan.yml so the exe gets its checksum and
+#   VirusTotal table like every other release file.
+name: Build installer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "installer/**"
+      - ".github/workflows/build-installer.yml"
+  pull_request:
+    paths:
+      - "installer/**"
+      - ".github/workflows/build-installer.yml"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Attach the installer to this existing release tag (leave empty to only build)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build the installer
+        shell: pwsh
+        run: cargo build --release --locked --manifest-path installer/Cargo.toml
+
+      - name: Run the installer self-test
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath .\installer\target\release\SeamlessWorkshop-Setup.exe -ArgumentList '--self-test' -Wait -PassThru
+          Write-Host "Self-test exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "Installer self-test failed with exit code $($p.ExitCode)" }
+
+      - name: Pack the installer and its checksum
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path installer/dist | Out-Null
+          Copy-Item installer/target/release/SeamlessWorkshop-Setup.exe installer/dist/SeamlessWorkshop-Setup.exe -Force
+          $hash = (Get-FileHash installer/dist/SeamlessWorkshop-Setup.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  SeamlessWorkshop-Setup.exe" | Set-Content -LiteralPath installer/dist/SeamlessWorkshop-Setup.exe.sha256 -Encoding ascii
+          $size = (Get-Item installer/dist/SeamlessWorkshop-Setup.exe).Length / 1MB
+          Write-Host ("Built SeamlessWorkshop-Setup.exe ({0:N1} MB), SHA256 {1}" -f $size, $hash)
+
+      - name: Keep the built installer as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SeamlessWorkshop-Setup
+          path: |
+            installer/dist/SeamlessWorkshop-Setup.exe
+            installer/dist/SeamlessWorkshop-Setup.exe.sha256
+
+      - name: Attach the installer to the release and rescan it
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          gh release upload $env:TAG installer/dist/SeamlessWorkshop-Setup.exe installer/dist/SeamlessWorkshop-Setup.exe.sha256 --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Release upload failed with exit code $LASTEXITCODE" }
+          gh workflow run release-scan.yml -f tag=$env:TAG
+          if ($LASTEXITCODE -ne 0) { throw "Release rescan dispatch failed with exit code $LASTEXITCODE" }
+          Write-Host "Attached SeamlessWorkshop-Setup.exe to $env:TAG and asked release-scan to check it."
