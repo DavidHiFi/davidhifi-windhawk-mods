@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.83
+// @version         0.5.84
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -113461,6 +113461,25 @@ static void UpdateSlot(Slot& s) {
     if (auto group = s.parent.try_as<wux::FrameworkElement>()) PublishTrayLeft(s.hwnd, group, s.scale);
 }
 
+// stbubble calls this on the taskbar thread at every bubbles change: pill
+// fill and edge follow the house gate (the active pill keeps its gradient
+// while bubbles are on). The sweep alone missed the title pill in the
+// 0.5.83 proof, deep in the tray subtree past its walk cap.
+void RestylePills() {
+    for (auto const& sp : g_slots) {
+        if (!sp) continue;
+        for (auto const& pill : sp->pills) {
+            if (!pill.border) continue;
+            try {
+                pill.border.Background(DockFill());
+                if (pill.active && house::BubblesOn()) pill.border.BorderBrush(GradBrush());
+                else pill.border.BorderBrush(RestEdge());
+            } catch (...) {
+            }
+        }
+    }
+}
+
 static bool ApplyProc(void* param) {
     Slot* s = (Slot*)param;
     try {
@@ -118079,8 +118098,10 @@ void SettingsChanged() {
 // dock is remembered with the colours it had, so turning bubbles back on
 // recolours them in place. While off, the sweep runs every 2 s (like
 // stbarfill above) so docks built or restyled after the toggle clear too.
-// The three islands (TaskbarIsland_*) are not swept: their placement passes
-// collapse them while bubbles are off, which no restyle of theirs can undo.
+// The islands (TaskbarIsland_*) are collapsed by the sweep itself while
+// bubbles are off (their placement passes are layout-driven and may not run
+// again right after a toggle), which no restyle of theirs can undo. Restore
+// shows back only the islands the sweep collapsed.
 namespace stbubble {
 namespace bx = winrt::Windows::UI::Xaml;
 namespace bm = bx::Media;
@@ -118094,6 +118115,7 @@ struct Entry {
     int edgeKind = 0;  // 0 none, 1 solid (edgeColor), 2 gradient (edgeStops), 3 born clear
     BColor edgeColor{0, 0, 0, 0};
     std::vector<BColor> edgeStops;
+    bool island = false;  // an island the sweep collapsed while bubbles are off
 };
 static std::mutex g_mx;
 static std::vector<Entry> g_entries;
@@ -118126,6 +118148,7 @@ static void Remember(HWND tb, bx::FrameworkElement const& el, Entry const& cand)
             e.edgeColor = cand.edgeColor;
             e.edgeStops = cand.edgeStops;
         }
+        if (cand.island) e.island = true;
         return;
     }
     Entry e = cand;
@@ -118140,7 +118163,15 @@ static void ClearElement(HWND tb, T const& el) {
         auto fe = el.template try_as<bx::FrameworkElement>();
         if (!fe) return;
         auto name = fe.Name();
-        if (name.size() >= 13 && wcsncmp(name.c_str(), L"TaskbarIsland_", 13) == 0) return;
+        if (name.size() >= 13 && wcsncmp(name.c_str(), L"TaskbarIsland_", 13) == 0) {
+            if (fe.Visibility() == bx::Visibility::Visible) {
+                fe.Visibility(bx::Visibility::Collapsed);
+                Entry cand;
+                cand.island = true;
+                Remember(tb, fe, cand);
+            }
+            return;
+        }
         auto th = el.BorderThickness();
         bool framed = th.Top >= 1.5 && th.Bottom >= 1.5;
         Entry cand;
@@ -118228,14 +118259,14 @@ static void RestoreElement(T const& el, Entry const& e) {
 static void Sweep(HWND tb, bx::DependencyObject const& root) {
     std::vector<std::pair<bx::DependencyObject, int>> stack{{root, 0}};
     int visited = 0;
-    while (!stack.empty() && visited++ < 6000) {
+    while (!stack.empty() && visited++ < 20000) {
         auto [node, depth] = stack.back();
         stack.pop_back();
         if (auto b = node.try_as<bx::Controls::Border>()) ClearElement(tb, b);
         else if (auto g = node.try_as<bx::Controls::Grid>()) ClearElement(tb, g);
         else if (auto s = node.try_as<bx::Controls::StackPanel>()) ClearElement(tb, s);
         else if (auto cp = node.try_as<bx::Controls::ContentPresenter>()) ClearElement(tb, cp);
-        if (depth >= 30) continue;
+        if (depth >= 40) continue;
         int n = bm::VisualTreeHelper::GetChildrenCount(node);
         for (int i = n - 1; i >= 0; i--)
             stack.push_back({bm::VisualTreeHelper::GetChild(node, i), depth + 1});
@@ -118247,6 +118278,12 @@ static void Restore(HWND tb) {
         if (e.tb != tb) continue;
         auto fe = e.el.get();
         if (!fe) continue;
+        if (e.island) {
+            try {
+                fe.Visibility(bx::Visibility::Visible);
+            } catch (...) {
+            }
+        }
         if (auto b = fe.try_as<bx::Controls::Border>()) RestoreElement(b, e);
         else if (auto g = fe.try_as<bx::Controls::Grid>()) RestoreElement(g, e);
         else if (auto s = fe.try_as<bx::Controls::StackPanel>()) RestoreElement(s, e);
@@ -118268,6 +118305,7 @@ static bool ApplyProc(void* ctx) {
             auto content = xr ? xr.Content() : nullptr;
             if (content) Sweep(tb, content);
         }
+        mod_widgetsd::RestylePills();
     } catch (...) {
     }
     try {
