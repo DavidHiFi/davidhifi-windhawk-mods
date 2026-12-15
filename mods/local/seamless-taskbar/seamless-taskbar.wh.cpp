@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.84
+// @version         0.5.85
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -94,6 +94,16 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.85
+
+- The stats dock is flat now: no fill, no edge and no separator lines, whatever
+  the Dock bubbles setting says. The other docks still follow that toggle.
+- With a window in borderless full screen (Ctrl+Shift+F) the bar now stays hidden.
+  With Dock bubbles off, the middle dock now loses its fill and edge too, showing
+  just text and icons, and no longer flashes back in when the bar is revealed.
+  Pressing the Windows key brings it up with Halo Launcher, and it hides again when
+  Halo closes.
 
 ## What's new in 0.5.82
 
@@ -7990,6 +8000,7 @@ bool On();
 void Set(bool on);
 void Start();
 void Stop();
+void RequestSweep();
 void SettingsChanged();
 }  // namespace stbubble
 // The maximised-window background stands down while the fill is hidden.
@@ -21022,6 +21033,14 @@ Border MakeIsland(PCWSTR name) {
 
 void PlaceIsland(Border island, double left, double width) {
     if (!island) return;
+    // The stats dock stays flat in every state (owner, 2026-12-15): no fill and
+    // no edge there whatever the Dock bubbles toggle says. The text and meters
+    // sit outside the island, so hiding it changes nothing else.
+    if (island.Name() == kInfoIslandName) {
+        if (island.Visibility() != Visibility::Collapsed)
+            island.Visibility(Visibility::Collapsed);
+        return;
+    }
     if (!g_islandsOn || !house::BubblesOn() || !(width > 0.0)) {
         if (island.Visibility() != Visibility::Collapsed)
             island.Visibility(Visibility::Collapsed);
@@ -21051,29 +21070,22 @@ double PublishedRightEdge(double left) {
     return std::ceil(left + DisplayedWidgetWidth() + (g_islandsOn ? g_islandPadding : 0.0));
 }
 
-// The stacked block's divider is clipped by the 28-DIP widget, a pixel short
-// of the island border. With the island on, a copy inside the island's border
-// draws it border to border at the same x and the grid one goes invisible
-// (kept for its position).
+// The stacked block's two dividers used to draw inside the island border as
+// copies, full height. They are gone now (owner, 2026-12-15): this pair of
+// slots just keeps both lines and their island copies hidden.
 void PlaceIslandDividerPair(XamlRectangle const& grid, XamlRectangle const& copy,
                             double hostLeft) {
-    if (!copy) return;
-    bool show = g_islandsOn && g_widgetStacked && grid && g_infoIsland &&
-                g_infoIsland.Visibility() == Visibility::Visible &&
-                grid.Visibility() == Visibility::Visible &&
-                grid.ActualHeight() > 0;
+    (void)hostLeft;
+    // The stats dock's two separator lines never draw now (owner, 2026-12-15):
+    // the island copies and the grid lines stay hidden in every state.
     try {
-        if (show) {
-            auto p = grid.TransformToVisual(g_widgetHost).TransformPoint({0, 0});
-            double islandLeft = std::max(0.0, hostLeft - g_islandPadding);
-            double x = hostLeft + p.X - islandLeft - g_infoIsland.BorderThickness().Left;
-            if (std::abs(copy.Margin().Left - x) > 0.25)
-                copy.Margin(Thickness{x, 0, 0, 0});
-            copy.Fill(grid.Fill());
+        if (copy && copy.Visibility() != Visibility::Collapsed)
+            copy.Visibility(Visibility::Collapsed);
+        if (grid) {
+            if (grid.Visibility() != Visibility::Collapsed)
+                grid.Visibility(Visibility::Collapsed);
+            if (grid.Opacity() != 1.0) grid.Opacity(1.0);
         }
-        auto vis = show ? Visibility::Visible : Visibility::Collapsed;
-        if (copy.Visibility() != vis) copy.Visibility(vis);
-        if (grid) grid.Opacity(show ? 0.0 : 1.0);
     } catch (...) {}
 }
 
@@ -21583,9 +21595,9 @@ void ApplyStackedGeometry(const ModSettings& settings) {
         if (text) text.Visibility(settings.showNetwork ? Visibility::Visible : Visibility::Collapsed);
     }
     if (g_stackDivider)
-        g_stackDivider.Visibility(settings.showNetwork ? Visibility::Visible : Visibility::Collapsed);
+        g_stackDivider.Visibility(Visibility::Collapsed);
     if (g_stackDivider2)
-        g_stackDivider2.Visibility(g_widgetCompact ? Visibility::Collapsed : Visibility::Visible);
+        g_stackDivider2.Visibility(Visibility::Collapsed);
     for (TextBlock t : {g_ramLabel, g_vramLabel}) {
         if (t) t.Visibility(Visibility::Visible);
     }
@@ -118280,7 +118292,9 @@ static void Restore(HWND tb) {
         if (!fe) continue;
         if (e.island) {
             try {
-                fe.Visibility(bx::Visibility::Visible);
+                // The stats island never comes back, whatever the toggle (owner).
+                if (fe.Name() != L"TaskbarIsland_SystemInfo")
+                    fe.Visibility(bx::Visibility::Visible);
             } catch (...) {
             }
         }
@@ -118366,6 +118380,13 @@ bool On() {
 void Set(bool on) {
     g_want = on;
     house::SetBubblesOn(on);
+    if (g_pushEvt) SetEvent(g_pushEvt);
+}
+
+// Wakes the keeper now (used when the bar is revealed for Halo, so anything a
+// rebuild just restyled goes clear in the same breath instead of blinking back
+// in until the next 2 s sweep).
+void RequestSweep() {
     if (g_pushEvt) SetEvent(g_pushEvt);
 }
 
@@ -230818,6 +230839,8 @@ struct Held { HWND bar; bool wasTop; };
 [[clang::no_destroy]] std::vector<Held> g_held;
 HWND g_subBars[8] = {};
 int g_subCount = 0;
+[[clang::no_destroy]] std::vector<HWND> g_cloaked;
+bool g_cloakActive = false;
 
 bool IsTop(HWND w) { return (GetWindowLongPtrW(w, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0; }
 bool HeldBar(HWND bar) {
@@ -230889,6 +230912,101 @@ void TrackSubclass(HWND bar, bool* added) {
     if (added) *added = true;
 }
 
+void SetCloakOf(HWND bar, bool on) {
+    BOOL v = on ? TRUE : FALSE;
+    DwmSetWindowAttribute(bar, 13 /* DWMWA_CLOAK */, &v, sizeof(v));
+}
+bool CloakedNow(HWND bar) {
+    DWORD v = 0;
+    return SUCCEEDED(DwmGetWindowAttribute(bar, 13 /* DWMWA_CLOAK */, &v, sizeof(v))) && v != 0;
+}
+void ForgetCloak(HWND bar) {
+    std::lock_guard<std::mutex> lk(g_lock);
+    auto it = std::find(g_cloaked.begin(), g_cloaked.end(), bar);
+    if (it != g_cloaked.end()) g_cloaked.erase(it);
+}
+
+// A frameless foreground window stretched over its whole monitor (Ctrl+Shift+F borderless,
+// borderless games) sits in the normal band, so the topmost bar draws over it forever.
+// Returns that window's monitor, or nullptr when the front window is ordinary. Maximized
+// windows stop at the work area and never trigger this.
+HMONITOR BorderlessMonitor() {
+    HWND fg = GetForegroundWindow();
+    if (!fg) return nullptr;
+    HWND root = GetAncestor(fg, GA_ROOT);
+    if (!root || !IsWindowVisible(root)) return nullptr;
+    WCHAR cls[128] = {};
+    GetClassNameW(root, cls, 128);
+    if (!wcscmp(cls, L"Shell_TrayWnd") || !wcscmp(cls, L"Shell_SecondaryTrayWnd") ||
+        !wcscmp(cls, L"HaloLauncher") || !wcscmp(cls, L"Progman") || !wcscmp(cls, L"WorkerW"))
+        return nullptr;
+    HMONITOR mon = MonitorFromWindow(root, MONITOR_DEFAULTTONULL);
+    if (!mon) return nullptr;
+    MONITORINFO mi{sizeof(mi)};
+    if (!GetMonitorInfoW(mon, &mi)) return nullptr;
+    RECT wr{};
+    if (!GetWindowRect(root, &wr)) return nullptr;
+    const RECT& m = mi.rcMonitor;
+    if (wr.left > m.left + 4 || wr.top > m.top + 4 || wr.right < m.right - 4 || wr.bottom < m.bottom - 4)
+        return nullptr;
+    POINT origin{0, 0};
+    if (!ClientToScreen(root, &origin) || origin.x != wr.left || origin.y != wr.top) return nullptr;
+    return mon;
+}
+
+void UpdateCloaks() {
+    HMONITOR bl = BorderlessMonitor();
+    g_cloakActive = bl != nullptr;
+    HWND bars[8] = {};
+    int n = 0;
+    {
+        std::lock_guard<std::mutex> lk(g_lock);
+        n = g_subCount;
+        for (int i = 0; i < n; i++) bars[i] = g_subBars[i];
+    }
+    for (int i = 0; i < n; i++) {
+        HWND bar = bars[i];
+        if (!IsWindow(bar)) {
+            ForgetCloak(bar);
+            continue;
+        }
+        bool listed;
+        {
+            std::lock_guard<std::mutex> lk(g_lock);
+            listed = std::find(g_cloaked.begin(), g_cloaked.end(), bar) != g_cloaked.end();
+        }
+        bool want = bl && MonitorFromWindow(bar, MONITOR_DEFAULTTONULL) == bl && !HeldBar(bar);
+        if (want) {
+            if (!listed) {
+                std::lock_guard<std::mutex> lk(g_lock);
+                g_cloaked.push_back(bar);
+            }
+            if (!CloakedNow(bar)) {
+                SetCloakOf(bar, true);
+                Wh_Log(L"Bar reveal: cloaked %p for borderless cover", bar);
+            }
+        } else if (listed) {
+            ForgetCloak(bar);
+            SetCloakOf(bar, false);
+            Wh_Log(L"Bar reveal: uncloaked %p", bar);
+        }
+    }
+}
+
+bool AboveFront(HWND bar) {
+    HWND fg = GetForegroundWindow();
+    if (!fg) return false;
+    HWND root = GetAncestor(fg, GA_ROOT);
+    if (!root || root == bar) return false;
+    RECT br{}, cr{};
+    if (!GetWindowRect(bar, &br) || !GetWindowRect(root, &cr)) return false;
+    if (cr.left > br.left || cr.top > br.top || cr.right < br.right || cr.bottom < br.bottom)
+        return false;
+    for (HWND h = GetWindow(root, GW_HWNDPREV); h; h = GetWindow(h, GW_HWNDPREV))
+        if (h == bar) return true;
+    return false;
+}
+
 void OnReveal(HWND bar, bool on) {
     std::optional<Held> release;
     bool lift = false;
@@ -230905,6 +231023,8 @@ void OnReveal(HWND bar, bool on) {
     }
     g_cv.notify_all();
     if (lift) {
+        ForgetCloak(bar);
+        SetCloakOf(bar, false);
         Lift(bar);
         Wh_Log(L"Bar reveal: lifted %p", bar);
     } else if (release) {
@@ -230954,9 +231074,10 @@ DWORD ScanBars() {
 }
 
 // Hooks the bar's thread, then keeps a lifted bar on top while held (Explorer may push
-// it down again while the game stays full screen). A held bar is let go when Halo asks,
-// when the bar dies, or when Halo is gone without asking. Bars and the hook are re-found
-// on every pass, so a bar recreated after a shell restart is picked up again.
+// it down again while the game stays full screen) and cloaks bars under a borderless
+// cover. A held bar is let go when Halo asks, when the bar dies, or when Halo is gone
+// without asking. Bars and the hook are re-found on every pass, so a bar recreated after
+// a shell restart is picked up again.
 void Worker() {
     std::unique_lock<std::mutex> lk(g_lock);
     while (!g_stop) {
@@ -230969,9 +231090,10 @@ void Worker() {
                 if (g_hook) Wh_Log(L"Bar reveal: listening (ok)");
             }
         }
+        UpdateCloaks();
         lk.lock();
         bool held = !g_held.empty();
-        g_cv.wait_for(lk, std::chrono::milliseconds(held ? 200 : 5000), [] { return g_stop; });
+        g_cv.wait_for(lk, std::chrono::milliseconds((held || g_cloakActive) ? 200 : 1000), [] { return g_stop; });
         if (g_stop) break;
         std::vector<Held> release;
         std::vector<HWND> lift;
@@ -230980,7 +231102,7 @@ void Worker() {
             if (!IsWindow(h.bar) || !HaloOpen()) {
                 release.push_back(h);
                 g_held.erase(g_held.begin() + i);
-            } else if (!IsTop(h.bar)) {
+            } else if (!IsTop(h.bar) && !AboveFront(h.bar)) {
                 lift.push_back(h.bar);
             }
         }
@@ -230988,6 +231110,7 @@ void Worker() {
         lk.unlock();
         for (const Held& h : release) Release(h);
         for (HWND bar : lift) Lift(bar);
+        if (!lift.empty()) stbubble::RequestSweep();
         lk.lock();
     }
 }
@@ -231003,12 +231126,14 @@ void Stop() {
     std::vector<Held> release;
     HWND subs[8] = {};
     int subCount = 0;
+    std::vector<HWND> cloaked;
     {
         std::lock_guard<std::mutex> lk(g_lock);
         g_stop = true;
         if (g_hook) UnhookWindowsHookEx(g_hook);
         g_hook = nullptr;
         release.swap(g_held);
+        cloaked.swap(g_cloaked);
         subCount = g_subCount;
         for (int i = 0; i < subCount; i++) subs[i] = g_subBars[i];
         g_subCount = 0;
@@ -231018,6 +231143,7 @@ void Stop() {
         if (g_worker->joinable()) g_worker->join();
         g_worker.reset();
     }
+    for (HWND bar : cloaked) SetCloakOf(bar, false);
     for (const Held& h : release) Release(h);
     for (int i = 0; i < subCount; i++)
         WindhawkUtils::RemoveWindowSubclassFromAnyThread(subs[i], BarProc);
