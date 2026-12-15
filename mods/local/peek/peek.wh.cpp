@@ -2,7 +2,7 @@
 // @id              peek
 // @name            Peek
 // @description     Select a file in File Explorer and press Space to preview it, like PowerToys Peek
-// @version         1.7.3
+// @version         1.7.4
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -18,7 +18,8 @@
 
 Select a file in File Explorer or on the desktop and press Space. A preview
 window opens with the picture, text, PDF or document inside. Press Space or
-Esc to close it. It works like PowerToys Peek, without PowerToys.
+Esc to close it. With a video or song showing, Space plays or pauses instead
+and Esc closes. It works like PowerToys Peek, without PowerToys.
 
 ![Peek preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/peek.png)
 
@@ -41,7 +42,8 @@ Esc to close it. It works like PowerToys Peek, without PowerToys.
 ## Keys in the preview
 | Key | What it does |
 |---|---|
-| Space or Esc | Close |
+| Space | Close, or play or pause a video or song |
+| Esc | Close |
 | Left, Right | Previous or next file. With several files selected it steps through those, otherwise through the whole folder |
 | Enter | Open the file in its normal app and close the preview |
 
@@ -60,7 +62,7 @@ size on the way through.
 ## Keys and mouse for videos and music
 | Key or mouse | What it does |
 |---|---|
-| P, K or the media play key | Play or pause |
+| Space, P, K or the media play key | Play or pause |
 | Click the video | Play or pause |
 | Ctrl+Left, Ctrl+Right | Back or forward 5 seconds |
 | Up, Down | Volume |
@@ -439,6 +441,10 @@ struct State {
     ComPtr<IMFPMediaPlayer> player;
     MFP_MEDIAPLAYER_STATE playerState = MFP_MEDIAPLAYER_STATE_EMPTY;
     bool mediaReady = false, mediaHasVideo = false, mediaEnded = false;
+    // What play or pause should end at. Set from the autoPlay setting when a
+    // file loads, then by every toggle, so a tap before the media is ready
+    // is remembered instead of dropped.
+    bool playWanted = false;
     bool muted = false, dragging = false, draggingVol = false;
     SIZE videoSize{};  // native size of the current video
     float volume = 1.0f;  // kept between files until the mod reloads
@@ -536,9 +542,16 @@ LRESULT CALLBACK KeyboardProc(int code, WPARAM wParam, LPARAM lParam) {
     if (g.wnd && top == g.wnd) {
         int key = -1;
         DWORD vk = kb->vkCode;
-        if (hot || vk == VK_ESCAPE) key = (int)Key::Close;
-        else if (g_mediaKeys && ModsMatch(0) && (vk == 'P' || vk == 'K' || vk == VK_MEDIA_PLAY_PAUSE))
+        // Space plays and pauses while a video or song is showing, even
+        // tapped before the media is ready; Esc (and the hotkey for pictures,
+        // text and other previews) still closes. The plain Space check keeps
+        // working when a different hotkey is set.
+        bool spaceToggle = g_mediaKeys && vk == VK_SPACE && (ModsMatch(0) || hot);
+        if (vk == VK_ESCAPE) key = (int)Key::Close;
+        else if (spaceToggle ||
+                 (g_mediaKeys && ModsMatch(0) && (vk == 'P' || vk == 'K' || vk == VK_MEDIA_PLAY_PAUSE)))
             key = (int)Key::PlayPause;
+        else if (hot) key = (int)Key::Close;
         else if (g_mediaKeys && vk == VK_LEFT && ModsMatch(MOD_CONTROL)) key = (int)Key::SeekBack;
         else if (g_mediaKeys && vk == VK_RIGHT && ModsMatch(MOD_CONTROL)) key = (int)Key::SeekFwd;
         else if (g_mediaKeys && vk == VK_UP && ModsMatch(0)) key = (int)Key::VolUp;
@@ -1220,11 +1233,20 @@ void SeekTo(LONGLONG t) {
 }
 
 void TogglePlay() {
-    if (!g.player || !g.mediaReady) return;
-    if (g.playerState == MFP_MEDIAPLAYER_STATE_PLAYING) {
+    if (!g.player) return;
+    if (!g.mediaReady) {
+        // Nothing to play yet. Flip the wanted state and let the item-set
+        // handler (and the retry timer) act on it when the media lands, so
+        // the first Space after opening still starts playback.
+        g.playWanted = !g.playWanted;
+        return;
+    }
+    if (g.playWanted || g.playerState == MFP_MEDIAPLAYER_STATE_PLAYING) {
+        g.playWanted = false;
         g.player->Pause();
         return;
     }
+    g.playWanted = true;
     if (g.mediaEnded) SeekTo(0);  // from the end, start over
     g.player->Play();
 }
@@ -1248,7 +1270,7 @@ void StopMedia() {
     }
     if (g.video) ShowWindow(g.video, SW_HIDE);
     if (g.dragging && GetCapture() == g.wnd) ReleaseCapture();
-    g.mediaReady = g.mediaHasVideo = g.mediaEnded = g.dragging = false;
+    g.mediaReady = g.mediaHasVideo = g.mediaEnded = g.dragging = g.playWanted = false;
     g.videoSize = {};
     g.duration = 0;
     g.playerState = MFP_MEDIAPLAYER_STATE_EMPTY;
@@ -1298,14 +1320,16 @@ void OnPlayerEvent(MFP_EVENT_HEADER* e) {
                 LayoutChildren();
                 ShowWindow(g.video, SW_SHOW);
             }
-            if (g_set.autoPlay) g.player->Play();
+            if (g.playWanted) g.player->Play();
             break;
         }
         case MFP_EVENT_TYPE_PLAY:
             g.mediaEnded = false;
+            g.playWanted = true;
             break;
         case MFP_EVENT_TYPE_PLAYBACK_ENDED:
             g.mediaEnded = true;
+            g.playWanted = false;
             break;
         default:
             break;
@@ -1355,6 +1379,7 @@ bool LoadMedia(const std::wstring& path) {
         return false;
     }
     g_mediaKeys = true;
+    g.playWanted = g_set.autoPlay;
     SetTimer(g.wnd, kMediaTimer, 250, nullptr);
     SetTimer(g.wnd, kArtTimer, 1, nullptr);
     return true;
@@ -2861,7 +2886,7 @@ LRESULT CALLBACK PreviewWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 // A Play() issued from inside the item-set callback is
                 // occasionally ignored by the session (state stays stopped).
                 // Retry from the message loop, the normal calling context.
-                if (g.mode == Mode::Media && g.mediaReady && g_set.autoPlay && !g.mediaEnded &&
+                if (g.mode == Mode::Media && g.mediaReady && g.playWanted && !g.mediaEnded &&
                     g.playerState == MFP_MEDIAPLAYER_STATE_STOPPED)
                     g.player->Play();
                 RECT bar = BarLayout().bar;
