@@ -21,6 +21,16 @@
       "mods": ["local@seamless-fps-overlay", "local@seamless-taskbar"]
     },
     {
+      "id": "firacode-nerd-font",
+      "name": "FiraCode Nerd Font",
+      "kind": "dep",
+      "script": "deps/firacode-nerd-font.ps1",
+      "why": "The taskbar system info block and dock icons are drawn in this font. Without it the readings and icons show as blank boxes.",
+      "admin": true,
+      "auto": true,
+      "mods": ["local@seamless-taskbar"]
+    },
+    {
       "id": "ghub",
       "name": "Logitech G HUB",
       "kind": "dep",
