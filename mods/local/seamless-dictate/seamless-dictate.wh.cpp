@@ -6,7 +6,7 @@
 // @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud
 // @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou e lê em voz alta o texto selecionado
 // @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste y lee en voz alta el texto seleccionado
-// @version         1.3.41
+// @version         1.3.42
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -5378,6 +5378,12 @@ constexpr float kRpmRefillSeconds = 3;
 constexpr float kMinBilledSeconds = 10;
 // Fastest spacing per model when the budget is plentiful.
 constexpr float kLaneMinGapSeconds = 1.9f;
+// Shares of Groq's daily requests and hourly audio the live preview leaves
+// for finished dictations (the free tier gives 100 requests a day per model:
+// a preview a second used them all in a few minutes of talking, then every
+// dictation failed over to the next provider).
+constexpr float kPreviewKeepRequests = 0.6f;
+constexpr float kPreviewKeepAudio = 0.5f;
 // Budget above what refills is spread over this much use.
 constexpr float kSpreadSeconds = 900;
 
@@ -5484,8 +5490,12 @@ struct Budget {
         const float room = std::clamp((available - 1) / (kRpm / 2), 0.0f, 1.0f);
         float gap = kRpmRefillSeconds - (kRpmRefillSeconds - kLaneMinGapSeconds) * room;
         const std::pair<const std::optional<Bucket>*, std::pair<float, float>> checks[] = {
-            {&b.requests, {1.0f, keepRequests}},
-            {&b.audio, {Billed(seconds), keepAudio}},
+            {&b.requests,
+             {1.0f, std::max(keepRequests,
+                             b.requests ? b.requests->cap * kPreviewKeepRequests : 0.0f)}},
+            {&b.audio,
+             {Billed(seconds),
+              std::max(keepAudio, b.audio ? b.audio->cap * kPreviewKeepAudio : 0.0f)}},
         };
         for (const auto& [bucket, costs] : checks) {
             if (*bucket) {
@@ -6189,7 +6199,18 @@ std::mutex g_restMutex;
 std::unordered_map<std::string, ULONGLONG> g_keyRestUntil;
 
 void RestKeyIfSpent(const std::string& key, const ProviderError& e) {
-    if (key.empty() || e.status != 429) {
+    if (key.empty()) {
+        return;
+    }
+    if (e.blocked) {
+        // This network is refused (a VPN exit): try the other keys and
+        // providers first for a while instead of waiting on this one.
+        std::lock_guard lock(g_restMutex);
+        g_keyRestUntil[key] = GetTickCount64() + 15ull * 60 * 1000;
+        Log(L"Network blocked for this key: asked last for 15 min");
+        return;
+    }
+    if (e.status != 429) {
         return;
     }
     std::wstring lower = e.detail;
