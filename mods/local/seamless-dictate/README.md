@@ -23,7 +23,8 @@ transcribes what you said and cleans it up in your style, or translates it.
 - **Prompt builder.** A style for talking to an AI: your rough, dictated brief
   becomes a complete prompt with the goal, the steps and a "done when" check.
   Gaps it fills are marked as assumptions, and real unknowns become questions,
-  so it never invents facts.
+  so it never invents facts. It sticks to what you said: if it names an app or
+  topic you never mentioned, it rewrites the prompt once without it.
 - **Glass dictation bar.** A smooth, dark Catppuccin Mocha bar shows live text while
   you speak. The result card stays for 3 seconds, then fades.
 - **Its own settings window and tray icon,** in dark Catppuccin Mocha with
