@@ -6,7 +6,7 @@
 // @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud
 // @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou e lê em voz alta o texto selecionado
 // @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste y lee en voz alta el texto seleccionado
-// @version         1.3.40
+// @version         1.3.41
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -5048,21 +5048,33 @@ float RetryFromBody(std::string_view body) {
             continue;
         }
         const char* p = lower.c_str() + at + strlen(marker);
-        char* end = nullptr;
-        const float value = strtof(p, &end);
-        if (end == p) {
-            continue;
+        // "250ms", "12.5s", "4m3s", "7h12m3s" (Groq's daily limits).
+        float total = 0;
+        bool any = false;
+        for (;;) {
+            char* end = nullptr;
+            const float value = strtof(p, &end);
+            if (end == p) {
+                break;
+            }
+            any = true;
+            if (end[0] == 'm' && end[1] == 's') {
+                total += value / 1000;
+                break;
+            }
+            if (end[0] == 'h') {
+                total += value * 3600;
+            } else if (end[0] == 'm') {
+                total += value * 60;
+            } else {
+                total += value;
+                break;
+            }
+            p = end + 1;
         }
-        if (end[0] == 'm' && end[1] == 's') {
-            return value / 1000;
+        if (any) {
+            return total;
         }
-        if (end[0] == 'm') {
-            const char* secondsText = end + 1;
-            char* secondsEnd = nullptr;
-            const float seconds = strtof(secondsText, &secondsEnd);
-            return value * 60 + (secondsEnd == secondsText ? 0 : seconds);
-        }
-        return value;
     }
     return -1;
 }
@@ -6169,7 +6181,59 @@ struct ProviderUse {
 
 // The providers to try, in the user's order: the ones with a key (and, for
 // the OpenAI-compatible one, an https address) and a model for the job.
+// Keys whose quota ran out (a 429 asking to wait over a minute, or "quota"
+// in the answer): asked last until the wait is over, so every dictation
+// goes straight to the next key or provider instead of failing first and
+// showing "Groq failed" each time.
+std::mutex g_restMutex;
+std::unordered_map<std::string, ULONGLONG> g_keyRestUntil;
+
+void RestKeyIfSpent(const std::string& key, const ProviderError& e) {
+    if (key.empty() || e.status != 429) {
+        return;
+    }
+    std::wstring lower = e.detail;
+    for (wchar_t& ch : lower) {
+        ch = towlower(ch);
+    }
+    const bool quota = lower.find(L"quota") != std::wstring::npos ||
+                       lower.find(L"credit") != std::wstring::npos ||
+                       lower.find(L"per day") != std::wstring::npos ||
+                       lower.find(L"billing") != std::wstring::npos;
+    if (!quota && e.retryAfter <= 60) {
+        return;
+    }
+    // No wait given: an hour, then it's tried again.
+    const float seconds = e.retryAfter > 60 ? std::min(e.retryAfter, 86400.0f) : 3600.0f;
+    std::lock_guard lock(g_restMutex);
+    g_keyRestUntil[key] = GetTickCount64() + (ULONGLONG)(seconds * 1000);
+    Log(L"Key out of quota: asked last for %.0f min", seconds / 60);
+}
+
+bool KeyResting(const std::string& key) {
+    std::lock_guard lock(g_restMutex);
+    const auto it = g_keyRestUntil.find(key);
+    if (it == g_keyRestUntil.end()) {
+        return false;
+    }
+    if (GetTickCount64() >= it->second) {
+        g_keyRestUntil.erase(it);
+        return false;
+    }
+    return true;
+}
+
+std::vector<ProviderUse> UsableProvidersInOrder(const Config& c, bool speech);
+
 std::vector<ProviderUse> UsableProviders(const Config& c, bool speech) {
+    std::vector<ProviderUse> usable = UsableProvidersInOrder(c, speech);
+    // Resting keys go last (still tried when nothing else answers).
+    std::stable_partition(usable.begin(), usable.end(),
+                          [](const ProviderUse& p) { return !KeyResting(p.key); });
+    return usable;
+}
+
+std::vector<ProviderUse> UsableProvidersInOrder(const Config& c, bool speech) {
     std::vector<ProviderUse> usable;
     for (const std::string& id : speech ? c.sttOrder : c.llmOrder) {
         const Config::ProviderModels models = ModelsOf(c, id);
@@ -6265,6 +6329,7 @@ Transcript TranscribeAny(const std::string& wav,
         }
         Log(L"%s: %s (%s)", ProviderName(p.id).c_str(), t.error.message.c_str(),
                t.error.detail.c_str());
+        RestKeyIfSpent(p.key, t.error);
         if (!failed) {
             first = t;
             *used = ProviderName(p.id);
@@ -6322,6 +6387,7 @@ ChatReply ChatAny(const std::string& system,
         }
         Log(L"%s: %s (%s)", ProviderName(p.id).c_str(), r.error.message.c_str(),
                r.error.detail.c_str());
+        RestKeyIfSpent(p.key, r.error);
         if (!failed) {
             first = r;
             *used = ProviderName(p.id);
