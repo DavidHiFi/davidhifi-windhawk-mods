@@ -88,12 +88,12 @@ your own key: **Groq** is recommended (very fast, and its key is free).
 2. The first time, a short setup wizard opens: the look, the provider (paste
    the key and it's tested at once), the shortcut and style, and a test
    dictation. It can be done again from General.
-3. Click any text field, press **Ctrl+Shift+Space**, speak, and press it again
+3. Click any text field, press **Ctrl+Win**, speak, and press it again
    (or click the bar's stop button).
 
 | Shortcut | What it does |
 |---|---|
-| **Ctrl+Shift+Space** | Dictate (press again to stop; in hold mode, hold it while you speak) |
+| **Ctrl+Win** | Dictate (press again to stop; in hold mode, hold it while you speak) |
 | **Ctrl+Shift+Y** | Dictate and translate |
 | **Ctrl+Alt+K** | Command on the selected text (while you speak, the card also offers the styles, to apply one without speaking) |
 | **Ctrl+Alt+P** | Polish the selected text you typed |
@@ -242,12 +242,12 @@ e a chave é grátis).
 2. Na primeira vez, abre um assistente rápido: a aparência, o provedor (cole
    a chave e ela é testada na hora), o atalho e o estilo, e um ditado de
    teste. Dá para refazer em Geral.
-3. Clique em qualquer campo de texto, aperte **Ctrl+Shift+Espaço**, fale e
+3. Clique em qualquer campo de texto, aperte **Ctrl+Win**, fale e
    aperte de novo (ou clique no botão de parar da barra).
 
 | Atalho | O que faz |
 |---|---|
-| **Ctrl+Shift+Espaço** | Ditar (aperte de novo para parar; no modo segurar, segure enquanto fala) |
+| **Ctrl+Win** | Ditar (aperte de novo para parar; no modo segurar, segure enquanto fala) |
 | **Ctrl+Shift+Y** | Ditar e traduzir |
 | **Ctrl+Alt+K** | Comando no texto selecionado (enquanto você fala, o card também oferece os estilos, para aplicar um sem falar) |
 | **Ctrl+Alt+P** | Polir o texto selecionado que você digitou |
@@ -365,7 +365,7 @@ es gratis).
 Para empezar: crea una clave gratis en
 [console.groq.com/keys](https://console.groq.com/keys); la primera vez se
 abre un asistente rápido. Luego haz clic en un campo de texto, pulsa
-**Ctrl+Shift+Espacio**, habla y vuelve a pulsarlo. **Esc** cancela. "Pegar de
+**Ctrl+Win**, habla y vuelve a pulsarlo. **Esc** cancela. "Pegar de
 nuevo" y "Dictar ahora" están en el menú del icono del área de notificación.
 
 Privacidad: el audio va solo al proveedor de voz que configuraste, solo con
@@ -3320,7 +3320,7 @@ struct Config {
     std::vector<std::string> dictionary;
     std::vector<AppRule> appStyles;
     std::vector<CustomStyle> customStyles;
-    std::string dictateHotkey = "Ctrl+Shift+Space";
+    std::string dictateHotkey = "Ctrl+Win";
     std::string translateHotkey = "Ctrl+Shift+Y";
     // Command on the selection (FlowVoice's; not set when the keyboard types
     // a character with AltGr+K, see LoadConfig) and "paste again" (off: Ctrl+
@@ -4384,7 +4384,7 @@ std::string ToWav(const std::vector<float>& samples) {
 ////////////////////////////////////////////////////////////////////////////////
 // Shortcuts
 
-// "Ctrl+Shift+Space" → MOD_* flags and a virtual key. Needs Ctrl, Alt or
+// "Ctrl+Win" → MOD_* flags and a virtual key. Needs Ctrl, Alt or
 // Win, except for function keys (a plain or shifted letter would no longer
 // type anywhere).
 bool ParseHotkey(std::wstring_view text, UINT* modifiers, UINT* vk) {
@@ -15788,7 +15788,7 @@ const std::string& HotkeyField(const Config& c, int which) {
     return HotkeyField(const_cast<Config&>(c), which);
 }
 
-// "Ctrl+Shift+Space" as keycaps.
+// "Ctrl+Win" as keycaps.
 std::vector<std::wstring> HotkeyParts(const std::wstring& hotkey) {
     std::vector<std::wstring> parts;
     size_t start = 0;
@@ -21197,7 +21197,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"ttsVoice", L"Voice", L"A voice from the engine above. One from another engine uses that engine's default.", L"", {}, 0, 100, 1, L"Read aloud"},
 {K::Number, L"autoStopSilence", L"Stop when I go quiet", L"0 to 60 seconds (Suggested: 0, which is off). A press-once recording stops by itself after this many seconds of quiet that follow your speech. Hold mode ignores it.", L"0", {}, 0, 60, 2, L"Dictating"},
 {K::Number, L"ttsSpeed", L"Speed", L"50 to 200 (Suggested: 100). How fast the voice reads. Gemini keeps its own pace.", L"100", {}, 50, 200, 1, L"Read aloud"},
-{K::Hotkey, L"dictateHotkey", L"Dictate", L"Transcribes and pastes where the cursor is, in the active style.", L"Ctrl+Shift+Space", {}, 0, 100, 2, L"Dictating"},
+{K::Hotkey, L"dictateHotkey", L"Dictate", L"Transcribes and pastes where the cursor is, in the active style.", L"Ctrl+Win", {}, 0, 100, 2, L"Dictating"},
 {K::Hotkey, L"translateHotkey", L"Dictate and translate", L"You speak, it pastes in your target language.", L"Ctrl+Shift+Y", {}, 0, 100, 2, L"Dictating"},
 {K::Choice, L"holdMode", L"Mode", L"How the dictate keys work. Esc while recording cancels without pasting anything.", L"0", {{L"0", L"Press once to start, again to stop"}, {L"1", L"Hold while you speak"}}, 0, 100, 2, L"Dictating"},
 {K::Hotkey, L"commandHotkey", L"Command on the selection", L"Select text in any app, press it and say what to do: \"more formal\", \"translate to Spanish\", \"summarize as bullets\".", L"Ctrl+Alt+K", {}, 0, 100, 2, L"Editing and pasting"},
@@ -21349,6 +21349,7 @@ struct SetWindow {
     bool glass = false;        // Acrylic behind the window; the page is drawn see-through.
     ULONGLONG lastTick = 0;
     int page = 0, recording = -1, editing = -1, focus = -1, openSel = -1;
+    bool recordingCtrlWin = false;
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first visible option.
@@ -24855,6 +24856,7 @@ static void Set_StopRecording(SetWindow& w) {
 static void Set_StartRecording(SetWindow& w, int k) {
     Set_StopRecording(w);
     w.recording = k;
+    w.recordingCtrlWin = false;
     // Our own keys would fire instead of reaching the window while it listens.
     Dict_RecordingStarted();
     if (!w.render) {
@@ -25856,7 +25858,13 @@ static void Set_Adjust(SetWindow& w, int dir) {
 static bool Set_OnKey(SetWindow& w, UINT vk) {
     if (w.saving) return true;
     if (w.recording >= 0) {
-        if (Set_IsModifier(vk)) return true;
+        if (Set_IsModifier(vk)) {
+            w.recordingCtrlWin = (GetKeyState(VK_CONTROL) & 0x8000) &&
+                ((GetKeyState(VK_LWIN) | GetKeyState(VK_RWIN)) & 0x8000) &&
+                !(GetKeyState(VK_MENU) & 0x8000) && !(GetKeyState(VK_SHIFT) & 0x8000);
+            return true;
+        }
+        w.recordingCtrlWin = false;
         UINT mods = 0;
         if (GetKeyState(VK_CONTROL) & 0x8000) mods |= MOD_CONTROL;
         if (GetKeyState(VK_MENU) & 0x8000) mods |= MOD_ALT;
@@ -26452,6 +26460,23 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             // Without a system menu (glass title bar) Windows no longer turns Alt+F4 into a close.
             if (msg == WM_SYSKEYDOWN && wParam == VK_F4 && w->recording < 0) {
                 PostMessageW(hwnd, WM_CLOSE, 0, 0);
+                return 0;
+            }
+            break;
+        case WM_KEYUP:
+        case WM_SYSKEYUP:
+            if (w->recording >= 0 && w->recordingCtrlWin &&
+                (wParam == VK_CONTROL || wParam == VK_LCONTROL || wParam == VK_RCONTROL ||
+                 wParam == VK_LWIN || wParam == VK_RWIN)) {
+                w->recordingCtrlWin = false;
+                std::wstring text, why;
+                if (Dict_FormatHotkey(*w, w->recording, MOD_CONTROL | MOD_WIN, 0, text, why)) {
+                    w->fields[w->recording].cur = text;
+                    Set_SetStatus(*w, L"");
+                    Set_StopRecording(*w);
+                } else {
+                    Set_SetStatus(*w, why.c_str(), true);
+                }
                 return 0;
             }
             break;
@@ -27139,9 +27164,13 @@ static int Dict_ApplyConfig(SetWindow& w) {
 
 // A captured key press as "Ctrl+Alt+Shift+Win+Key", or why it can't be used.
 static bool Dict_FormatHotkey(const SetWindow& w, int field, UINT mods, UINT vk, std::wstring& text, std::wstring& why) {
-    const std::wstring name = ::HotkeyKeyName(vk);
-    if (name.empty()) {
+    const std::wstring name = vk ? ::HotkeyKeyName(vk) : L"";
+    if (name.empty() && !(vk == 0 && mods == (MOD_CONTROL | MOD_WIN))) {
         why = L"That key can't be used. Try a letter, a number, an F key, or Space.";
+        return false;
+    }
+    if (!vk && (wcscmp(w.fields[field].key, L"polishHotkey") == 0 || wcscmp(w.fields[field].key, L"readAloudHotkey") == 0)) {
+        why = L"Use a shortcut with a non-modifier key for this action.";
         return false;
     }
     text.clear();
@@ -27149,7 +27178,8 @@ static bool Dict_FormatHotkey(const SetWindow& w, int field, UINT mods, UINT vk,
     if (mods & MOD_ALT) text += L"Alt+";
     if (mods & MOD_SHIFT) text += L"Shift+";
     if (mods & MOD_WIN) text += L"Win+";
-    text += name;
+    if (name.empty()) text.pop_back();
+    else text += name;
     UINT m = 0, v = 0;
     if (!::ParseHotkey(text, &m, &v)) {
         why = L"Add Ctrl, Alt or Win to the key. F keys can stand alone.";
@@ -27157,7 +27187,10 @@ static bool Dict_FormatHotkey(const SetWindow& w, int field, UINT mods, UINT vk,
     }
     for (size_t i = 0; i < w.fields.size(); i++) {
         if ((int)i == field || w.fields[i].kind != SetField::Hotkey) continue;
-        if (_wcsicmp(w.fields[i].cur.c_str(), text.c_str()) == 0) {
+        UINT otherMods = 0, otherVk = 0;
+        if (::ParseHotkey(w.fields[i].cur, &otherMods, &otherVk) &&
+            ((otherMods == m && otherVk == v) ||
+             (otherMods == (MOD_CONTROL | MOD_WIN) && m == otherMods && (!otherVk || !v)))) {
             why = std::wstring(L"Already used by \"") + w.fields[i].label + L"\".";
             return false;
         }
