@@ -91,29 +91,27 @@ impl Shared {
 
 static SHARED: OnceLock<Arc<Mutex<Shared>>> = OnceLock::new();
 
-fn shared() -> Arc<Mutex<Shared>> {
-    SHARED
-        .get_or_init(|| {
-            Arc::new(Mutex::new(Shared {
-                opts: Opts::default(),
-                elevated_flag: false,
-                auto_install: false,
-                phase: Phase::Idle,
-                pending_lines: Vec::new(),
-                progress: None,
-                progress_label: String::new(),
-                fake_pos: 0,
-                hover_id: 0,
-                hwnd: 0,
-                h_status: 0,
-                h_progress: 0,
-                h_log: 0,
-                h_install: 0,
-                h_open_log: 0,
-                h_close: 0,
-            }))
-        })
-        .clone()
+fn shared() -> &'static Arc<Mutex<Shared>> {
+    SHARED.get_or_init(|| {
+        Arc::new(Mutex::new(Shared {
+            opts: Opts::default(),
+            elevated_flag: false,
+            auto_install: false,
+            phase: Phase::Idle,
+            pending_lines: Vec::new(),
+            progress: None,
+            progress_label: String::new(),
+            fake_pos: 0,
+            hover_id: 0,
+            hwnd: 0,
+            h_status: 0,
+            h_progress: 0,
+            h_log: 0,
+            h_install: 0,
+            h_open_log: 0,
+            h_close: 0,
+        }))
+    })
 }
 
 struct GuiSink {
@@ -452,25 +450,28 @@ fn on_timer(hwnd: HWND) {
                 let _ = EnableWindow(HWND(h_install as *mut std::ffi::c_void), true);
                 let _ = EnableWindow(HWND(h_close as *mut std::ffi::c_void), true);
             }
-            let _ = SendMessageW(
-                HWND(h_install as *mut std::ffi::c_void),
-                windows::Win32::UI::WindowsAndMessaging::WM_SETTEXT,
-                None,
-                {
-                    let text = if phase == Phase::Done {
-                        "Close"
-                    } else {
-                        "Try again"
-                    };
-                    let wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
-                    // Leak is avoided by keeping the buffer in a thread-local is overkill;
-                    // the wide vec lives until SendMessage returns because WM_SETTEXT copies it.
-                    let boxed = wide.into_boxed_slice();
-                    let ptr = boxed.as_ptr();
-                    std::mem::forget(boxed);
-                    Some(LPARAM(ptr as isize))
-                },
-            );
+            unsafe {
+                let _ = SendMessageW(
+                    HWND(h_install as *mut std::ffi::c_void),
+                    windows::Win32::UI::WindowsAndMessaging::WM_SETTEXT,
+                    None,
+                    {
+                        let text = if phase == Phase::Done {
+                            "Close"
+                        } else {
+                            "Try again"
+                        };
+                        let wide: Vec<u16> =
+                            text.encode_utf16().chain(std::iter::once(0)).collect();
+                        // WM_SETTEXT copies the text, and the buffer is leaked on purpose
+                        // so the pointer stays valid for the call.
+                        let boxed = wide.into_boxed_slice();
+                        let ptr = boxed.as_ptr();
+                        std::mem::forget(boxed);
+                        Some(LPARAM(ptr as isize))
+                    },
+                );
+            }
         }
         Phase::Idle => {}
     }
@@ -776,7 +777,7 @@ unsafe extern "system" fn wnd_proc(
                 );
                 let _ = SendMessageW(hwnd, 0x0401, Some(WPARAM(ID_INSTALL as usize)), None); // DM_SETDEFID
                 SetTimer(Some(hwnd), TIMER_ID, 120, None);
-                let _ = SetFocus(h_install);
+                let _ = SetFocus(Some(h_install));
             }
             LRESULT(0)
         }
@@ -822,9 +823,15 @@ unsafe extern "system" fn wnd_proc(
             let item =
                 unsafe { &*(lparam.0 as *const windows::Win32::UI::Controls::DRAWITEMSTRUCT) };
             let id = item.CtlID as i32;
-            let disabled = item.itemState & 0x0004 != 0; // ODS_DISABLED
-            let selected = item.itemState & 0x0001 != 0; // ODS_SELECTED
-            let focused = item.itemState & 0x0002 != 0; // ODS_FOCUS
+            let disabled = item
+                .itemState
+                .contains(windows::Win32::UI::Controls::ODS_DISABLED);
+            let selected = item
+                .itemState
+                .contains(windows::Win32::UI::Controls::ODS_SELECTED);
+            let focused = item
+                .itemState
+                .contains(windows::Win32::UI::Controls::ODS_FOCUS);
             let hover = shared().lock().map(|s| s.hover_id == id).unwrap_or(false);
             let text = match id {
                 x if x == ID_INSTALL => {
@@ -1018,7 +1025,7 @@ pub fn run(opts: Opts, elevated_flag: bool, auto_install: bool) -> i32 {
         let instance = GetModuleHandleW(None).unwrap_or_default();
         let hinstance = windows::Win32::Foundation::HINSTANCE(instance.0);
         let cursor = LoadCursorW(None, IDC_ARROW).unwrap_or_default();
-        let icon = LoadIconW(Some(instance), PCWSTR(1usize as *const u16)).unwrap_or_default();
+        let icon = LoadIconW(Some(hinstance), PCWSTR(1usize as *const u16)).unwrap_or_default();
         let class_name = w!("SeamlessWorkshopSetup");
         let atom = RegisterClassExW(&WNDCLASSEXW {
             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
