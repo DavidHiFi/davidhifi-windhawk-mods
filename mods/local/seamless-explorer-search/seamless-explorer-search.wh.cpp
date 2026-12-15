@@ -2,7 +2,7 @@
 // @id              seamless-explorer-search
 // @name            Seamless Explorer Search
 // @description     File Explorer's search box searches the Seamless File Indexer, plus a quick search pop-up for any folder or Open and Save window
-// @version         2.3.6
+// @version         2.3.7
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -53,6 +53,13 @@ on your drives.
 - Files open as you, without admin rights, even though Windhawk runs elevated.
 - Catppuccin Mocha look with frosted glass and a blue to mauve gradient on the
   selected row. Every option is in the settings window: click the tray icon.
+
+## What's new in 2.3.7
+
+- File Explorer's top-right search box searches the Seamless File Indexer again.
+  On newer Windows builds the box code loads after this mod starts, so the mod now
+  waits for it and keeps trying until its hooks are on, instead of quietly leaving
+  the box to Windows Search.
 
 ## What's new in 2.3.5
 
@@ -4717,6 +4724,7 @@ static std::atomic<bool> g_everything{true};  // The engine setting is Everythin
 static std::atomic<bool> g_unloading{false};
 static LONG g_extStarted;
 static HANDLE g_extThread;
+static HANDLE g_extWaitThread;
 
 static bool IsExplorerProcess() {
     WCHAR path[MAX_PATH];
@@ -4896,6 +4904,36 @@ static bool HookExtensions(HMODULE mod) {
 
 static DWORD WINAPI ExtHookThread(LPVOID mod) {
     if (!g_unloading && HookExtensions((HMODULE)mod) && !g_unloading) Wh_ApplyHookOperations();
+    else if (!PlaceholderText_orig && !SearchText_orig) InterlockedExchange(&g_extStarted, 0);
+    return 0;
+}
+
+// FileExplorerExtensions.dll often loads after this mod starts (a new Explorer
+// process, or the shell before its first window), and the LoadLibraryExW hook
+// below does not see every load path. Poll for the module instead, and keep
+// retrying while its symbols are still downloading, so the search box hooks
+// always land. On 2026-12-16 both paths missed on build 26300 and the box
+// silently fell back to Windows Search.
+static DWORD WINAPI ExtWaitThread(LPVOID) {
+    ULONGLONG deadline = GetTickCount64() + 5 * 60 * 1000;
+    while (!g_unloading && GetTickCount64() < deadline) {
+        if (g_extStarted && (PlaceholderText_orig || SearchText_orig)) return 0;
+        if (InterlockedCompareExchange(&g_extStarted, 1, 0) == 0) {
+            if (HMODULE ext = GetModuleHandleW(L"FileExplorerExtensions.dll")) {
+                Trace(L"explorer: watcher hooking the search box");
+                bool ok = HookExtensions(ext);
+                if (!g_unloading) Wh_ApplyHookOperations();
+                if (ok || PlaceholderText_orig || SearchText_orig) return 0;
+                // Nothing landed (symbols still fetching): allow a retry.
+                InterlockedExchange(&g_extStarted, 0);
+                Trace(L"explorer: watcher retrying in 5 s (symbols not ready)");
+                for (int i = 0; i < 20 && !g_unloading; i++) Sleep(250);
+                continue;
+            }
+            InterlockedExchange(&g_extStarted, 0);
+        }
+        Sleep(250);
+    }
     return 0;
 }
 
@@ -4928,11 +4966,16 @@ static BOOL Init() {
     ReadEngine();
     if (HMODULE ext = GetModuleHandleW(L"FileExplorerExtensions.dll")) {
         g_extStarted = 1;
-        HookExtensions(ext);
+        if (!HookExtensions(ext) && !PlaceholderText_orig && !SearchText_orig) {
+            // Symbols were not ready: the watcher retries until they are.
+            InterlockedExchange(&g_extStarted, 0);
+            g_extWaitThread = CreateThread(nullptr, 0, ExtWaitThread, nullptr, 0, nullptr);
+        }
     } else {
         HMODULE kb = GetModuleHandleW(L"kernelbase.dll");
         auto* load = kb ? (LoadLibraryExW_t*)(void*)GetProcAddress(kb, "LoadLibraryExW") : nullptr;
         if (load) WindhawkUtils::SetFunctionHook(load, LoadLibraryExW_hook, &LoadLibraryExW_orig);
+        g_extWaitThread = CreateThread(nullptr, 0, ExtWaitThread, nullptr, 0, nullptr);
     }
     return TRUE;
 }
@@ -4954,6 +4997,11 @@ static void BeforeUninit() {
         WaitForSingleObject(g_extThread, INFINITE);
         CloseHandle(g_extThread);
         g_extThread = nullptr;
+    }
+    if (g_extWaitThread) {
+        WaitForSingleObject(g_extWaitThread, INFINITE);
+        CloseHandle(g_extWaitThread);
+        g_extWaitThread = nullptr;
     }
 }
 
