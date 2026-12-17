@@ -1275,6 +1275,7 @@
     "folderContents": 0,
     "onDesktop": 1,
     "playMedia": 1,
+    "remappedKeys": 1,
     "textFont": "FiraCode Nerd Font",
     "upscaleImages": 1,
     "usePreviewHandlers": 1
@@ -1773,6 +1774,7 @@
     "dockMenu.compact": 1,
     "dockMenu.copyRows": 1,
     "dockMenu.detailsRow": 1,
+    "dockMenu.fade": 0,
     "dockMenu.hideRow": 1,
     "dockMenu.monitorRows": 1,
     "dockMenu.nativeItems": 1,

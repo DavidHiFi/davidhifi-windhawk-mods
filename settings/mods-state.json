@@ -228,7 +228,7 @@
     "include": "windhawk-mod.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.7.5"
+    "version": "1.7.7"
   },
   "local@pointer-afterimage-plus": {
     "disabled": true,
@@ -298,7 +298,7 @@
     "include": "*|dwm.exe|windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.4.6"
+    "version": "1.4.7"
   },
   "local@seamless-tray-drawer": {
     "disabled": false,

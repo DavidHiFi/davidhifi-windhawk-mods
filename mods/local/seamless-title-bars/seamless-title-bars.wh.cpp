@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.4.6
+// @version         1.4.7
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -79,6 +79,11 @@ switch, so you only turn on what you want.
   restarts (sign out and back in).
 - Spotify options marked with * need a Spotify restart.
 - Changing the native frames app list needs those apps restarted.
+
+## What's new in 1.4.7
+- The right-click menu opens at once with its rows already in it. Before, an empty
+  glass box showed for a split second while the rows faded in. Turn on "Fade the
+  menu in" to get the old fade back.
 
 ## What's new in 1.4.6
 - The full right-click menu now opens on every title bar. Windows that run as
@@ -613,6 +618,9 @@ This mod merges and keeps every option of:
   - rowSpacing: 2
     $name: Row spacing (px)
     $description: "Space above and below each row of the right-click menu. 2 to 8 (Suggested: 2)."
+  - fade: false
+    $name: Fade the menu in
+    $description: "Off, the menu opens at once with its rows in place. On, Windows fades it in, which can show an empty box for a split second. Suggested: off."
   - nativeItems: true
     $name: Include the window's own items
     $description: "Adds what this window itself offers to the right-click menu: pin to Start, app commands and so on. Each window gets its own list."
@@ -13256,6 +13264,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"gameGuard.skip", L"Also skip these apps", L"Extra apps to leave alone, written the same way.", L"", {}, 0, 100, 3, L"Game guard"},
 {K::Check, L"dockMenu.compact", L"Short menu", L"Keeps the everyday rows in the menu and puts the rest in side menus. Turn off for one long list with every row in view.", L"1", {}, 0, 100, 0, L"Title bar menu"},
 {K::Number, L"dockMenu.rowSpacing", L"Row spacing (px)", L"Space above and below each row of the right-click menu. 2 to 8 (Suggested: 2).", L"2", {}, 2, 8, 0, L"Title bar menu"},
+{K::Check, L"dockMenu.fade", L"Fade the menu in", L"Off, the menu opens at once with its rows in place. On, Windows fades it in, which can show an empty box for a split second. Suggested: off.", L"0", {}, 0, 100, 0, L"Title bar menu"},
 {K::Check, L"dockMenu.nativeItems", L"Include the window's own items", L"Adds what this window itself offers to the right-click menu: pin to Start, app commands and so on. Each window gets its own list.", L"1", {}, 0, 100, 0, L"Title bar menu"},
 {K::Check, L"dockMenu.trayRows", L"Tray and window rows", L"Minimize to tray, always minimize this app to tray, open this app in the tray, and the title dock switch for this window. The choices are remembered per app and window type.", L"1", {}, 0, 100, 0, L"Title bar menu"},
 {K::Check, L"dockMenu.sizeRows", L"Size rows", L"Size presets and the original size.", L"1", {}, 0, 100, 0, L"Title bar menu"},
@@ -13271,6 +13280,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"trayMinimize.enabled", L"Minimize to tray", L"Windows you send to the tray get their own tray icon, and a click brings them back. Turn off to leave the tray to another app.", L"1", {}, 0, 100, 0, L"Tray"},
 {K::Check, L"dockMenu.compact", L"Short menu", L"Keeps the everyday rows in the menu and puts the rest in side menus. Turn off for one long list with every row in view.", L"1", {}, 0, 100, 3, L"Title bar menu"},
 {K::Number, L"dockMenu.rowSpacing", L"Row spacing (px)", L"Space above and below each row of the right-click menu. 2 to 8 (Suggested: 2).", L"2", {}, 2, 8, 3, L"Title bar menu"},
+{K::Check, L"dockMenu.fade", L"Fade the menu in", L"Off, the menu opens at once with its rows in place. On, Windows fades it in, which can show an empty box for a split second. Suggested: off.", L"0", {}, 0, 100, 3, L"Title bar menu"},
 {K::Check, L"dockMenu.nativeItems", L"Include the window's own items", L"Adds what this window itself offers to the right-click menu: pin to Start, app commands and so on. Each window gets its own list.", L"1", {}, 0, 100, 3, L"Title bar menu"},
 {K::Check, L"dockMenu.trayRows", L"Tray and window rows", L"Minimize to tray, always minimize this app to tray, open this app in the tray, and the title dock switch for this window. The choices are remembered per app and window type.", L"1", {}, 0, 100, 3, L"Title bar menu"},
 {K::Check, L"dockMenu.sizeRows", L"Size rows", L"Size presets and the original size.", L"1", {}, 0, 100, 3, L"Title bar menu"},
@@ -18809,7 +18819,7 @@ struct ToolSettings {
     bool tray = true, dock = true, bubble = true, dockMenu = true, explorerMenu = true, midClose = true, buttons = true, uptime = true;
     bool menuCompact = true, menuNative = true, menuTray = true, menuSize = true, menuAlign = true, menuMonitor = true;
     bool menuRoll = true, menuHide = true, menuBottom = true, menuShot = true, menuCopy = true;
-    bool menuDetails = true, menuOther = true, trayMin = true;
+    bool menuDetails = true, menuOther = true, trayMin = true, menuFade = false;
     int menuRowSpacing = 2;
 };
 static ToolSettings g_ts;
@@ -18846,6 +18856,7 @@ static void LoadToolSettings() {
     s.buttons = Wh_GetIntSetting(L"buttons.enabled") != 0;
     s.uptime = Wh_GetIntSetting(L"uptime.enabled") != 0;
     s.menuCompact = Wh_GetIntSetting(L"dockMenu.compact") != 0;
+    s.menuFade = Wh_GetIntSetting(L"dockMenu.fade") != 0;
     s.menuRowSpacing = std::clamp((int)Wh_GetIntSetting(L"dockMenu.rowSpacing"), 2, 8);
     s.menuNative = Wh_GetIntSetting(L"dockMenu.nativeItems") != 0;
     s.menuTray = Wh_GetIntSetting(L"dockMenu.trayRows") != 0;
@@ -19853,7 +19864,7 @@ static void ShowTrayWinMenu(TrayWin& t, POINT pt) {
     AppendMenuW(m, MF_STRING, 3, L"Never keep this app in the tray");
     InterlockedExchange(&g_menuOpen, 1);
     SetForegroundWindow(g_wnd);
-    UINT cmd = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, pt.x, pt.y, g_wnd, nullptr);
+    UINT cmd = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON | (g_ts.menuFade ? 0 : TPM_NOANIMATION), pt.x, pt.y, g_wnd, nullptr);
     PostMessageW(g_wnd, WM_NULL, 0, 0);
     InterlockedExchange(&g_menuOpen, 0);
     DestroyMenu(m);
@@ -19974,7 +19985,7 @@ static UINT ConfirmMenu(POINT pt, PCWSTR text, PCWSTR yes) {
     AppendMenuW(m, MF_STRING, 2, L"Cancel");
     stbset::ForceForeground(g_wnd);
     InterlockedExchange(&g_menuOpen, 1);
-    UINT c = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, pt.x, pt.y, g_wnd, nullptr);
+    UINT c = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON | (g_ts.menuFade ? 0 : TPM_NOANIMATION), pt.x, pt.y, g_wnd, nullptr);
     InterlockedExchange(&g_menuOpen, 0);
     PostMessageW(g_wnd, WM_NULL, 0, 0);
     DestroyMenu(m);
@@ -20167,7 +20178,7 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
     InterlockedExchange(&g_menuOpen, 1);
     stbset::ForceForeground(g_wnd);
     if (test) SetTimer(g_wnd, kTimerEndMenu, 6000, nullptr);
-    UINT cmd = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON |
+    UINT cmd = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON | (g_ts.menuFade ? 0 : TPM_NOANIMATION) |
                                           (GetSystemMetrics(SM_MENUDROPALIGNMENT) ? TPM_RIGHTALIGN : TPM_LEFTALIGN),
                                 pt.x, pt.y, g_wnd, nullptr);
     KillTimer(g_wnd, kTimerEndMenu);

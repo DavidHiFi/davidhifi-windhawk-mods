@@ -34,6 +34,7 @@
         "dockMenu.compact": 1,
         "dockMenu.copyRows": 1,
         "dockMenu.detailsRow": 1,
+        "dockMenu.fade": 0,
         "dockMenu.hideRow": 1,
         "dockMenu.monitorRows": 1,
         "dockMenu.nativeItems": 1,

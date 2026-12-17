@@ -2,7 +2,7 @@
 // @id              peek
 // @name            Peek
 // @description     Select a file in File Explorer and press Space to preview it, like PowerToys Peek
-// @version         1.7.5
+// @version         1.7.7
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -82,6 +82,9 @@ animations are off.
   renaming a file or typing in the address bar works as usual.
 - Turn off Peek in PowerToys first if it is still installed. Both would react
   to the same key.
+- If you send Space from a key remapper (PowerToys Keyboard Manager,
+  AutoHotkey), turn on **Answer remapped keys**. Peek skips keys sent by other
+  apps until you do.
 - Animated GIFs show their first frame.
 - Other mods can open a file here too: Seamless Clipboard Manager can show
   a clip in Peek when you pick Peek as its previewer.
@@ -105,6 +108,9 @@ PowerToys.
 - onDesktop: true
   $name: Work on the desktop
   $description: 'Turn on to also preview files selected on the desktop (Suggested: on)'
+- remappedKeys: false
+  $name: Answer remapped keys
+  $description: 'Turn on if another app sends your shortcut for you, such as a key remapped to Space in PowerToys Keyboard Manager or AutoHotkey. Off, Peek only answers keys pressed on a real keyboard (Suggested: off)'
 - widthPercent: 60
   $name: Window width (%)
   $description: 'How wide the preview opens, as a share of the screen. 20 to 100 (Suggested: 60)'
@@ -257,6 +263,7 @@ struct Settings {
     bool closeOnFocusLoss = false, darkMode = true, wordWrap = true;
     bool upscaleImages = false, usePreviewHandlers = true, playMedia = true, autoPlay = true;
     bool folderContents = false;
+    bool remappedKeys = false;
     bool blur = false;
     int blurTint = 85;
     int widthPercent = 60, heightPercent = 75;
@@ -350,6 +357,7 @@ void LoadSettings() {
         g_set.hotVk = VK_SPACE;
     }
     g_set.onDesktop = Wh_GetIntSetting(L"onDesktop");
+    g_set.remappedKeys = Wh_GetIntSetting(L"remappedKeys");
     g_set.widthPercent = std::clamp(Wh_GetIntSetting(L"widthPercent"), 20, 100);
     g_set.heightPercent = std::clamp(Wh_GetIntSetting(L"heightPercent"), 20, 100);
     g_set.rememberSize = Wh_GetIntSetting(L"rememberSize");
@@ -412,6 +420,9 @@ struct State {
     HWND msgWnd = nullptr, wnd = nullptr, edit = nullptr, host = nullptr, video = nullptr;
     HICON iconSmall = nullptr, iconBig = nullptr;
     HWND source = nullptr;
+    // The file list that had focus when Space opened the preview, so closing
+    // can give it back and the next Space reaches Peek again.
+    HWND sourceFocus = nullptr;
     HHOOK hook = nullptr;
     HANDLE hookThread = nullptr;
     DWORD hookThreadId = 0;
@@ -527,7 +538,10 @@ LRESULT CALLBACK KeyboardProc(int code, WPARAM wParam, LPARAM lParam) {
     if (code != HC_ACTION) return CallNextHookEx(nullptr, code, wParam, lParam);
     auto* kb = (KBDLLHOOKSTRUCT*)lParam;
     bool keyDown = wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN;
-    if (kb->flags & LLKHF_INJECTED) return CallNextHookEx(nullptr, code, wParam, lParam);
+    // Keys sent by another app are skipped unless the owner opted in. Remappers
+    // (PowerToys Keyboard Manager, AutoHotkey) send the remapped key this way.
+    if ((kb->flags & LLKHF_INJECTED) && !g_set.remappedKeys)
+        return CallNextHookEx(nullptr, code, wParam, lParam);
 
     if (!keyDown) {
         if (kb->vkCode == g.heldVk) g.heldVk = 0;
@@ -2581,6 +2595,22 @@ void EndOpenAnim() {
     RedrawWindow(g.wnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_FRAME);
 }
 
+// Explorer gets the window back but keeps focus on its frame, not the file
+// list, so the next Space went nowhere until the files were clicked. Sharing
+// input with Explorer's thread lets us put focus back on the list.
+void ReturnTo(HWND back) {
+    if (!back || !IsWindow(back)) return;
+    SetForegroundWindow(back);
+    HWND focus = g.sourceFocus;
+    if (GetForegroundWindow() != back || !focus || !IsWindow(focus)) return;
+    DWORD thread = GetWindowThreadProcessId(back, nullptr);
+    if (GetWindowThreadProcessId(focus, nullptr) != thread) return;
+    DWORD self = GetCurrentThreadId();
+    if (thread == self || !AttachThreadInput(self, thread, TRUE)) return;
+    SetFocus(focus);
+    AttachThreadInput(self, thread, FALSE);
+}
+
 void FinishClose() {
     if (!g.wnd) return;
     KillTimer(g.wnd, kAnimTimer);
@@ -2588,7 +2618,7 @@ void FinishClose() {
     g_anim = AnimState{};
     UnloadHandler();
     DestroyWindow(g.wnd);
-    if (back && IsWindow(back)) SetForegroundWindow(back);
+    ReturnTo(back);
 }
 
 void TickAnim() {
@@ -2628,7 +2658,7 @@ void ClosePreview() {
     }
     UnloadHandler();
     DestroyWindow(g.wnd);
-    if (back && IsWindow(back)) SetForegroundWindow(back);
+    ReturnTo(back);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -3215,6 +3245,8 @@ void OnPeek(HWND top) {
         }
         return;
     }
+    GUITHREADINFO gti{sizeof(gti)};
+    g.sourceFocus = GetGUIThreadInfo(GetWindowThreadProcessId(top, nullptr), &gti) ? gti.hwndFocus : nullptr;
     OpenPreview(top);
 }
 
@@ -3235,6 +3267,7 @@ void OnOpenPaths() {
     }
     g.items = std::move(items);
     g.index = 0;
+    g.sourceFocus = nullptr;
     OpenPreview(g_openSource);
     if (g.wnd && g_openSource && (GetWindowLongPtrW(g_openSource, GWL_EXSTYLE) & WS_EX_TOPMOST))
         SetWindowPos(g.wnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
