@@ -9074,5 +9074,19 @@
     "textReplace.enabled": 1,
     "volumeStep.enabled": 1,
     "volumeStep.step": 5
+  },
+  "local@seamless-keyboard-scrolling": {
+    "keyboardWheel.fastKey": "none",
+    "keyboardWheel.fastPercent": 300,
+    "keyboardWheel.glide": 94,
+    "keyboardWheel.horizontal": 1,
+    "keyboardWheel.invert": 0,
+    "keyboardWheel.modifier": "alt",
+    "keyboardWheel.momentum": 1,
+    "keyboardWheel.rampMs": 0,
+    "keyboardWheel.skipApps[0]": "",
+    "keyboardWheel.skipFullscreen": 1,
+    "keyboardWheel.speed": 120,
+    "keyboardWheel.tickMs": 16
   }
 }

@@ -1,12 +1,12 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-18T00:46:04+08:00",
+  "generatedAt": "2026-12-18T04:37:49+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
-    "mods": 47,
-    "enabled": 46,
-    "local": 41
+    "mods": 48,
+    "enabled": 47,
+    "local": 42
   },
   "mods": [
     {
@@ -112,7 +112,7 @@
       "name": "Peek",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.7.4",
+      "version": "1.7.5",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
@@ -592,6 +592,18 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-borders/seamless-borders.wh.cpp",
+      "enabled": true
+    },
+    {
+      "id": "local@seamless-keyboard-scrolling",
+      "name": "Seamless Keyboard Scrolling",
+      "author": "DavidHiFi, rockinggreninja-bot",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.0.0",
+      "license": "GPL-3.0",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/seamless-keyboard-scrolling/seamless-keyboard-scrolling.wh.cpp",
       "enabled": true
     }
   ]
