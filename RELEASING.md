@@ -35,10 +35,16 @@ No AI agents run inside GitHub Actions. GitHub runners have no way to start the 
 
 - A push to `main` that touches `installer/` builds the program and keeps it as a workflow artifact. This is the early warning if a change breaks the build.
 - A pull request that touches `installer/` gets the same build before it can merge.
-- A published release gets the built installer attached, with a fresh scan afterwards.
+- A published Workshop release (a tag like `v1.7.6`) gets the built installer attached, with a fresh scan afterwards. Other releases in this repo do not.
 - A manual workflow run with a tag attaches the installer to that older release.
 
 Cutting the release itself still happens only when the Workshop version moves. A push that only touches the installer does not cut a new Workshop release. It updates the program that the next release carries, and it can be attached to the current release by hand as described above.
+
+## Tags for other releases
+
+Plain `v<version>` tags belong to the Workshop mod. The publish script reads the newest one to decide whether a release is due. The desktop app uses `app-v<version>`, and the optimiser engine uses `swo-engine-v<version>`.
+
+Publish those with `--latest=false`. The README's download button follows the latest release, which must stay the Workshop.
 
 ## Installing from a release
 
