@@ -2,7 +2,7 @@
 // @id              seamless-explorer-search
 // @name            Seamless Explorer Search
 // @description     File Explorer's search box searches the Seamless File Indexer, plus a quick search pop-up for any folder or Open and Save window
-// @version         2.3.8
+// @version         2.3.9
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -53,6 +53,14 @@ on your drives.
 - Files open as you, without admin rights, even though Windhawk runs elevated.
 - Catppuccin Mocha look with frosted glass and a blue to mauve gradient on the
   selected row. Every option is in the settings window: click the tray icon.
+
+## What's new in 2.3.9
+
+- File Explorer's top-right search box searches the Seamless File Indexer again.
+  The mod now uses the tool header's hybrid form, so its Explorer-side hooks
+  actually start in explorer.exe (the older launcher callbacks are no longer
+  called by the header, which quietly left the box to Windows Search), and it
+  keeps waiting until File Explorer's search code has loaded.
 
 ## What's new in 2.3.7
 
@@ -242,6 +250,10 @@ behind Everything by voidtools (https://www.voidtools.com).
 
 // The tool-mod host: the search pop-up runs in its own windhawk-mod.exe process
 // (WhTool_ModInit below). In explorer.exe only the search-box part runs (namespace inapp).
+// Hybrid: the header calls Wh_ModInit in explorer.exe and WhTool_ModInit in the tool
+// process. The older WhToolLauncher_* callbacks are not called by the current header,
+// which left the search box unhooked from 2026-11-29 until 2.3.9.
+#define WH_TOOL_MOD_HYBRID
 #include <windhawk_tool_mod.h>
 
 // Seamless Explorer Search core: a Windhawk tool mod (its own windhawk-mod.exe process; in
@@ -290,6 +302,10 @@ behind Everything by voidtools (https://www.voidtools.com).
 #include <vector>
 
 #include <windhawk_tool_mod.h>
+
+// This mod's own module handle. __ImageBase works in every build; the tool header's
+// windhawk_tool_mod namespace is absent in the editor build of a hybrid mod.
+extern "C" IMAGE_DOS_HEADER __ImageBase;
 
 // Trace for test runs: both halves (Explorer and the tool) add a line to this file, only when
 // the file is already there. Nothing is written on a normal install.
@@ -992,7 +1008,7 @@ static LRESULT CALLBACK EvWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 }
 
 static DWORD WINAPI EvThread(LPVOID ready) {
-    HINSTANCE inst = (HINSTANCE)windhawk_tool_mod::GetCurrentModuleHandle();
+    HINSTANCE inst = (HINSTANCE)(HINSTANCE)&__ImageBase;
     WNDCLASSW wc{};
     wc.lpfnWndProc = EvWndProc;
     wc.hInstance = inst;
@@ -2985,7 +3001,7 @@ static DWORD WINAPI HookThread(LPVOID ready) {
     MSG m;
     PeekMessageW(&m, nullptr, WM_USER, WM_USER, PM_NOREMOVE);
     memset(g_eaten, 0, sizeof(g_eaten));
-    HINSTANCE inst = (HINSTANCE)windhawk_tool_mod::GetCurrentModuleHandle();
+    HINSTANCE inst = (HINSTANCE)(HINSTANCE)&__ImageBase;
     g_hook = SetWindowsHookExW(WH_KEYBOARD_LL, ExplorerKeyProc, inst, 0);
     g_mouseHook = SetWindowsHookExW(WH_MOUSE_LL, ExplorerMouseProc, inst, 0);
     SetEvent((HANDLE)ready);
@@ -3362,7 +3378,7 @@ static DWORD WINAPI UiThread(LPVOID) {
     D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, __uuidof(ID2D1Factory), nullptr, (void**)g_d2d.put());
     DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory), (IUnknown**)g_dw.put());
     CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_IWICImagingFactory, (void**)g_wic.put());
-    g_inst = (HINSTANCE)windhawk_tool_mod::GetCurrentModuleHandle();
+    g_inst = (HINSTANCE)(HINSTANCE)&__ImageBase;
     WNDCLASSW wc{};
     wc.lpfnWndProc = MsgWndProc;
     wc.hInstance = g_inst;
@@ -4705,8 +4721,9 @@ void WhTool_ModUninit() {
 // ===========================================================================
 // Inside File Explorer: its own search box
 // ===========================================================================
-// This file also loads into explorer.exe (@include explorer.exe). There the tool-mod header runs
-// only the WhToolLauncher_* functions below, which never start a second tool. They hook File
+// This file also loads into explorer.exe (@include explorer.exe). There the hybrid header runs
+// only the Wh_ModInit / Wh_ModBeforeUninit / Wh_ModSettingsChanged functions below, and they
+// never start a second tool. They hook File
 // Explorer's search box (FileExplorerExtensions.dll, WinUI 3): it reads "Search with
 // Everything", and a click or typing in it opens the running tool's search pop-up. With Windows
 // Search picked, or Everything or the tool not running, the box stays as Windows made it.
@@ -5007,21 +5024,20 @@ static void BeforeUninit() {
 
 }  // namespace inapp
 
-BOOL WhToolLauncher_ModInit(BOOL* bLaunch) {
-    if (!inapp::IsExplorerProcess()) return TRUE;  // windhawk-mod.exe: it starts the tool as before.
+BOOL Wh_ModInit() {
+    if (!inapp::IsExplorerProcess()) return TRUE;  // The tool process runs WhTool_ModInit instead.
     inapp::g_inExplorer = true;
-    *bLaunch = FALSE;
     return inapp::Init();
 }
 
-void WhToolLauncher_ModBeforeUninit() {
+void Wh_ModBeforeUninit() {
     if (inapp::g_inExplorer) inapp::BeforeUninit();
 }
 
-void WhToolLauncher_ModSettingsChanged(BOOL* bReload) {
-    if (!inapp::g_inExplorer) return;
-    *bReload = FALSE;
-    inapp::ReadEngine();
+BOOL Wh_ModSettingsChanged(BOOL* bReload) {
+    if (bReload) *bReload = FALSE;
+    if (inapp::g_inExplorer) inapp::ReadEngine();
+    return TRUE;
 }
 
 // ===========================================================================
