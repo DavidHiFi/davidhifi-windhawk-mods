@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.4.1
+// @version         1.4.4
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -77,6 +77,21 @@ switch, so you only turn on what you want.
   restarts (sign out and back in).
 - Spotify options marked with * need a Spotify restart.
 - Changing the native frames app list needs those apps restarted.
+
+## What's new in 1.4.4
+- A centered title is placed again when its window ends up wider or narrower than
+  Windows reported while opening, such as a console that opens maximised.
+
+## What's new in 1.4.3
+- New "Show the dock bubble" switch under Title dock. Off hides the rounded
+  box (fill and edge) around the icon and title, but leaves the icon, title
+  and uptime clock in place. The dock switch above it still turns the whole
+  dock, its padding and its right-click menu off and on as before.
+- Fixed the right-click menu missing on File Explorer's title pill when
+  the dock was off: the menu hook followed the dock switch, so turning
+  the dock off took the Explorer menu with it and the plain Windows menu
+  showed instead. The Explorer strip menu now follows its own switch
+  ("Same menu in File Explorer") either way.
 
 ## What's new in 1.4.1
 - Fixed the title dock pill sitting to the right of the icon and title: a
@@ -341,6 +356,9 @@ This mod merges and keeps every option of:
   - enabled: true
     $name: Dock behind the icon and title
     $description: A rounded box around the window icon and title, styled like the taskbar docks.
+  - showBubble: true
+    $name: Show the dock bubble
+    $description: "Off = no rounded box around the icon and title: just the icon, title and uptime, with no fill or edge. File Explorer's title pill follows the same switch. Turning the dock off above still removes the dock padding and the right-click menu."
   - paddingX: 8
     $name: Side padding (px)
     $description: "Space between the dock edge and the icon or text. 0 to 30 (Suggested: 8)."
@@ -902,7 +920,7 @@ static struct {
     bool iconClickable;
     int dialogAlign;
     // Title dock
-    bool dockOn, dockHover, dockHoverFill, dockShine, dockMenu, dockGlass;
+    bool dockOn, dockBubble, dockHover, dockHoverFill, dockShine, dockMenu, dockGlass;
     int dockPadX, dockPadY, dockRadius, dockEdge, dockFillA, dockGlassA;
     DWORD dockFill, dockEdgeC, dockHov1, dockHov2;   // 0xRRGGBB
     // Window uptime
@@ -1035,6 +1053,7 @@ static void LoadSettings() {
     g_settings.debugLog = Wh_GetIntSetting(L"debugLog") != 0;
 
     g_settings.dockOn = Wh_GetIntSetting(L"titleDock.enabled") != 0;
+    g_settings.dockBubble = Wh_GetIntSetting(L"titleDock.showBubble") != 0;
     g_settings.dockHover = Wh_GetIntSetting(L"titleDock.hover") != 0;
     g_settings.dockShine = Wh_GetIntSetting(L"titleDock.glassShine") != 0;
     g_settings.dockMenu = Wh_GetIntSetting(L"titleDock.rightClickMenu") != 0;
@@ -1985,6 +2004,9 @@ struct TitleInfo {
     int outTicks;        // hover ticks in a row with the pointer off the dock
     int dwellTicks;      // hover ticks the pointer has rested on the dock before the glow starts
     DockGeo geo;         // last good render
+    int laidW;           // window width the title was placed for (0 = unknown)
+    int seenW;           // different width seen on the last check
+    int triedW;          // width already laid out again once, so a refusal never loops
 };
 static std::unordered_map<void*, TitleInfo> g_titles;   // CTopLevelWindow* -> info
 
@@ -2323,6 +2345,7 @@ static void StoreTitleInfo(void* text, bool dock, bool rightFromVisual, int E, i
     ti.rightFromVisual = rightFromVisual;
     ti.E = E; ti.R = R; ti.textMax = textMax;
     ti.visL = visL; ti.visW = visW;
+    ti.laidW = t_seq.hwnd ? t_seq.winW : 0;
     ti.dpi = dpi;
     if (band > 0 || !dock) ti.band = band;   // mid re-layout the band is unknown: keep the last one
     {   // per-app rules for this window (cached resolve): dock off and uptime override
@@ -2364,7 +2387,9 @@ static bool RepositionTitle(VisEntry* title) {
     bool showTitle = !g_settings.hideTitle && !noRoom;
 
     // Title dock: keep its padding inside the free area. A per-app rule can turn it off.
-    bool dock = g_settings.dockOn && g_textHooksOk && !g_dockBroken && showTitle && !g_unloading;
+    // Show the dock bubble off draws no box and reserves no padding, but the
+    // title and its uptime suffix are laid out and painted as usual.
+    bool dock = g_settings.dockOn && g_settings.dockBubble && g_textHooksOk && !g_dockBroken && showTitle && !g_unloading;
     if (dock && paDock == 0) dock = false;
     int padX = dock ? MulDiv(g_settings.dockPadX, dpi, 96) : 0;
     if (dock) {
@@ -3593,6 +3618,32 @@ static void HoverStart(void* win) {
     }
 }
 
+// DWM can lay a title out while its window still has the old size (a console that opens
+// maximised) and not again afterwards, which leaves a centered title off center. Place it again
+// once the new width has held for two checks, so a resize or an animation is left alone.
+static void WidthTick() {
+    static int s_n = 0;
+    if (++s_n % 4 != 0) return;   // the 40 ms pointer timer: about six checks a second
+    if (g_unloading || g_crossThread || !g_settings.moveTitle || !g_hasPosHook) return;
+    if (t_posDepth != 0 || t_relayout) return;
+    std::vector<void*> todo;
+    AcquireSRWLockExclusive(&g_titleLock);
+    for (auto& [win, ti] : g_titles) {
+        if (!ti.hwnd || ti.laidW <= 0 || !IsWindowVisible(ti.hwnd) || IsIconic(ti.hwnd)) continue;
+        RECT wr;
+        if (!GetWindowRect(ti.hwnd, &wr)) continue;
+        int w = wr.right - wr.left;
+        if (w == ti.laidW) { ti.seenW = ti.triedW = 0; continue; }
+        if (w < 100 || w == ti.triedW) continue;
+        if (w != ti.seenW) { ti.seenW = w; continue; }
+        ti.triedW = w;
+        todo.push_back(win);
+    }
+    ReleaseSRWLockExclusive(&g_titleLock);
+    // Window objects stay valid here: the DWM lock is held and freed windows leave g_titles first.
+    for (void* win : todo) DoRelayout(win, L"Width");
+}
+
 // Windows that answer their own frame hit test (File Explorer) never reach DWM's hit test, so the
 // dock never hears the pointer. Every 40 ms, while the pointer moves, check the window under it.
 static void PointerTick() {
@@ -3651,7 +3702,7 @@ static LRESULT CALLBACK TitleMsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (!hold.ok) return 0;
             if (wp == kTimerUptime) { if (tfont::PollSeq()) { RefreshAllTitles(); RequestDwmRefresh(); } UptimeTick(); }
             else if (wp == kTimerHover) HoverTick();
-            else if (wp == kTimerPointer) PointerTick();
+            else if (wp == kTimerPointer) { PointerTick(); WidthTick(); }
             return 0;
         }
         case kMsgUptime: {
@@ -5870,6 +5921,7 @@ static unsigned long long LayoutSignature() {
     h = Fnv(h, (unsigned long long)(long long)g_settings.hideTitle);
     // The dock padding and the uptime text change where the icon and title go
     h = Fnv(h, (unsigned long long)(long long)g_settings.dockOn);
+    h = Fnv(h, (unsigned long long)(long long)g_settings.dockBubble);
     h = Fnv(h, (unsigned long long)(long long)g_settings.dockPadX);
     h = Fnv(h, (unsigned long long)(long long)g_settings.upOn);
     h = Fnv(h, (unsigned long long)(long long)g_settings.upD);
@@ -13022,6 +13074,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"titleFont.family", L"Font", L"Font name for title text, as Windows lists it. Empty = the Windows title font. Suggested: FiraCode Nerd Font.", L"FiraCode Nerd Font", {}, 0, 100, 0, L"Title font"},
 {K::Choice, L"titleFont.weight", L"Font weight", L"Suggested: Medium.", L"500", {{L"default", L"Windows default"}, {L"300", L"Light"}, {L"400", L"Regular"}, {L"500", L"Medium"}, {L"600", L"Semibold"}, {L"700", L"Bold"}}, 0, 100, 0, L"Title font"},
 {K::Check, L"titleDock.enabled", L"Dock behind the icon and title", L"A rounded box around the window icon and title, styled like the taskbar docks.", L"1", {}, 0, 100, 0, L"Title dock"},
+{K::Check, L"titleDock.showBubble", L"Show the dock bubble", L"Off = no rounded box around the icon and title: just the icon, title and uptime, with no fill or edge. File Explorer's title pill follows the same switch. Turning the dock off above still removes the dock padding and the right-click menu.", L"1", {}, 0, 100, 0, L"Title dock"},
 {K::Number, L"titleDock.paddingX", L"Side padding (px)", L"Space between the dock edge and the icon or text. 0 to 30 (Suggested: 8).", L"8", {}, 0, 30, 0, L"Title dock"},
 {K::Number, L"titleDock.paddingY", L"Top and bottom padding (px)", L"Gets smaller by itself in low title bars. 0 to 12 (Suggested: 4).", L"4", {}, 0, 12, 0, L"Title dock"},
 {K::Number, L"titleDock.radius", L"Corner radius (px)", L"0 to 20 (Suggested: 8).", L"8", {}, 0, 20, 0, L"Title dock"},
@@ -17732,11 +17785,15 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             else Set_MoveFocus(w, shift ? -1 : 1);
             return true;
         case VK_SPACE:
-        case VK_RETURN:
+        case VK_RETURN: {
+            // Footer buttons answer only after Tab reached them: focus -1 is both "nothing yet"
+            // and Reset, so a first Enter used to reset every setting.
+            bool wasKbd = w.kbd;
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (wasKbd && w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
             return true;
+        }
         case VK_LEFT:
         case VK_RIGHT:
             w.kbd = true;
@@ -18022,7 +18079,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_TIMER:
             if (wParam == kSetTimerId) {
                 Set_StepWindowAnim(*w);
-                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
+                // Ending the close animation destroys the window and frees w (WM_NCDESTROY resets g_setWin).
+                if (g_setWin && g_setWin.get() == w && !w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;
@@ -18903,7 +18961,7 @@ static BOOL CALLBACK ExplorerStripProc(HWND child, LPARAM lp) {
     if (!IsWindowVisible(child) || !GetWindowRect(child, &r) || !PtInRect(&r, s->pt)) return TRUE;
     DWORD_PTR hit = HTNOWHERE;
     if (SendMessageTimeoutW(child, WM_NCHITTEST, 0, MAKELPARAM(s->pt.x, s->pt.y),
-                            SMTO_ABORTIFHUNG | SMTO_BLOCK, 50, &hit) &&
+                            SMTO_ABORTIFHUNG | SMTO_BLOCK, 150, &hit) &&
         IsTitleHit((LRESULT)hit)) {
         s->hit = true;
         return FALSE;
@@ -18924,6 +18982,13 @@ static HWND HitTitleBarPt(POINT pt) {
     HWND under = WindowFromPoint(pt);
     HWND target = under ? GetAncestor(under, GA_ROOT) : nullptr;
     if (!target || !IsWindow(target) || !IsWindowVisible(target) || IsHungAppWindow(target)) return nullptr;
+    // Ordinary windows keep the menu only while the dock is on; File Explorer
+    // follows its own switch, so the dock can be off without losing it there.
+    {
+        wchar_t cls[32] = L"";
+        bool isExplorer = GetClassNameW(target, cls, 32) && wcscmp(cls, L"CabinetWClass") == 0;
+        if (isExplorer ? !g_ts.explorerMenu : !g_ts.dock) return nullptr;
+    }
 
     DWORD_PTR hit = HTNOWHERE;
     SetLastError(0);
@@ -18996,7 +19061,7 @@ static LRESULT CALLBACK MouseHook(int code, WPARAM wp, LPARAM lp) {
         if (!(m->flags & LLMHF_INJECTED)) {
             if (wp == WM_RBUTTONDOWN) {
                 HWND h = HitDock(m->pt);
-                if (!h && g_ts.dock && g_ts.dockMenu && !g_menuOpen)
+                if (!h && g_ts.dockMenu && !g_menuOpen)
                     h = HitTitleBarPt(m->pt);
                 if (h) {
                     g_swallowUp = true;
@@ -19026,7 +19091,10 @@ static LRESULT CALLBACK MouseHook(int code, WPARAM wp, LPARAM lp) {
 }
 
 static void UpdateMouseHook() {
-    bool want = g_ts.dock && (g_ts.dockMenu || g_ts.midClose);
+    // The File Explorer strip menu keeps its own hook even with the dock off:
+    // turning the dock off must not take the Explorer menu with it.
+    bool want = (g_ts.dock && (g_ts.dockMenu || g_ts.midClose)) ||
+                (g_ts.dockMenu && g_ts.explorerMenu);
     if (want && !g_mouseHook) {
         g_mouseHook = SetWindowsHookExW(WH_MOUSE_LL, MouseHook, (HINSTANCE)&__ImageBase, 0);
         if (!g_mouseHook) Wh_Log(L"[Menu] mouse hook failed (%lu)", GetLastError());
