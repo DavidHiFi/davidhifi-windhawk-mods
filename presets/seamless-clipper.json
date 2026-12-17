@@ -12,10 +12,10 @@
         "bufferMiB": 4096,
         "caretBlink": 1,
         "caretBottom": "#CDD6F4",
-        "caretGap": "2",
-        "caretGradient": "0",
+        "caretGap": 2,
+        "caretGradient": 0,
         "caretTop": "#CDD6F4",
-        "caretWidth": "1",
+        "caretWidth": 1,
         "clipsFolder": "%USERPROFILE%\\Videos\\Clips",
         "confirmDelete": 0,
         "cursor": 1,
@@ -61,14 +61,14 @@
         "toastPosition": "topRight",
         "toastSeconds": 3,
         "toasts": 1,
-        "typingCaret": "0",
+        "typingCaret": 0,
         "typingCaretBlink": 1,
-        "typingCaretBlinkMs": "1060",
-        "typingCaretBottom": "#CBA6F7",
+        "typingCaretBlinkMs": 1060,
+        "typingCaretBottom": "#CDD6F4",
         "typingCaretGap": 3,
-        "typingCaretGradient": 1,
-        "typingCaretTop": "#89B4FA",
-        "typingCaretWidth": 2
+        "typingCaretGradient": 0,
+        "typingCaretTop": "#CDD6F4",
+        "typingCaretWidth": 1
       }
     }
   ]

@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-controls",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "DarkModeExcludeList[0].target": "",
         "DeleteBoxSection.Enabled": 1,
@@ -22,13 +22,13 @@
         "ExplorerSection.NavPillNoClip": 0,
         "ExplorerSection.NeutralSelection": 0,
         "ExplorerSection.StatusBarWidth": "off",
-        "ExplorerSection.TypingCaret": 1,
+        "ExplorerSection.TypingCaret": 0,
         "ExplorerSection.TypingCaretBlink": 1,
-        "ExplorerSection.TypingCaretBottom": "CBA6F7",
-        "ExplorerSection.TypingCaretGap": "3",
-        "ExplorerSection.TypingCaretSpeed": "1150",
-        "ExplorerSection.TypingCaretTop": "89B4FA",
-        "ExplorerSection.TypingCaretWidth": "2",
+        "ExplorerSection.TypingCaretBottom": "CDD6F4",
+        "ExplorerSection.TypingCaretGap": 3,
+        "ExplorerSection.TypingCaretSpeed": 1060,
+        "ExplorerSection.TypingCaretTop": "CDD6F4",
+        "ExplorerSection.TypingCaretWidth": 1,
         "GeneralSection.AccentGradients": 1,
         "GeneralSection.EnableDarkMode": 1,
         "GeneralSection.Enabled": 1,
@@ -311,14 +311,14 @@
         "themeToolPlus.unknownFlag1": 0,
         "themeToolPlus.unknownFlag2": 0,
         "themeToolPlus.updateLogonUI": 1,
-        "typingCaret": "0",
+        "typingCaret": 0,
         "typingCaretBlink": 1,
-        "typingCaretBlinkMs": "1060",
-        "typingCaretBottom": "#CBA6F7",
+        "typingCaretBlinkMs": 1060,
+        "typingCaretBottom": "#CDD6F4",
         "typingCaretGap": 3,
-        "typingCaretGradient": 1,
-        "typingCaretTop": "#89B4FA",
-        "typingCaretWidth": 2
+        "typingCaretGradient": 0,
+        "typingCaretTop": "#CDD6F4",
+        "typingCaretWidth": 1
       }
     }
   ]

@@ -14,14 +14,14 @@
         "settingsGlass": 1,
         "settingsTrayIcon": 0,
         "showSystem": 0,
-        "typingCaret": "0",
+        "typingCaret": 0,
         "typingCaretBlink": 1,
-        "typingCaretBlinkMs": "1060",
-        "typingCaretBottom": "#CBA6F7",
+        "typingCaretBlinkMs": 1060,
+        "typingCaretBottom": "#CDD6F4",
         "typingCaretGap": 3,
-        "typingCaretGradient": 1,
-        "typingCaretTop": "#89B4FA",
-        "typingCaretWidth": 2,
+        "typingCaretGradient": 0,
+        "typingCaretTop": "#CDD6F4",
+        "typingCaretWidth": 1,
         "unlockHotkey": "Ctrl+Shift+U"
       }
     }

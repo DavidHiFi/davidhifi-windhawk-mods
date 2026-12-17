@@ -2,7 +2,7 @@
 // @id              seamless-snipper
 // @name            Seamless Snipper
 // @description     Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it
-// @version         0.9.5
+// @version         0.9.9
 // @author          DavidHiFi, Jaex, ShareX contributors, Rono
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -34,6 +34,13 @@ read later, like "Discord 4.05 pm.png".
 - A short message on the card when a snip fails, instead of nothing at all.
 - The card and the pills use the same font as the rest of Snipper.
 - A fresh install saves to Pictures\Screenshots instead of a drive that may not exist.
+
+## What's new in 0.9.9
+
+- Magic Pointer's chat card is tidied up: clean rounded corners, no stray lines in the box you type in, one thin edge instead of a thick frame, and every icon centered in its button.
+- Add your own pictures to a question: press Ctrl+V in the card, or drag them onto it. Up to three.
+- Send turns into Stop while an answer is being written, and the last answer has an Ask again button.
+- Hold the mouse on Send, Stop or Ask again to see what it does.
 
 ## What's new in 0.9.5
 
@@ -12782,6 +12789,9 @@ bool UseDarkTheme() { return true; }
     X(OpeningGeminiMany, L"Opening Gemini and attaching your images…") \
     X(OpeningGeminiText, L"Opening Gemini and adding your question…") \
     X(ClickBoxToAttach, L"Click Gemini's message box, then press Ctrl+V to attach the image.") \
+    X(SendTip, L"Send") \
+    X(StopTip, L"Stop") \
+    X(AskAgainTip, L"Ask again") \
     X(Stopped, L"Stopped.") \
     X(StoppedEarly, L"Stopped before the answer finished.") \
     X(RequestFailed, L"Couldn't start the request.") \
@@ -14000,6 +14010,18 @@ class TextPainter {
         return size.cx;
     }
 
+    // How far right of the advance centre the ink centre sits (0 if unknown).
+    // Nerd Font codicons start at the cell edge and can run past it, so
+    // centring the advance alone puts wide ink right of centre.
+    int InkCentreOffset(HFONT font, wchar_t ch) {
+        EnsureMeasureDc();
+        HGDIOBJ old = SelectObject(measureDc_, font);
+        ABC abc{};
+        const bool ok = GetCharABCWidthsW(measureDc_, ch, ch, &abc) != FALSE;
+        SelectObject(measureDc_, old);
+        return ok ? static_cast<int>(lroundf((abc.abcA - abc.abcC) * 0.5f)) : 0;
+    }
+
     void Extents(HFONT font, const std::wstring& text, std::vector<int>& out) {
         out.assign(text.size(), 0);
         if (text.empty()) {
@@ -14134,7 +14156,7 @@ class TextPainter {
 ////////////////////////////////////////////////////////////////////////////////
 // Icons, drawn on a 16x16 design grid centered at (cx, cy)
 
-enum class Icon { Close, Copy, Search, External, Send, Plus, Translate };
+enum class Icon { Close, Copy, Search, External, Send, Plus, Translate, Refresh };
 
 void DrawIcon(Surface& s, Icon icon, float cx, float cy, float scale, Color c) {
     const float u = scale;  // One design unit.
@@ -14166,8 +14188,9 @@ void DrawIcon(Surface& s, Icon icon, float cx, float cy, float scale, Color c) {
             StrokeLine(s, P(12, 4), P(12, 10), w, c);
             break;
         case Icon::Send: {
-            const Vec2 points[] = {P(2.5f, 2.5f), P(14.5f, 8), P(2.5f, 13.5f),
-                                   P(5.2f, 8)};
+            // Ink box centred on the 16 grid (the old points centred on 8.5).
+            const Vec2 points[] = {P(2.0f, 2.5f), P(14.0f, 8), P(2.0f, 13.5f),
+                                   P(4.7f, 8)};
             FillPolygon(s, points, 4, 0.6f * u, c);
             break;
         }
@@ -14184,6 +14207,13 @@ void DrawIcon(Surface& s, Icon icon, float cx, float cy, float scale, Color c) {
             StrokeLine(s, P(10.6f, 4.4f), P(13.8f, 9), w * 0.85f, c);
             StrokeLine(s, P(13.4f, 4.4f), P(10.2f, 9), w * 0.85f, c);
             break;
+        case Icon::Refresh: {
+            const Vec2 center = P(8, 8);
+            StrokeCircle(s, center.x, center.y, 5.0f * u, w, c);
+            StrokeLine(s, P(13, 2.5f), P(13, 6.5f), w, c);
+            StrokeLine(s, P(9, 6.5f), P(13, 6.5f), w, c);
+            break;
+        }
     }
 }
 
@@ -14198,6 +14228,7 @@ enum class Glyph : wchar_t {  // Codicons (nf-cod-*).
     Text = 0xEB7E,
     Translate = 0xEB01,
     History = 0xEA82,
+    Refresh = 0xEB37,
 };
 
 void DrawGlyph(Surface& s,
@@ -14215,10 +14246,12 @@ void DrawGlyph(Surface& s,
         // FiraCode spaces every glyph at 0.6 em, but a codicon's ink is up to a
         // full em wide. Lay the glyph out from its left edge in a two-em box,
         // so the box always holds the whole ink and GDI never centres (and
-        // clips) the narrow advance.
+        // clips) the narrow advance. Shift the box by the ink centre offset so
+        // the ink itself, not just the advance, is centred.
         const wchar_t ch = static_cast<wchar_t>(glyph);
         const int advance = std::max(1, text.Width(font, &ch, 1));
-        const RECT rc{x - advance / 2, y - px, x - advance / 2 + px * 2, y + px};
+        const int left = x - advance / 2 - text.InkCentreOffset(font, ch);
+        const RECT rc{left, y - px, left + px * 2, y + px};
         text.Draw(s, font, std::wstring(1, ch), rc,
                   DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOCLIP, c);
         return;
@@ -14246,6 +14279,9 @@ void DrawGlyph(Surface& s,
             break;
         case Glyph::History:
             icon = Icon::Search;
+            break;
+        case Glyph::Refresh:
+            icon = Icon::Refresh;
             break;
         case Glyph::Copy:
         case Glyph::Text:
@@ -14818,7 +14854,13 @@ void PaintPanelUnderlay(Surface& s,
                     (dark ? 0.26f : 0.16f) +
                 (y >= contactOffset ? contact[static_cast<size_t>(y - contactOffset) * width + x] : 0) *
                     (dark ? 0.16f : 0.10f));
-            const float a = (light + shadowAlpha * (1 - light)) * outside;
+            float a = (light + shadowAlpha * (1 - light)) * outside;
+            if (a <= 0) continue;
+            // The box blurs have square support, so the cuff reaches sqrt(2)x farther on
+            // the diagonals than on the axes and ends in a square corner. Fade by the
+            // card's own round distance (past the widest axis support it changes nothing).
+            const float dist = SdRoundRect(px, py, l, t, r, b, radius);
+            a *= Clamp01((54.0f * scale - dist) / (14.0f * scale));
             if (a <= 0) continue;
             const float hue = g_glow.rainbow
                 ? FastAtan2(py - cy, (px - cx) * (b - t) / (r - l)) / (2 * kPi) + phase : 0;
@@ -17062,11 +17104,26 @@ void OutsideRectangles(RECT screen, RECT opening, RECT (&parts)[4]) {
     parts[3] = {hole.right, hole.top, screen.right, hole.bottom};
 }
 
-bool RenderSelectionDimMask(Surface& mask, RECT screen, RECT opening, float feather) {
-    if (!mask.Resize(screen.right - screen.left, screen.bottom - screen.top)) return false;
-    for (int y = 0; y < mask.Height(); y++) {
-        std::fill_n(mask.Row(y), mask.Width(), 0xFF000000u);
+// `cleared` is the part the last call left see-through, so a move refills only that.
+// `damage` grows by what changed, in mask pixels, until the caller has uploaded it.
+bool RenderSelectionDimMask(Surface& mask, RECT screen, RECT opening, float feather,
+                            RECT& cleared, RECT& damage) {
+    const int width = screen.right - screen.left;
+    const int height = screen.bottom - screen.top;
+    if (mask.Valid() && mask.Width() == width && mask.Height() == height &&
+        !IsRectEmpty(&cleared)) {
+        for (int y = cleared.top; y < cleared.bottom; y++) {
+            std::fill_n(mask.Row(y) + cleared.left, cleared.right - cleared.left, 0xFF000000u);
+        }
+        UnionRect(&damage, &damage, &cleared);
+    } else {
+        if (!mask.Resize(width, height)) return false;
+        for (int y = 0; y < mask.Height(); y++) {
+            std::fill_n(mask.Row(y), mask.Width(), 0xFF000000u);
+        }
+        damage = {0, 0, width, height};
     }
+    cleared = {};
     RECT hole;
     if (IntersectRect(&hole, &screen, &opening)) {
         for (int y = hole.top; y < hole.bottom; y++) {
@@ -17079,6 +17136,9 @@ bool RenderSelectionDimMask(Surface& mask, RECT screen, RECT opening, float feat
     RECT bounds{opening.left - padding, opening.top - padding,
                 opening.right + padding, opening.bottom + padding};
     if (IntersectRect(&bounds, &bounds, &screen)) {
+        cleared = bounds;
+        OffsetRect(&cleared, -screen.left, -screen.top);
+        UnionRect(&damage, &damage, &cleared);
         RECT parts[4];
         OutsideRectangles(bounds, opening, parts);
         for (RECT part : parts) {
@@ -17144,6 +17204,8 @@ class InputOverlay {
         dimAlpha_ = 0;
         dimWindow_.Hide();
         dimMask_.Reset();
+        dimCleared_ = {};
+        dimDamage_ = {};
     }
 
     void Hide() {
@@ -17164,8 +17226,9 @@ class InputOverlay {
             if (dimDirty_) {
                 const RECT screen = VirtualScreenRect();
                 if (RenderSelectionDimMask(dimMask_, screen, opening_,
-                        6.0f * DpiScaleAt(RectCenter(opening_)))) {
-                    dimWindow_.Present(dimMask_, screen.left, screen.top, alpha);
+                        6.0f * DpiScaleAt(RectCenter(opening_)), dimCleared_, dimDamage_) &&
+                    dimWindow_.Present(dimMask_, screen.left, screen.top, alpha, &dimDamage_)) {
+                    dimDamage_ = {};
                     dimDirty_ = false;
                 }
             } else {
@@ -17241,6 +17304,8 @@ class InputOverlay {
     bool visible_ = false;
     LayeredWindow dimWindow_;
     Surface dimMask_;
+    RECT dimCleared_{};
+    RECT dimDamage_{};
     RECT opening_{};
     int dimPercent_ = 0;
     BYTE dimAlpha_ = 0;
@@ -19056,6 +19121,90 @@ bool DecodePictureFile(const std::wstring& path, Image& out) {
 bool LoadHistoryPicture(const std::wstring& file, Image& out) {
     const std::wstring root = HistoryRoot();
     return !root.empty() && !file.empty() && DecodePictureFile(root + L"\\" + file, out);
+}
+
+// Image is opaque, so see-through parts of a file land on white.
+void FlattenOnWhite(Image& image) {
+    for (uint32_t& pixel : image.pixels) {
+        const uint32_t a = pixel >> 24;
+        if (a == 255) {
+            continue;
+        }
+        const auto over = [&](int shift) {
+            return (((pixel >> shift) & 255) * a + 255 * (255 - a) + 127) / 255 << shift;
+        };
+        pixel = 0xFF000000u | over(16) | over(8) | over(0);
+    }
+}
+
+std::vector<std::wstring> DroppedPaths(HDROP drop) {
+    std::vector<std::wstring> paths;
+    const UINT count = std::min<UINT>(DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0), 64);
+    for (UINT i = 0; i < count; i++) {
+        std::wstring path(DragQueryFileW(drop, i, nullptr, 0) + 1, L'\0');
+        path.resize(DragQueryFileW(drop, i, path.data(), static_cast<UINT>(path.size())));
+        if (!path.empty()) {
+            paths.push_back(std::move(path));
+        }
+    }
+    return paths;
+}
+
+std::vector<Image> DecodePictures(const std::vector<std::wstring>& paths, size_t limit) {
+    std::vector<Image> images;
+    for (const std::wstring& path : paths) {
+        if (images.size() >= limit) {
+            break;
+        }
+        Image image;
+        if (DecodePictureFile(path, image)) {
+            FlattenOnWhite(image);
+            images.push_back(std::move(image));
+        }
+    }
+    return images;
+}
+
+// Copied picture files, or a copied picture. Empty when the clipboard has neither.
+std::vector<Image> ReadClipboardPictures(HWND owner, size_t limit) {
+    std::vector<Image> images;
+    if (!limit ||
+        (!IsClipboardFormatAvailable(CF_HDROP) && !IsClipboardFormatAvailable(CF_BITMAP)) ||
+        !OpenClipboardWithRetry(owner)) {
+        return images;
+    }
+    std::vector<std::wstring> paths;
+    if (HANDLE drop = GetClipboardData(CF_HDROP)) {
+        paths = DroppedPaths(static_cast<HDROP>(drop));
+    } else if (HBITMAP bitmap = static_cast<HBITMAP>(GetClipboardData(CF_BITMAP))) {
+        BITMAP info{};
+        if (GetObjectW(bitmap, sizeof(info), &info) && info.bmWidth > 0 && info.bmHeight > 0 &&
+            static_cast<uint64_t>(info.bmWidth) * info.bmHeight <= 120000000ull) {
+            Image image;
+            image.width = info.bmWidth;
+            image.height = info.bmHeight;
+            image.pixels.resize(static_cast<size_t>(image.width) * image.height);
+            BITMAPINFO format{};
+            format.bmiHeader.biSize = sizeof(format.bmiHeader);
+            format.bmiHeader.biWidth = image.width;
+            format.bmiHeader.biHeight = -image.height;  // Top-down.
+            format.bmiHeader.biPlanes = 1;
+            format.bmiHeader.biBitCount = 32;
+            format.bmiHeader.biCompression = BI_RGB;
+            HDC screen = GetDC(nullptr);
+            const int lines = GetDIBits(screen, bitmap, 0, image.height, image.pixels.data(),
+                                        &format, DIB_RGB_COLORS);
+            ReleaseDC(nullptr, screen);
+            if (lines == image.height) {
+                for (uint32_t& pixel : image.pixels) {
+                    pixel |= 0xFF000000u;  // Most apps leave the alpha byte at zero.
+                }
+                images.push_back(std::move(image));
+            }
+        }
+    }
+    CloseClipboard();
+    return paths.empty() ? std::move(images) : DecodePictures(paths, limit);
 }
 
 std::wstring HistoryWhenText(uint64_t ms) {
@@ -22754,6 +22903,11 @@ class AskCard {
             return false;
         }
         ChangeWindowMessageFilterEx(panel_.Hwnd(), WM_COPYDATA, MSGFLT_ALLOW, nullptr);
+        // The mod runs elevated and File Explorer does not: without these two Windows throws away
+        // pictures dragged in. 0x0049 is WM_COPYGLOBALDATA, which carries the dropped file list.
+        ChangeWindowMessageFilterEx(panel_.Hwnd(), WM_DROPFILES, MSGFLT_ALLOW, nullptr);
+        ChangeWindowMessageFilterEx(panel_.Hwnd(), 0x0049, MSGFLT_ALLOW, nullptr);
+        DragAcceptFiles(panel_.Hwnd(), TRUE);
         ApplyTitleBar();
         return true;
     }
@@ -22845,6 +22999,20 @@ class AskCard {
         ResetChips();
         StartSuggestions(now);
         Resume(now);
+    }
+
+    size_t RoomForPictures() const { return CanAddMore() ? 3 - attachments_.size() : 0; }
+
+    bool AddPictures(std::vector<Image> images, double now) {
+        for (Image& image : images) {
+            Attachment attachment;
+            attachment.image = std::make_shared<Image>(std::move(image));
+            AddAttachment(std::move(attachment), now);
+        }
+        if (!images.empty()) {
+            Update(now);
+        }
+        return !images.empty();
     }
 
     void Suspend() {
@@ -22999,7 +23167,7 @@ class AskCard {
             render = true;
             next = std::min(next, 1000.0 / 60.0);
         }
-        if (hover_ != kHitNone && hover_ <= kHitAdd && !tooltipShown_) {
+        if (HasTooltip(hover_) && !tooltipShown_) {
             const double wait = kTooltipDelayMs - (now - hoverStart_);
             if (wait <= 0) {
                 tooltipShown_ = true;
@@ -23149,6 +23317,7 @@ class AskCard {
         kHitChip = 100,          // + chip index.
         kHitCopyAnswer = 200,    // + turn index.
         kHitThumb = 300,         // + attachment index.
+        kHitRetry = 400,         // Asks the last question again.
         kHitHistoryClear = 10000,
         kHitHistoryItem = 10001,  // + index in the history list.
     };
@@ -23169,7 +23338,7 @@ class AskCard {
     };
 
     struct ConvoItem {
-        enum class Kind { UserBubble, Text, Thinking, CopyButton, Sparkle };
+        enum class Kind { UserBubble, Text, Thinking, CopyButton, RetryButton, Sparkle };
         Kind kind;
         RECT rect;  // In conversation coordinates.
         RECT textRect;
@@ -23598,8 +23767,25 @@ class AskCard {
         }
     }
 
+    // Send turns into Stop while an answer is coming in and nothing new is typed.
+    bool SendStops() const { return chatJob_ && Trim(input_).empty(); }
+
+    bool CanRetry() const {
+        return turns_.size() >= 2 && !turns_.back().streaming && !turns_.back().fromUser &&
+               turns_[turns_.size() - 2].fromUser;
+    }
+
+    void Retry(double now) {
+        if (!CanRetry()) {
+            return;
+        }
+        const std::wstring question = turns_[turns_.size() - 2].text;
+        // Translate shows a short question but sends a longer one.
+        Submit(question, now, true, question == lastQuestion_ ? lastPrompt_ : question, true);
+    }
+
     void Submit(std::wstring question, double now, bool keepInput = false,
-                std::wstring prompt = {}) {
+                std::wstring prompt = {}, bool replaceLast = false) {
         question = Trim(question);
         if (question.empty() || !open_) {
             return;
@@ -23616,6 +23802,12 @@ class AskCard {
         CancelChat();
         CancelSuggestions();
         chips_.clear();
+        lastQuestion_ = question;
+        lastPrompt_ = prompt;
+        if (replaceLast && turns_.size() >= 2) {
+            turns_.resize(turns_.size() - 2);
+            ClearAnswerSelection();
+        }
 
         for (const Attachment& attachment : attachments_) {
             job->images.push_back(attachment.image);
@@ -23670,6 +23862,10 @@ class AskCard {
         }
         if (hit == kHitHistoryClear) {
             ClearHistoryPressed(now);
+            return;
+        }
+        if (hit == kHitRetry) {
+            Retry(now);
             return;
         }
         if (hit >= kHitCopyAnswer && hit < kHitThumb) {
@@ -23736,6 +23932,11 @@ class AskCard {
                     }
                     return;
                 case kHitSend:
+                    if (SendStops()) {
+                        CancelChat();
+                        Update(now);
+                        return;
+                    }
                     Submit(input_, now);
                     return;
                 default:
@@ -23993,7 +24194,11 @@ class AskCard {
                 if (!ctrl) {
                     return false;
                 }
-                InsertText(ReadClipboardText(panel_.Hwnd()));
+                if (IsClipboardFormatAvailable(CF_UNICODETEXT)) {
+                    InsertText(ReadClipboardText(panel_.Hwnd()));
+                } else {
+                    AddPictures(ReadClipboardPictures(panel_.Hwnd(), RoomForPictures()), now);
+                }
                 break;
             default:
                 return false;
@@ -24085,6 +24290,11 @@ class AskCard {
     ////////////////////////////////////////////////////////////////////////
     // Layout
 
+    void PushRetry(int x, int y, int turnIndex) {
+        convoItems_.push_back({ConvoItem::Kind::RetryButton, {x, y, x + SI(32), y + SI(28)},
+                               {}, L"", L"", nullptr, palette_.secondary, turnIndex, false});
+    }
+
     void LayoutConversation() {
         convoItems_.clear();
         const int width = convoWidth_;
@@ -24132,7 +24342,13 @@ class AskCard {
                 convoItems_.push_back({ConvoItem::Kind::Text, rc, rc, turn.text,
                                        L"", font, palette_.error, turnIndex,
                                        false});
-                y += size.cy + SI(14);
+                y += size.cy;
+                if (t + 1 == turns_.size() && CanRetry()) {
+                    y += SI(8);
+                    PushRetry(textLeft - SI(8), y, turnIndex);
+                    y += SI(28);
+                }
+                y += SI(14);
                 continue;
             }
 
@@ -24204,6 +24420,9 @@ class AskCard {
                                    {textLeft - SI(8), y, textLeft - SI(8) + copyWidth, y + SI(28)},
                                    {}, copyLabel, L"", SmallFont(), palette_.secondary,
                                    turnIndex, false});
+            if (t + 1 == turns_.size() && CanRetry()) {
+                PushRetry(textLeft - SI(8) + copyWidth + SI(4), y, turnIndex);
+            }
             y += SI(28) + SI(14);
         }
         contentHeight_ = std::max(0, y - SI(14));
@@ -24301,18 +24520,21 @@ class AskCard {
     void UpdateCopyHits() {
         hits_.erase(std::remove_if(hits_.begin(), hits_.end(),
                                    [](const HitRect& hit) {
-                                       return hit.id >= kHitCopyAnswer;
+                                       return (hit.id >= kHitCopyAnswer && hit.id < kHitThumb) ||
+                                              hit.id == kHitRetry;
                                    }),
                     hits_.end());
         for (const ConvoItem& item : convoItems_) {
-            if (item.kind != ConvoItem::Kind::CopyButton) {
+            const bool retry = item.kind == ConvoItem::Kind::RetryButton;
+            if (!retry && item.kind != ConvoItem::Kind::CopyButton) {
                 continue;
             }
             RECT rc = item.rect;
             OffsetRect(&rc, convoRect_.left, convoRect_.top - scroll_);
             RECT visible;
             if (IntersectRect(&visible, &rc, &convoRect_)) {
-                hits_.insert(hits_.begin(), HitRect{visible, kHitCopyAnswer + item.turn});
+                hits_.insert(hits_.begin(),
+                             HitRect{visible, retry ? kHitRetry : kHitCopyAnswer + item.turn});
             }
         }
     }
@@ -24930,9 +25152,19 @@ class AskCard {
                     }
                     break;
                 }
+                case ConvoItem::Kind::RetryButton: {
+                    const bool hovered = hover_ == kHitRetry;
+                    EdgeBox(visible, kHitRetry, hovered);
+                    const float cy = (rc.top + rc.bottom) * 0.5f;
+                    if (cy > convoRect_.top && cy < convoRect_.bottom) {
+                        DrawGlyph(surface_, text_, Glyph::Refresh, (rc.left + rc.right) * 0.5f, cy,
+                                  scale_ * 0.875f, hovered ? palette_.text : palette_.secondary);
+                    }
+                    break;
+                }
                 case ConvoItem::Kind::CopyButton: {
                     const bool hovered = hover_ == kHitCopyAnswer + item.turn;
-                    EdgeBox(visible, hover_, hovered);
+                    EdgeBox(visible, kHitCopyAnswer + item.turn, hovered);
                     const Color color = hovered ? palette_.text : palette_.secondary;
                     const float cy = (rc.top + rc.bottom) * 0.5f;
                     if (cy > convoRect_.top && cy < convoRect_.bottom) {
@@ -25023,7 +25255,8 @@ class AskCard {
         const float st = static_cast<float>(sendRect_.top);
         const float sr = static_cast<float>(sendRect_.right);
         const float sb = static_cast<float>(sendRect_.bottom);
-        const bool enabled = !Trim(input_).empty();
+        const bool stops = SendStops();
+        const bool enabled = stops || !Trim(input_).empty();
         if (enabled) {
             FillRoundRect(surface_, sl, st, sr, sb, S(8),
                           hover_ == kHitSend ? WithAlpha(palette_.accent, 0.9f)
@@ -25031,9 +25264,15 @@ class AskCard {
         } else if (hover_ == kHitSend) {
             FillRoundRect(surface_, sl, st, sr, sb, S(8), palette_.subtleHover);
         }
-        PaintEdge(surface_, sl, st, sr, sb, S(8), scale_,
-                  hover_ == kHitSend ? 1.0f : 0.0f,
-                  enabled ? WithAlpha(palette_.onAccent, 0.45f) : palette_.controlBorder);
+        // No edge of its own: the accent (or hover) fill is the button shape and
+        // the input ring drawn above is the one border, 5px out. A PaintEdge
+        // here drew a second rounded outline behind the plane in both states.
+        if (stops) {
+            const float cx = (sl + sr) * 0.5f, cy = (st + sb) * 0.5f, half = S(5);
+            FillRoundRect(surface_, cx - half, cy - half, cx + half, cy + half, S(2),
+                          palette_.onAccent);
+            return;
+        }
         DrawGlyph(surface_, text_, Glyph::Send, (sl + sr) * 0.5f, (st + sb) * 0.5f,
                   scale_ * 0.875f, enabled ? palette_.onAccent : palette_.tertiary);
     }
@@ -25112,8 +25351,12 @@ class AskCard {
         }
     }
 
+    static bool HasTooltip(int hit) {
+        return (hit > kHitNone && hit <= kHitSend) || hit == kHitRetry;
+    }
+
     void DrawTooltip() {
-        if (hover_ >= kHitHistoryClear) {
+        if (!HasTooltip(hover_)) {
             return;
         }
         std::wstring tooltip;
@@ -25142,11 +25385,27 @@ class AskCard {
             case kHitHistory:
                 tooltip = Tr(Str::HistoryTitle);
                 break;
+            case kHitSend:
+                if (SendStops()) {
+                    tooltip = Tr(Str::StopTip);
+                } else if (!Trim(input_).empty()) {
+                    tooltip = Tr(Str::SendTip);
+                }
+                break;
+            case kHitRetry:
+                tooltip = Tr(Str::AskAgainTip);
+                break;
         }
         if (tooltip.empty() || !tooltipShown_) {
             return;
         }
-        const RECT& target = hover_ == kHitAdd ? addRect_ : buttonRects_[hover_];
+        // The button under the mouse, as the hit test sees it (the answer's buttons scroll).
+        const auto hovered = std::find_if(hits_.begin(), hits_.end(),
+                                          [this](const HitRect& hit) { return hit.id == hover_; });
+        if (hovered == hits_.end()) {
+            return;
+        }
+        const RECT target = hovered->rect;
         HFONT font = SmallFont();
         const int width =
             text_.Width(font, tooltip.c_str(), static_cast<int>(tooltip.size())) + SI(18);
@@ -25155,7 +25414,8 @@ class AskCard {
         const int maxLeft = std::max(minLeft, width_ - SI(4) - width);
         const int left = std::clamp(
             static_cast<int>((target.left + target.right) / 2 - width / 2), minLeft, maxLeft);
-        const int top = target.bottom + SI(6);
+        const int below = target.bottom + SI(6);
+        const int top = below + height + SI(8) <= height_ ? below : target.top - SI(6) - height;
         const float l = static_cast<float>(left);
         const float t = static_cast<float>(top);
         const float r = static_cast<float>(left + width);
@@ -25431,7 +25691,8 @@ class AskCard {
                     PCWSTR cursor = IDC_ARROW;
                     if (hit == kHitInput || (hit == kHitConvo && !answerLines_.empty())) {
                         cursor = IDC_IBEAM;
-                    } else if (hit != kHitNone && hit != kHitConvo) {
+                    } else if (hit != kHitNone && hit != kHitConvo &&
+                               !(hit >= kHitThumb && hit < kHitRetry)) {
                         cursor = IDC_HAND;
                     }
                     SetCursor(LoadCursorW(nullptr, cursor));
@@ -25574,6 +25835,17 @@ class AskCard {
                 }
                 return false;
 
+            case WM_DROPFILES: {
+                const HDROP drop = reinterpret_cast<HDROP>(wParam);
+                const std::vector<std::wstring> paths = DroppedPaths(drop);
+                DragFinish(drop);
+                if (!historyOpen_) {
+                    AddPictures(DecodePictures(paths, RoomForPictures()), now);
+                }
+                result = 0;
+                return true;
+            }
+
             case WM_CHAR:
                 if (wParam >= 0x20 && wParam != 0x7F) {
                     ClearAnswerSelection();
@@ -25690,6 +25962,8 @@ class AskCard {
     double historyClearAt_ = 0;
     RECT historyClearRect_{};
 
+    std::wstring lastQuestion_;
+    std::wstring lastPrompt_;
     std::wstring input_;
     int caret_ = 0;
     int anchor_ = 0;  // The other end of the text selection.
@@ -25708,7 +25982,7 @@ class AskCard {
     int height_ = 0;
     std::vector<RECT> thumbRects_;
     RECT addRect_{};
-    RECT buttonRects_[kHitHistory + 1] = {};
+    RECT buttonRects_[kHitTranslate + 1] = {};  // Cover every header-button id (Close..Translate).
     RECT convoRect_{};
     RECT statusRect_{};
     RECT inputRect_{};
@@ -27087,6 +27361,9 @@ const TextEntry kTexts_ar[] = {
     {Str::OpeningGeminiMany, L"جارٍ فتح Gemini وإرفاق صورك…"},
     {Str::OpeningGeminiText, L"جارٍ فتح Gemini وإضافة سؤالك…"},
     {Str::ClickBoxToAttach, L"انقر على حقل الرسالة في Gemini ثم اضغط Ctrl+V لإرفاق الصورة."},
+    {Str::SendTip, L"إرسال"},
+    {Str::StopTip, L"إيقاف"},
+    {Str::AskAgainTip, L"اسأل مرة أخرى"},
     {Str::Stopped, L"تم الإيقاف."},
     {Str::StoppedEarly, L"تم الإيقاف قبل اكتمال الإجابة."},
     {Str::RequestFailed, L"تعذر بدء الطلب."},
@@ -27163,6 +27440,9 @@ const TextEntry kTexts_bn[] = {
     {Str::OpeningGeminiMany, L"Gemini খুলে ছবিগুলো অ্যাটাচ করা হচ্ছে…"},
     {Str::OpeningGeminiText, L"Gemini খুলে আপনার প্রশ্ন যোগ করা হচ্ছে…"},
     {Str::ClickBoxToAttach, L"Gemini-র মেসেজ বক্সে ক্লিক করুন, তারপর ছবিটি অ্যাটাচ করতে Ctrl+V চাপুন।"},
+    {Str::SendTip, L"পাঠান"},
+    {Str::StopTip, L"থামান"},
+    {Str::AskAgainTip, L"আবার জিজ্ঞাসা করুন"},
     {Str::Stopped, L"থামানো হয়েছে।"},
     {Str::StoppedEarly, L"উত্তর শেষ হওয়ার আগেই থামানো হয়েছে।"},
     {Str::RequestFailed, L"অনুরোধ শুরু করা যায়নি।"},
@@ -27239,6 +27519,9 @@ const TextEntry kTexts_zh_CN[] = {
     {Str::OpeningGeminiMany, L"正在打开 Gemini 并附加所有图片…"},
     {Str::OpeningGeminiText, L"正在打开 Gemini 并添加你的问题…"},
     {Str::ClickBoxToAttach, L"请单击 Gemini 的消息框，然后按 Ctrl+V 附加图片。"},
+    {Str::SendTip, L"发送"},
+    {Str::StopTip, L"停止"},
+    {Str::AskAgainTip, L"重新提问"},
     {Str::Stopped, L"已停止。"},
     {Str::StoppedEarly, L"回答未完成就已停止。"},
     {Str::RequestFailed, L"无法启动请求。"},
@@ -27315,6 +27598,9 @@ const TextEntry kTexts_zh_TW[] = {
     {Str::OpeningGeminiMany, L"正在開啟 Gemini 並附加所有圖片…"},
     {Str::OpeningGeminiText, L"正在開啟 Gemini 並加入您的問題…"},
     {Str::ClickBoxToAttach, L"請按一下 Gemini 的訊息方塊，然後按 Ctrl+V 以附加圖片。"},
+    {Str::SendTip, L"傳送"},
+    {Str::StopTip, L"停止"},
+    {Str::AskAgainTip, L"重新提問"},
     {Str::Stopped, L"已停止。"},
     {Str::StoppedEarly, L"回答尚未完成就已停止。"},
     {Str::RequestFailed, L"無法啟動要求。"},
@@ -27391,6 +27677,9 @@ const TextEntry kTexts_hr[] = {
     {Str::OpeningGeminiMany, L"Otvaranje Geminija i prilaganje slika…"},
     {Str::OpeningGeminiText, L"Otvaranje Geminija i dodavanje tvog pitanja…"},
     {Str::ClickBoxToAttach, L"Klikni okvir za poruke u Geminiju i pritisni Ctrl+V da priložiš sliku."},
+    {Str::SendTip, L"Pošalji"},
+    {Str::StopTip, L"Zaustavi"},
+    {Str::AskAgainTip, L"Pitaj ponovno"},
     {Str::Stopped, L"Zaustavljeno."},
     {Str::StoppedEarly, L"Zaustavljeno prije nego što je odgovor završio."},
     {Str::RequestFailed, L"Zahtjev se nije mogao pokrenuti."},
@@ -27467,6 +27756,9 @@ const TextEntry kTexts_cs[] = {
     {Str::OpeningGeminiMany, L"Otevírá se Gemini a připojují se vaše obrázky…"},
     {Str::OpeningGeminiText, L"Otevírá se Gemini a přidává se vaše otázka…"},
     {Str::ClickBoxToAttach, L"Klikněte do pole zprávy v Gemini a stisknutím Ctrl+V připojte obrázek."},
+    {Str::SendTip, L"Odeslat"},
+    {Str::StopTip, L"Zastavit"},
+    {Str::AskAgainTip, L"Zeptat se znovu"},
     {Str::Stopped, L"Zastaveno."},
     {Str::StoppedEarly, L"Zastaveno dříve, než byla odpověď dokončena."},
     {Str::RequestFailed, L"Požadavek se nepodařilo spustit."},
@@ -27543,6 +27835,9 @@ const TextEntry kTexts_da[] = {
     {Str::OpeningGeminiMany, L"Åbner Gemini og vedhæfter dine billeder…"},
     {Str::OpeningGeminiText, L"Åbner Gemini og tilføjer dit spørgsmål…"},
     {Str::ClickBoxToAttach, L"Klik i Geminis tekstfelt, og tryk på Ctrl+V for at vedhæfte billedet."},
+    {Str::SendTip, L"Send"},
+    {Str::StopTip, L"Stop"},
+    {Str::AskAgainTip, L"Spørg igen"},
     {Str::Stopped, L"Stoppet."},
     {Str::StoppedEarly, L"Stoppet, før svaret var færdigt."},
     {Str::RequestFailed, L"Anmodningen kunne ikke startes."},
@@ -27619,6 +27914,9 @@ const TextEntry kTexts_nl[] = {
     {Str::OpeningGeminiMany, L"Gemini wordt geopend en je afbeeldingen worden toegevoegd…"},
     {Str::OpeningGeminiText, L"Gemini wordt geopend en je vraag wordt toegevoegd…"},
     {Str::ClickBoxToAttach, L"Klik in het berichtvak van Gemini en druk op Ctrl+V om de afbeelding toe te voegen."},
+    {Str::SendTip, L"Verzenden"},
+    {Str::StopTip, L"Stoppen"},
+    {Str::AskAgainTip, L"Opnieuw vragen"},
     {Str::Stopped, L"Gestopt."},
     {Str::StoppedEarly, L"Gestopt voordat het antwoord klaar was."},
     {Str::RequestFailed, L"De aanvraag kon niet worden gestart."},
@@ -27695,6 +27993,9 @@ const TextEntry kTexts_fi[] = {
     {Str::OpeningGeminiMany, L"Avataan Gemini ja liitetään kuvat liitteiksi…"},
     {Str::OpeningGeminiText, L"Avataan Gemini ja lisätään kysymyksesi…"},
     {Str::ClickBoxToAttach, L"Napsauta Geminin viestikenttää ja liitä kuva painamalla Ctrl+V."},
+    {Str::SendTip, L"Lähetä"},
+    {Str::StopTip, L"Pysäytä"},
+    {Str::AskAgainTip, L"Kysy uudelleen"},
     {Str::Stopped, L"Pysäytetty."},
     {Str::StoppedEarly, L"Pysäytetty ennen kuin vastaus valmistui."},
     {Str::RequestFailed, L"Pyyntöä ei voitu käynnistää."},
@@ -27771,6 +28072,9 @@ const TextEntry kTexts_fr[] = {
     {Str::OpeningGeminiMany, L"Ouverture de Gemini et ajout de vos images…"},
     {Str::OpeningGeminiText, L"Ouverture de Gemini et ajout de votre question…"},
     {Str::ClickBoxToAttach, L"Cliquez dans le champ de saisie de Gemini, puis appuyez sur Ctrl+V pour joindre l'image."},
+    {Str::SendTip, L"Envoyer"},
+    {Str::StopTip, L"Arrêter"},
+    {Str::AskAgainTip, L"Redemander"},
     {Str::Stopped, L"Arrêté."},
     {Str::StoppedEarly, L"Arrêté avant la fin de la réponse."},
     {Str::RequestFailed, L"Impossible de lancer la requête."},
@@ -27847,6 +28151,9 @@ const TextEntry kTexts_de[] = {
     {Str::OpeningGeminiMany, L"Gemini wird geöffnet und deine Bilder werden angehängt…"},
     {Str::OpeningGeminiText, L"Gemini wird geöffnet und deine Frage hinzugefügt…"},
     {Str::ClickBoxToAttach, L"Klicke in das Eingabefeld von Gemini und drücke Strg+V, um das Bild anzuhängen."},
+    {Str::SendTip, L"Senden"},
+    {Str::StopTip, L"Anhalten"},
+    {Str::AskAgainTip, L"Erneut fragen"},
     {Str::Stopped, L"Angehalten."},
     {Str::StoppedEarly, L"Angehalten, bevor die Antwort fertig war."},
     {Str::RequestFailed, L"Die Anfrage konnte nicht gestartet werden."},
@@ -27923,6 +28230,9 @@ const TextEntry kTexts_el[] = {
     {Str::OpeningGeminiMany, L"Άνοιγμα του Gemini και επισύναψη των εικόνων σας…"},
     {Str::OpeningGeminiText, L"Άνοιγμα του Gemini και προσθήκη της ερώτησής σας…"},
     {Str::ClickBoxToAttach, L"Κάντε κλικ στο πλαίσιο μηνύματος του Gemini και πατήστε Ctrl+V για να επισυνάψετε την εικόνα."},
+    {Str::SendTip, L"Αποστολή"},
+    {Str::StopTip, L"Διακοπή"},
+    {Str::AskAgainTip, L"Ρωτήστε ξανά"},
     {Str::Stopped, L"Διακόπηκε."},
     {Str::StoppedEarly, L"Διακόπηκε πριν ολοκληρωθεί η απάντηση."},
     {Str::RequestFailed, L"Δεν ήταν δυνατή η έναρξη του αιτήματος."},
@@ -27999,6 +28309,9 @@ const TextEntry kTexts_he[] = {
     {Str::OpeningGeminiMany, L"פותח את Gemini ומצרף את התמונות…"},
     {Str::OpeningGeminiText, L"פותח את Gemini ומוסיף את השאלה שלכם…"},
     {Str::ClickBoxToAttach, L"לחצו על תיבת ההודעה של Gemini ואז הקישו Ctrl+V כדי לצרף את התמונה."},
+    {Str::SendTip, L"שליחה"},
+    {Str::StopTip, L"עצירה"},
+    {Str::AskAgainTip, L"לשאול שוב"},
     {Str::Stopped, L"נעצר."},
     {Str::StoppedEarly, L"נעצר לפני שהתשובה הסתיימה."},
     {Str::RequestFailed, L"לא ניתן היה להתחיל את הבקשה."},
@@ -28075,6 +28388,9 @@ const TextEntry kTexts_hi[] = {
     {Str::OpeningGeminiMany, L"Gemini खोलकर आपकी इमेज अटैच की जा रही हैं…"},
     {Str::OpeningGeminiText, L"Gemini खोलकर आपका सवाल जोड़ा जा रहा है…"},
     {Str::ClickBoxToAttach, L"Gemini के मैसेज बॉक्स पर क्लिक करें, फिर इमेज अटैच करने के लिए Ctrl+V दबाएँ।"},
+    {Str::SendTip, L"भेजें"},
+    {Str::StopTip, L"रोकें"},
+    {Str::AskAgainTip, L"फिर से पूछें"},
     {Str::Stopped, L"रोक दिया गया।"},
     {Str::StoppedEarly, L"जवाब पूरा होने से पहले ही रोक दिया गया।"},
     {Str::RequestFailed, L"अनुरोध शुरू नहीं हो सका।"},
@@ -28151,6 +28467,9 @@ const TextEntry kTexts_hu[] = {
     {Str::OpeningGeminiMany, L"A Gemini megnyitása és a képek csatolása…"},
     {Str::OpeningGeminiText, L"A Gemini megnyitása és a kérdésed hozzáadása…"},
     {Str::ClickBoxToAttach, L"Kattints a Gemini üzenetmezőjére, majd nyomd meg a Ctrl+V billentyűkombinációt a kép csatolásához."},
+    {Str::SendTip, L"Küldés"},
+    {Str::StopTip, L"Leállítás"},
+    {Str::AskAgainTip, L"Kérdezd újra"},
     {Str::Stopped, L"Leállítva."},
     {Str::StoppedEarly, L"Leállítva, mielőtt a válasz elkészült volna."},
     {Str::RequestFailed, L"A kérést nem sikerült elindítani."},
@@ -28227,6 +28546,9 @@ const TextEntry kTexts_id[] = {
     {Str::OpeningGeminiMany, L"Membuka Gemini dan melampirkan gambar-gambar Anda…"},
     {Str::OpeningGeminiText, L"Membuka Gemini dan menambahkan pertanyaan Anda…"},
     {Str::ClickBoxToAttach, L"Klik kotak pesan Gemini, lalu tekan Ctrl+V untuk melampirkan gambar."},
+    {Str::SendTip, L"Kirim"},
+    {Str::StopTip, L"Hentikan"},
+    {Str::AskAgainTip, L"Tanya lagi"},
     {Str::Stopped, L"Dihentikan."},
     {Str::StoppedEarly, L"Dihentikan sebelum jawaban selesai."},
     {Str::RequestFailed, L"Tidak dapat memulai permintaan."},
@@ -28303,6 +28625,9 @@ const TextEntry kTexts_it[] = {
     {Str::OpeningGeminiMany, L"Apro Gemini e allego le immagini…"},
     {Str::OpeningGeminiText, L"Apro Gemini e aggiungo la tua domanda…"},
     {Str::ClickBoxToAttach, L"Fai clic nel campo di testo di Gemini, poi premi Ctrl+V per allegare l'immagine."},
+    {Str::SendTip, L"Invia"},
+    {Str::StopTip, L"Interrompi"},
+    {Str::AskAgainTip, L"Chiedi di nuovo"},
     {Str::Stopped, L"Interrotto."},
     {Str::StoppedEarly, L"Interrotto prima della fine della risposta."},
     {Str::RequestFailed, L"Impossibile avviare la richiesta."},
@@ -28379,6 +28704,9 @@ const TextEntry kTexts_ja[] = {
     {Str::OpeningGeminiMany, L"Gemini を開いてすべての画像を添付しています…"},
     {Str::OpeningGeminiText, L"Gemini を開いて質問を追加しています…"},
     {Str::ClickBoxToAttach, L"Gemini のメッセージ ボックスをクリックし、Ctrl+V キーを押して画像を添付してください。"},
+    {Str::SendTip, L"送信"},
+    {Str::StopTip, L"停止"},
+    {Str::AskAgainTip, L"もう一度質問"},
     {Str::Stopped, L"停止しました。"},
     {Str::StoppedEarly, L"回答が完了する前に停止しました。"},
     {Str::RequestFailed, L"リクエストを開始できませんでした。"},
@@ -28455,6 +28783,9 @@ const TextEntry kTexts_ko[] = {
     {Str::OpeningGeminiMany, L"Gemini를 열고 이미지를 모두 첨부하는 중…"},
     {Str::OpeningGeminiText, L"Gemini를 열고 질문을 추가하는 중…"},
     {Str::ClickBoxToAttach, L"Gemini의 메시지 상자를 클릭한 다음 Ctrl+V를 눌러 이미지를 첨부하세요."},
+    {Str::SendTip, L"보내기"},
+    {Str::StopTip, L"중지"},
+    {Str::AskAgainTip, L"다시 질문"},
     {Str::Stopped, L"중지되었습니다."},
     {Str::StoppedEarly, L"답변이 끝나기 전에 중지되었습니다."},
     {Str::RequestFailed, L"요청을 시작할 수 없습니다."},
@@ -28531,6 +28862,9 @@ const TextEntry kTexts_nb[] = {
     {Str::OpeningGeminiMany, L"Åpner Gemini og legger ved bildene dine…"},
     {Str::OpeningGeminiText, L"Åpner Gemini og legger til spørsmålet ditt…"},
     {Str::ClickBoxToAttach, L"Klikk i tekstfeltet i Gemini og trykk Ctrl+V for å legge ved bildet."},
+    {Str::SendTip, L"Send"},
+    {Str::StopTip, L"Stopp"},
+    {Str::AskAgainTip, L"Spør igjen"},
     {Str::Stopped, L"Stoppet."},
     {Str::StoppedEarly, L"Stoppet før svaret var ferdig."},
     {Str::RequestFailed, L"Kunne ikke starte forespørselen."},
@@ -28607,6 +28941,9 @@ const TextEntry kTexts_fa[] = {
     {Str::OpeningGeminiMany, L"در حال باز کردن Gemini و پیوست کردن تصاویر شما…"},
     {Str::OpeningGeminiText, L"در حال باز کردن Gemini و افزودن سؤال شما…"},
     {Str::ClickBoxToAttach, L"روی کادر پیام Gemini کلیک کنید و سپس برای پیوست کردن تصویر Ctrl+V را فشار دهید."},
+    {Str::SendTip, L"ارسال"},
+    {Str::StopTip, L"توقف"},
+    {Str::AskAgainTip, L"دوباره بپرس"},
     {Str::Stopped, L"متوقف شد."},
     {Str::StoppedEarly, L"پیش از پایان پاسخ متوقف شد."},
     {Str::RequestFailed, L"درخواست شروع نشد."},
@@ -28683,6 +29020,9 @@ const TextEntry kTexts_pl[] = {
     {Str::OpeningGeminiMany, L"Otwieranie Gemini i dołączanie obrazów…"},
     {Str::OpeningGeminiText, L"Otwieranie Gemini i dodawanie pytania…"},
     {Str::ClickBoxToAttach, L"Kliknij pole wiadomości w Gemini i naciśnij Ctrl+V, aby dołączyć obraz."},
+    {Str::SendTip, L"Wyślij"},
+    {Str::StopTip, L"Zatrzymaj"},
+    {Str::AskAgainTip, L"Zapytaj ponownie"},
     {Str::Stopped, L"Zatrzymano."},
     {Str::StoppedEarly, L"Zatrzymano przed zakończeniem odpowiedzi."},
     {Str::RequestFailed, L"Nie udało się rozpocząć żądania."},
@@ -28759,6 +29099,9 @@ const TextEntry kTexts_pt_BR[] = {
     {Str::OpeningGeminiMany, L"Abrindo o Gemini e anexando suas imagens…"},
     {Str::OpeningGeminiText, L"Abrindo o Gemini e adicionando sua pergunta…"},
     {Str::ClickBoxToAttach, L"Clique na caixa de mensagem do Gemini e pressione Ctrl+V para anexar a imagem."},
+    {Str::SendTip, L"Enviar"},
+    {Str::StopTip, L"Parar"},
+    {Str::AskAgainTip, L"Perguntar de novo"},
     {Str::Stopped, L"Interrompido."},
     {Str::StoppedEarly, L"Interrompido antes de a resposta terminar."},
     {Str::RequestFailed, L"Não foi possível iniciar a solicitação."},
@@ -28835,6 +29178,9 @@ const TextEntry kTexts_ro[] = {
     {Str::OpeningGeminiMany, L"Se deschide Gemini și se atașează imaginile tale…"},
     {Str::OpeningGeminiText, L"Se deschide Gemini și se adaugă întrebarea ta…"},
     {Str::ClickBoxToAttach, L"Dă clic în caseta de mesaj din Gemini, apoi apasă Ctrl+V pentru a atașa imaginea."},
+    {Str::SendTip, L"Trimite"},
+    {Str::StopTip, L"Oprește"},
+    {Str::AskAgainTip, L"Întreabă din nou"},
     {Str::Stopped, L"Oprit."},
     {Str::StoppedEarly, L"Oprit înainte ca răspunsul să se termine."},
     {Str::RequestFailed, L"Cererea nu a putut fi pornită."},
@@ -28911,6 +29257,9 @@ const TextEntry kTexts_ru[] = {
     {Str::OpeningGeminiMany, L"Открываем Gemini и прикрепляем изображения…"},
     {Str::OpeningGeminiText, L"Открываем Gemini и добавляем ваш вопрос…"},
     {Str::ClickBoxToAttach, L"Щёлкните поле сообщения в Gemini и нажмите Ctrl+V, чтобы прикрепить изображение."},
+    {Str::SendTip, L"Отправить"},
+    {Str::StopTip, L"Остановить"},
+    {Str::AskAgainTip, L"Спросить ещё раз"},
     {Str::Stopped, L"Остановлено."},
     {Str::StoppedEarly, L"Остановлено до завершения ответа."},
     {Str::RequestFailed, L"Не удалось выполнить запрос."},
@@ -28987,6 +29336,9 @@ const TextEntry kTexts_es[] = {
     {Str::OpeningGeminiMany, L"Abriendo Gemini y adjuntando tus imágenes…"},
     {Str::OpeningGeminiText, L"Abriendo Gemini y agregando tu pregunta…"},
     {Str::ClickBoxToAttach, L"Haz clic en el cuadro de mensaje de Gemini y presiona Ctrl+V para adjuntar la imagen."},
+    {Str::SendTip, L"Enviar"},
+    {Str::StopTip, L"Detener"},
+    {Str::AskAgainTip, L"Preguntar de nuevo"},
     {Str::Stopped, L"Detenido."},
     {Str::StoppedEarly, L"Se detuvo antes de que terminara la respuesta."},
     {Str::RequestFailed, L"No se pudo iniciar la solicitud."},
@@ -29063,6 +29415,9 @@ const TextEntry kTexts_sv[] = {
     {Str::OpeningGeminiMany, L"Öppnar Gemini och bifogar dina bilder…"},
     {Str::OpeningGeminiText, L"Öppnar Gemini och lägger till din fråga…"},
     {Str::ClickBoxToAttach, L"Klicka i Geminis textruta och tryck på Ctrl+V för att bifoga bilden."},
+    {Str::SendTip, L"Skicka"},
+    {Str::StopTip, L"Stoppa"},
+    {Str::AskAgainTip, L"Fråga igen"},
     {Str::Stopped, L"Stoppad."},
     {Str::StoppedEarly, L"Stoppades innan svaret var klart."},
     {Str::RequestFailed, L"Det gick inte att starta förfrågan."},
@@ -29139,6 +29494,9 @@ const TextEntry kTexts_ta[] = {
     {Str::OpeningGeminiMany, L"Gemini-ஐத் திறந்து உங்கள் படங்களை இணைக்கிறது…"},
     {Str::OpeningGeminiText, L"Gemini-ஐத் திறந்து உங்கள் கேள்வியைச் சேர்க்கிறது…"},
     {Str::ClickBoxToAttach, L"Gemini-யின் செய்திப் பெட்டியைக் கிளிக் செய்து, படத்தை இணைக்க Ctrl+V அழுத்தவும்."},
+    {Str::SendTip, L"அனுப்பு"},
+    {Str::StopTip, L"நிறுத்து"},
+    {Str::AskAgainTip, L"மீண்டும் கேள்"},
     {Str::Stopped, L"நிறுத்தப்பட்டது."},
     {Str::StoppedEarly, L"பதில் முடிவதற்கு முன்பே நிறுத்தப்பட்டது."},
     {Str::RequestFailed, L"கோரிக்கையைத் தொடங்க முடியவில்லை."},
@@ -29215,6 +29573,9 @@ const TextEntry kTexts_th[] = {
     {Str::OpeningGeminiMany, L"กำลังเปิด Gemini และแนบรูปภาพทั้งหมดของคุณ…"},
     {Str::OpeningGeminiText, L"กำลังเปิด Gemini และเพิ่มคำถามของคุณ…"},
     {Str::ClickBoxToAttach, L"คลิกช่องข้อความของ Gemini แล้วกด Ctrl+V เพื่อแนบรูปภาพ"},
+    {Str::SendTip, L"ส่ง"},
+    {Str::StopTip, L"หยุด"},
+    {Str::AskAgainTip, L"ถามอีกครั้ง"},
     {Str::Stopped, L"หยุดแล้ว"},
     {Str::StoppedEarly, L"หยุดก่อนที่คำตอบจะเสร็จสมบูรณ์"},
     {Str::RequestFailed, L"ไม่สามารถเริ่มคำขอได้"},
@@ -29291,6 +29652,9 @@ const TextEntry kTexts_tr[] = {
     {Str::OpeningGeminiMany, L"Gemini açılıyor ve görüntüleriniz ekleniyor…"},
     {Str::OpeningGeminiText, L"Gemini açılıyor ve sorunuz ekleniyor…"},
     {Str::ClickBoxToAttach, L"Gemini'nin ileti kutusuna tıklayın, ardından görüntüyü eklemek için Ctrl+V tuşlarına basın."},
+    {Str::SendTip, L"Gönder"},
+    {Str::StopTip, L"Durdur"},
+    {Str::AskAgainTip, L"Tekrar sor"},
     {Str::Stopped, L"Durduruldu."},
     {Str::StoppedEarly, L"Yanıt bitmeden durduruldu."},
     {Str::RequestFailed, L"İstek başlatılamadı."},
@@ -29367,6 +29731,9 @@ const TextEntry kTexts_uk[] = {
     {Str::OpeningGeminiMany, L"Відкриваємо Gemini і прикріплюємо ваші зображення…"},
     {Str::OpeningGeminiText, L"Відкриваємо Gemini і додаємо ваше запитання…"},
     {Str::ClickBoxToAttach, L"Клацніть поле повідомлення в Gemini і натисніть Ctrl+V, щоб прикріпити зображення."},
+    {Str::SendTip, L"Надіслати"},
+    {Str::StopTip, L"Зупинити"},
+    {Str::AskAgainTip, L"Запитати ще раз"},
     {Str::Stopped, L"Зупинено."},
     {Str::StoppedEarly, L"Зупинено до завершення відповіді."},
     {Str::RequestFailed, L"Не вдалося виконати запит."},
@@ -29443,6 +29810,9 @@ const TextEntry kTexts_vi[] = {
     {Str::OpeningGeminiMany, L"Đang mở Gemini và đính kèm các ảnh của bạn…"},
     {Str::OpeningGeminiText, L"Đang mở Gemini và thêm câu hỏi của bạn…"},
     {Str::ClickBoxToAttach, L"Nhấp vào ô tin nhắn của Gemini, rồi nhấn Ctrl+V để đính kèm ảnh."},
+    {Str::SendTip, L"Gửi"},
+    {Str::StopTip, L"Dừng"},
+    {Str::AskAgainTip, L"Hỏi lại"},
     {Str::Stopped, L"Đã dừng."},
     {Str::StoppedEarly, L"Đã dừng trước khi câu trả lời hoàn tất."},
     {Str::RequestFailed, L"Không thể bắt đầu yêu cầu."},
@@ -34639,11 +35009,15 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             else Set_MoveFocus(w, shift ? -1 : 1);
             return true;
         case VK_SPACE:
-        case VK_RETURN:
+        case VK_RETURN: {
+            // Footer buttons answer only after Tab reached them: focus -1 is both "nothing yet"
+            // and Reset, so a first Enter used to reset every setting.
+            bool wasKbd = w.kbd;
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (wasKbd && w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
             return true;
+        }
         case VK_LEFT:
         case VK_RIGHT:
             w.kbd = true;
@@ -34930,7 +35304,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_TIMER:
             if (wParam == kSetTimerId) {
                 Set_StepWindowAnim(*w);
-                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
+                // Ending the close animation destroys the window and frees w (WM_NCDESTROY resets g_setWin).
+                if (g_setWin && g_setWin.get() == w && !w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;

@@ -781,7 +781,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.9.5"
+    "version": "0.9.9"
   },
   "local@seamless-sound-manager": {
     "disabled": false,
@@ -826,7 +826,7 @@
     "version": "0.1.21"
   },
   "local@seamless-controls": {
-    "disabled": false,
+    "disabled": true,
     "include": "*|windhawk.exe|winlogon.exe|logonui.exe",
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "x86-64",
@@ -872,7 +872,7 @@
     "include": "chrome.exe|brave.exe|msedge.exe|vivaldi.exe|thorium.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.4.6"
+    "version": "1.4.7"
   },
   "local@seamless-winver-configurator": {
     "disabled": false,
