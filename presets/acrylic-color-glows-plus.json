@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@acrylic-color-glows-plus",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "animate": "all",
         "applications[0]": "explorer.exe",

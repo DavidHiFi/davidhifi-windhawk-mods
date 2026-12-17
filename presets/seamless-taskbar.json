@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-taskbar",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "SettingsWindow.nativeSettingsTitleBar": 1,
         "SettingsWindow.settingsGlass": 1,
@@ -379,7 +379,7 @@
         "layout.appsNudge": 0,
         "layout.appsOrder": 0,
         "layout.appsZone": "today",
-        "layout.bubbles": 0,
+        "layout.bubbles": 1,
         "layout.clockNudge": 0,
         "layout.clockOrder": 0,
         "layout.clockZone": "today",
@@ -1879,6 +1879,15 @@
         "tray.textColor": "#CDD6F4",
         "tray.theme": 1,
         "tray.windowsIcons": 1,
+        "trayHotkey.escCloses": 1,
+        "trayHotkey.hotkey": "Alt + X",
+        "trayHotkey.keepTaskbarShown": 1,
+        "trayHotkey.keyFallback": 1,
+        "trayHotkey.moduleOn": 0,
+        "trayHotkey.quickSettings.gap": 0,
+        "trayHotkey.quickSettings.keepOverflowTopmost": 1,
+        "trayHotkey.quickSettings.openTogether": 1,
+        "trayHotkey.quickSettings.sideBySide": 1,
         "trayIconSpacing.enabled": 1,
         "trayIconSpacing.gridArrangement": "rowFirstLeftToRight",
         "trayIconSpacing.notificationIconRows": 1,

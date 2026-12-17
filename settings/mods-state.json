@@ -798,11 +798,11 @@
     "version": "1.0.3"
   },
   "local@seamless-taskbar": {
-    "disabled": false,
+    "disabled": true,
     "include": "explorer.exe|windhawk-mod-elevated.exe|ShellHost.exe|ShellExperienceHost.exe|SystemSettings.exe|RuntimeBroker.exe|DSX.exe|SndVol.exe|StartMenuExperienceHost.exe|SearchHost.exe|SearchApp.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.5.83"
+    "version": "0.5.88"
   },
   "local@seamless-wobbly-windows": {
     "disabled": false,
@@ -973,7 +973,7 @@
     "version": "1.0.2"
   },
   "local@acrylic-color-glows-plus": {
-    "disabled": false,
+    "disabled": true,
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",

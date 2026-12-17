@@ -1,11 +1,11 @@
 {
   "name": "seamless-workshop",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-17T21:38:42+08:00",
+  "generatedAt": "2026-12-17T22:04:29+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 47,
-    "enabled": 47,
+    "enabled": 45,
     "local": 41
   },
   "mods": [
@@ -347,14 +347,14 @@
     {
       "id": "local@seamless-taskbar",
       "name": "Seamless Taskbar",
-      "author": "DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs",
+      "author": "DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs, Fernweh2026",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.5.83",
+      "version": "0.5.88",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-taskbar/seamless-taskbar.wh.cpp",
-      "enabled": true,
+      "enabled": false,
       "category": "Taskbar"
     },
     {
@@ -568,7 +568,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/acrylic-color-glows-plus/acrylic-color-glows-plus.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@seamless-input",
