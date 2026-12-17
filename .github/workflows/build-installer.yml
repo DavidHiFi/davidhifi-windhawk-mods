@@ -38,6 +38,9 @@ concurrency:
 
 jobs:
   build:
+    # Only the Workshop's own releases (v1.2.3) carry this installer. The repo also releases the
+    # desktop app (app-v...), single mods and helper programs, which must not get it attached.
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v')
     runs-on: windows-latest
     steps:
       # Default checkout is right for every event: pushes and pull requests build
