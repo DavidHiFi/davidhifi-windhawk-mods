@@ -2,7 +2,7 @@
 // @id              seamless-clipboard-manager
 // @name            Seamless Clipboard Manager
 // @description     Keeps everything you copy, text and images, in a searchable list you open with Win+V
-// @version         1.5.8
+// @version         1.5.9
 // @author          DavidHiFi, Scott Brogden, Ditto contributors
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -20,6 +20,10 @@
 Keeps what you copy in a list you open with Win+V: text, images, copied files and the formatting of text from web pages and Word. Pick a clip and press Enter to paste it.
 
 ![Seamless Clipboard Manager preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-clipboard-manager.png)
+
+## What's new in 1.5.9
+
+- Win+V now opens your clips from Windows Terminal too. The key check could miss Win+V presses while a terminal window had focus; it now watches the Win key itself instead of asking Windows whether Win is down.
 
 ## What's new in 1.5.7
 
@@ -4267,6 +4271,12 @@ static void Cap_ApplyWinVTakeover(bool enabled) {
 // callback has returned.
 struct Cap_WinVState {
     bool held = false;  // A Win+V keydown was swallowed and its keyup is still owed.
+    // Modifier keys as the hook itself has seen them (down seen, up not yet seen). Tracked from the
+    // hook events because GetAsyncKeyState inside a low-level hook callback cannot be trusted for
+    // the Win keys: the callback runs before the async state is updated, and with Windows Terminal
+    // focused the poll reads "Win up" for a real Win+V press, so the chord was missed there.
+    bool winDown = false;
+    bool ctrlDown = false, altDown = false, shiftDown = false;
 };
 struct Cap_WinVDecision {
     bool consume = false;        // Swallow the key event (the hook returns 1).
@@ -4276,11 +4286,21 @@ struct Cap_WinVDecision {
 static Cap_WinVDecision Cap_WinVDecide(Cap_WinVState& s, int vk, bool down, bool active, bool winDown,
                                        bool otherDown) {
     Cap_WinVDecision d;
+    // Track every modifier from the events themselves, takeover on or off, so the state is right
+    // whenever the takeover turns on mid-press too.
+    if (vk == VK_LWIN || vk == VK_RWIN) s.winDown = down;
+    else if (vk == VK_CONTROL || vk == VK_LCONTROL || vk == VK_RCONTROL) s.ctrlDown = down;
+    else if (vk == VK_MENU || vk == VK_LMENU || vk == VK_RMENU) s.altDown = down;
+    else if (vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT) s.shiftDown = down;
+    // The tracked state leads; the async poll the caller passes in stays as a backup for a
+    // modifier whose own event this hook somehow missed.
+    const bool winHeld = winDown || s.winDown;
+    const bool otherHeld = otherDown || s.ctrlDown || s.altDown || s.shiftDown;
     if ((vk == VK_LWIN || vk == VK_RWIN) && !down) {
         s.held = false;  // Win released: a V key-up that was missed must not block the next chord.
     } else if (vk == 'V' && active) {
         if (down) {
-            if (winDown && !otherDown) {
+            if (winHeld && !otherHeld) {
                 if (!s.held) {
                     d.postHotkey = true;
                     d.injectFakeKey = true;
@@ -4371,6 +4391,7 @@ static bool Cap_UpdateWinVHook(int hotkeyId) {
         }
         g_capWinVThread = th;
         g_capWinVHook = start.hook;
+        g_capWinVState = {};  // Fresh hook: no modifier is tracked down yet.
         for (auto& h : g_capHotkeys) {
             if (h.id == hotkeyId && h.registered) {
                 UnregisterHotKey(g_msgWnd, h.id);
@@ -4390,7 +4411,7 @@ static bool Cap_UpdateWinVHook(int hotkeyId) {
         g_capWinVThread = nullptr;
         g_capWinVHook = nullptr;
     }
-    if (g_capWinVHotkeyId != hotkeyId) g_capWinVState.held = false;
+    if (g_capWinVHotkeyId != hotkeyId) g_capWinVState = {};
     g_capWinVHotkeyId = hotkeyId;
 #endif
     return true;
@@ -5119,6 +5140,30 @@ int Harness_TestCapture() {
         auto offV = Cap_WinVDecide(off, 'V', true, false, true, false);
         Cap_Check(!offV.consume && !offV.postHotkey && !off.held,
                   L"win+v chord: with the takeover off the key passes through");
+        // The Win key as the hook itself saw it, with the async poll reading "Win up" (the
+        // Windows Terminal case: GetAsyncKeyState for the Win keys is blind inside the callback).
+        Cap_WinVState tracked;
+        chord(tracked, VK_LWIN, true, false, false);
+        auto trackedV = chord(tracked, 'V', true, false, false);
+        chord(tracked, 'V', false, false, false);
+        chord(tracked, VK_LWIN, false, false, false);
+        auto releasedV = chord(tracked, 'V', true, false, false);
+        Cap_Check(trackedV.postHotkey && trackedV.consume,
+                  L"win+v chord: a Win keydown the hook saw opens the list even when the async poll misses it");
+        Cap_Check(!releasedV.postHotkey && !releasedV.consume,
+                  L"win+v chord: plain V after the tracked Win key came up passes through");
+        // A tracked Ctrl held down blocks the chord even when the async poll reports Win only.
+        Cap_WinVState blocked;
+        chord(blocked, VK_LCONTROL, true, false, false);
+        chord(blocked, VK_RWIN, true, false, false);
+        auto blockedV = chord(blocked, 'V', true, true, false);
+        chord(blocked, 'V', false, false, false);
+        chord(blocked, VK_LCONTROL, false, false, false);
+        auto unblockedV = chord(blocked, 'V', true, true, false);
+        Cap_Check(!blockedV.postHotkey && !blockedV.consume,
+                  L"win+v chord: a tracked Ctrl down keeps Ctrl+V passing through");
+        Cap_Check(unblockedV.postHotkey && unblockedV.consume,
+                  L"win+v chord: the chord opens again once the tracked Ctrl key came up");
     }
     Wh_Log(L"capture test: %d failed", g_capFails);
     return g_capFails ? 1 : 0;
