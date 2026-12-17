@@ -228,7 +228,7 @@
     "include": "windhawk-mod.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.7.4"
+    "version": "1.7.5"
   },
   "local@pointer-afterimage-plus": {
     "disabled": true,
@@ -872,7 +872,7 @@
     "include": "chrome.exe|brave.exe|msedge.exe|vivaldi.exe|thorium.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.4.7"
+    "version": "1.4.8"
   },
   "local@seamless-winver-configurator": {
     "disabled": false,

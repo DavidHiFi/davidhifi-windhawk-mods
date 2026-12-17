@@ -2,7 +2,7 @@
 // @id              peek
 // @name            Peek
 // @description     Select a file in File Explorer and press Space to preview it, like PowerToys Peek
-// @version         1.7.4
+// @version         1.7.5
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -416,6 +416,8 @@ struct State {
     HANDLE hookThread = nullptr;
     DWORD hookThreadId = 0;
     bool swallowUp = false;
+    // The key being held down, so its repeats can be told from new presses.
+    DWORD heldVk = 0, heldTime = 0;
     std::vector<Pidl> items;
     size_t index = 0;
     Mode mode = Mode::None;
@@ -442,8 +444,7 @@ struct State {
     MFP_MEDIAPLAYER_STATE playerState = MFP_MEDIAPLAYER_STATE_EMPTY;
     bool mediaReady = false, mediaHasVideo = false, mediaEnded = false;
     // What play or pause should end at. Set from the autoPlay setting when a
-    // file loads, then by every toggle, so a tap before the media is ready
-    // is remembered instead of dropped.
+    // file loads, then by every toggle.
     bool playWanted = false;
     bool muted = false, dragging = false, draggingVol = false;
     SIZE videoSize{};  // native size of the current video
@@ -529,12 +530,21 @@ LRESULT CALLBACK KeyboardProc(int code, WPARAM wParam, LPARAM lParam) {
     if (kb->flags & LLKHF_INJECTED) return CallNextHookEx(nullptr, code, wParam, lParam);
 
     if (!keyDown) {
+        if (kb->vkCode == g.heldVk) g.heldVk = 0;
         if (g.swallowUp && kb->vkCode == g_set.hotVk) {
             g.swallowUp = false;
             return 1;
         }
         return CallNextHookEx(nullptr, code, wParam, lParam);
     }
+
+    // Windows repeats a key that is held down. Without this, a Space held a
+    // moment too long opens the video and then flips play and pause with every
+    // repeat. The longest repeat delay is one second, so an older press whose
+    // key-up never arrived (lock screen) counts as a new one.
+    bool repeat = kb->vkCode == g.heldVk && kb->time - g.heldTime < 1200;
+    g.heldVk = kb->vkCode;
+    g.heldTime = kb->time;
 
     HWND top = GetForegroundWindow();
     bool hot = kb->vkCode == g_set.hotVk && ModsMatch(g_set.hotMods);
@@ -571,12 +581,14 @@ LRESULT CALLBACK KeyboardProc(int code, WPARAM wParam, LPARAM lParam) {
         else if (kb->vkCode == VK_RETURN && ModsMatch(0)) key = (int)Key::Open;
         if (key >= 0) {
             if (hot) g.swallowUp = true;
-            PostMessageW(g.msgWnd, WM_APP_KEY, key, 0);
+            bool once = key == (int)Key::PlayPause || key == (int)Key::Close ||
+                        key == (int)Key::Mute;
+            if (!repeat || !once) PostMessageW(g.msgWnd, WM_APP_KEY, key, 0);
             return 1;
         }
     } else if (hot && IsExplorerFileList(top)) {
         g.swallowUp = true;
-        PostMessageW(g.msgWnd, WM_APP_PEEK, (WPARAM)top, 0);
+        if (!repeat) PostMessageW(g.msgWnd, WM_APP_PEEK, (WPARAM)top, 0);
         return 1;
     }
     return CallNextHookEx(nullptr, code, wParam, lParam);
@@ -1234,14 +1246,18 @@ void SeekTo(LONGLONG t) {
 
 void TogglePlay() {
     if (!g.player) return;
-    if (!g.mediaReady) {
-        // Nothing to play yet. Flip the wanted state and let the item-set
-        // handler (and the retry timer) act on it when the media lands, so
-        // the first Space after opening still starts playback.
-        g.playWanted = !g.playWanted;
+    // Until the first frame plays there is nothing to pause, so a tap always
+    // means play. The item-set handler starts it if the file is still opening.
+    bool started = g.mediaEnded || g.playerState == MFP_MEDIAPLAYER_STATE_PLAYING ||
+                   g.playerState == MFP_MEDIAPLAYER_STATE_PAUSED;
+    if (!g.mediaReady || !started) {
+        g.playWanted = true;
+        if (g.mediaReady) g.player->Play();
         return;
     }
-    if (g.playWanted || g.playerState == MFP_MEDIAPLAYER_STATE_PLAYING) {
+    // The player answers a moment later, so quick taps go by what was asked
+    // for last, not by the state it is still reporting.
+    if (g.playWanted) {
         g.playWanted = false;
         g.player->Pause();
         return;
@@ -1325,7 +1341,6 @@ void OnPlayerEvent(MFP_EVENT_HEADER* e) {
         }
         case MFP_EVENT_TYPE_PLAY:
             g.mediaEnded = false;
-            g.playWanted = true;
             break;
         case MFP_EVENT_TYPE_PLAYBACK_ENDED:
             g.mediaEnded = true;
@@ -3190,7 +3205,14 @@ void OnPeek(HWND top) {
     // Space on the file that is already showing closes it, like Peek.
     if (g.wnd && oldIndex < old.size() && g.index < g.items.size() &&
         ILIsEqual(old[oldIndex].get(), g.items[g.index].get())) {
-        ClosePreview();
+        // A video or song plays or pauses instead, the same as when the
+        // preview itself is in front. Taking focus lets Esc close it.
+        if (g.mode == Mode::Media && g.player && g_anim.kind != 2) {
+            TakeForeground(g.wnd);
+            TogglePlay();
+        } else {
+            ClosePreview();
+        }
         return;
     }
     OpenPreview(top);

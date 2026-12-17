@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.7
+// @version         1.4.8
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,18 +25,6 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
-
-## What's new in 1.4.7
-
-- Works on Helium 0.23.3: the address bar ring, the edge on the selected tab
-  and the arrows beside the address bar are back.
-- The blur now survives window moves and resizing. It used to be set once per
-  window, and the browser could clear it afterwards.
-- The big square boxes round menus and tooltips are gone. Current Windows
-  paints the old acrylic as a flat block over the whole pop-up window, its
-  shadow margin included. Menus and tooltips are now solid dark, cut to their
-  rounded shape, with the same 2px edge.
-- The "Services updated" button at the top right is dark like the rest.
 
 ## What's new in 1.4.5
 
@@ -436,19 +424,25 @@ and pop-up settings.
     $description: "Corner size of the hover ring in pixels. 0 follows the button's own shape."
   - stockMenus: false
     $name: Stock menus
-    $description: "On brings back Helium's solid menus. Off makes the main menu, right-click menus and side menus rounded and dark with an edge, and rings the row under the pointer."
+    $description: "On brings back Helium's solid menus. Off makes the main menu, right-click menus and side menus dark glass with an edge, and rings the row under the pointer."
+  - menuGlassOpacity: 72
+    $name: Menu tint strength
+    $description: "How dark the tint over the menu glass is, from 1 to 100."
   - menuRadius: 8
     $name: Menu corner size
     $description: "Corner size of menus in pixels."
   - stockTooltips: false
     $name: Stock tooltips
-    $description: "On brings back Helium's square solid tooltips. Off makes them rounded and dark with an edge."
+    $description: "On brings back Helium's square solid tooltips. Off makes them rounded dark glass with an edge."
+  - tooltipGlassOpacity: 72
+    $name: Tooltip tint strength
+    $description: "How dark the tint over the tooltip glass is, from 1 to 100."
   - tooltipRadius: 6
     $name: Tooltip corner size
     $description: "Corner size of tooltips in pixels."
   - tooltipInset: 0
     $name: Tooltip inset
-    $description: "Pixels trimmed from each side of the tooltip window before the edge goes on."
+    $description: "Pixels trimmed from each side of the tooltip window before the glass and edge go on."
   - tooltipMaxHeight: 64
     $name: Tallest tooltip
     $description: "Pop-ups up to this height in pixels count as tooltips and get the tooltip look."
@@ -1228,14 +1222,6 @@ static const ColorName kColorNames[] = {
     // 1.4.0: the thin line across the top of the toolbar on 0.22.7.
     {9025, "kColorAccentBorderActive"},
     {9026, "kColorAccentBorderInactive"},
-    // 1.4.7: the menu button when it carries a notice ("Services updated").
-    {9027, "kColorAppMenuHighlightSeverityLow"},
-    {9028, "kColorAppMenuHighlightSeverityHigh"},
-    {9029, "kColorAppMenuHighlightSeverityMedium"},
-    {9030, "kColorAppMenuHighlightDefault"},
-    {9031, "kColorAppMenuHighlightPrimary"},
-    {9032, "kColorAppMenuExpandedForegroundDefault"},
-    {9033, "kColorAppMenuExpandedForegroundPrimary"},
 };
 static const int kColorNameCount = sizeof(kColorNames) / sizeof(kColorNames[0]);
 
@@ -1254,8 +1240,10 @@ struct Settings {
     int hoverInset = 0;
     int hoverRadius = 0;
     bool stockMenus = false;
+    BYTE menuA = 184;
     int menuRadius = 8;
     bool stockTooltips = false;
+    BYTE tipA = 184;
     int tipRadius = 6;
     int tipInset = 0;
     int tipMaxH = 64;
@@ -1317,8 +1305,10 @@ static void LoadSettings() {
         s.hoverRadius = Wh_GetIntSetting(L"hoverEdgeRadius");
         if (s.hoverRadius < 0 || s.hoverRadius > 64) s.hoverRadius = 0;
         s.stockMenus = Wh_GetIntSetting(L"stockMenus") != 0;
+        s.menuA = OpacityByte(num(L"menuGlassOpacity", 72, 1, 100));
         s.menuRadius = num(L"menuRadius", 8, 1, 32);
         s.stockTooltips = Wh_GetIntSetting(L"stockTooltips") != 0;
+        s.tipA = OpacityByte(num(L"tooltipGlassOpacity", 72, 1, 100));
         s.tipRadius = num(L"tooltipRadius", 6, 1, 32);
         s.tipInset = Wh_GetIntSetting(L"tooltipInset");
         if (s.tipInset < 0 || s.tipInset > 32) s.tipInset = 0;
@@ -1394,9 +1384,6 @@ static void LoadSettings() {
     c.push_back({9024, 0xFF45475Au});
     c.push_back({9025, 0x00000000u});
     c.push_back({9026, 0x00000000u});
-    for (unsigned id = 9027; id <= 9031; id++) c.push_back({id, 0xFF313244u});
-    c.push_back({9032, 0xFFCDD6F4u});
-    c.push_back({9033, 0xFFCDD6F4u});
     // 1.1.6: right-click and main menus, pop-up bubbles, dialogs and tooltips
     // in solid Mocha (the blur option draws a square frame round them).
     // 1.4.1: glass menus and tooltips get a see-through body (the glass is
@@ -1406,10 +1393,10 @@ static void LoadSettings() {
         unsigned id = kColors[i].id;
         if (id < 9001 || id > 9020) continue;
         unsigned col = kColors[i].color;
-        if (!s.stockMenus && id == 9001) col = 0xFF1E1E2Eu;
+        if (!s.stockMenus && id == 9001) col = ((unsigned)s.menuA << 24) | 0x1E1E2Eu;
         else if (!s.stockMenus && id == 9002) col = 0x00000000u;
         else if (!s.stockMenus && (id == 9008 || id == 9009 || id == 9014)) col = kRowTag;
-        else if (!s.stockTooltips && id == 9019) col = 0xFF1E1E2Eu;
+        else if (!s.stockTooltips && id == 9019) col = ((unsigned)s.tipA << 24) | 0x1E1E2Eu;
         c.push_back({id, col});
     }
     if (PCWSTR pr = wcsstr(GetCommandLineW(), L"--scb-color-probe=")) {
@@ -2236,7 +2223,6 @@ static const int kColorIds23[] = {
     319, 1644, 369, 370, 381, 382, 384, 383, 385, 379, 380, 386,
     374, 373, 375, 242, 251, 255, 313, 314, 507, 508, 1662, 1663,
     437, 1665, 1683, 1684,
-    580, 581, 582, 583, 584, 585, 586,
 };
 static_assert(sizeof(kColorIds23) / sizeof(kColorIds23[0]) ==
                   sizeof(kColorNames) / sizeof(kColorNames[0]),
@@ -2245,27 +2231,6 @@ static_assert(sizeof(kColorIds23) / sizeof(kColorIds23[0]) ==
 // This build's colour ids, looked up by name. -1 = not in this build.
 static int g_liveIds[sizeof(kColorNames) / sizeof(kColorNames[0])];
 static int g_liveIdsFound = -1;  // -1 = not scanned yet
-
-// 1.4.7: colour ids come in pairs (active and inactive window). When the line-up
-// finds only one of a pair, the other is the id right beside it.
-static int FillPairIds() {
-    int filled = 0;
-    for (int i = 0; i < kColorNameCount; i++) {
-        if (g_liveIds[i] >= 0 || kColorIds23[i] < 0) continue;
-        for (int d = -1; d <= 1 && g_liveIds[i] < 0; d += 2) {
-            int j = i + d;
-            if (j < 0 || j >= kColorNameCount || g_liveIds[j] < 0) continue;
-            if (kColorIds23[j] != kColorIds23[i] + d) continue;
-            const int id = g_liveIds[j] - d;
-            bool used = false;
-            for (int k = 0; k < kColorNameCount; k++) used |= g_liveIds[k] == id;
-            if (used) continue;
-            g_liveIds[i] = id;
-            filled++;
-        }
-    }
-    return filled;
-}
 
 static void ResolveColorIds(HMODULE chrome) {
     if (g_liveIdsFound >= 0) return;
@@ -2285,7 +2250,6 @@ static void ResolveColorIds(HMODULE chrome) {
             }
             if (i == kColorNameCount && !*q) {
                 for (int k = 0; k < kColorNameCount; k++) if (g_liveIds[k] >= 0) found++;
-                if (found > 0) found += FillPairIds();
                 g_liveIdsFound = found;
                 Wh_Log(L"colors: %d remembered colour ids", found);
                 return;
@@ -2349,7 +2313,7 @@ static void ResolveColorIds(HMODULE chrome) {
             source = "known build";
         } else {
             int m = CaMapIds(chrome, kColorIds23, g_liveIds, kColorNameCount, &mixer);
-            found = m > 0 ? m + FillPairIds() : 0;
+            found = m > 0 ? m : 0;
             source = "mixer calls";
         }
     }
@@ -2865,8 +2829,11 @@ static void GlassApply(HWND hwnd, int kind, const RECT& wr) {
             dwm(hwnd, 38, &none, sizeof(none));
             dwm(hwnd, 20, &dark, sizeof(dark));
         }
-        // 1.4.7: no accent here. Current Windows paints it flat over the whole
-        // window, shadow margin included, and the region does not cut it.
+        if (auto swca = GetSetWindowCompositionAttribute()) {
+            ACCENTPOLICY ap = {4, 2, 0x012E1E1Eu, 0};
+            WINDOWCOMPOSITIONATTRDATA d = {19, &ap, sizeof(ap)};
+            swca(hwnd, &d);
+        }
         g.glassed = true;
     }
     if (!g.ring) {
@@ -3014,16 +2981,6 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
     }
     // 1.4.1: backstop for the page offset fix on main windows.
     if (!g_set.keepPageOffset && (style & WS_CAPTION)) FixD3DChild(hwnd);
-    // 1.4.7: set the backdrop again on every pass. The once-per-window set below
-    // can be undone afterwards, by the accent clear or by the browser's own frame
-    // work after a move, and was then never repeated.
-    if (g_set.acrylic && !bubble && !(exStyle & WS_EX_TOOLWINDOW) &&
-        GetAncestor(hwnd, GA_ROOT) == hwnd && (style & WS_CAPTION)) {
-        if (PFN_DwmSetWindowAttribute dwm2 = GetDwmSetWindowAttribute()) {
-            int bd = 3;
-            dwm2(hwnd, 38 /*DWMWA_SYSTEMBACKDROP_TYPE*/, &bd, sizeof(bd));
-        }
-    }
     UINT_PTR gen = g_backdropGen.load(std::memory_order_relaxed);
     if (GetPropW(hwnd, L"HeliumBackdropGen") == (HANDLE)gen) {
         return TRUE;
@@ -3605,7 +3562,6 @@ static DWORD g_slotSave = 0, g_slotRestore = 0, g_slotScale = 0, g_slotDraw = 0;
 static void* g_fnRRect = nullptr;
 static void* g_fnPathRR = nullptr;
 static void* g_fnPathDtor = nullptr;
-static bool g_pathRefPlain = false;  // 1.4.7: release the path by its count
 static void* g_fnFlagsDtor = nullptr;
 static void* g_fnMlg = nullptr;
 typedef void (*ClipPathFn)(void*, const void*, unsigned);
@@ -3750,12 +3706,7 @@ static void DrawRRect(void* pc, BYTE* flags, float x, float y, float w,
     memset(path, 0, sizeof(path));
     ((PathFromRRectFn)g_fnPathRR)(path, rr, 0);
     ((PcDrawPathFn)PcSlot(pc, g_slotDraw))(pc, path, flags, 1);
-    if (g_fnPathDtor) {
-        ((ObjDtorFn)g_fnPathDtor)(path);
-    } else if (g_pathRefPlain) {
-        // The recorded draw holds its own reference, so this is never the last.
-        if (LONG* ref = *(LONG**)path) InterlockedDecrement(ref);
-    }
+    ((ObjDtorFn)g_fnPathDtor)(path);
 }
 
 // 1.4.1: hover rings. Helium paints a button's hover as a light ink drop
@@ -4029,12 +3980,6 @@ static void* OmniFactoryC(void* out, unsigned bg, unsigned stroke, uintptr_t r9,
 }
 
 // Reads every routine the ring needs out of the stock painter's Paint body.
-static BYTE* FindCachedSigs(HMODULE chrome, const wchar_t* kind, const char* const* sigs,
-                            int count, bool cacheOnly);
-static const char kPathDtorSig[] =
-    "41 56 56 57 53 48 83 EC 28 48 8B 09 48 85 C9 74 05 F0 FF 09 74 0A 48 83 C4 28 5B 5F "
-    "5E 41 5E C3 48 63 59 28 48 85 DB 75 ?? F6 41 2C 01 0F 85 ?? ?? ?? ?? 48 8B 71 10";
-
 static bool ResolvePaintPieces(HMODULE chrome, BYTE* paint) {
     const SIZE_T n = 0x900;
     BYTE* m;
@@ -4068,21 +4013,8 @@ static bool ResolvePaintPieces(HMODULE chrome, BYTE* paint) {
     g_fnFlagsDtor = Rel32Target(m + 24, m + 20);
     // mov r9d,1; call [guard]; mov rcx,rdi; call PathDtor
     m = FindIn(paint, n, "41 B9 01 00 00 00 FF 15 ?? ?? ?? ?? 48 89 F9 E8");
-    if (m) {
-        g_fnPathDtor = Rel32Target(m + 20, m + 16);
-    } else {
-        // 1.4.7: Helium 0.23.3 releases the path in line here. The stand-alone
-        // routine still exists; without it the same count is dropped directly.
-        static const char* const sigs[1] = {kPathDtorSig};
-        g_fnPathDtor = FindCachedSigs(chrome, L"pd", sigs, 1, g_cacheOnly);
-        if (!g_fnPathDtor) {
-            // mov rdi,[rdi]; test rdi,rdi; je; lock dec [rdi]; jne
-            g_pathRefPlain = FindIn(paint, n, "48 8B 3F 48 85 FF 0F 84 ?? ?? ?? ?? "
-                                              "F0 FF 0F 0F 85") != nullptr;
-            if (!g_pathRefPlain) { MTRACE("omni: no path dtor"); return false; }
-            MTRACE("omni: path released by its count");
-        }
-    }
+    if (!m) { MTRACE("omni: no path dtor"); return false; }
+    g_fnPathDtor = Rel32Target(m + 20, m + 16);
 
     // cc::PaintShader::MakeLinearGradient: the only function that builds a
     // 0x320-byte shader, marks it linear (type 2) right after.
@@ -4099,8 +4031,7 @@ static bool ResolvePaintPieces(HMODULE chrome, BYTE* paint) {
         (g_slotSave | g_slotRestore | g_slotScale | g_slotDraw) & 7 ||
         !g_fnMlg ||
         !InImage(chrome, g_fnRRect) || !InImage(chrome, g_fnPathRR) ||
-        !InImage(chrome, g_fnFlagsDtor) ||
-        (!g_pathRefPlain && !InImage(chrome, g_fnPathDtor)) ||
+        !InImage(chrome, g_fnFlagsDtor) || !InImage(chrome, g_fnPathDtor) ||
         !InImage(chrome, g_fnMlg)) {
         MTRACE("omni: a piece failed its check");
         return false;
@@ -4533,17 +4464,6 @@ static const char kTabFillFn[] =
     "48 8B 89 C0 00 00 00 F3 0F 7E 42 08 F2 0F 10 0A";
 // lea r15,[rsp+PATH]; movaps [r15],xmm7: the pill path in the painter frame.
 static const char kTabPathLea[] = "4C 8D BC 24 ?? ?? 00 00 41 0F 29 3F";
-// 1.4.7: Helium 0.23.3 lays the same painter out differently. The path is the
-// first lea rdx,[rsp+PATH]; movaps [rdx],xmm0 in the painter.
-static const char kTabFillSite233[] =
-    "48 8D 54 24 ?? 4C 8D BC 24 ?? ?? 00 00 48 89 F1 4D 89 F8 E8 ?? ?? ?? ?? "
-    "4C 89 F9 E8 ?? ?? ?? ?? 4D 89 EF";
-static const char kTabPathLea233[] = "48 8D 94 24 ?? ?? 00 00 0F 29 02";
-struct TabFillShape { const char* site; int len; int callAt; };
-static const TabFillShape kTabFillShapes[] = {
-    {kTabFillSite, 42, 32},
-    {kTabFillSite233, 35, 19},
-};
 
 static void TabEdgeC(void* canvas, void* path, void* fillFlags, float scale) {
     if (!canvas || !path || !fillFlags) return;
@@ -4581,22 +4501,10 @@ static void TabEdgeC(void* canvas, void* path, void* fillFlags, float scale) {
 }
 
 static bool TabEdgeCheck(HMODULE chrome, BYTE* site, DWORD* pathOff) {
-    int shape = -1;
-    for (int k = 0; k < 2 && shape < 0; k++) {
-        const TabFillShape& t = kTabFillShapes[k];
-        if (FindIn(site - t.callAt, t.len, t.site) == site - t.callAt) shape = k;
-    }
-    if (shape < 0) return false;
+    if (FindIn(site - 32, 42, kTabFillSite) != site - 32) return false;
     BYTE* fn = Rel32Target(site + 5, site + 1);
     if (!InImage(chrome, fn) || FindIn(fn, 0x30, kTabFillFn) != fn) return false;
-    BYTE* lea = nullptr;
-    if (shape == 0) {
-        lea = FindIn(site - 0x200, 0x200, kTabPathLea);
-    } else {
-        BYTE* start = FuncStart(site);
-        if (start && start < site && site - start < 0x1000)
-            lea = FindIn(start, site - start, kTabPathLea233);
-    }
+    BYTE* lea = FindIn(site - 0x200, 0x200, kTabPathLea);
     if (!lea) return false;
     DWORD off = *(DWORD*)(lea + 4);
     if (off < 0x20 || off > 0x800) return false;
@@ -4627,15 +4535,15 @@ static bool ApplyTabEdge(HMODULE chrome) {
     }
     if (!site) {
         if (g_cacheOnly) return false;
-        for (int k = 0; k < 2 && !site; k++) {
-            BYTE* hits[4];
-            int n = FindAllExec(chrome, kTabFillShapes[k].site, hits, 4);
-            if (n == 1) { site = hits[0] + kTabFillShapes[k].callAt; break; }
+        BYTE* hits[4];
+        int n = FindAllExec(chrome, kTabFillSite, hits, 4);
+        if (n != 1) {
             char msg[64];
-            int l = wsprintfA(msg, "tabedge: shape %d has %d sites\r\n", k, n);
+            int l = wsprintfA(msg, "tabedge: %d sites, untouched\r\n", n);
             ModTrace(msg, l);
+            return false;
         }
-        if (!site) { MTRACE("tabedge: no site, untouched"); return false; }
+        site = hits[0] + 32;
         if (!TabEdgeCheck(chrome, site, &pathOff)) {
             MTRACE("tabedge: site checks failed, untouched");
             return false;
@@ -4713,12 +4621,11 @@ static const char kCenterBoundsSig[] =
 // mov rcx,[rbx+location_bar_view_] inside the centring body.
 // 1.4.2: the offset is read from the code (0x5A8 on 0.22, 0x5A0 on 0.23).
 static const char kCenterLbLoad[] = "48 8B 8B ?? ?? 00 00 48 8B 81 ?? ?? 00 00 48 81 C1";
-// 1.4.7: the frame size and its offsets differ per build, so they are open.
 static const char kSetBoundsSig[] =
-    "41 57 41 56 41 55 41 54 56 57 55 53 48 81 EC ?? ?? 00 00 "
-    "44 0F 29 84 24 ?? ?? 00 00 0F 29 BC 24 ?? ?? 00 00 "
-    "0F 29 B4 24 ?? ?? 00 00 48 89 CE 48 8B 05 ?? ?? ?? ?? 48 31 E0 "
-    "48 89 84 24 ?? ?? 00 00 F3 0F 7E 02 F3 0F 7E 89 C8 01 00 00";
+    "41 57 41 56 41 55 41 54 56 57 55 53 48 81 EC E8 00 00 00 "
+    "44 0F 29 84 24 D0 00 00 00 0F 29 BC 24 C0 00 00 00 "
+    "0F 29 B4 24 B0 00 00 00 48 89 CE 48 8B 05 ?? ?? ?? ?? 48 31 E0 "
+    "48 89 84 24 A8 00 00 00 F3 0F 7E 02 F3 0F 7E 89 C8 01 00 00";
 
 using CenterBoundsFn = GfxRect* (*)(void*, GfxRect*, const GfxRect*, int);
 using SetBoundsFn = void (*)(void*, const GfxRect*);
