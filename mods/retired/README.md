@@ -15,7 +15,7 @@ library. Their last sources stay here so old links and forks keep working.
 | [Magic Pointer Plus](magic-pointer-plus) | [Seamless Snipper](../local/seamless-snipper), Magic Pointer is built in |
 | [Micrographics Taskbar Clock Plus](micrographics-taskbar-clock-plus) | [Seamless Taskbar](../local/seamless-taskbar), its Clock module |
 | [Mocha App Icons](mocha-app-icons) | Seamless Icons |
-| [Mocha Steam Icons](mocha-steam-icons) | [Mocha App Icons](../local/mocha-app-icons), its Steam switch |
+| [Mocha Steam Icons](mocha-steam-icons) | [Mocha App Icons](mocha-app-icons), its Steam switch |
 | [npp-taskdlg-textcolor](npp-taskdlg-textcolor) | the Windhawk library, install it from Windhawk's Explore tab |
 | [NVCleanstall Styler](nvcleanstall-styler) | Seamless Apps |
 | [Parallax Wallpaper](parallax-wallpaper) | Seamless Wallpaper |
