@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-nine small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.2.8
+// @version         1.2.10
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH, Ivan Holik, HeyOkay
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -143,10 +143,20 @@ Each part keeps its original licence notice in a comment above its code.
 - Explorer search was Seamless Explorer Search by DavidHiFi. It is inspired by Listary by Bopsoft and uses no Listary code. The index idea comes from [Everything](https://www.voidtools.com) by voidtools.
 - Video scrubber is based on [Explorer Video Scrubber](https://github.com/HeyOkay/ExplorerVideoScrubber) by [HeyOkay](https://github.com/HeyOkay), MIT. FFmpeg is a separate install and is not part of this mod.
 
-## What's new in 1.2.7
-- The title pill box now follows Seamless Title Bars' "Show the dock bubble"
-  switch: turn it off there and the folder name pill here loses its fill and
-  edge, while the folder name and the uptime after it stay.
+## What's new in 1.2.10
+
+- The folder name pill follows the "Title bubble on every window" switch in Seamless
+  Title Bars. Turn the bubble off there and the pill's box and edge go at once, leaving
+  the plain folder name. Without that mod the pill always shows.
+
+## What's new in 1.2.9
+
+- The folder tree's fill no longer hangs below its panel's bottom border as a
+  square tab. The panel ends under the last folder; the list inside is clipped
+  to match, and the clip is checked against the window itself each time the
+  list repaints, so it comes back even when Explorer's own layout takes it off.
+- Settings windows: pressing Enter before Tabbing to a footer button no longer
+  runs Reset by accident.
 
 ## What's new in 1.2.3
 
@@ -326,15 +336,7 @@ Each part keeps its original licence notice in a comment above its code.
     $description: >-
       Shows how long the window has been open after the folder name, the same
       way Seamless Title Bars shows it on every other window. Look and units
-      follow that mod's uptime settings. That mod's dock bubble switch also
-      turns the pill box here off; the folder name and uptime stay.
-  - titleFolderIcon: true
-    $name: Title folder icon follows the icon theme
-    $description: >-
-      The folder picture beside the folder name at the top of the window uses
-      the folder icon of your icon theme, for example the one set in Seamless
-      Icons. Drives, network folders, Downloads and the like, and folders with
-      their own icon keep theirs. Off, Windows picks the picture.
+      follow that mod's uptime settings.
   - titlePillHover: true
     $name: Title pill hover edge
     $description: >-
@@ -6114,7 +6116,6 @@ struct {
     // Share of the normal fold time, or 0 to follow the shared speed.
     float navPaneDockAnimationSpeed;
     bool titleUptime;
-    bool titleFolderIcon;
     bool titlePillHover;
     winrt::Windows::UI::Color titlePillHoverFrom;
     winrt::Windows::UI::Color titlePillHoverTo;
@@ -7018,11 +7019,14 @@ struct ElementCustomizationStateForVisualStateGroup {
 struct TabHoverTimer {
     winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer timer{nullptr};
     winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer::Tick_revoker tick;
+    std::function<void()> restore;
 
     ~TabHoverTimer() {
         try {
             tick.revoke();
             if (timer) timer.Stop();
+            // Never leave the pill hidden when its tracking goes.
+            if (restore) restore();
         } catch (...) {
         }
     }
@@ -11990,6 +11994,22 @@ bool SameLocalValue(winrt::Windows::Foundation::IInspectable const& a,
     return isBoxedValue(a) && isBoxedValue(b);
 }
 
+// The clear brushes that hide a title pill on this thread. They stand in for the pill's
+// own brushes for a while, so they are never taken for a value to go back to.
+thread_local std::vector<void*> t_pillHiddenBrushes;
+
+void* PillBrushId(winrt::Windows::Foundation::IInspectable const& value) {
+    auto unknown = value.try_as<winrt::Windows::Foundation::IUnknown>();
+    return unknown ? winrt::get_abi(unknown) : nullptr;
+}
+
+bool IsPillHiddenBrush(winrt::Windows::Foundation::IInspectable const& value) {
+    if (t_pillHiddenBrushes.empty() || !value) return false;
+    void* id = PillBrushId(value);
+    return id && std::find(t_pillHiddenBrushes.begin(), t_pillHiddenBrushes.end(), id) !=
+                     t_pillHiddenBrushes.end();
+}
+
 // Record a write by something other than the mod as the property's pre-style
 // value. A local value still equal to the one the mod applied means nothing
 // external happened (an animation changes only the effective value), and
@@ -12005,7 +12025,8 @@ void AdoptExternalValueAsOriginal(
     auto localValue = ReadLocalValueWithWorkaround(element, property);
     if (!SameLocalValue(localValue,
                         propertyCustomizationState->lastAppliedValue) &&
-        !IsImageRetryValue(element, property, localValue)) {
+        !IsImageRetryValue(element, property, localValue) &&
+        !IsPillHiddenBrush(localValue)) {
         propertyCustomizationState->originalValue = localValue;
     }
 }
@@ -13484,9 +13505,88 @@ bool CursorOverTitlePill(FrameworkElement const& target) {
            y < box.Y + box.Height;
 }
 
-// Set from the title uptime tick: Seamless Title Bars' dock bubble switch.
-// Off hides the pill box, so the hover edge below stays away too.
-static volatile LONG g_titlePillBubbleOn = 1;
+// The pill is File Explorer's title bubble, so it follows the bubble switch in Seamless
+// Title Bars. That mod's tool writes the choice into a small shared block the moment it is
+// clicked. Without the block the saved settings decide, and without the mod the pill shows.
+namespace TitleBubble {
+
+constexpr WCHAR kModKey[] =
+    L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-title-bars";
+constexpr WCHAR kModSettingsKey[] =
+    L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-title-bars\\Settings";
+// Same place and marks as stbshared in Seamless Title Bars.
+constexpr size_t kLookOffset = 2048;
+constexpr LONG kLookMark = 0x53540000;
+constexpr LONG kLookBoth = 3;  // the dock and its bubble
+
+SRWLOCK g_lock = SRWLOCK_INIT;
+HANDLE g_map;
+std::atomic<const BYTE*> g_view{nullptr};
+std::atomic<ULONGLONG> g_checked{0};
+std::atomic<bool> g_modOn{false}, g_toolOn{false}, g_stored{true};
+
+bool Dword(PCWSTR key, PCWSTR name, DWORD* value) {
+    DWORD size = sizeof(*value);
+    return RegGetValueW(HKEY_LOCAL_MACHINE, key, name, RRF_RT_REG_DWORD, nullptr,
+                        value, &size) == ERROR_SUCCESS;
+}
+
+void Refresh() {
+    if (!g_view) {
+        if (HANDLE map = OpenFileMappingW(FILE_MAP_READ, FALSE,
+                                          L"Local\\SeamlessTitleBarsHotDock")) {
+            if (auto view = (const BYTE*)MapViewOfFile(map, FILE_MAP_READ, 0, 0, 4096)) {
+                g_map = map;
+                g_view = view;
+            } else {
+                CloseHandle(map);
+            }
+        }
+    }
+    HKEY key = nullptr;
+    bool modOn = RegOpenKeyExW(HKEY_LOCAL_MACHINE, kModKey, 0, KEY_READ, &key) == ERROR_SUCCESS;
+    if (key) RegCloseKey(key);
+    DWORD value = 0;
+    if (modOn && Dword(kModKey, L"Disabled", &value) && value) modOn = false;
+    bool stored = !(Dword(kModSettingsKey, L"titleDock.enabled", &value) && !value) &&
+                  !(Dword(kModSettingsKey, L"titleDock.showBubble", &value) && !value);
+    HANDLE tool = OpenMutexW(SYNCHRONIZE, FALSE, L"Local\\SeamlessTitleBarsToolRunning");
+    bool toolOn = tool || GetLastError() != ERROR_FILE_NOT_FOUND;
+    if (tool) CloseHandle(tool);
+    g_modOn = modOn;
+    g_stored = stored;
+    g_toolOn = toolOn;
+}
+
+// Cheap enough for the pill's own timer: one memory read, and a look at the settings
+// every two seconds.
+bool Shown() {
+    ULONGLONG now = GetTickCount64();
+    ULONGLONG checked = g_checked;
+    if ((!checked || now - checked >= 2000) && TryAcquireSRWLockExclusive(&g_lock)) {
+        Refresh();
+        g_checked = now;
+        ReleaseSRWLockExclusive(&g_lock);
+    }
+    if (!g_modOn) return true;
+    if (const BYTE* view = g_view; view && g_toolOn) {
+        LONG look = *(const volatile LONG*)(view + kLookOffset);
+        if ((look & 0xFFFF0000) == kLookMark) return (look & kLookBoth) == kLookBoth;
+    }
+    return g_stored;
+}
+
+// After every window's pill timer is gone.
+void Close() {
+    AcquireSRWLockExclusive(&g_lock);
+    if (const BYTE* view = g_view.exchange(nullptr)) UnmapViewOfFile(view);
+    if (g_map) CloseHandle(g_map);
+    g_map = nullptr;
+    g_checked = 0;
+    ReleaseSRWLockExclusive(&g_lock);
+}
+
+}  // namespace TitleBubble
 
 // Title pill hover. The tab is kept out of hit testing so the title strip
 // still drags the window, so pointer events and the @CommonStates rule never
@@ -13499,7 +13599,6 @@ void ConfigureTabHover(Controls::Grid grid, muxc::TabViewItem tab,
                        ElementCustomizationState& state) {
     using namespace winrt::Microsoft::UI::Dispatching;
     (void)tab;  // The hover is judged from the pill grid's own screen box.
-    if (!g_settings.titlePillHover || !g_titlePillBubbleOn) return;
     auto queue = DispatcherQueue::GetForCurrentThread();
     if (!queue) return;
 
@@ -13507,7 +13606,7 @@ void ConfigureTabHover(Controls::Grid grid, muxc::TabViewItem tab,
     winrt::Windows::UI::Color to = g_settings.titlePillHoverTo;
     winrt::Windows::UI::Color restColor{255, 0x45, 0x47, 0x5A};
     auto rest = grid.BorderBrush();
-    if (g_settings.titlePillRestEdgeSet) {
+    if (g_settings.titlePillHover && g_settings.titlePillRestEdgeSet) {
         restColor = g_settings.titlePillRestEdge;
         rest = Media::SolidColorBrush(restColor);
         bool previous = std::exchange(g_elementPropertyModifying, true);
@@ -13543,8 +13642,63 @@ void ConfigureTabHover(Controls::Grid grid, muxc::TabViewItem tab,
         POINT lastCursor{LONG_MIN, LONG_MIN};
         bool fast = false;
         int failures = 0;
+        // The bubble switch: a clear brush over the box and its edge, and what was there.
+        Media::SolidColorBrush clear{nullptr};
+        bool hidden = false;
+        winrt::Windows::Foundation::IInspectable savedBack{nullptr}, savedEdge{nullptr};
+
+        void Hide(Controls::Grid const& target) {
+            auto backProp = Controls::Panel::BackgroundProperty();
+            auto edgeProp = Controls::Grid::BorderBrushProperty();
+            auto back = ReadLocalValueWithWorkaround(target, backProp);
+            auto edge = ReadLocalValueWithWorkaround(target, edgeProp);
+            bool previous = std::exchange(g_elementPropertyModifying, true);
+            try {
+                // A restyle while hidden puts the theme's brushes back: keep those instead.
+                if (!IsPillHiddenBrush(back)) {
+                    savedBack = back;
+                    target.Background(clear);
+                }
+                if (!IsPillHiddenBrush(edge)) {
+                    savedEdge = amount > 0 ? rest.as<winrt::Windows::Foundation::IInspectable>() : edge;
+                    target.BorderBrush(clear);
+                }
+                hidden = true;
+                amount = 0;
+            } catch (...) {
+                g_elementPropertyModifying = previous;
+                throw;
+            }
+            g_elementPropertyModifying = previous;
+        }
+
+        void Show(Controls::Grid const& target) {
+            if (!hidden) return;
+            auto backProp = Controls::Panel::BackgroundProperty();
+            auto edgeProp = Controls::Grid::BorderBrushProperty();
+            bool previous = std::exchange(g_elementPropertyModifying, true);
+            try {
+                if (IsPillHiddenBrush(ReadLocalValueWithWorkaround(target, backProp)))
+                    RestoreOriginalValue(target, backProp, savedBack);
+                if (IsPillHiddenBrush(ReadLocalValueWithWorkaround(target, edgeProp)))
+                    RestoreOriginalValue(target, edgeProp, savedEdge);
+                // The theme may have changed the edge while it was hidden.
+                if (auto solid = target.BorderBrush().try_as<Media::SolidColorBrush>()) {
+                    rest = solid;
+                    restColor = solid.Color();
+                }
+                hidden = false;
+                savedBack = nullptr;
+                savedEdge = nullptr;
+            } catch (...) {
+                g_elementPropertyModifying = previous;
+                throw;
+            }
+            g_elementPropertyModifying = previous;
+        }
     };
     auto pill = std::make_shared<Pill>();
+    pill->clear = Media::SolidColorBrush(winrt::Windows::UI::Color{0, 0, 0, 0});
     pill->grid = winrt::make_weak(grid);
     pill->rest = rest;
     pill->live = live;
@@ -13555,6 +13709,19 @@ void ConfigureTabHover(Controls::Grid grid, muxc::TabViewItem tab,
     pill->to = to;
 
     auto tracking = std::make_unique<TabHoverTimer>();
+    void* clearId = PillBrushId(pill->clear);
+    t_pillHiddenBrushes.push_back(clearId);
+    tracking->restore = [pill, clearId] {
+        try {
+            if (auto target = pill->grid.get()) pill->Show(target);
+        } catch (...) {
+        }
+        std::erase(t_pillHiddenBrushes, clearId);
+    };
+    // Before the first frame, so a new window never flashes a bubble that is off.
+    if (!TitleBubble::Shown()) {
+        try { pill->Hide(grid); } catch (...) {}
+    }
     tracking->timer = queue.CreateTimer();
     tracking->timer.Interval(std::chrono::milliseconds{60});
     tracking->timer.IsRepeating(true);
@@ -13567,7 +13734,18 @@ void ConfigureTabHover(Controls::Grid grid, muxc::TabViewItem tab,
             }
             try {
                 if (!target.IsLoaded()) return;
-                bool hovered = CursorOverTitlePill(target);
+                if (!TitleBubble::Shown()) {
+                    pill->Hide(target);
+                    pill->want = false;
+                    if (pill->fast) {
+                        pill->fast = false;
+                        timer.Interval(std::chrono::milliseconds{60});
+                    }
+                    pill->failures = 0;
+                    return;
+                }
+                pill->Show(target);
+                bool hovered = g_settings.titlePillHover && CursorOverTitlePill(target);
                 ULONGLONG now = GetTickCount64();
                 if (hovered != pill->want) {
                     pill->want = hovered;
@@ -15377,24 +15555,6 @@ void ProcessAllStylesFromSettings() {
         theme ? theme->themeResourceVariables : std::vector<PCWSTR>{});
 }
 
-// Seamless Title Bars' dock bubble switch, off: no fill or edge on the
-// title pill. Only the pill's own brushes go; the icon, folder name and
-// uptime run inside it are untouched, so the counter keeps ticking.
-void ApplyTitlePillBubbleOff() {
-    AddElementCustomizationRules(L"TabViewItem > Grid#LayoutRoot",
-                                 {L"Background=Transparent",
-                                  L"BorderBrush=Transparent",
-                                  L"BorderThickness=0"});
-    AddElementCustomizationRules(
-        L"TabViewItem > Grid#LayoutRoot@CommonStates",
-        {L"Background@Normal:=<SolidColorBrush Color=\"#000000\" Opacity=\"0\"/>",
-         L"Background@Selected:=<SolidColorBrush Color=\"#000000\" Opacity=\"0\"/>",
-         L"Background@PointerOver:=<SolidColorBrush Color=\"#000000\" Opacity=\"0\"/>",
-         L"Background@PointerOverSelected:=<SolidColorBrush Color=\"#000000\" Opacity=\"0\"/>",
-         L"Background@Pressed:=<SolidColorBrush Color=\"#000000\" Opacity=\"0\"/>",
-         L"Background@PressedSelected:=<SolidColorBrush Color=\"#000000\" Opacity=\"0\"/>"});
-}
-
 void UninitializeResourceVariables() {
     // Unregister color change handler.
     if (g_colorValuesChangedToken) {
@@ -15452,7 +15612,6 @@ constexpr WCHAR kTitleBarsStorageKey[] =
 
 struct Look {
     bool on = false;
-    bool bubble = true;
     bool unit[4] = {true, true, true, true};
     bool clock = false;
     WCHAR sep[8] = {};
@@ -15486,10 +15645,6 @@ struct Item {
     winrt::Windows::UI::Color brushColor{};
     bool brushSet = false;
     HWND hwnd = nullptr;
-    muxc::IconSource ownIcon{nullptr};       // Ours, while it is on the tab.
-    muxc::IconSource explorerIcon{nullptr};  // Explorer's, to put back.
-    std::wstring iconName;                   // The folder that was judged.
-    int64_t iconToken = 0;
 };
 
 thread_local std::vector<Item> t_items;
@@ -15601,17 +15756,6 @@ Look CurrentLook() {
     bool titleHidden =
         wcscmp(text, L"title") == 0 || wcscmp(text, L"both") == 0;
     fresher.on = stamp[0] && !stamp[1] && enabled && !titleHidden;
-
-    // The title pill box follows Seamless Title Bars' dock bubble switch:
-    // off there hides the pill's fill and edge here, while the folder name
-    // and its uptime run stay. A missing value, or that mod being off,
-    // keeps the theme's pill.
-    {
-        DWORD bubbleValue = 1;
-        if (ReadDword(kTitleBarsSettingsKey, L"titleDock.showBubble", &value))
-            bubbleValue = value;
-        fresher.bubble = !stamp[0] || stamp[1] || bubbleValue != 0;
-    }
 
     PCWSTR unitNames[4] = {L"uptime.showDays", L"uptime.showHours",
                            L"uptime.showMinutes", L"uptime.showSeconds"};
@@ -15873,158 +16017,6 @@ void RemoveRun(Item& item) {
     }
 }
 
-// A plain folder on a drive letter: no drive root, network path, known folder,
-// or folder with its own icon (Windows marks those read-only or system).
-bool IsPlainFolder(std::wstring path) {
-    if (path.size() < 4 || path[1] != L':' || path[2] != L'\\') {
-        return false;
-    }
-    while (path.size() > 3 && path.back() == L'\\') {
-        path.pop_back();
-    }
-    if (path.size() < 4) {
-        return false;
-    }
-    static const std::vector<std::wstring> known = [] {
-        std::vector<std::wstring> list;
-        for (const KNOWNFOLDERID* id :
-             {&FOLDERID_Desktop, &FOLDERID_Documents, &FOLDERID_Downloads,
-              &FOLDERID_Music, &FOLDERID_Pictures, &FOLDERID_Videos,
-              &FOLDERID_Profile}) {
-            PWSTR p = nullptr;
-            if (SUCCEEDED(SHGetKnownFolderPath(*id, KF_FLAG_DONT_VERIFY,
-                                               nullptr, &p))) {
-                list.push_back(p);
-            }
-            CoTaskMemFree(p);
-        }
-        return list;
-    }();
-    for (auto const& k : known) {
-        if (_wcsicmp(k.c_str(), path.c_str()) == 0) {
-            return false;
-        }
-    }
-    DWORD a = GetFileAttributesW(path.c_str());
-    return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY) &&
-           !(a & (FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_SYSTEM));
-}
-
-// Windows' folder icon, loaded in this process so that an icon theme's
-// redirection of imageres.dll applies to it.
-muxc::IconSource ThemedFolderIcon() {
-    constexpr int kSide = 64;
-    HMODULE module = LoadLibraryExW(
-        L"imageres.dll", nullptr,
-        LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE |
-            LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (!module) {
-        return nullptr;
-    }
-    HICON icon = (HICON)LoadImageW(module, MAKEINTRESOURCEW(3), IMAGE_ICON,
-                                   kSide, kSide, LR_DEFAULTCOLOR);
-    FreeLibrary(module);
-    if (!icon) {
-        return nullptr;
-    }
-    BITMAPINFO bi{};
-    bi.bmiHeader = {sizeof(bi.bmiHeader), kSide, -kSide, 1, 32, BI_RGB};
-    void* bits = nullptr;
-    HDC dc = CreateCompatibleDC(nullptr);
-    HBITMAP dib =
-        dc ? CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0)
-           : nullptr;
-    muxc::IconSource result{nullptr};
-    if (dib) {
-        HGDIOBJ old = SelectObject(dc, dib);
-        // On a zeroed 32-bit bitmap this gives premultiplied pixels.
-        bool drawn = DrawIconEx(dc, 0, 0, icon, kSide, kSide, 0, nullptr,
-                                DI_NORMAL);
-        GdiFlush();
-        if (drawn) {
-            try {
-                Media::Imaging::WriteableBitmap bitmap(kSide, kSide);
-                auto buffer = bitmap.PixelBuffer();
-                if (buffer.Capacity() >= kSide * kSide * 4) {
-                    memcpy(buffer.data(), bits, kSide * kSide * 4);
-                    buffer.Length(kSide * kSide * 4);
-                    bitmap.Invalidate();
-                    muxc::ImageIconSource source;
-                    source.ImageSource(bitmap);
-                    result = source;
-                }
-            } catch (...) {
-                Wh_Log(L"Error %08X", winrt::to_hresult());
-            }
-        }
-        SelectObject(dc, old);
-        DeleteObject(dib);
-    }
-    if (dc) {
-        DeleteDC(dc);
-    }
-    DestroyIcon(icon);
-    return result;
-}
-
-void RestoreIcon(Item& item) {
-    if (item.ownIcon) {
-        try {
-            auto tab = item.tab.get();
-            if (tab && tab.IconSource() == item.ownIcon) {
-                tab.IconSource(item.explorerIcon);
-            }
-        } catch (...) {
-            Wh_Log(L"Error %08X", winrt::to_hresult());
-        }
-    }
-    item.ownIcon = nullptr;
-    item.explorerIcon = nullptr;
-    item.iconName.clear();
-}
-
-// Explorer sets its own icon on every folder change, which is what shows that
-// the tab needs another look.
-void UpdateIcon(Item& item, muxc::TabViewItem const& tab,
-                muxc::TextBlock const& text) {
-    if (!g_settings.titleFolderIcon) {
-        RestoreIcon(item);
-        return;
-    }
-    auto current = tab.IconSource();
-    if (!current) {
-        return;
-    }
-    // The folder name without our uptime run.
-    std::wstring name;
-    for (auto const& part : text.Inlines()) {
-        auto run = part.try_as<winrt::Microsoft::UI::Xaml::Documents::Run>();
-        if (run && run != item.run) {
-            name += run.Text();
-        }
-    }
-    bool ours = item.ownIcon && current == item.ownIcon;
-    if (name == item.iconName &&
-        (ours || (!item.ownIcon && current == item.explorerIcon))) {
-        return;
-    }
-    item.iconName = name;
-    if (!ours) {
-        item.explorerIcon = current;
-    }
-    bool plain = IsPlainFolder(name);
-    if (plain && ours) {
-        return;
-    }
-    // Set before the tab's property, which calls back into here.
-    item.ownIcon = plain ? ThemedFolderIcon() : nullptr;
-    if (item.ownIcon) {
-        tab.IconSource(item.ownIcon);
-    } else if (ours) {
-        tab.IconSource(item.explorerIcon);
-    }
-}
-
 void UpdateItem(Item& item, const Look& look, ULONGLONG now) {
     auto tab = item.tab.get();
     auto tb = item.text.get();
@@ -16039,9 +16031,7 @@ void UpdateItem(Item& item, const Look& look, ULONGLONG now) {
         item.text = winrt::make_weak(tb);
     }
 
-    UpdateIcon(item, tab, tb);
-
-    if (!look.on || !g_settings.titleUptime) {
+    if (!look.on) {
         RemoveRun(item);
         return;
     }
@@ -16089,22 +16079,6 @@ void UpdateItem(Item& item, const Look& look, ULONGLONG now) {
 
 void Tick() {
     Look look = CurrentLook();
-    // The title pill bubble follows Seamless Title Bars' dock bubble switch.
-    // Turning it back on re-applies the theme styles first; turning it off
-    // puts the no-fill override on top of them. The uptime run below is not
-    // part of the pill box and keeps ticking either way.
-    static thread_local int bubbleApplied = -1;
-    int wantBubble = look.bubble ? 1 : 0;
-    if (bubbleApplied != wantBubble) {
-        try {
-            if (bubbleApplied >= 0) ProcessAllStylesFromSettings();
-            if (!look.bubble) ApplyTitlePillBubbleOff();
-        } catch (...) {
-            Wh_Log(L"Error %08X", winrt::to_hresult());
-        }
-        bubbleApplied = wantBubble;
-    }
-    InterlockedExchange(&g_titlePillBubbleOn, wantBubble);
     ULONGLONG now = NowFt();
     for (size_t i = 0; i < t_items.size();) {
         auto& item = t_items[i];
@@ -16149,8 +16123,7 @@ void EnsureTimer() {
 }  // namespace TitleUptime
 
 void TitleUptimeTrack(PCWSTR type, FrameworkElement const& element) {
-    if ((!g_settings.titleUptime && !g_settings.titleFolderIcon) || !type ||
-        !wcsstr(type, L"TabViewItem")) {
+    if (!g_settings.titleUptime || !type || !wcsstr(type, L"TabViewItem")) {
         return;
     }
     try {
@@ -16172,24 +16145,6 @@ void TitleUptimeTrack(PCWSTR type, FrameworkElement const& element) {
         TitleUptime::Item item;
         item.tab = winrt::make_weak(tab);
         item.hwnd = hwnd;
-        item.iconToken = tab.RegisterPropertyChangedCallback(
-            muxc::TabViewItem::IconSourceProperty(),
-            [](winrt::Microsoft::UI::Xaml::DependencyObject const& sender,
-               winrt::Microsoft::UI::Xaml::DependencyProperty const&) {
-                try {
-                    auto changed = sender.try_as<muxc::TabViewItem>();
-                    for (auto& item : TitleUptime::t_items) {
-                        if (changed && item.tab.get() == changed) {
-                            if (auto text = item.text.get()) {
-                                TitleUptime::UpdateIcon(item, changed, text);
-                            }
-                            break;
-                        }
-                    }
-                } catch (...) {
-                    Wh_Log(L"Error %08X", winrt::to_hresult());
-                }
-            });
         TitleUptime::t_items.push_back(std::move(item));
         TitleUptime::EnsureTimer();
     } catch (...) {
@@ -16209,19 +16164,6 @@ void TitleUptimeStopForCurrentThread() {
     TitleUptime::t_timer = nullptr;
     for (auto& item : TitleUptime::t_items) {
         TitleUptime::RemoveRun(item);
-        if (item.iconToken) {
-            try {
-                if (auto tab = item.tab.get()) {
-                    tab.UnregisterPropertyChangedCallback(
-                        muxc::TabViewItem::IconSourceProperty(),
-                        item.iconToken);
-                }
-            } catch (...) {
-                Wh_Log(L"Error %08X", winrt::to_hresult());
-            }
-            item.iconToken = 0;
-        }
-        TitleUptime::RestoreIcon(item);
     }
     TitleUptime::t_items.clear();
 }
@@ -18964,6 +18906,19 @@ void FadeTree(HDC hdc, const RECT& rc) {
     DeleteDC(mem);
 }
 
+// The clip region the list window really has, as its bounding box.
+// False when it has none. The clip recorded in State is not enough on
+// its own: Explorer layout passes take the region off again without
+// telling us, and trusting the record then left the square list showing
+// under the rounded dock, its fill hanging below the bottom border.
+bool TreeClipOn(HWND tree, const RECT& clip) {
+    RECT box = {};
+    if (GetWindowRgnBox(tree, &box) == ERROR) {
+        return false;
+    }
+    return EqualRect(&box, &clip);
+}
+
 // The open dock eased toward the folded square: the card shrinks to it, the
 // fold button moves to its folded spot, the list slides a little left and is
 // clipped to the card. The pane keeps its width the whole time, so nothing in
@@ -19008,7 +18963,9 @@ void FoldApply(HWND ntc, const State& state, const Layout& layout) {
         if (IsRectEmpty(&clip)) {
             clip = {};
         }
-        if (!state.foldRgn || !EqualRect(&clip, &state.foldClip)) {
+        // Check the window itself, not only the recorded clip: a layout
+        // pass may have taken the region off since it was last set.
+        if (!TreeClipOn(tree, clip)) {
             HRGN rgn = CreateRectRgnIndirect(&clip);
             if (rgn && SetWindowRgn(tree, rgn, TRUE)) {
                 UpdateState(ntc, [&](State& s) {
@@ -19017,8 +18974,11 @@ void FoldApply(HWND ntc, const State& state, const Layout& layout) {
                 });
                 InvalidateRect(ntc, nullptr, FALSE);
                 InvalidateRect(tree, nullptr, FALSE);
-            } else if (rgn) {
-                DeleteObject(rgn);
+            } else {
+                Wh_Log(L"Side list clip failed: %08X", (DWORD)GetLastError());
+                if (rgn) {
+                    DeleteObject(rgn);
+                }
             }
         }
         int alpha = folding ? FoldAlpha() : -1;
@@ -19281,7 +19241,10 @@ bool ListOutOfStep(HWND ntc, const State& state, const Layout& layout) {
         if (IsRectEmpty(&clip)) {
             clip = {};
         }
-        return !state.foldRgn || !EqualRect(&clip, &state.foldClip);
+        // The window's own region, not the recorded clip: a layout pass
+        // may have taken the region off since it was last set, which the
+        // record alone would never notice.
+        return !TreeClipOn(state.tree, clip);
     }
     return state.foldRgn;
 }
@@ -19769,6 +19732,20 @@ LRESULT CALLBACK TreeProc(HWND hWnd,
                           DWORD_PTR dwRefData) {
     HWND ntc = (HWND)dwRefData;
     switch (uMsg) {
+        case WM_PAINT: {
+            // A layout pass takes the clip region off again and the
+            // recorded clip does not notice. Ask for a refit, which
+            // checks the window itself and puts the clip back before
+            // the next paint, so the square list cannot stay hanging
+            // below the dock's bottom border.
+            State state;
+            if (GetState(ntc, &state) && state.foldRgn &&
+                !TreeClipOn(hWnd, state.foldClip)) {
+                PostRefit(ntc);
+            }
+            break;
+        }
+
         case WM_WINDOWPOSCHANGING: {
             auto* pos = (WINDOWPOS*)lParam;
             if ((pos->flags & (SWP_NOMOVE | SWP_NOSIZE)) !=
@@ -22622,7 +22599,6 @@ void LoadSettings() {
     }
 
     g_settings.titleUptime = Wh_GetIntSetting(L"titleUptime");
-    g_settings.titleFolderIcon = Wh_GetIntSetting(L"titleFolderIcon");
 
     g_settings.titlePillHover = Wh_GetIntSetting(L"titlePillHover");
     {
@@ -22909,6 +22885,7 @@ void ModUninit() {
     DeleteAlphaBrush();
 
     TitleUptime::SaveBornTimes();
+    TitleBubble::Close();
 }
 
 void ModSettingsChanged() {
@@ -103302,9 +103279,7 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_TIMER:
             if (wParam == kSetTimerId) {
                 if (!Set_StepWindowAnim(*w)) return 0;  // closed: w is freed
-                // Ending the close animation can also end here with w gone
-                // (WM_NCDESTROY resets g_setWin); only tick a live window.
-                if (g_setWin && g_setWin.get() == w && !w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
+                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;
