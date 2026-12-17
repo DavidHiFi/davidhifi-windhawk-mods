@@ -5,7 +5,7 @@
       "id": "acrylic-color-glows",
       "name": "Acrylic Color Glows",
       "version": "0.5.0",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "animate": "all",
         "applications[0]": "explorer.exe",
