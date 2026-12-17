@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.88
+// @version         0.5.89
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs, Fernweh2026
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -232523,7 +232523,26 @@ void TitleApp(HWND h) {
             return;
         }
     auto m = g_winMeta.find(h);
-    if (m == g_winMeta.end() || m->second.exe.empty()) return;
+    if (m == g_winMeta.end() || m->second.exe.empty()) {
+        // No meta yet: an empty src and alt made every such window share one icon
+        // cache slot, so the pill kept the first app's icon (owner, 2026-12-18).
+        DWORD pid = 0;
+        GetWindowThreadProcessId(h, &pid);
+        if (HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid)) {
+            wchar_t b[1024];
+            DWORD n = ARRAYSIZE(b);
+            if (QueryFullProcessImageNameW(p, 0, b, &n)) g_titleAlt.assign(b, n);
+            CloseHandle(p);
+        }
+        if (g_titleAlt.empty() || IsModHost(Lower(g_titleAlt))) {
+            g_titleAlt.clear();
+            g_titleSrc = L"win:" + std::to_wstring((UINT_PTR)h);
+            return;
+        }
+        g_titleApp = FileDescription(g_titleAlt);
+        if (g_titleApp.empty()) g_titleApp = StripExt(FileName(g_titleAlt));
+        return;
+    }
     if (IsModHost(Lower(m->second.exe))) {
         g_titleSrc = L"win:" + std::to_wstring((UINT_PTR)h);
         g_titleApp = ModWindowName(m->second.mod, h);
