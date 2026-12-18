@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.4.7
+// @version         1.4.8
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -79,6 +79,11 @@ switch, so you only turn on what you want.
   restarts (sign out and back in).
 - Spotify options marked with * need a Spotify restart.
 - Changing the native frames app list needs those apps restarted.
+
+## What's new in 1.4.8
+- The right-click menu now stays hidden until all its rows are drawn, then shows in
+  one go. The empty glass box that flashed for a split second before the rows came
+  in is gone, and the same goes for its side menus.
 
 ## What's new in 1.4.7
 - The right-click menu opens at once with its rows already in it. Before, an empty
@@ -620,7 +625,7 @@ This mod merges and keeps every option of:
     $description: "Space above and below each row of the right-click menu. 2 to 8 (Suggested: 2)."
   - fade: false
     $name: Fade the menu in
-    $description: "Off, the menu opens at once with its rows in place. On, Windows fades it in, which can show an empty box for a split second. Suggested: off."
+    $description: "Off, the menu waits until its rows are drawn and then shows in one go. On, Windows fades it in, which can show an empty box for a split second. Suggested: off."
   - nativeItems: true
     $name: Include the window's own items
     $description: "Adds what this window itself offers to the right-click menu: pin to Start, app commands and so on. Each window gets its own list."
@@ -12535,6 +12540,12 @@ using GetThemeClass_t = HRESULT(WINAPI*)(HTHEME, LPWSTR, INT);
 static ID2D1Factory* g_factory = nullptr;
 static HDC g_hoverDC = nullptr, g_sepDC = nullptr;
 static UINT g_edgesMsg = 0;
+// Set while a menu opened without the fade is tracking: its windows stay cloaked until their
+// first paint is done, so the empty glass never shows on its own.
+static BOOL g_cloakUntilDrawn = FALSE;
+static const WCHAR* const kCloakProp = L"SeamlessMenuCloaked";
+constexpr UINT_PTR kUncloakTimer = 0x6D55;
+constexpr UINT kUncloakFallbackMs = 150;
 
 static decltype(&DrawThemeBackground) DrawThemeBackground_orig = nullptr;
 static decltype(&DrawThemeBackgroundEx) DrawThemeBackgroundEx_orig = nullptr;
@@ -12723,6 +12734,22 @@ static VOID PlaceSubmenu(HWND hWnd, WINDOWPOS* wp)
         wp->x = (toLeft >= mi.rcWork.left) ? toLeft : (toRight + w <= mi.rcWork.right ? toRight : wp->x);
 }
 
+static VOID CloakMenu(HWND hWnd)
+{
+    if (!g_cloakUntilDrawn || GetPropW(hWnd, kCloakProp)) return;
+    BOOL on = TRUE;
+    if (SUCCEEDED(DwmSetWindowAttribute(hWnd, DWMWA_CLOAK, &on, sizeof(on))))
+        SetPropW(hWnd, kCloakProp, (HANDLE)1);
+}
+static VOID UncloakMenu(HWND hWnd)
+{
+    KillTimer(hWnd, kUncloakTimer);
+    if (!RemovePropW(hWnd, kCloakProp)) return;
+    GdiFlush();
+    BOOL off = FALSE;
+    DwmSetWindowAttribute(hWnd, DWMWA_CLOAK, &off, sizeof(off));
+}
+
 static const WCHAR* const kEdgeTicksProp = L"SeamlessMenuEdgeTicks";
 constexpr UINT kEdgeTickMs = 50;
 constexpr INT kEdgeTicksMin = 12, kEdgeTicksMax = 40;   // 0.6 s, or 2 s while a line is missing
@@ -12739,8 +12766,11 @@ static LRESULT CALLBACK MenuProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
         else SetPropW(hWnd, kEdgeTicksProp, (HANDLE)(INT_PTR)ticks);
         return 0;
     }
+    if (msg == WM_TIMER && wParam == kUncloakTimer) { UncloakMenu(hWnd); return 0; }
     if (msg == WM_NCDESTROY) {
         KillTimer(hWnd, kSubclassId);
+        KillTimer(hWnd, kUncloakTimer);
+        RemovePropW(hWnd, kCloakProp);
         RemovePropW(hWnd, kEdgeTicksProp);
         RemoveWindowSubclass(hWnd, MenuProc, kSubclassId);
         return DefSubclassProc(hWnd, msg, wParam, lParam);
@@ -12750,11 +12780,17 @@ static LRESULT CALLBACK MenuProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
     if (msg == WM_NCPAINT)
         ApplyEffects(hWnd);
     LRESULT result = DefSubclassProc(hWnd, msg, wParam, lParam);
-    if (msg == WM_CREATE)
+    if (msg == WM_CREATE) {
         ApplyEffects(hWnd);
+        CloakMenu(hWnd);
+    }
+    if (msg == WM_PAINT && GetPropW(hWnd, kCloakProp))
+        UncloakMenu(hWnd);   // the rows are drawn now: show the whole menu in one frame
     if (msg == WM_NCPAINT || msg == WM_PAINT)
         PostMessageW(hWnd, g_edgesMsg, 0, 0);
     if (msg == WM_WINDOWPOSCHANGED && lParam && (reinterpret_cast<WINDOWPOS*>(lParam)->flags & SWP_SHOWWINDOW)) {
+        // Never leave a menu hidden if Windows skips the paint.
+        if (GetPropW(hWnd, kCloakProp)) SetTimer(hWnd, kUncloakTimer, kUncloakFallbackMs, nullptr);
         PostMessageW(hWnd, g_edgesMsg, 0, 0);
         RemovePropW(hWnd, kEdgeTicksProp);
         SetTimer(hWnd, kSubclassId, kEdgeTickMs, nullptr);
@@ -12772,6 +12808,7 @@ static VOID OnMenuCreated(HWND hWnd)
     SetPropW(hWnd, kSkinProp, (HANDLE)1);
     SetWindowSubclass(hWnd, MenuProc, kSubclassId, 0);
     ApplyEffects(hWnd);
+    CloakMenu(hWnd);
 }
 
 // Delivered synchronously on this thread during the menu window's creation, before
@@ -12795,18 +12832,24 @@ static HHOOK InstallMenuCbtHook()
 static BOOL WINAPI TrackPopupMenu_hook(HMENU m, UINT f, INT x, INT y, INT r, HWND h, const RECT* rc)
 {
     SeamlessMenuRoom::BeginTrack();
+    BOOL prevCloak = g_cloakUntilDrawn;
+    g_cloakUntilDrawn = (f & TPM_NOANIMATION) != 0;
     HHOOK cbt = InstallMenuCbtHook();
     BOOL ret = TrackPopupMenu_orig(m, f, x, y, r, h, rc);
     if (cbt) UnhookWindowsHookEx(cbt);
+    g_cloakUntilDrawn = prevCloak;
     SeamlessMenuRoom::EndTrack();
     return ret;
 }
 static BOOL WINAPI TrackPopupMenuEx_hook(HMENU m, UINT f, INT x, INT y, HWND h, LPTPMPARAMS p)
 {
     SeamlessMenuRoom::BeginTrack();
+    BOOL prevCloak = g_cloakUntilDrawn;
+    g_cloakUntilDrawn = (f & TPM_NOANIMATION) != 0;
     HHOOK cbt = InstallMenuCbtHook();
     BOOL ret = TrackPopupMenuEx_orig(m, f, x, y, h, p);
     if (cbt) UnhookWindowsHookEx(cbt);
+    g_cloakUntilDrawn = prevCloak;
     SeamlessMenuRoom::EndTrack();
     return ret;
 }
@@ -13264,7 +13307,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"gameGuard.skip", L"Also skip these apps", L"Extra apps to leave alone, written the same way.", L"", {}, 0, 100, 3, L"Game guard"},
 {K::Check, L"dockMenu.compact", L"Short menu", L"Keeps the everyday rows in the menu and puts the rest in side menus. Turn off for one long list with every row in view.", L"1", {}, 0, 100, 0, L"Title bar menu"},
 {K::Number, L"dockMenu.rowSpacing", L"Row spacing (px)", L"Space above and below each row of the right-click menu. 2 to 8 (Suggested: 2).", L"2", {}, 2, 8, 0, L"Title bar menu"},
-{K::Check, L"dockMenu.fade", L"Fade the menu in", L"Off, the menu opens at once with its rows in place. On, Windows fades it in, which can show an empty box for a split second. Suggested: off.", L"0", {}, 0, 100, 0, L"Title bar menu"},
+{K::Check, L"dockMenu.fade", L"Fade the menu in", L"Off, the menu waits until its rows are drawn and then shows in one go. On, Windows fades it in, which can show an empty box for a split second. Suggested: off.", L"0", {}, 0, 100, 0, L"Title bar menu"},
 {K::Check, L"dockMenu.nativeItems", L"Include the window's own items", L"Adds what this window itself offers to the right-click menu: pin to Start, app commands and so on. Each window gets its own list.", L"1", {}, 0, 100, 0, L"Title bar menu"},
 {K::Check, L"dockMenu.trayRows", L"Tray and window rows", L"Minimize to tray, always minimize this app to tray, open this app in the tray, and the title dock switch for this window. The choices are remembered per app and window type.", L"1", {}, 0, 100, 0, L"Title bar menu"},
 {K::Check, L"dockMenu.sizeRows", L"Size rows", L"Size presets and the original size.", L"1", {}, 0, 100, 0, L"Title bar menu"},
@@ -13280,7 +13323,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"trayMinimize.enabled", L"Minimize to tray", L"Windows you send to the tray get their own tray icon, and a click brings them back. Turn off to leave the tray to another app.", L"1", {}, 0, 100, 0, L"Tray"},
 {K::Check, L"dockMenu.compact", L"Short menu", L"Keeps the everyday rows in the menu and puts the rest in side menus. Turn off for one long list with every row in view.", L"1", {}, 0, 100, 3, L"Title bar menu"},
 {K::Number, L"dockMenu.rowSpacing", L"Row spacing (px)", L"Space above and below each row of the right-click menu. 2 to 8 (Suggested: 2).", L"2", {}, 2, 8, 3, L"Title bar menu"},
-{K::Check, L"dockMenu.fade", L"Fade the menu in", L"Off, the menu opens at once with its rows in place. On, Windows fades it in, which can show an empty box for a split second. Suggested: off.", L"0", {}, 0, 100, 3, L"Title bar menu"},
+{K::Check, L"dockMenu.fade", L"Fade the menu in", L"Off, the menu waits until its rows are drawn and then shows in one go. On, Windows fades it in, which can show an empty box for a split second. Suggested: off.", L"0", {}, 0, 100, 3, L"Title bar menu"},
 {K::Check, L"dockMenu.nativeItems", L"Include the window's own items", L"Adds what this window itself offers to the right-click menu: pin to Start, app commands and so on. Each window gets its own list.", L"1", {}, 0, 100, 3, L"Title bar menu"},
 {K::Check, L"dockMenu.trayRows", L"Tray and window rows", L"Minimize to tray, always minimize this app to tray, open this app in the tray, and the title dock switch for this window. The choices are remembered per app and window type.", L"1", {}, 0, 100, 3, L"Title bar menu"},
 {K::Check, L"dockMenu.sizeRows", L"Size rows", L"Size presets and the original size.", L"1", {}, 0, 100, 3, L"Title bar menu"},
