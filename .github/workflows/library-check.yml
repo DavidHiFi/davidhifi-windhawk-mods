@@ -3,7 +3,7 @@ name: Library check
 # Runs every mod in mods/local through the same validator and compile test the
 # official Windhawk mod library uses, so a mod is known to be ready before it is
 # submitted there. Only real faults fail the job: an x86 or x64 compile error
-# or a settings error on the Windhawk the Workshop ships on (2.0). Library-only
+# or a settings error on the Windhawk these mods target (2.0). Library-only
 # rules, warnings, ARM64-only errors and older-Windhawk failures show in the
 # summary as "not ready to submit".
 

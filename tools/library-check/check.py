@@ -11,8 +11,8 @@ Each mod gets one of three results:
   warn  works, but not ready to submit: a library-only rule (the author and
         github lines our forks keep on purpose, lengths, preview links), a
         compile warning, an ARM64-only error, or a failure on an older Windhawk
-        than the one the Workshop ships on.
-  FAIL  a real fault: on the Windhawk the Workshop ships on (--gate) the mod
+        than the one these mods target.
+  FAIL  a real fault: on the Windhawk these mods target (--gate) the mod
         does not compile for x86 or x64 or its settings do not parse, or a
         check could not run at all.
 The job fails only on FAIL.
@@ -99,7 +99,7 @@ def grade(args, ok, warned, problems):
     if ok:
         return 'warn' if warned else 'pass'
     if not args.gate:
-        problems.insert(0, 'fails on this older Windhawk; the Workshop ships on 2.0')
+        problems.insert(0, 'fails on this older Windhawk; these mods target 2.0')
         return 'warn'
     if only_arm64(problems):
         problems.insert(0, 'ARM64 build only')
@@ -157,7 +157,7 @@ def main():
     parser.add_argument('--label', default='')
     parser.add_argument('--only', default='')
     parser.add_argument('--gate', action='store_true',
-                        help='the Windhawk the Workshop ships on: compile errors fail')
+                        help='the Windhawk these mods target: compile errors fail')
     args = parser.parse_args()
     args.only = {x for x in re.split(r'[\s,]+', args.only) if x}
 
