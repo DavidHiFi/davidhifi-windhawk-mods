@@ -2,7 +2,7 @@
 // @id              seamless-explorer-search
 // @name            Seamless Explorer Search
 // @description     File Explorer's search box searches the Seamless File Indexer, plus a quick search pop-up for any folder or Open and Save window
-// @version         2.3.9
+// @version         2.3.10
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -53,6 +53,14 @@ on your drives.
 - Files open as you, without admin rights, even though Windhawk runs elevated.
 - Catppuccin Mocha look with frosted glass and a blue to mauve gradient on the
   selected row. Every option is in the settings window: click the tray icon.
+
+## What's new in 2.3.10
+
+- Every letter typed in File Explorer's top-right search box now goes to the
+  Seamless File Indexer. Before, only the first letter did: once the pop-up had
+  the keyboard, Explorer lost track of which window the box was in and sent the
+  next letters to Windows Search, which showed its slow "index is not running"
+  page and closed the pop-up.
 
 ## What's new in 2.3.9
 
@@ -3225,7 +3233,10 @@ static void OnBoxOpen(HWND top, const std::wstring& text) {
         Trace(L"tool: shown, visible=%d, foreground is pop-up=%d", p.visible ? 1 : 0,
               GetForegroundWindow() == p.hwnd ? 1 : 0);
     }
-    if (!text.empty()) EditQuery(text);
+    // Explorer reports the box text a moment late, so letters typed in the pop-up meanwhile
+    // would be lost to an older, shorter copy.
+    if (!text.empty() && !(p.query.size() > text.size() && p.query.compare(0, text.size(), text) == 0))
+        EditQuery(text);
 }
 
 // ---------------------------------------------------------------------------
@@ -4770,6 +4781,27 @@ static HWND ThisWindow() {
     return pid == GetCurrentProcessId() && ClassIs(fg, L"CabinetWClass") ? fg : nullptr;
 }
 
+// The window the box last handed text to. Once the pop-up has the keyboard, neither the focus
+// nor the foreground points at the Explorer window any more, yet the box keeps reporting
+// letters typed a moment earlier: those still belong to the pop-up, not to Windows Search.
+static std::atomic<HWND> g_lastTop{nullptr};
+static std::atomic<ULONGLONG> g_lastTopAt{0};
+
+static void RememberTop(HWND top) {
+    g_lastTop = top;
+    g_lastTopAt = GetTickCount64();
+}
+
+static HWND BoxWindow() {
+    if (HWND top = ThisWindow()) return top;
+    HWND last = g_lastTop;
+    if (!last || GetTickCount64() - g_lastTopAt > 30000 || !IsWindow(last) || !ClassIs(last, L"CabinetWClass"))
+        return nullptr;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(last, &pid);
+    return pid == GetCurrentProcessId() ? last : nullptr;
+}
+
 // 'SLB' to the tool: [UINT64 window][text][0]. True when the tool took it.
 static bool SendToTool(HWND tool, HWND top, const std::wstring& typed) {
     DWORD pid = 0;
@@ -4859,6 +4891,7 @@ static void GotFocus_hook(void* self, void* sender, void* args) {
     HWND tool = ToolWindow();
     HWND top = tool ? ThisWindow() : nullptr;
     bool took = top && SendToTool(tool, top, L"");
+    if (took) RememberTop(top);
     Trace(L"explorer: tool=%p window=%p took=%d", tool, top, took ? 1 : 0);
 }
 
@@ -4878,6 +4911,7 @@ static void SetFocusState_hook(void* self, bool focused) {
     HWND tool = ToolWindow();
     HWND top = tool ? ThisWindow() : nullptr;
     bool took = top && SendToTool(tool, top, L"");
+    if (took) RememberTop(top);
     Trace(L"explorer: tool=%p window=%p took=%d", tool, top, took ? 1 : 0);
 }
 
@@ -4888,10 +4922,11 @@ static void SearchText_hook(void* self, HSTRING* text) {
     PCWSTR raw = text && *text ? g_rawBuf(*text, &len) : nullptr;
     if (raw && len) {
         HWND tool = ToolWindow();
-        HWND top = tool ? ThisWindow() : nullptr;
+        HWND top = tool ? BoxWindow() : nullptr;
         bool took = top && SendToTool(tool, top, std::wstring(raw, len));
         Trace(L"explorer: box text %u chars, tool=%p window=%p took=%d", len, tool, top, took ? 1 : 0);
         if (took) {
+            RememberTop(top);
             HSTRING none = nullptr;  // The text went to the pop-up: Windows Search never starts.
             SearchText_orig(self, &none);
             return;
