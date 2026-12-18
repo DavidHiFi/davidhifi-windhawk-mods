@@ -732,7 +732,7 @@
       "state": "on"
     },
     {
-      "id": "local@recast",
+      "id": "local@seamless-bulk-rename",
       "name": "Recast",
       "tagline": "Rename many files at once with a stack of rules and a live before and after list.",
       "accent": "#CBA6F7",
@@ -742,9 +742,7 @@
       "members": [
         "local@seamless-bulk-rename"
       ],
-      "replaces": [
-        "local@seamless-bulk-rename"
-      ],
+      "replaces": [],
       "includes": [
         "windhawk.exe",
         "explorer.exe"
