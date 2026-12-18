@@ -120,7 +120,11 @@
         "splash": "glass",
         "styleConstants[0]": "",
         "theme": "SeamlessMocha",
-        "themeResourceVariables[0]": ""
+        "themeResourceVariables[0]": "SystemControlFocusVisualDefaultBrush@Dark:=<SolidColorBrush Color=\"#FF89B4FA\"/>",
+        "themeResourceVariables[1]": "SystemControlFocusVisualPrimaryBrush@Dark:=<SolidColorBrush Color=\"#FF89B4FA\"/>",
+        "themeResourceVariables[2]": "SystemControlFocusVisualSecondaryBrush@Dark:=<SolidColorBrush Color=\"#FFCBA6F7\"/>",
+        "themeResourceVariables[3]": "FocusStrokeColorOuter@Dark:=<SolidColorBrush Color=\"#FF89B4FA\"/>",
+        "themeResourceVariables[4]": "FocusStrokeColorInner@Dark:=<SolidColorBrush Color=\"#FFCBA6F7\"/>"
       }
     }
   ]

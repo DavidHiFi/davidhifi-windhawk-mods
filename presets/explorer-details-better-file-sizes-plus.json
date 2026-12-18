@@ -7,6 +7,17 @@
       "settings": {
         "calculateFolderSizes": "everything",
         "disableKbOnlySizes": "1",
+        "mediaColumns.aspectRatio": 1,
+        "mediaColumns.autoColumns": 1,
+        "mediaColumns.autoLength": 1,
+        "mediaColumns.everywhere": 0,
+        "mediaColumns.images": 1,
+        "mediaColumns.ratioFormat": "ratio",
+        "mediaColumns.resolution": 1,
+        "mediaColumns.resolutionFormat": "spaced",
+        "mediaColumns.snap": 1,
+        "mediaColumns.snapRange": 1,
+        "mediaColumns.videos": 1,
         "sortSizesMixFolders": 1,
         "useIecTerms": 0
       }
