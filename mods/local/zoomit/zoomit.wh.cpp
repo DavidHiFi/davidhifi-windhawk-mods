@@ -2,7 +2,7 @@
 // @id              zoomit
 // @name            ZoomIt
 // @description     Zoom, draw and read text bigger under the mouse with a hotkey, like Sysinternals ZoomIt
-// @version         1.4.2
+// @version         1.4.3
 // @author          DavidHiFi, Math Shamenson
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -173,18 +173,18 @@ Shamenson. MIT.
   $name: Text size (pixels)
 - fontBold: false
   $name: Bold text
-- caretGradient: true
+- caretGradient: false
   $name: Gradient caret
-  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone."
-- caretTop: "#89B4FA"
+  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the ordinary Windows cursor."
+- caretTop: "#CDD6F4"
   $name: Caret top color
   $description: "In hexadecimal, like #89B4FA (Catppuccin blue)."
-- caretBottom: "#CBA6F7"
+- caretBottom: "#CDD6F4"
   $name: Caret bottom color
   $description: "In hexadecimal, like #CBA6F7 (Catppuccin mauve)."
-- caretWidth: 2
+- caretWidth: 1
   $name: Caret width
-  $description: "1 to 4 pixels (Suggested: 2)."
+  $description: "1 to 4 pixels (Suggested: 1)."
 - caretGap: 3
   $name: Caret gap
   $description: "2 to 4 pixels (Suggested: 3). The space between the caret and the text, so it never touches a letter."
@@ -448,6 +448,7 @@ static void RiceCaret_Load() {
     c.grad = Wh_GetIntSetting(L"caretGradient") != 0;
     c.blink = Wh_GetIntSetting(L"caretBlink") != 0;
     c.width = Wh_GetIntSetting(L"caretWidth");
+    if (!c.grad) c.width = 1;  // The ordinary Windows cursor.
     c.gap = Wh_GetIntSetting(L"caretGap");
     if (c.width < 1) c.width = 1;
     if (c.width > 4) c.width = 4;
@@ -502,7 +503,7 @@ static void RiceCaret_Draw(ID2D1RenderTarget* rt, float x, float top, float bott
     }
     if (br) {
         br->SetOpacity(opacity);
-        float rad = w / 2;
+        float rad = g_rcCfg.grad ? w / 2 : 0;  // Square ends, like the Windows cursor.
         rt->FillRoundedRectangle(D2D1::RoundedRect(r, rad, rad), br);
     }
     if (grad) grad->Release();
@@ -515,7 +516,7 @@ static void RiceCaret_DrawSolid(ID2D1RenderTarget* rt, float x, float top, float
     float w = RiceCaret_W(scale);
     ID2D1SolidColorBrush* br = nullptr;
     if (SUCCEEDED(rt->CreateSolidColorBrush(D2D1::ColorF(rgb, opacity), &br)) && br) {
-        float rad = w / 2;
+        float rad = g_rcCfg.grad ? w / 2 : 0;  // Square ends, like the Windows cursor.
         rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x, top, x + w, bottom), rad, rad), br);
         br->Release();
     }

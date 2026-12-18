@@ -361,7 +361,7 @@
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-uiaccess.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.4.2"
+    "version": "1.4.3"
   },
   "lock-screen-live-wallpaper": {
     "disabled": false,

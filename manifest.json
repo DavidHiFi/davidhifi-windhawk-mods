@@ -1,7 +1,7 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-18T22:08:07+08:00",
+  "generatedAt": "2026-12-18T22:33:39+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 48,
@@ -525,7 +525,7 @@
       "name": "ZoomIt",
       "author": "DavidHiFi, Math Shamenson",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.4.2",
+      "version": "1.4.3",
       "license": "",
       "origin": "local",
       "upstream": "",
