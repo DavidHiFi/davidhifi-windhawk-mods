@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              seamless-borders
 // @name            Seamless Borders
-// @description     Colored borders around windows, menus and notification banners
-// @version         1.0.7
+// @description     Static or animated window borders, with optional menu and notification borders
+// @version         1.1.0
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -34,7 +34,9 @@ The preview shows window borders. Notification animation is still being tested.
 - **Notification borders (experimental).** Draws a border around the card
   found in each notification capture. Animation timing still needs live testing.
 - **Gradients.** Each border can fade from one color to another at any
-  angle.
+  angle. Set **Gradient motion** to **Animated** to rotate the active
+  window's gradient. Choose your two active colors or the rainbow palette.
+  Background windows, menus and notifications keep their usual colors.
 - **Menus too (optional).** Right-click menus get the active border, so
   menus match your windows.
 - **Never in the way.** Borders are click-through and never take focus, and
@@ -60,6 +62,9 @@ The preview shows window borders. Notification animation is still being tested.
   on what Windows returns when the notification card is captured.
 
 ## Credits
+
+Gradient rotation is inspired by [Animated Gradient Window Borders](https://github.com/ramensoftware/windhawk-mods/pull/8129)
+by amix4all. Seamless Borders draws the effect with its own strip renderer.
 
 Based on [Custom Window Corner Radius](https://windhawk.net/mods/custom-corner-radius)
 by [m417z](https://github.com/m417z), originally submitted by
@@ -99,6 +104,27 @@ separate process is the idea behind
 - gradient: true
   $name: Gradient
   $description: Fade each border from its color to its end color.
+- gradientMotion: static
+  $name: Gradient motion
+  $description: With Gradient on, rotate the colors around the active window.
+  $options:
+  - static: Static
+  - animated: Animated
+- animationPalette: active
+  $name: Animated colors
+  $description: Use your active window colors or a full rainbow.
+  $options:
+  - active: Active window colors
+  - rainbow: Rainbow
+- rotationSeconds: 20
+  $name: Seconds per turn
+  $description: Choose 1 to 120 seconds. Higher values slow the rotation.
+- animationFps: 30
+  $name: Frame rate limit
+  $description: Choose 5 to 60 frames per second. Lower values use less power.
+- animationReverse: false
+  $name: Rotate anticlockwise
+  $description: Reverse the direction of the animated gradient.
 - gradientAngle: 45
   $name: Gradient angle
   $description: Direction of the gradient in degrees.
@@ -175,6 +201,7 @@ separate process is the idea behind
 #include <cstdint>
 #include <limits>
 #include <mutex>
+#include <new>
 #include <regex>
 #include <shared_mutex>
 #include <string>
@@ -220,6 +247,8 @@ struct Config {
     int radius = 16;
     int fadeMs = 150;
     int gradientAngle = 45;
+    bool animated = false, reverse = false, rainbow = false;
+    int rotationSeconds = 20, fps = 30;
     int menuRadius = 8;
     int menuGradientAngle = 0;
     bool menus = false;
@@ -244,6 +273,7 @@ struct Overlay {
     bool shown = false;
     bool dirty = true;
     bool fading = false;
+    bool motionFailed = false;
     bool menu = false;
     DWORD fadeStart = 0;
     int fadeMs = 0;
@@ -275,7 +305,7 @@ std::atomic<bool> g_toastReload{false};
 // Pacing
 // ---------------------------------------------------------------------------
 
-// The only clock. Posts a fade frame every kFadeFrameMs while a fade runs and a
+// The fade and resync clock. Posts a fade frame every kFadeFrameMs while a fade runs and a
 // resync every kResyncMs. SetTimer's synthesized WM_TIMER can starve forever
 // under a WinEvent flood; posted messages always process. The pending flags
 // keep at most one of each tick in the queue.
@@ -344,6 +374,11 @@ void LoadConfig() {
     g_cfg.fadeMs = ReadInt(L"fadeMs", 0, 2000);
     g_cfg.gradientAngle = ReadInt(L"gradientAngle", 0, 360);
     g_cfg.gradient = Wh_GetIntSetting(L"gradient") != 0;
+    g_cfg.animated = g_cfg.gradient && ReadString(L"gradientMotion") == L"animated";
+    g_cfg.rainbow = ReadString(L"animationPalette") == L"rainbow";
+    g_cfg.reverse = Wh_GetIntSetting(L"animationReverse") != 0;
+    g_cfg.rotationSeconds = ReadInt(L"rotationSeconds", 1, 120);
+    g_cfg.fps = ReadInt(L"animationFps", 5, 60);
     g_cfg.menus = Wh_GetIntSetting(L"menus") != 0;
     g_cfg.menuRadius = ReadInt(L"menuRadius", 0, 64);
     g_cfg.menuGradientAngle = ReadInt(L"menuGradientAngle", 0, 360);
@@ -436,26 +471,16 @@ int RingBand(int pad, float radius, float offset) {
     return pad + (int)ceilf(radius > inside ? radius : inside) + 1;
 }
 
-// The canvas is the window frame grown by pad on every side (fw x fh pixels).
-// Draws the part of the ring inside the strip (sx, sy, sw, sh) into a zeroed,
-// top-down, premultiplied BGRA buffer. The ring spans [offset, offset + width]
-// outside the frame edge.
-void RenderRing(uint32_t* px, int sx, int sy, int sw, int sh, int fw, int fh, int pad,
-                float radius, float offset, float width, Ring c1, Ring c2, float angleDeg) {
+// Static paint and animation share the same antialiased coverage calculation.
+template<typename Emit>
+void VisitRing(const RECT& strip, int fw, int fh, int pad, float radius,
+               float offset, float width, Emit emit) {
+    int sx = strip.left, sy = strip.top;
+    int sw = strip.right - sx, sh = strip.bottom - sy;
     float cx = fw / 2.0f, cy = fh / 2.0f;
-    float hx = fw / 2.0f - pad, hy = fh / 2.0f - pad;
-    if (hx <= 0 || hy <= 0) {
-        return;
-    }
-    float r = radius;
-    if (r > hx) r = hx;
-    if (r > hy) r = hy;
-
-    float rad = angleDeg * 3.14159265f / 180.0f;
-    float dx = cosf(rad), dy = sinf(rad);
-    float span = fabsf(hx * dx) + fabsf(hy * dy) + pad;
-    bool solid = c1.r == c2.r && c1.g == c2.g && c1.b == c2.b && c1.a == c2.a;
-
+    float hx = cx - pad, hy = cy - pad;
+    if (hx <= 0 || hy <= 0) return;
+    float r = std::min(radius, std::min(hx, hy));
     for (int y = 0; y < sh; y++) {
         for (int x = 0; x < sw; x++) {
             float fx = sx + x + 0.5f - cx, fy = sy + y + 0.5f - cy;
@@ -467,15 +492,15 @@ void RenderRing(uint32_t* px, int sx, int sy, int sw, int sh, int fw, int fh, in
             if (cov <= 0) {
                 continue;
             }
-            Ring c = solid ? c1
-                           : LerpColor(c1, c2, Clamp01((fx * dx + fy * dy) / span * 0.5f + 0.5f));
-            float a = c.a * cov;
-            px[y * sw + x] = ((uint32_t)(a * 255 + 0.5f) << 24) |
-                             ((uint32_t)(c.r * a * 255 + 0.5f) << 16) |
-                             ((uint32_t)(c.g * a * 255 + 0.5f) << 8) |
-                             (uint32_t)(c.b * a * 255 + 0.5f);
+            emit(y * sw + x, fx, fy, cov);
         }
     }
+}
+
+uint32_t PackPixel(Ring c, float coverage) {
+    float a = c.a * coverage * 255;
+    return ((uint32_t)(a + 0.5f) << 24) | ((uint32_t)(c.r * a + 0.5f) << 16) |
+           ((uint32_t)(c.g * a + 0.5f) << 8) | (uint32_t)(c.b * a + 0.5f);
 }
 
 // Splits the canvas into top, bottom, left and right strips. Returns how many
@@ -534,7 +559,88 @@ bool CreateParts(HWND target, Overlay& ov) {
     return true;
 }
 
+struct BorderPixel {
+    int index;
+    float x, y, coverage;
+};
+
+struct StripBuffer {
+    HBITMAP bitmap = nullptr;
+    uint32_t* bits = nullptr;
+    std::vector<BorderPixel> pixels;
+
+    void Reset() {
+        if (bitmap) DeleteObject(bitmap);
+        bitmap = nullptr;
+        bits = nullptr;
+        std::vector<BorderPixel>().swap(pixels);
+    }
+
+    bool Allocate(int width, int height) {
+        BITMAPINFO info = {};
+        auto& h = info.bmiHeader;
+        h.biSize = sizeof(h);
+        h.biWidth = width;
+        h.biHeight = -height;
+        h.biPlanes = 1;
+        h.biBitCount = 32;
+        void* data = nullptr;
+        bitmap = CreateDIBSection(nullptr, &info, DIB_RGB_COLORS, &data, nullptr, 0);
+        bits = static_cast<uint32_t*>(data);
+        if (!bitmap) return false;
+        std::fill_n(bits, (size_t)width * height, 0u);
+        return true;
+    }
+};
+
+// Owned exclusively by the ring thread. Only the foreground window retains
+// surfaces between frames. WM_TIMER yields to input and coalesces missed ticks.
+constexpr UINT_PTR kMotionTimer = 3;
+struct Motion {
+    HWND target = nullptr;
+    ULONGLONG start = 0;
+    HDC dc = nullptr;
+    StripBuffer strips[4];
+
+    void Stop() {
+        if (!target) return;
+        KillTimer(g_main, kMotionTimer);
+        for (auto& strip : strips) strip.Reset();
+        DeleteDC(dc);
+        dc = nullptr;
+        target = nullptr;
+    }
+} g_motion;
+
+void UpdateMotion(HWND target, Overlay& ov, bool changed) {
+    if (changed) ov.motionFailed = false;
+    bool wanted = !ov.motionFailed && g_cfg.animated && ov.shown && ov.focused && !ov.menu &&
+                  (g_cfg.rainbow || ov.to1.r != ov.to2.r || ov.to1.g != ov.to2.g ||
+                   ov.to1.b != ov.to2.b || ov.to1.a != ov.to2.a);
+    if (!wanted) {
+        if (target == g_motion.target) g_motion.Stop();
+        return;
+    }
+    if (target == g_motion.target) {
+        if (changed) {
+            for (auto& strip : g_motion.strips) strip.Reset();
+        }
+        return;
+    }
+    g_motion.Stop();
+    HDC dc = CreateCompatibleDC(nullptr);
+    if (!dc) return;
+    if (!SetTimer(g_main, kMotionTimer, (1000 + g_cfg.fps - 1) / g_cfg.fps, nullptr)) {
+        DeleteDC(dc);
+        return;
+    }
+    g_motion.dc = dc;
+    g_motion.target = target;
+    g_motion.start = GetTickCount64();
+}
+
 void DestroyOverlay(HWND target) {
+    if (target == g_motion.target) g_motion.Stop();
     auto it = g_overlays.find(target);
     if (it == g_overlays.end()) {
         return;
@@ -581,45 +687,107 @@ void Restack(Overlay& ov, HWND target) {
     }
 }
 
-void PaintStrips(Overlay& ov) {
+Ring Spectrum(float t) {
+    constexpr Ring stops[] = {{1,0,0,1}, {1,1,0,1}, {0,1,0,1}, {0,1,1,1},
+                              {0,0,1,1}, {1,0,1,1}, {1,0,0,1}};
+    float pos = t * 6;
+    int i = std::min(5, (int)pos);
+    return LerpColor(stops[i], stops[i + 1], pos - i);
+}
+
+void PaintStrips(Overlay& ov, bool tick = false) {
     Shape s = ShapeFor(ov);
-    HDC dc = CreateCompatibleDC(nullptr);
+    HDC dc = tick ? g_motion.dc : CreateCompatibleDC(nullptr);
+    if (!dc) return;
+    float angle = ov.menu ? g_cfg.menuGradientAngle : g_cfg.gradientAngle;
+    if (tick) {
+        ULONGLONG period = g_cfg.rotationSeconds * 1000;
+        float turn = float((GetTickCount64() - g_motion.start) % period) / period;
+        angle += (g_cfg.reverse ? -360.f : 360.f) * turn;
+    }
+    float rad = angle * 3.14159265f / 180.0f;
+    float dx = cosf(rad), dy = sinf(rad);
+    float span = fabsf((s.fw * .5f - s.pad) * dx) + fabsf((s.fh * .5f - s.pad) * dy) + s.pad;
+    dx *= .5f / span;
+    dy *= .5f / span;
+    bool rainbow = tick && g_cfg.rainbow;
+    bool solid = !rainbow && ov.cur1.r == ov.cur2.r && ov.cur1.g == ov.cur2.g &&
+                 ov.cur1.b == ov.cur2.b && ov.cur1.a == ov.cur2.a;
     for (int i = 0; i < 4; i++) {
         HWND part = ov.parts[i];
         if (i >= s.count) {
-            ShowWindow(part, SW_HIDE);
+            if (!tick) ShowWindow(part, SW_HIDE);
             continue;
         }
         const RECT& strip = s.strips[i];
         int sw = strip.right - strip.left, sh = strip.bottom - strip.top;
-        BITMAPINFO bi = {};
-        bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
-        bi.bmiHeader.biWidth = sw;
-        bi.bmiHeader.biHeight = -sh;
-        bi.bmiHeader.biPlanes = 1;
-        bi.bmiHeader.biBitCount = 32;
-        bi.bmiHeader.biCompression = BI_RGB;
-        void* bits = nullptr;
-        HBITMAP bmp = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
-        if (!bmp) {
-            continue;
+        StripBuffer temporary;
+        auto& buffer = tick ? g_motion.strips[i] : temporary;
+        if (!buffer.bitmap) {
+            if (!buffer.Allocate(sw, sh)) {
+                if (tick) {
+                    g_motion.Stop();
+                    ov.motionFailed = true;
+                    ov.dirty = true;
+                    return;
+                }
+                continue;
+            }
+            if (tick) {
+                VisitRing(strip, s.fw, s.fh, s.pad, s.radius, s.offset, s.width,
+                          [&](int index, float x, float y, float cov) {
+                              buffer.pixels.push_back({index, x, y, cov});
+                          });
+            }
         }
-        RenderRing((uint32_t*)bits, strip.left, strip.top, sw, sh, s.fw, s.fh, s.pad, s.radius,
-                   (float)s.offset, (float)s.width, ov.cur1, ov.cur2,
-                   (float)(ov.menu ? g_cfg.menuGradientAngle : g_cfg.gradientAngle));
-        HGDIOBJ old = SelectObject(dc, bmp);
+        auto paint = [&](int index, float x, float y, float cov) {
+            Ring c = ov.cur1;
+            if (!solid) {
+                float t = Clamp01(.5f + x * dx + y * dy);
+                c = rainbow ? Spectrum(t) : LerpColor(c, ov.cur2, t);
+            }
+            buffer.bits[index] = PackPixel(c, cov);
+        };
+        if (tick) {
+            for (const auto& p : buffer.pixels) paint(p.index, p.x, p.y, p.coverage);
+        } else {
+            VisitRing(strip, s.fw, s.fh, s.pad, s.radius, s.offset, s.width, paint);
+        }
+        HGDIOBJ old = SelectObject(dc, buffer.bitmap);
         POINT dst = {ov.frame.left - s.pad + strip.left, ov.frame.top - s.pad + strip.top};
         SIZE size = {sw, sh};
         POINT src = {0, 0};
         BLENDFUNCTION blend = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
         UpdateLayeredWindow(part, nullptr, &dst, &size, dc, &src, 0, &blend, ULW_ALPHA);
         SelectObject(dc, old);
-        DeleteObject(bmp);
-        ShowWindow(part, SW_SHOWNOACTIVATE);
+        if (!tick) {
+            temporary.Reset();
+            ShowWindow(part, SW_SHOWNOACTIVATE);
+        }
     }
-    DeleteDC(dc);
+    if (!tick) DeleteDC(dc);
     ov.dirty = false;
     ov.shown = true;
+}
+
+void AnimateForeground() {
+    HWND target = g_motion.target;
+    if (!target) return;
+    auto it = g_overlays.find(target);
+    if (it == g_overlays.end() || !it->second.shown || target != GetForegroundWindow() ||
+        !IsWindowVisible(target) || IsIconic(target) || IsZoomed(target)) {
+        g_motion.Stop();
+        return;
+    }
+    if (it->second.fading) return;
+    try {
+        PaintStrips(it->second, true);
+    } catch (const std::bad_alloc&) {
+        // Retry only on a resize or reload. The next sync restores a static ring.
+        g_motion.Stop();
+        it->second.motionFailed = true;
+        it->second.dirty = true;
+    }
 }
 
 // Same size, new position: slide the strips without repainting.
@@ -884,6 +1052,7 @@ void SyncTarget(HWND target) {
         if (menu) {
             DestroyOverlay(target);
         } else if (it != g_overlays.end()) {
+            if (target == g_motion.target) g_motion.Stop();
             HideStrips(it->second);
         }
         return;
@@ -936,6 +1105,7 @@ void SyncTarget(HWND target) {
     } else if (moved) {
         MoveStrips(ov);
     }
+    UpdateMotion(target, ov, resized || rescaled);
     Restack(ov, target);
 }
 
@@ -1014,7 +1184,9 @@ LRESULT CALLBACK PartProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 LRESULT CALLBACK MainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
         case WM_TIMER:
-            if (wp == kResyncTimer) {
+            if (wp == kMotionTimer) {
+                AnimateForeground();
+            } else if (wp == kResyncTimer) {
                 g_resyncPending = false;
                 ResyncAll();
             } else if (wp == kFadeTimer) {
@@ -1034,6 +1206,7 @@ LRESULT CALLBACK MainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             DestroyWindow(hwnd);
             return 0;
         case WM_DESTROY:
+            g_motion.Stop();
             PostQuitMessage(0);
             return 0;
     }
