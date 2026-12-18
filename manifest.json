@@ -1,7 +1,7 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-18T13:39:58+08:00",
+  "generatedAt": "2026-12-18T14:21:28+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 47,
@@ -436,7 +436,7 @@
       "name": "Seamless Winver Configurator",
       "author": "DavidHiFi, ItsTauTvyDas, aubymori, Thomas Shrader, winui64, m417z",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.1.6",
+      "version": "1.2.0",
       "license": "GPL-3.0-or-later",
       "origin": "local",
       "upstream": "",
