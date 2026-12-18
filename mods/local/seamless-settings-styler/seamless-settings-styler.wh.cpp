@@ -2,7 +2,7 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.2.12
+// @version         2.2.13
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -571,7 +571,6 @@ const Theme g_themeClassicSearchBar = {{
         L"Width=282",
         L"CornerRadius=3"}},
     ThemeTargetStyles{L"TextBox#CommandSearchTextBox", {
-        L"CaretBrush:=<SolidColorBrush Color=\"#FF89B4FA\"/>",
         L"CornerRadius=3"}},
     ThemeTargetStyles{L"StackPanel#SettingsCommandSearchBoxBackground", {
         L"CornerRadius=3"}},
@@ -607,7 +606,6 @@ const Theme g_themeStoreFrame11 = {{
         L"CornerRadius=$InRadius",
         L"MinHeight=32"}},
     ThemeTargetStyles{L"TextBox#CommandSearchTextBox", {
-        L"CaretBrush:=<SolidColorBrush Color=\"#FF89B4FA\"/>",
         L"CornerRadius=$InRadius",
         L"MinHeight=32"}},
     ThemeTargetStyles{L"StackPanel#SettingsCommandSearchBoxBackground", {
@@ -896,7 +894,6 @@ const Theme g_themeTranslucent_Settings11 = {{
         L"CornerRadius=$InRadius",
         L"MinHeight=32"}},
     ThemeTargetStyles{L"TextBox#CommandSearchTextBox", {
-        L"CaretBrush:=<SolidColorBrush Color=\"#FF89B4FA\"/>",
         L"CornerRadius=$InRadius",
         L"MinHeight=32"}},
     ThemeTargetStyles{L"StackPanel#SettingsCommandSearchBoxBackground", {
@@ -1180,7 +1177,6 @@ const Theme g_themeTranslucent_Settings11 = {{
     ThemeTargetStyles{L"Border#TitleBarBackground", {
         L"Background:=<SolidColorBrush Color=\"Transparent\"/>"}},
     ThemeTargetStyles{L"TextBox#CommandSearchTextBox", {
-        L"CaretBrush:=<SolidColorBrush Color=\"#FF89B4FA\"/>",
         L"CornerRadius=$InRadius",
         L"MinHeight=32",
         L"Background:=<SolidColorBrush Color=\"#0FFFFFFF\"/>",
@@ -2034,7 +2030,6 @@ const Theme g_themeOLED_variant_ModrinthGreen = {{
         L"FontSize=14",
         L"FontFamily=Segoe UI"}},
     ThemeTargetStyles{L"Windows.UI.Xaml.Controls.TextBox#CommandSearchTextBox", {
-        L"CaretBrush:=<SolidColorBrush Color=\"#FF89B4FA\"/>",
         L"Background=#1A1A1F",
         L"CornerRadius=12",
         L"Foreground=White",
@@ -2725,7 +2720,6 @@ const Theme g_themeOLED_variant_SystemAscent = {{
         L"FontSize=14",
         L"FontFamily=Segoe UI"}},
     ThemeTargetStyles{L"Windows.UI.Xaml.Controls.TextBox#CommandSearchTextBox", {
-        L"CaretBrush:=<SolidColorBrush Color=\"#FF89B4FA\"/>",
         L"Background=#1A1A1F",
         L"CornerRadius=12",
         L"Foreground=White",
@@ -2899,7 +2893,6 @@ const Theme g_themeSeamlessMocha = {{
     ThemeTargetStyles{L"ContentPresenter#IconContentPresenter", {
         L"Foreground:=$Grad"}},
     ThemeTargetStyles{L"TextBox#CommandSearchTextBox", {
-        L"CaretBrush:=<SolidColorBrush Color=\"#FF89B4FA\"/>",
         L"CornerRadius=$CR",
         L"MinHeight=34",
         L"BorderThickness=$EW",
