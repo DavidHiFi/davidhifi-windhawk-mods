@@ -2,7 +2,7 @@
 // @id              seamless-explorer
 // @name            Seamless Explorer
 // @description     Thirty-nine small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.2.12
+// @version         1.2.10
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH, Ivan Holik, HeyOkay
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1609,7 +1609,7 @@ Each part keeps its original licence notice in a comment above its code.
   - settingsGlass: true
     $name: "Blurred settings window"
     $description: "Off gives this window a solid background."
-  - typingCaret: false
+  - typingCaret: true
     $name: Gradient typing cursor
     $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
   - typingCaretGradient: true
@@ -1745,57 +1745,6 @@ extern "C" IMAGE_DOS_HEADER __ImageBase;
 #include <wincodec.h>
 #include <imm.h>
 #include <tlhelp32.h>
-#include <vector>
-// One walk over the running programs: fn(pid, parentPid, name) -> true stops it. A single system
-// call into a kept buffer; a Toolhelp snapshot maps and copies every entry and costs many times more.
-// Newer Windows has a list without the per-thread part (252), older ones get the full list (5).
-template <class F>
-static bool WalkProcesses(F&& fn) {
-    struct Basic { ULONG next; ULONG_PTR pid, parent; ULONG64 seq; USHORT bytes, cap; wchar_t* name; };
-    struct Full { ULONG next, threads; BYTE gap[48]; USHORT bytes, cap; wchar_t* name; LONG prio; ULONG_PTR pid, parent; };
-    using Query = LONG(NTAPI*)(ULONG, void*, ULONG, ULONG*);
-    static const Query query = (Query)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQuerySystemInformation");
-    static SRWLOCK lock = SRWLOCK_INIT;
-    static std::vector<BYTE> kept;
-    static bool basicOk = true;
-    if (!query) return false;
-    std::vector<BYTE> buf;  // Taken out of the lock, so fn may call back in or take its time.
-    AcquireSRWLockExclusive(&lock);
-    buf.swap(kept);
-    bool basic = basicOk;
-    ReleaseSRWLockExclusive(&lock);
-    LONG st = -1;
-    for (int tries = 0; tries < 8; tries++) {
-        if (buf.size() < 0x10000) buf.resize(0x10000);
-        ULONG need = 0;
-        st = query(basic ? 252 : 5, buf.data(), (ULONG)buf.size(), &need);
-        if (st == (LONG)0xC0000004) buf.resize((need > buf.size() ? need : buf.size()) + 0x10000);
-        else if (st < 0 && basic) basic = false;
-        else break;
-    }
-    if (st >= 0) {
-        for (BYTE* p = buf.data();;) {
-            ULONG next = *(ULONG*)p;
-            auto visit = [&](auto* e) {
-                wchar_t name[260];
-                size_t n = e->name ? e->bytes / sizeof(wchar_t) : 0;
-                if (n > 259) n = 259;
-                if (n) memcpy(name, e->name, n * sizeof(wchar_t));
-                name[n] = 0;
-                return fn((DWORD)e->pid, (DWORD)e->parent, (const wchar_t*)name);
-            };
-            if (basic ? visit((Basic*)p) : visit((Full*)p)) break;
-            if (!next) break;
-            p += next;
-        }
-    }
-    AcquireSRWLockExclusive(&lock);
-    basicOk = basic;
-    if (buf.size() > kept.size()) kept.swap(buf);
-    ReleaseSRWLockExclusive(&lock);
-    return st >= 0;
-}
-
 #include <shellscalingapi.h>
 #include <winstring.h>
 #include <UIAutomation.h>
@@ -41336,13 +41285,8 @@ LRESULT CALLBACK PanelWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
                 KillTimer(hWnd, TIMER_REPAINT);
                 // Only after navigation, not on every repaint: this is a COM
                 // round trip and repaints happen on every hover change.
-                // Repaint only when the folder really changed: an unchanged folder draws the same
-                // pixels, and hover, counts and layout already ask for their own repaint.
-                std::wstring folder = GetCurrentFolder(p);
-                if (_wcsicmp(folder.c_str(), p->currentFolder.c_str()) != 0) {
-                    p->currentFolder = std::move(folder);
-                    InvalidateRect(hWnd, nullptr, FALSE);
-                }
+                p->currentFolder = GetCurrentFolder(p);
+                InvalidateRect(hWnd, nullptr, FALSE);
                 return 0;
             }
             break;
@@ -94078,10 +94022,14 @@ static void LoadSettings() {
 }
 
 static bool ListaryRunning() {
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return false;
+    PROCESSENTRY32W pe{};
+    pe.dwSize = sizeof(pe);
     bool found = false;
-    ::WalkProcesses([&](DWORD, DWORD, const wchar_t* exe) {
-        return found = _wcsicmp(exe, L"Listary.exe") == 0;
-    });
+    for (BOOL ok = Process32FirstW(snap, &pe); ok && !found; ok = Process32NextW(snap, &pe))
+        found = _wcsicmp(pe.szExeFile, L"Listary.exe") == 0;
+    CloseHandle(snap);
     return found;
 }
 
@@ -99608,7 +99556,7 @@ static void Set_AddCaretFields(SetWindow& w) {
         if (w.fields[i].page == page) at = i + 1;
     struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
     static const Row rows[] = {
-        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"0", 0, 100},
+        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"1", 0, 100},
         {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"1", 0, 100},
         {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
         {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
@@ -100876,18 +100824,7 @@ static void Set_AddUpdateItems(SetWindow& w) {
     w.contentH += y - start;
 }
 
-// True unless "Gradient typing cursor" is on: the box then draws the ordinary Windows cursor.
-static bool Set_PlainCaret(const SetWindow& w) {
-    for (const auto& f : w.fields)
-        if (Set_KeyEnds(f.key, L"typingCaret")) return f.cur.empty() || f.cur == L"0";
-    return true;
-}
-
 static float Set_CaretAlpha(const SetWindow& w) {
-    if (Set_PlainCaret(w)) {  // On, off, at the speed set in Windows; solid when blinking is off there.
-        const UINT ms = GetCaretBlinkTime();
-        return !ms || ms == INFINITE || (GetTickCount64() - w.editTick) / ms % 2 == 0 ? 1.0f : 0.0f;
-    }
     if (!Set_Anim(w)) return 1;
     float t = std::fmod((float)(GetTickCount64() - w.editTick), kSetCaretBlink) / kSetCaretBlink;
     auto ease = [](float x) { return x * x * (3 - 2 * x); };
@@ -100962,14 +100899,6 @@ static void Set_DrawEditText(SetPaint& p, SetWindow& w, const D2D1_RECT_F& area,
         if (w.editCaret == 0) x = x0 - kSetCaretGap - kSetCaretW;  // The gap before the first letter.
         else if (w.editCaret >= s.size()) x = x0 + cx + kSetCaretGap;  // And after the last.
         float mid = (area.top + area.bottom) / 2, ch = std::min(h - 4, 13 * 1.3f);
-        if (Set_PlainCaret(w)) {  // One whole pixel wide, square, in the colour of the words.
-            float dx = 96, dy = 96;
-            p.rt->GetDpi(&dx, &dy);
-            const float px = 96 / std::max(dx, 1.0f), left = std::round((x0 + cx) / px) * px;
-            p.Fill({left, mid - ch / 2, left + px, mid + ch / 2}, mocha::text, ca);
-            p.rt->PopAxisAlignedClip();
-            return;
-        }
         D2D1_RECT_F bar{x, mid - ch / 2, x + kSetCaretW, mid + ch / 2};
         SetCom<ID2D1GradientStopCollection> stops;
         D2D1_GRADIENT_STOP gs[2] = {{0, D2DColor(mocha::blue, ca * p.fade)}, {1, D2DColor(mocha::mauve, ca * p.fade)}};
@@ -102392,7 +102321,7 @@ static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
     s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
     if (!SetWindowSubclass(h, Set_CaretProc, kSetCaretSub, (DWORD_PTR)s)) { delete s; return false; }
     Set_CaretUpdate(h, &s->o);
-    if (s->o.on && GetFocus() == h) {  // Attached while the box already has focus.
+    if (GetFocus() == h) {  // Attached while the box already has focus.
         HideCaret(h);
         Set_CaretFocus(h, s, true);
     }
@@ -102434,7 +102363,7 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
         if (!f || !Set_ParseHex(f->cur, rgb)) return def;
         return RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
     };
-    o.on = on(L"typingCaret", false);
+    o.on = on(L"typingCaret", true);
     o.gradient = on(L"typingCaretGradient", true);
     o.top = col(L"typingCaretTop", o.top);
     o.bottom = col(L"typingCaretBottom", o.bottom);

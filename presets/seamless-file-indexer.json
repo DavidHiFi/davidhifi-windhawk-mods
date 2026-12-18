@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-file-indexer",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "allow_literal_operators": 0,
         "allow_round_brackets": 1,

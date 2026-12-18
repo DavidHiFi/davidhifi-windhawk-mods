@@ -2,7 +2,7 @@
 // @id              halo-launcher
 // @name            Halo Launcher
 // @description     Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module
-// @version         0.6.46
+// @version         0.6.47
 // @author          DavidHiFi, David Ravelo
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -225,7 +225,7 @@ Every key in that list can be changed on the Keys page of the settings.
 - settingsGlass: true
   $name: "Blurred settings window"
   $description: "Off gives this window a solid background."
-- typingCaret: true
+- typingCaret: false
   $name: Gradient typing cursor
   $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
 - typingCaretGradient: true
@@ -267,18 +267,18 @@ Every key in that list can be changed on the Keys page of the settings.
 - emojiKeyword: "e"
   $name: "Word for emoji"
   $description: "Type this, a space and part of an emoji name."
-- caretGradient: true
+- caretGradient: false
   $name: "Gradient typing cursor"
-  $description: "The search box cursor fades from the top colour to the bottom colour. Off, it is one solid colour (the top one)."
-- caretTopColor: "#89B4FA"
+  $description: "The search box cursor fades from the top colour to the bottom colour. Off, it is the ordinary Windows cursor."
+- caretTopColor: "#CDD6F4"
   $name: "Cursor top colour"
-  $description: "A colour like #89B4FA (Suggested: #89B4FA)."
-- caretBottomColor: "#CBA6F7"
+  $description: "A colour like #89B4FA (Suggested: #CDD6F4)."
+- caretBottomColor: "#CDD6F4"
   $name: "Cursor bottom colour"
-  $description: "A colour like #CBA6F7 (Suggested: #CBA6F7)."
-- caretWidth: 2
+  $description: "A colour like #CBA6F7 (Suggested: #CDD6F4)."
+- caretWidth: 1
   $name: "Cursor width"
-  $description: "1 to 4 pixels (Suggested: 2)."
+  $description: "1 to 4 pixels (Suggested: 1)."
 - caretGap: 3
   $name: "Cursor gap"
   $description: "2 to 4 pixels of room between the cursor and the letters or the hint text (Suggested: 3)."
@@ -1088,6 +1088,10 @@ float CaretEase(float x) {
 
 // 0 to 1: how strongly the bar shows right now.
 float HaloCaretAlpha() {
+    if (!g.caretGradient) {  // The ordinary Windows cursor: on, off, at the speed set in Windows.
+        const UINT ms = g.caretBlink ? GetCaretBlinkTime() : INFINITE;
+        return !ms || ms == INFINITE || (GetTickCount64() - g.caretStart) / ms % 2 == 0 ? 1.0f : 0.0f;
+    }
     if (!CaretBlinks()) return 1;
     ULONGLONG cycle = (ULONGLONG)std::clamp(g.caretBlinkMs, 400, 3000);
     float t = (float)((GetTickCount64() - g.caretStart) % cycle) / (float)cycle;
@@ -1100,7 +1104,7 @@ float HaloCaretAlpha() {
 // A fade needs frames; a steady bar needs none.
 void StartCaretTimer() {
     if (!g.wnd) return;
-    SetTimer(g.wnd, kTimerCaret, CaretBlinks() ? 40 : 1000, nullptr);
+    SetTimer(g.wnd, kTimerCaret, !g.caretGradient || CaretBlinks() ? 40 : 1000, nullptr);
 }
 
 // ---------------------------------------------------------------- the engine, inside this process
@@ -10817,10 +10821,10 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"flow:PlaceholderText", L"Hint", L"Leave it empty for \"Type here to search\".", L"", {}, 0, 100, 1, L"Empty box"},
 {K::Check, L"greetingEnabled", L"Greeting", L"The empty search box says good morning, afternoon, evening or night, with the name below.", L"1", {}, 0, 100, 1, L"Empty box"},
 {K::Text, L"greetingName", L"Name in the greeting", L"Leave it empty to use your Windows account name.", L"", {}, 0, 100, 1, L"Empty box"},
-{K::Check, L"caretGradient", L"Gradient typing cursor", L"The search box cursor fades from the top colour to the bottom colour. Off, it is one solid colour (the top one).", L"1", {}, 0, 100, 3, L"Typing cursor"},
-{K::Color, L"caretTopColor", L"Cursor top colour", L"A colour like #89B4FA (Suggested: #89B4FA).", L"#89B4FA", {}, 0, 100, 3, L"Typing cursor"},
-{K::Color, L"caretBottomColor", L"Cursor bottom colour", L"A colour like #CBA6F7 (Suggested: #CBA6F7).", L"#CBA6F7", {}, 0, 100, 3, L"Typing cursor"},
-{K::Number, L"caretWidth", L"Cursor width", L"1 to 4 pixels (Suggested: 2).", L"2", {}, 1, 4, 3, L"Typing cursor"},
+{K::Check, L"caretGradient", L"Gradient typing cursor", L"The search box cursor fades from the top colour to the bottom colour. Off, it is the ordinary Windows cursor.", L"0", {}, 0, 100, 3, L"Typing cursor"},
+{K::Color, L"caretTopColor", L"Cursor top colour", L"A colour like #89B4FA (Suggested: #CDD6F4).", L"#CDD6F4", {}, 0, 100, 3, L"Typing cursor"},
+{K::Color, L"caretBottomColor", L"Cursor bottom colour", L"A colour like #CBA6F7 (Suggested: #CDD6F4).", L"#CDD6F4", {}, 0, 100, 3, L"Typing cursor"},
+{K::Number, L"caretWidth", L"Cursor width", L"1 to 4 pixels (Suggested: 1).", L"1", {}, 1, 4, 3, L"Typing cursor"},
 {K::Number, L"caretGap", L"Cursor gap", L"2 to 4 pixels of room between the cursor and the letters or the hint text (Suggested: 3).", L"3", {}, 2, 4, 3, L"Typing cursor"},
 {K::Check, L"caretBlink", L"Cursor blink", L"A calm fade in and out. Off, the cursor stays on.", L"1", {}, 0, 100, 3, L"Typing cursor"},
 {K::Number, L"caretBlinkMs", L"Cursor blink length", L"400 to 3000 milliseconds for one fade (Suggested: 1150). Longer is slower.", L"1150", {}, 400, 3000, 3, L"Typing cursor"},
@@ -12232,7 +12236,7 @@ static void Set_AddCaretFields(SetWindow& w) {
         if (w.fields[i].page == page) at = i + 1;
     struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
     static const Row rows[] = {
-        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"1", 0, 100},
+        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"0", 0, 100},
         {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"1", 0, 100},
         {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
         {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
@@ -14081,7 +14085,18 @@ static void Set_AddUpdateItems(SetWindow& w) {
     w.contentH += y - start;
 }
 
+// True unless "Gradient typing cursor" is on: the box then draws the ordinary Windows cursor.
+static bool Set_PlainCaret(const SetWindow& w) {
+    for (const auto& f : w.fields)
+        if (Set_KeyEnds(f.key, L"typingCaret")) return f.cur.empty() || f.cur == L"0";
+    return true;
+}
+
 static float Set_CaretAlpha(const SetWindow& w) {
+    if (Set_PlainCaret(w)) {  // On, off, at the speed set in Windows; solid when blinking is off there.
+        const UINT ms = GetCaretBlinkTime();
+        return !ms || ms == INFINITE || (GetTickCount64() - w.editTick) / ms % 2 == 0 ? 1.0f : 0.0f;
+    }
     if (!Set_Anim(w)) return 1;
     float t = std::fmod((float)(GetTickCount64() - w.editTick), kSetCaretBlink) / kSetCaretBlink;
     auto ease = [](float x) { return x * x * (3 - 2 * x); };
@@ -14156,6 +14171,14 @@ static void Set_DrawEditText(SetPaint& p, SetWindow& w, const D2D1_RECT_F& area,
         if (w.editCaret == 0) x = x0 - kSetCaretGap - kSetCaretW;  // The gap before the first letter.
         else if (w.editCaret >= s.size()) x = x0 + cx + kSetCaretGap;  // And after the last.
         float mid = (area.top + area.bottom) / 2, ch = std::min(h - 4, 13 * 1.3f);
+        if (Set_PlainCaret(w)) {  // One whole pixel wide, square, in the colour of the words.
+            float dx = 96, dy = 96;
+            p.rt->GetDpi(&dx, &dy);
+            const float px = 96 / std::max(dx, 1.0f), left = std::round((x0 + cx) / px) * px;
+            p.Fill({left, mid - ch / 2, left + px, mid + ch / 2}, mocha::text, ca);
+            p.rt->PopAxisAlignedClip();
+            return;
+        }
         D2D1_RECT_F bar{x, mid - ch / 2, x + kSetCaretW, mid + ch / 2};
         SetCom<ID2D1GradientStopCollection> stops;
         D2D1_GRADIENT_STOP gs[2] = {{0, D2DColor(mocha::blue, ca * p.fade)}, {1, D2DColor(mocha::mauve, ca * p.fade)}};
@@ -16065,7 +16088,7 @@ static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
     s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
     if (!SetWindowSubclass(h, Set_CaretProc, kSetCaretSub, (DWORD_PTR)s)) { delete s; return false; }
     Set_CaretUpdate(h, &s->o);
-    if (GetFocus() == h) {  // Attached while the box already has focus.
+    if (s->o.on && GetFocus() == h) {  // Attached while the box already has focus.
         HideCaret(h);
         Set_CaretFocus(h, s, true);
     }
@@ -16107,7 +16130,7 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
         if (!f || !Set_ParseHex(f->cur, rgb)) return def;
         return RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
     };
-    o.on = on(L"typingCaret", true);
+    o.on = on(L"typingCaret", false);
     o.gradient = on(L"typingCaretGradient", true);
     o.top = col(L"typingCaretTop", o.top);
     o.bottom = col(L"typingCaretBottom", o.bottom);

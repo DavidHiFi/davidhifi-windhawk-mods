@@ -2,10 +2,10 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.3.2
+// @version         2.3.1
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
-// @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
+// @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
 // @license         MIT
 // @include         windhawk-ui.exe
@@ -20,12 +20,7 @@
 
 Choose Windhawk's colors, gradients, font, transparency and background blur.
 
-![Windhawk Enhanced Styler preview](https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/media/previews/windhawk-enhanced-styler.png)
-
-## What's new in 2.3.2
-
-- Extra now separates available mods, apps, themes and planned releases. Each installed mod appears once.
-- Refresh works again after a connection timeout.
+![Windhawk Enhanced Styler preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/windhawk-enhanced-styler.png)
 
 ## What's new in 2.3.0
 
@@ -182,13 +177,13 @@ Colors use `#RRGGBB`. Opacity runs from 0 for transparent to 100 for solid. Leav
 
 ## The Extra tab
 
-Choose **Extra** next to Explore. Search by name or pick a section. Press / to search and Escape to leave.
+Click **Extra** in the top bar, right after Explore. The page lists:
 
-- **Mods** shows each available mod once. See the installed version, change settings, switch it on or off, update or remove it. Downloads are checked against the published fingerprint before installation.
-- **Apps** lists standalone programs. Installers need a verified download. Installed apps can also be opened here.
-- **Themes and tools** links to the project pages for setup instructions.
-- **In development** lists planned mods. Search for a planned name to find related mods you can use today.
-- **Retired** lists older installations that no longer appear in the active feed.
+- **Mods.** Every DavidHiFi mod, with the version you have and the newest one. Install, update, turn on or off, remove, or jump to the mod's own page in Windhawk. Each download is checked against the list's fingerprint before it installs, and nothing installs if they differ.
+- **Apps.** Only shows when the list has any. Install, update, open or remove each one. Apps that are not out yet say "Coming soon".
+- **Retired.** Old mods and apps that are still installed but no longer looked after, each with a Remove button.
+
+Mods that bring several older ones together show those older mods inside their card, so you can remove them once you have moved over.
 
 The list comes from GitHub. It refreshes when you open the page and it is older than the time you set, and the Refresh button checks at once. With no internet, the page shows the last list it saved. Click any other tab, or press Escape, to leave the page. Turn **Extra tab** off in settings to hide it.
 
@@ -1632,18 +1627,12 @@ body:has(.ant-popconfirm:not(.ant-popover-hidden))>#root{filter:blur(14px) satur
 #wh-extra h2{margin:0;font-size:22px;font-weight:700;line-height:1.25;background:linear-gradient(125deg,#89b4fa,#cba6f7);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
 #wh-extra .wx-when{margin:4px 0 0;font-size:13px;color:#a6adc8;}
 #wh-extra .wx-when.bad{color:#fab387;}
-#wh-extra .wx-sections{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:14px;border-bottom:1px solid #45475a;}
-#wh-extra .wx-sections button{background:none;border:0;border-bottom:2px solid transparent;padding:5px 0 9px;color:#bac2de;font:inherit;cursor:pointer;}
-#wh-extra .wx-sections button:is(:hover,[aria-pressed=true]){color:#89b4fa;border-color:currentColor;}
-#wh-extra .wx-sections small{color:#a6adc8;}
-#wh-extra .wx-card a{align-self:flex-start;color:#89b4fa;margin-top:auto;padding-top:12px;text-decoration:underline;text-underline-offset:3px;}
-#wh-extra .wx-card a:hover{color:#cba6f7;}
 #wh-extra .wx-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 18px;}
 #wh-extra .wx-chips{display:flex;flex-wrap:wrap;gap:8px;}
 #wh-extra .wx-chip{--whb-a:#45475a;--whb-b:#45475a;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:2px solid transparent;border-radius:999px;cursor:pointer;font:inherit;font-size:13px;color:#bac2de;
  background:linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,var(--whb-a),var(--whb-b)) border-box;transition:--whb-a .2s var(--whb-ease),--whb-b .2s var(--whb-ease),color .15s;}
 #wh-extra .wx-chip:is(:hover,:focus-visible){--whb-a:#89b4fa;--whb-b:#cba6f7;color:#cdd6f4;outline:none;}
-#wh-extra .wx-chip[aria-pressed="true"]{--whb-a:#89b4fa;--whb-b:#cba6f7;color:#cdd6f4;background:linear-gradient(#27334a,#302c47) padding-box,linear-gradient(125deg,var(--whb-a),var(--whb-b)) border-box;}
+#wh-extra .wx-chip[aria-pressed="true"]{--whb-a:#89b4fa;--whb-b:#cba6f7;color:#cdd6f4;background:linear-gradient(#89b4fa22,#cba6f71a) padding-box,linear-gradient(125deg,var(--whb-a),var(--whb-b)) border-box;}
 #wh-extra .wx-chip b{font-weight:600;color:#a6adc8;font-size:12px;}
 #wh-extra .wx-search{--whb-a:#45475a;--whb-b:#45475a;flex:1 1 220px;max-width:360px;margin-left:auto;height:32px;padding:0 12px;border:2px solid transparent;border-radius:8px;font:inherit;font-size:13px;color:#cdd6f4;
  background:linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,var(--whb-a),var(--whb-b)) border-box;outline:none;transition:--whb-a .2s var(--whb-ease),--whb-b .2s var(--whb-ease);}
@@ -1653,8 +1642,8 @@ body:has(.ant-popconfirm:not(.ant-popover-hidden))>#root{filter:blur(14px) satur
 #wh-extra .wx-sec h3{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:15px;font-weight:700;color:#cdd6f4;}
 #wh-extra .wx-sec h3 small{font-size:12px;font-weight:500;color:#a6adc8;}
 #wh-extra .wx-sec>p{margin:-4px 0 10px;font-size:13px;color:#a6adc8;}
-#wh-extra .wx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:12px;align-items:stretch;}
-#wh-extra .wx-card{display:flex;flex-direction:column;--whb-a:#45475a;--whb-b:#45475a;--wx-acc:#89b4fa;position:relative;min-width:0;padding:14px 16px;border:2px solid transparent;border-radius:8px;color:#cdd6f4;
+#wh-extra .wx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:12px;align-items:start;}
+#wh-extra .wx-card{--whb-a:#45475a;--whb-b:#45475a;--wx-acc:#89b4fa;position:relative;min-width:0;padding:14px 16px;border:2px solid transparent;border-radius:8px;color:#cdd6f4;
  background:linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,var(--whb-a),var(--whb-b)) border-box;transition:--whb-a .2s var(--whb-ease),--whb-b .2s var(--whb-ease);}
 #wh-extra .wx-card:is(:hover,:focus-within){--whb-a:#89b4fa;--whb-b:#cba6f7;}
 #wh-extra .wx-top{display:flex;align-items:center;gap:12px;min-width:0;}
@@ -1662,14 +1651,14 @@ body:has(.ant-popconfirm:not(.ant-popover-hidden))>#root{filter:blur(14px) satur
  color:var(--wx-acc);background:color-mix(in srgb,var(--wx-acc) 16%,#1e1e2e);border:2px solid color-mix(in srgb,var(--wx-acc) 38%,#313244);}
 #wh-extra .wx-glyph.txt{font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.02em;}
 #wh-extra .wx-tt{flex:1 1 auto;min-width:0;}
-#wh-extra .wx-name{font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;}
+#wh-extra .wx-name{font-size:15px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 #wh-extra .wx-ver{margin-top:2px;font-size:12px;color:#a6adc8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 #wh-extra .wx-pills{flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
 #wh-extra .wx-pill{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid currentColor;background:#1e1e2e;}
 #wh-extra .wx-p-on{color:#a6e3a1;}#wh-extra .wx-p-off{color:#a6adc8;}#wh-extra .wx-p-upd{color:#fab387;}#wh-extra .wx-p-new{color:#89b4fa;}
 #wh-extra .wx-p-soon{color:#cba6f7;}#wh-extra .wx-p-self{color:#94e2d5;}#wh-extra .wx-p-old{color:#f38ba8;}
-#wh-extra .wx-desc{margin:10px 0 0;font-size:13px;line-height:1.5;color:#bac2de;overflow-wrap:anywhere;}
-#wh-extra .wx-acts{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;margin-top:auto;}
+#wh-extra .wx-desc{margin:10px 0 0;font-size:13px;line-height:1.5;color:#bac2de;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+#wh-extra .wx-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
 #wh-extra .wx-acts:empty{display:none;}
 #wh-extra .wx-acts .ant-btn{min-width:84px;white-space:nowrap;}
 #wh-extra .wx-acts .wx-danger:not(:disabled){color:#f38ba8 !important;}
@@ -1678,6 +1667,14 @@ body:has(.ant-popconfirm:not(.ant-popover-hidden))>#root{filter:blur(14px) satur
 #wh-extra .wx-msg{margin-top:8px;font-size:12px;line-height:1.45;color:#a6adc8;}
 #wh-extra .wx-msg:empty{display:none;}
 #wh-extra .wx-msg.bad{color:#f38ba8;}#wh-extra .wx-msg.good{color:#a6e3a1;}
+#wh-extra .wx-kids{margin-top:12px;padding-top:10px;border-top:1px solid #313244;display:grid;gap:8px;}
+#wh-extra .wx-kh{font-size:12px;color:#a6adc8;}
+#wh-extra .wx-kid{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px;padding:8px 10px;border-radius:8px;background:#1e1e2e;border:1px solid #313244;}
+#wh-extra .wx-kid .wx-glyph{width:28px;height:28px;border-radius:8px;font-size:14px;border-width:1px;}
+#wh-extra .wx-kid .wx-glyph.txt{font-size:11px;}
+#wh-extra .wx-kid .wx-name{font-size:13px;}
+#wh-extra .wx-kid .wx-acts,#wh-extra .wx-kid .wx-ask,#wh-extra .wx-kid .wx-msg{grid-column:1/-1;margin-top:2px;}
+#wh-extra .wx-kid .wx-acts .ant-btn{min-width:0;}
 #wh-extra .wx-note{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:14px 16px;border-radius:8px;background:#181825;border:2px solid #45475a;font-size:13px;line-height:1.5;color:#bac2de;margin:0 0 18px;}
 #wh-extra .wx-note.bad{border-color:#f38ba8;}
 #wh-extra .wx-empty{padding:18px 4px;font-size:13px;color:#a6adc8;}
@@ -1847,7 +1844,7 @@ const ICON='<svg viewBox="64 64 896 896" width="1em" height="1em" fill="currentC
 const CAT={Taskbar:'#89b4fa',Explorer:'#74c7ec',Icons:'#fab387',Windows:'#b4befe',Look:'#cba6f7',Apps:'#a6e3a1',Input:'#94e2d5',Wallpaper:'#f5c2e7',Tools:'#f9e2af',Gaming:'#f38ba8',Programs:'#89dceb'};
 const MOCHA={rosewater:'#f5e0dc',flamingo:'#f2cdcd',pink:'#f5c2e7',mauve:'#cba6f7',red:'#f38ba8',maroon:'#eba0ac',peach:'#fab387',yellow:'#f9e2af',green:'#a6e3a1',teal:'#94e2d5',sky:'#89dceb',sapphire:'#74c7ec',blue:'#89b4fa',lavender:'#b4befe'};
 const S={open:false,data:null,stamp:'',mods:{},apps:[],dirs:[],busy:false,job:null,refreshing:false,refreshResult:-1,hours:6,reached:true,
- filter:'all',section:'all',q:'',confirm:'',msgs:{},askedRefresh:false,wasBusy:false,wasRefreshing:false,polling:0};
+ filter:'all',q:'',confirm:'',msgs:{},askedRefresh:false,wasBusy:false,wasRefreshing:false,polling:0};
 let page=null,btn=null,opener=null,swapped=[],ownInactive='',ownActive='';
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=t=>String(t||'').toLowerCase().replace(/^local@/,'').replace(/[^a-z0-9]/g,'');
@@ -1897,35 +1894,24 @@ const take=r=>{
  S.refreshing=!!r.refreshing;S.wasRefreshing=S.refreshing;
  if(S.open){render();if(S.busy||S.refreshing)poll();}};
 const poll=async()=>{if(S.polling)return;S.polling=1;
- try{while(S.open&&(S.busy||S.refreshing)){await new Promise(f=>setTimeout(f,1000));if(!S.open)break;if(!await ask('state')){S.refreshing=false;S.refreshResult=3;render();break;}}}finally{S.polling=0;}};
+ try{while(S.open&&(S.busy||S.refreshing)){await new Promise(f=>setTimeout(f,1000));if(!S.open)break;await ask('state');}}finally{S.polling=0;}};
 const stale=()=>!S.data||!S.data.fetched||Date.now()/1000-S.data.fetched>Math.max(1,S.hours|0)*3600;
-const refresh=async()=>{const r=await ask('refresh');if(!r){S.refreshing=false;S.refreshResult=3;render();}};
+const refresh=async()=>{const r=await ask('refresh');if(!r){render();return;}};
 // ---- the model ----
-const isSelf=id=>id===SELF;
+const isSelf=(id,c)=>id===SELF||!!(c&&Array.isArray(c.members)&&c.members.includes(SELF));
 const unit=(id,c,F)=>{const f=F[id]||null,i=S.mods[id]||null,name=(c&&c.name)||(f&&f.name)||nice(id),cat=(f&&f.category)||'';
- return{id,name,text:(c&&(c.tagline||c.description))||(f&&f.description)||'',acc:accent(c&&c.accent,cat),gl:glyph(c&&c.glyph,name),feed:f,inst:i,self:isSelf(id)};};
+ return{id,name,text:(c&&(c.tagline||c.description))||(f&&f.description)||'',acc:accent(c&&c.accent,cat),gl:glyph(c&&c.glyph,name),feed:f,inst:i,self:isSelf(id,c),kids:[]};};
 const model=()=>{
  const d=S.data||{},cat=d.catalog&&typeof d.catalog==='object'?d.catalog:null;
  const feed=d.feed&&Array.isArray(d.feed.mods)?d.feed.mods.filter(m=>m&&typeof m.id==='string'):[];
- const F=Object.fromEntries(feed.map(f=>[f.id,f]));
- const groups=(Array.isArray(cat?.mods)?cat.mods:[]).filter(c=>c&&typeof c.id==='string');
- const byId=new Map(groups.map(c=>[c.id,c])),aliases=new Map(),ids=new Set(Object.keys(F));
- for(const c of groups){
-  if(S.mods[c.id])ids.add(c.id);
-  for(const part of [].concat(c.members||[],c.replaces||[])){
-   if(typeof part!=='string')continue;
-   const id=part.split('#')[0];
-   if(S.mods[id]&&id.startsWith('local@'))ids.add(id);
-   if(!aliases.has(id))aliases.set(id,new Set());
-   aliases.get(id).add(c.name);
-  }
- }
- const rows=[...ids].map(id=>{
-  const u=unit(id,byId.get(id),F);
-  u.aliases=[...(aliases.get(id)||[])].join(' ');
-  return u;
- }).sort((a,b)=>a.name.localeCompare(b.name));
- const planned=groups.filter(c=>!ids.has(c.id)).map(c=>({...unit(c.id,c,F),soon:true}));
+ const F={};feed.forEach(m=>F[m.id]=m);
+ const used=new Set(),rows=[];
+ if(cat&&Array.isArray(cat.mods))cat.mods.forEach(c=>{if(!c||typeof c.id!=='string')return;
+  const u=unit(c.id,c,F);used.add(c.id);u.soon=!u.feed&&!u.inst;
+  const mem=[...new Set([].concat(c.members||[],c.replaces||[]).filter(x=>typeof x==='string'&&!x.includes('#')&&x!==c.id))];
+  mem.forEach(x=>{if(!F[x]&&!S.mods[x])return;used.add(x);if(!u.soon&&!S.mods[x])return;const k=unit(x,null,F);k.old=!u.soon;k.parent=u.name;u.kids.push(k);});
+  rows.push(u);});
+ feed.forEach(f=>{if(!used.has(f.id))rows.push(unit(f.id,null,F));});
  const apps=[];
  if(cat&&Array.isArray(cat.apps))cat.apps.forEach(a=>{if(!a||typeof a.id!=='string')return;
   const e=S.apps.find(x=>norm(x.name)===norm(a.name)||norm(x.name)===norm(a.id))||null;
@@ -1940,17 +1926,16 @@ const model=()=>{
   const st=String(a.status||'').toLowerCase();
   const soon=!rel||!a.repo||st==='planned'||st==='parked'||st==='building'&&!rel;
   if(st==='parked'&&!e&&!dir)return;
-  const project=st==='released'&&/^DavidHiFi\/[A-Za-z0-9._-]+$/.test(a.repo||'')?a.repo:'';
-  apps.push({project,id:a.id,name:a.name||nice(a.id),text:a.tagline||'',acc:accent(a.accent,'Programs'),gl:glyph(a.glyph,a.name||a.id),e,dir,rel,unavailable:st==='released'&&!rel,soon:soon&&!e&&!dir});});
+  apps.push({id:a.id,name:a.name||nice(a.id),text:a.tagline||'',acc:accent(a.accent,'Programs'),gl:glyph(a.glyph,a.name||a.id),e,dir,rel,unavailable:st==='released'&&!rel,soon:soon&&!e&&!dir});});
  const retired=(cat&&Array.isArray(cat.retired)?cat.retired:[{id:'local@seamless-workshop',why:'The Extra tab does its job now.'}]).filter(x=>x&&typeof x.id==='string');
  const old=[];
- retired.forEach(x=>{if(S.mods[x.id]&&!ids.has(x.id))old.push({kind:'mod',id:x.id,name:(F[x.id]&&F[x.id].name)||nice(x.id),why:x.why||'',v:S.mods[x.id].v});
+ retired.forEach(x=>{if(S.mods[x.id])old.push({kind:'mod',id:x.id,name:(F[x.id]&&F[x.id].name)||nice(x.id),why:x.why||'',v:S.mods[x.id].v});
   const n=norm(x.id);S.apps.forEach(e=>{if(norm(e.name)===n)old.push({kind:'app',id:x.id+'-app',name:e.name,why:x.why||'',v:e.ver,e});});});
- return{rows,apps,old,planned};};
+ return{rows,apps,old,hasCat:!!cat};};
 const state=u=>{const i=u.inst,f=u.feed;return{inst:!!i,on:!!(i&&i.on),upd:!!(i&&f&&f.version&&cmp(f.version,i.v)>0)};};
 const match=u=>{const s=state(u);const q=S.q.trim().toLowerCase();
  const fOk=S.filter==='all'||S.filter==='installed'&&s.inst||S.filter==='updates'&&s.upd||S.filter==='missing'&&!s.inst;
- const qOk=!q||(u.name+' '+u.text+' '+u.id+' '+(u.aliases||'')).toLowerCase().includes(q);return fOk&&qOk;};
+ const qOk=!q||(u.name+' '+u.text+' '+u.id).toLowerCase().includes(q);return fOk&&qOk;};
 const appState=a=>{const inst=!!(a.e||a.dir);return{inst,upd:!!(a.e&&a.rel&&a.rel.version&&a.e.ver&&cmp(a.rel.version,a.e.ver)>0)};};
 const appMatch=a=>{const s=appState(a),q=S.q.trim().toLowerCase();
  const fOk=S.filter==='all'||S.filter==='installed'&&s.inst||S.filter==='updates'&&s.upd||S.filter==='missing'&&!s.inst;
@@ -1965,7 +1950,7 @@ const modActs=u=>{const s=state(u),id=esc(u.id),at=' data-id="'+id+'"',dis=S.bus
  if(S.confirm==='mod:'+u.id)return ask2('mod:'+u.id,'Remove '+u.name+'? Its settings go too.','Remove');
  let h='';
  if(u.soon)return'';
-
+ if(u.old)return'<div class="wx-acts">'+B('Remove','remove',at,false,'wx-danger',dis)+'</div>';
  if(!s.inst){if(u.feed)h+=B('Install','install',at,true,'',dis);return'<div class="wx-acts">'+h+'</div>';}
  if(s.upd)h+=B('Update to '+u.feed.version,'update',at,true,'',dis);
  if(!u.self)h+=s.on?B('Turn off','disable',at,false,'',dis):B('Turn on','enable',at,!s.upd,'',dis);
@@ -1974,27 +1959,30 @@ const modActs=u=>{const s=state(u),id=esc(u.id),at=' data-id="'+id+'"',dis=S.bus
  return'<div class="wx-acts">'+h+'</div>';};
 const pills=(u,s)=>{let p='';
  if(u.soon)p+='<span class="wx-pill wx-p-soon">Coming soon</span>';
-
+ else if(u.old)p+='<span class="wx-pill wx-p-old">Replaced</span>';
  else if(s.upd)p+='<span class="wx-pill wx-p-upd">Update</span>';
  else if(s.inst)p+=s.on?'<span class="wx-pill wx-p-on">On</span>':'<span class="wx-pill wx-p-off">Off</span>';
  else p+='<span class="wx-pill wx-p-new">Not installed</span>';
  if(u.self&&s.inst)p+='<span class="wx-pill wx-p-self">This mod</span>';
  return'<span class="wx-pills">'+p+'</span>';};
-const verLine=(u,s)=>{
- if(u.soon)return 'Planned mod';
+const verLine=(u,s)=>{if(u.old)return'Now part of '+u.parent+(u.inst?' \u00b7 '+u.inst.v:'');
+ if(u.soon)return u.kids.length?(u.kids.length===1?'1 mod available':u.kids.length+' mods available'):'Not out yet';
  if(s.inst)return'Installed '+(u.inst.v||'?')+(s.upd?' \u00b7 '+u.feed.version+' ready':'');
  return u.feed&&u.feed.version?'Version '+u.feed.version:'';};
-const card=u=>{const s=state(u);
+const kidHtml=k=>{const s=state(k);return'<div class="wx-kid" style="--wx-acc:'+esc(k.acc)+'">'+gl(k.gl)+
+ '<div class="wx-tt"><div class="wx-name" title="'+esc(k.name)+'">'+esc(k.name)+'</div><div class="wx-ver">'+esc(verLine(k,s))+'</div></div>'+pills(k,s)+modActs(k)+msg(k.id)+'</div>';};
+const card=(u,kids)=>{const s=state(u);
  let h='<article class="wx-card" style="--wx-acc:'+esc(u.acc)+'" data-id="'+esc(u.id)+'"><div class="wx-top">'+gl(u.gl)+
   '<div class="wx-tt"><div class="wx-name" title="'+esc(u.name)+'">'+esc(u.name)+'</div><div class="wx-ver">'+esc(verLine(u,s))+'</div></div>'+pills(u,s)+'</div>';
  if(u.text)h+='<p class="wx-desc">'+esc(u.text)+'</p>';
  h+=modActs(u)+msg(u.id);
+ if(kids.length)h+='<div class="wx-kids"><div class="wx-kh">'+(u.soon?'Until it is out, these do the job:':'Older mods it replaces. Remove them once you have moved over:')+'</div>'+kids.map(kidHtml).join('')+'</div>';
  return h+'</article>';};
 const appCard=a=>{const s=appState(a),id=esc(a.id),dis=S.busy;
  const k=a.e?' data-root="'+esc(a.e.root)+'" data-key="'+esc(a.e.key)+'"':a.dir?' data-root="dir" data-key="'+esc(a.dir)+'"':'';
  const at=' data-id="'+id+'"'+k;
  let p=a.soon&&!a.unavailable?'<span class="wx-pill wx-p-soon">Coming soon</span>':s.upd?'<span class="wx-pill wx-p-upd">Update</span>':s.inst?'<span class="wx-pill wx-p-on">Installed</span>':'<span class="wx-pill wx-p-new">Not installed</span>';
- const ver=s.inst?'Installed '+((a.e&&a.e.ver)||'')+(s.upd?' \u00b7 '+a.rel.version+' ready':''):a.unavailable?'No verified installer':a.soon?'In development':a.rel&&a.rel.version?'Version '+a.rel.version:'';
+ const ver=s.inst?'Installed '+((a.e&&a.e.ver)||'')+(s.upd?' \u00b7 '+a.rel.version+' ready':''):a.unavailable?'Installer unavailable':a.soon?'Not out yet':a.rel&&a.rel.version?'Version '+a.rel.version:'';
  let acts='';
  if(jobOn(a.id)){const v=VERB[S.job.act]||['Working\u2026'];acts=B(v[0],'none',at,true,'',true);}
  else if(S.confirm==='app:'+a.id)acts='';
@@ -2003,10 +1991,9 @@ const appCard=a=>{const s=appState(a),id=esc(a.id),dis=S.busy;
   if(s.upd)acts+=B('Update to '+a.rel.version,'app-update',at,true,'',dis);
   if(s.inst)acts+=B('Open','app-open',at,!s.upd,'',false);
   if(a.e)acts+=B('Remove','app-remove',at,false,'wx-danger',dis);}
- let h='<article class="wx-card" data-id="'+id+'" style="--wx-acc:'+esc(a.acc)+'"><div class="wx-top">'+gl(a.gl)+'<div class="wx-tt"><div class="wx-name" title="'+esc(a.name)+'">'+esc(a.name)+
+ let h='<article class="wx-card" style="--wx-acc:'+esc(a.acc)+'"><div class="wx-top">'+gl(a.gl)+'<div class="wx-tt"><div class="wx-name" title="'+esc(a.name)+'">'+esc(a.name)+
   '</div><div class="wx-ver">'+esc(ver)+'</div></div><span class="wx-pills">'+p+'</span></div>';
  if(a.text)h+='<p class="wx-desc">'+esc(a.text)+'</p>';
- if(a.unavailable&&a.project&&!s.inst)h+='<a target="_blank" rel="noopener noreferrer" href="https://github.com/'+esc(a.project)+'/releases">View releases on GitHub ↗</a>';
  h+=S.confirm==='app:'+a.id?ask2('app:'+a.id,'Remove '+a.name+'?','Remove').replace('data-a="yes"','data-a="yes"'+k):'<div class="wx-acts">'+acts+'</div>';
  return h+msg(a.id)+'</article>';};
 const oldCard=o=>{const at=' data-id="'+esc(o.id)+'"'+(o.e?' data-root="'+esc(o.e.root)+'" data-key="'+esc(o.e.key)+'"':'');
@@ -2019,7 +2006,6 @@ const oldCard=o=>{const at=' data-id="'+esc(o.id)+'"'+(o.e?' data-root="'+esc(o.
 const render=()=>{if(!page||!S.open)return;
  const body=page.querySelector('.wx-body'),when=page.querySelector('.wx-when'),chips=page.querySelector('.wx-chips');
  const d=S.data;const failed=!S.refreshing&&S.refreshResult>0;
- page.querySelector('[data-a="refresh"]').disabled=S.refreshing;
  if(!S.reached&&!d){when.textContent='';when.classList.remove('bad');chips.innerHTML='';
   body.innerHTML='<div class="wx-note bad"><span>The Extra tab could not talk to Windhawk Enhanced Styler. Close Windhawk and open it again.</span></div>';return;}
  when.classList.toggle('bad',!!(failed&&d));
@@ -2028,51 +2014,27 @@ const render=()=>{if(!page||!S.open)return;
  if(!d){chips.innerHTML='';
   body.innerHTML=S.refreshing||S.refreshResult<0?'<div class="wx-grid" aria-busy="true">'+'<div class="wx-skel"></div>'.repeat(6)+'</div>':
    '<div class="wx-note bad"><span>The list of mods could not be downloaded. Check your internet connection, then try again.</span>'+B('Try again','refresh','',true)+'</div>';return;}
- if(d.releaseLimited&&!failed&&!S.refreshing){
-  when.textContent+=' · GitHub limited app checks. Saved versions are shown where available.';
-  when.classList.add('bad');
- }
  const m=model();
- const projects=[
-  ['MochaSteam','Mocha Steam','A frosted Mocha theme for Steam with Millennium.'],
-  ['MochaCord-Theme','MochaCord','A Mocha theme for Discord with translucent panels.'],
-  ['MochaTidal','Mocha TIDAL','Apply the Mocha theme to TIDAL with TidaLuna Themer.'],
-  ['luatools-collection','LuaTools Collection','Group Steam games with Lua Tools scripts in one collection.'],
-  ['Blutac-Launcher','Blutac Launcher','Install and update Plutonium mods and launch Call of Duty.'],
-  ['T6-QoL','T6 QoL','Gameplay and quality of life changes for Black Ops II Zombies.'],
-  ['HaloCordPhoenix','HaloCord Phoenix','A Discord Phoenix client with HaloCord plugins.'],
-  ['HaloCord-Sunbird','HaloCord Sunbird','HaloCord plugins for the Sunbird client.'],
-  ['PhoenixStereo','Phoenix Stereo','Stereo audio for Discord Phoenix.'],
-  ['sunbird','Sunbird','Discord Phoenix and plugin support for Windows, Android and iOS.']
- ].map(([id,name,text])=>({id,name,text}));
- const q=S.q.trim().toLowerCase();
- const find=x=>[x.name,x.text,x.why,x.id].join(' ').toLowerCase().includes(q);
- const projectCard=x=>'<article class="wx-card" data-id="'+esc(x.id)+'"><div class="wx-top">'+gl(glyph('',x.name))+'<div class="wx-name">'+esc(x.name)+'</div></div><p class="wx-desc">'+esc(x.text)+'</p><a target="_blank" rel="noopener noreferrer" href="https://github.com/DavidHiFi/'+esc(x.id)+'">View on GitHub ↗</a></article>';
- const sections=[
-  ['mods','Mods',m.rows,card],['apps','Apps',m.apps,appCard],
-  ['projects','Themes and tools',projects,projectCard],
-  ['planned','In development',m.planned,card],
-  ['old','Retired',m.old,oldCard]
- ].filter(x=>x[2].length);
- if(!sections.some(x=>x[0]===S.section))S.section='all';
- const tabs=page.querySelector('.wx-sections');
- const nav=[['all','All',sections.flatMap(x=>x[2])],...sections].map(([k,l,list])=>'<button type="button" data-section="'+k+'" aria-pressed="'+(S.section===k)+'">'+l+' <small>'+list.length+'</small></button>').join('');
- if(tabs.dataset.nav!==nav){tabs.innerHTML=nav;tabs.dataset.nav=nav;}
- const shown=sections.filter(([k])=>S.section==='all'||S.section===k);
- const filtered=(k,list)=>k==='mods'?list.filter(match):k==='apps'?list.filter(a=>(S.filter==='all'||!a.soon)&&appMatch(a)):S.filter==='all'?list.filter(find):[];
- const count=f=>{const keep=S.filter;S.filter=f;const n=shown.reduce((total,[k,,list])=>total+filtered(k,list).length,0);S.filter=keep;return n;};
- const F=[['all','All states'],['installed','Installed'],['updates','Updates'],['missing','Not installed']];
- const chipHtml=shown.some(([k])=>k==='mods'||k==='apps')?F.map(([k,l])=>'<button type="button" class="wx-chip" data-f="'+k+'" aria-pressed="'+(S.filter===k)+'">'+l+' <b>'+count(k)+'</b></button>').join(''):'';
+ const units=[];m.rows.forEach(u=>{units.push(u);u.kids.forEach(k=>units.push(k));});
+ const count=f=>{const keep=S.filter;S.filter=f;const n=units.filter(u=>!u.soon&&!u.old&&match(u)).length+m.apps.filter(a=>!a.soon&&appMatch(a)).length;S.filter=keep;return n;};
+ const F=[['all','All'],['installed','Installed'],['updates','Updates'],['missing','Not installed']];
+ const chipHtml=F.map(([k,l])=>'<button type="button" class="wx-chip" data-f="'+k+'" aria-pressed="'+(S.filter===k)+'">'+l+' <b>'+count(k)+'</b></button>').join('');
  if(chips.dataset.k!==chipHtml){chips.innerHTML=chipHtml;chips.dataset.k=chipHtml;}
  let h='';
- if(S.busy&&S.job)h+='<div class="wx-note"><span>'+esc((VERB[S.job.act]||['Working…'])[0]+' '+(m.rows.concat(m.apps).find(u=>u.id===S.job.id)?.name||''))+' Windows may ask for permission.</span></div>';
- for(const [k,label,list,draw] of shown){
-  const results=filtered(k,list);
-  if(!results.length)continue;
-  h+='<section class="wx-sec" aria-labelledby="wx-h-'+k+'"><h3 id="wx-h-'+k+'">'+label+' <small>'+results.length+'</small></h3><div class="wx-grid">'+results.map(draw).join('')+'</div></section>';
- }
- if(!h)h='<div class="wx-empty">No matches. Clear the search or choose another filter.</div>';
-
+ if(S.busy&&S.job)h+='<div class="wx-note"><span>'+esc((VERB[S.job.act]||['Working\u2026'])[0]+' '+(m.rows.concat(...m.rows.map(r=>r.kids)).find(u=>u.id===S.job.id)?.name||m.apps.find(a=>a.id===S.job.id)?.name||''))+' Windows may ask for permission.</span></div>';
+ const searching=!!S.q.trim();
+ const rows=m.rows.filter(u=>searching||!u.soon||u.kids.length)
+  .sort((a,b)=>Number(a.soon&&!a.kids.length)-Number(b.soon&&!b.kids.length))
+  .map(u=>{const kids=u.kids.filter(match);return(match(u)||kids.length)?card(u,S.filter==='all'&&!searching?u.kids:kids):'';}).filter(Boolean);
+ const n=m.rows.filter(u=>!u.soon).length,soon=m.rows.filter(u=>u.soon).length;
+ h+='<section class="wx-sec" aria-labelledby="wx-h-mods"><h3 id="wx-h-mods">Mods <small>'+n+(soon?' out, '+soon+' coming soon':'')+'</small></h3>';
+ h+=rows.length?'<div class="wx-grid">'+rows.join('')+'</div>':'<div class="wx-empty">'+(m.rows.length?'No mods match. Clear the search or pick All.':'The list has no mods yet. Press Refresh to check again.')+'</div>';
+ h+='</section>';
+ const visibleApps=m.apps.filter(a=>searching||!a.soon||a.unavailable);
+ if(visibleApps.length){const ap=visibleApps.filter(appMatch);
+  h+='<section class="wx-sec" aria-labelledby="wx-h-apps"><h3 id="wx-h-apps">Apps <small>'+visibleApps.length+'</small></h3><p>Programs that run on their own, outside Windhawk.</p>';
+  h+=ap.length?'<div class="wx-grid">'+ap.map(appCard).join('')+'</div>':'<div class="wx-empty">No apps match.</div>';h+='</section>';}
+ if(m.old.length){h+='<section class="wx-sec" aria-labelledby="wx-h-old"><h3 id="wx-h-old">Retired <small>'+m.old.length+'</small></h3><p>These are still installed but no longer looked after. You can remove them.</p><div class="wx-grid">'+m.old.map(oldCard).join('')+'</div></section>';}
  const f=document.activeElement,fa=f&&page.contains(f)?[f.dataset.a,f.dataset.id]:null;
  body.innerHTML=h;
  if(fa){const g=body.querySelector('[data-a="'+fa[0]+'"][data-id="'+CSS.escape(fa[1]||'')+'"]')||body.querySelector('[data-a="no"]');if(g&&!g.disabled)g.focus({preventScroll:true});}};
@@ -2083,9 +2045,7 @@ const startJob=async(op,act,id,root,key,msgId)=>{S.confirm='';S.msgs[msgId||id]=
  if(!r.started){S.msgs[msgId||id]={t:r.busy?WHY(6):'That could not start. Try again.',c:'bad'};render();}};
 const goSettings=async id=>{close(false);location.hash='#/mods/'+(id.startsWith('local@')?'local/':'')+id;
  for(let i=0;i<60;i++){await new Promise(f=>setTimeout(f,100));const t=document.querySelector('[data-testid="mod-details-tab-settings"]');if(t){t.click();return;}}};
-const onClick=async e=>{const tab=e.target.closest('[data-section]');
- if(tab){S.section=tab.dataset.section;S.filter='all';S.confirm='';page.scrollTop=0;render();return;}
- const c=e.target.closest('.wx-chip');if(c){S.filter=c.dataset.f;S.confirm='';page.scrollTop=0;render();return;}
+const onClick=async e=>{const c=e.target.closest('.wx-chip');if(c){S.filter=c.dataset.f;render();return;}
  const b=e.target.closest('[data-a]');if(!b||b.disabled||!page.contains(b))return;
  const a=b.dataset.a,id=b.dataset.id||'',root=b.dataset.root||'',key=b.dataset.key||'';
  if(a==='refresh'){S.refreshResult=-1;S.refreshing=true;render();refresh();return;}
@@ -2109,10 +2069,10 @@ const build=()=>{if(page&&page.isConnected)return;
  page=document.createElement('div');page.id='wh-extra';page.setAttribute('role','region');page.setAttribute('aria-label','Extra');
  page.style.setProperty('--wx-in',(window.whXIn|0)+'ms');page.style.setProperty('--wx-out',(window.whXOut|0)+'ms');
  page.innerHTML='<div class="wx-head"><div><h2>Extra</h2><p class="wx-when" aria-live="polite"></p></div>'+B('Refresh','refresh',' title="Check GitHub for new versions now"',false)+'</div>'+
-  '<div class="wx-sections" role="group" aria-label="Browse"></div><div class="wx-tools"><div class="wx-chips" role="group" aria-label="Show"></div><input class="wx-search" type="search" placeholder="Search Extra   ( / )" aria-label="Search Extra" spellcheck="false"></div><div class="wx-body"></div>';
+  '<div class="wx-tools"><div class="wx-chips" role="group" aria-label="Show"></div><input class="wx-search" type="search" placeholder="Search mods and apps   ( / )" aria-label="Search mods and apps" spellcheck="false"></div><div class="wx-body"></div>';
  page.querySelector('.wx-head .ant-btn').classList.remove('ant-btn-sm');
  page.addEventListener('click',onClick);
- page.querySelector('.wx-search').addEventListener('input',e=>{S.q=e.target.value;S.confirm='';page.scrollTop=0;render();});
+ page.querySelector('.wx-search').addEventListener('input',e=>{S.q=e.target.value;render();});
  document.body.appendChild(page);void page.offsetWidth;};
 const setActive=on=>{if(!btn)return;
  if(on){swapped=[...document.querySelectorAll('[data-testid^="nav-"].ant-btn-primary')].map(b=>[b,b.className]);
@@ -6038,7 +5998,6 @@ static std::wstring ExtraWithMutex(const wchar_t* name, const std::wstring& body
 static constexpr wchar_t kExtraPsHead[] =
     L"$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue'\n"
     L"try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}catch{}\n"
-    L"function Get-ExtraHash($path){$sha=[Security.Cryptography.SHA256]::Create();try{$stream=[IO.File]::OpenRead($path);try{return [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','').ToLowerInvariant()}finally{$stream.Dispose()}}finally{$sha.Dispose()}}\n"
     L"$ua=@{'User-Agent'='windhawk-enhanced-styler'}\n"
     L"$admin=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)\n";
 
@@ -6061,16 +6020,16 @@ static constexpr wchar_t kExtraRefreshScript[] =
     L"elseif($old -and $old.feed -and -not $feedLost){$fm=@($old.feed.mods)}\n"
     L"if($null -eq $fm -and -not $cat){$code=3;return}\n"
     L"if($null -eq $fm){$fm=@()}\n"
-    L"$rel=[ordered]@{};$limited=$false\n"
+    L"$rel=[ordered]@{}\n"
     L"if($old -and $old.releases){foreach($p in $old.releases.PSObject.Properties){$rel[$p.Name]=$p.Value}}\n"
     L"if($cat -and $cat.apps){foreach($a in @($cat.apps)){\n"
     L" $st=([string]$a.status).ToLower();$rp=[string]$a.repo;$id=[string]$a.id\n"
     L" if(-not $id -or $st -eq 'planned' -or $st -eq 'parked' -or $rp -notmatch '^DavidHiFi/[A-Za-z0-9._-]+$'){continue}\n"
     L" $r=Get-J \"https://api.github.com/repos/$rp/releases/latest\"\n"
     L" if($r.s -eq 200 -and $r.v){$v=$r.v;$rel[$id]=[ordered]@{tag=[string]$v.tag_name;version=(([string]$v.tag_name) -replace '^[vV]','');assets=@(@($v.assets)|Where-Object{$_}|ForEach-Object{[ordered]@{name=[string]$_.name;url=[string]$_.browser_download_url;size=[long]$_.size;digest=[string]$_.digest}})}}\n"
-    L" elseif($r.s -eq 404){$rel[$id]=@{none=$true}}elseif($r.s -eq 403 -or $r.s -eq 429){$limited=$true;break}\n"
+    L" elseif($r.s -eq 404){$rel[$id]=@{none=$true}}\n"
     L"}}\n"
-    L"$o=[ordered]@{fetched=[long]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds());catalog=$cat;feed=@{mods=$fm};releases=$rel;releaseLimited=$limited}\n"
+    L"$o=[ordered]@{fetched=[long]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds());catalog=$cat;feed=@{mods=$fm};releases=$rel}\n"
     L"$j=ConvertTo-Json -InputObject $o -Depth 12 -Compress\n"
     L"$j=[regex]::Replace($j,'[^\\x00-\\x7F]',{param($x)'\\u{0:x4}' -f [int][char]$x.Value})\n"
     L"$t=$out+'.tmp';[IO.File]::WriteAllText($t,$j,(New-Object Text.UTF8Encoding($false)));Move-Item -LiteralPath $t -Destination $out -Force\n"
@@ -6092,7 +6051,7 @@ static constexpr wchar_t kExtraModScript[] =
     L"$f=Join-Path $dir ($id+'.wh.cpp')\n"
     L"try{\n"
     L" try{Invoke-WebRequest -UseBasicParsing -Uri $u -Headers $ua -OutFile $f -TimeoutSec 60}catch{$code=3;return}\n"
-    L" if((Get-ExtraHash $f) -ne $s){$code=5;return}\n"
+    L" if((Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLower() -ne $s){$code=5;return}\n"
     L" $a='mod install --file \"'+$f+'\"'\n"
     L" if($wasOff -or ($act -eq 'install' -and $m.enabled -eq $false)){$a+=' --disabled'}\n"
     L" $code=Run-Cli $a\n"
@@ -6152,7 +6111,7 @@ static constexpr wchar_t kExtraAppScript[] =
     L"  })|Select-Object -Unique\n"
     L"  if(@($hashes).Count -eq 1){$want=@($hashes)[0]}\n"
     L" }\n"
-    L" if(-not $want -or (Get-ExtraHash $f) -ne $want){$code=5;return}\n"
+    L" if(-not $want -or (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLower() -ne $want){$code=5;return}\n"
     L" $fs=[IO.File]::OpenRead($f);$buf=New-Object byte[] 2097152;$n=$fs.Read($buf,0,$buf.Length);$fs.Close()\n"
     L" $inno=[Text.Encoding]::ASCII.GetString($buf,0,$n).Contains('Inno Setup')\n"
     L" $ia=if($inno){'/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-'}else{'--install'}\n"

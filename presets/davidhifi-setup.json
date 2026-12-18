@@ -1124,7 +1124,7 @@
     },
     {
       "id": "local@seamless-dictate",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "caretBlink": 1,
         "caretBottom": "#CDD6F4",
@@ -2142,7 +2142,7 @@
     },
     {
       "id": "local@seamless-file-indexer",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "allow_literal_operators": 0,
         "allow_round_brackets": 1,
@@ -3167,6 +3167,10 @@
         "fillColor": "#1E1E2E",
         "fillOpacity": 25,
         "fullscreenHotkey": "Shift+PrintScreen",
+        "gifCursor": 0,
+        "gifFps": 10,
+        "gifHotkey": "",
+        "gifSeconds": 15,
         "highlighterColor": "#F9E2AF",
         "highlighterOpacity": 38,
         "highlighterUsesPen": 0,
@@ -3319,7 +3323,7 @@
     },
     {
       "id": "local@seamless-taskbar",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "SettingsWindow.nativeSettingsTitleBar": 1,
         "SettingsWindow.settingsGlass": 1,
@@ -6768,6 +6772,31 @@
         "themeName": "DavidHiFi's Theme",
         "themePackSilent": 1,
         "updateLogonUI": 1
+      }
+    },
+    {
+      "id": "local@windfall",
+      "enabled": true,
+      "settings": {
+        "caretBlink": 1,
+        "caretBottom": "#CBA6F7",
+        "caretGap": 3,
+        "caretGradient": 1,
+        "caretTop": "#89B4FA",
+        "caretWidth": 2,
+        "nativeSettingsTitleBar": 0,
+        "settingsAutoApply": 0,
+        "settingsGlass": 1,
+        "settingsTrayIcon": 1,
+        "showTrayIcon": 1,
+        "typingCaret": 0,
+        "typingCaretBlink": 1,
+        "typingCaretBlinkMs": 1150,
+        "typingCaretBottom": "#CBA6F7",
+        "typingCaretGap": 3,
+        "typingCaretGradient": 1,
+        "typingCaretTop": "#89B4FA",
+        "typingCaretWidth": 2
       }
     },
     {

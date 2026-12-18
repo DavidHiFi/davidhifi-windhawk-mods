@@ -1,0 +1,30 @@
+{
+  "format": "seamless-workshop-preset-1",
+  "mods": [
+    {
+      "id": "local@windfall",
+      "enabled": true,
+      "settings": {
+        "caretBlink": 1,
+        "caretBottom": "#CBA6F7",
+        "caretGap": 3,
+        "caretGradient": 1,
+        "caretTop": "#89B4FA",
+        "caretWidth": 2,
+        "nativeSettingsTitleBar": 0,
+        "settingsAutoApply": 0,
+        "settingsGlass": 1,
+        "settingsTrayIcon": 1,
+        "showTrayIcon": 1,
+        "typingCaret": 0,
+        "typingCaretBlink": 1,
+        "typingCaretBlinkMs": 1150,
+        "typingCaretBottom": "#CBA6F7",
+        "typingCaretGap": 3,
+        "typingCaretGradient": 1,
+        "typingCaretTop": "#89B4FA",
+        "typingCaretWidth": 2
+      }
+    }
+  ]
+}

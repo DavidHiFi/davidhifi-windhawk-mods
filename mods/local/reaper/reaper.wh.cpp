@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              reaper
 // @name            Reaper
-// @description     Press Ctrl+Alt+F4 to end a frozen app or the biggest resource hog, picked from a live list
-// @version         1.0.0
+// @description     Press Ctrl+Alt+F4 to open a live list of busy apps and pick one to end
+// @version         1.0.1
 // @author          DavidHiFi, Math Shamenson
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
@@ -16,13 +16,13 @@
 /*
 # Reaper
 
-Press **Ctrl+Alt+F4** to end an app that froze, or the app that is eating your
-processor, memory or disk. Reaper shows you what it found, you pick, and it ends it.
+Press **Ctrl+Alt+F4** to open the live list of busy apps. Pick the app you want
+to end, then check your choice before you confirm.
 
 ![Reaper preview](https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/media/previews/reaper.png)
 
 ## Features
-- **Ends the app in front.** The default. If the window in front is frozen, Reaper still finds the real app behind it.
+- **App in front.** Choose this in settings to go straight to the current app. Reaper can find the real app behind a frozen window.
 - **Or finds the heaviest app.** Measure every app for a moment and list the busiest by processor, memory paging, reading and writing, or all of them at once.
 - **A live list.** The list keeps measuring while it is open. Click a column to sort it.
 - **Checks twice.** Reaper only ends the exact process you picked. If it closed and something else took its number, Reaper leaves it alone.
@@ -33,7 +33,7 @@ processor, memory or disk. Reaper shows you what it found, you pick, and it ends
 
 | Key | What it does |
 |---|---|
-| Ctrl+Alt+F4 | Open Reaper (change the key in settings) |
+| Ctrl+Alt+F4 | Open the live list by default |
 | Up, Down | Pick a row |
 | Enter | End the picked app |
 | F5 | Measure again |
@@ -53,9 +53,9 @@ Based on [Resource-Aware Task Terminator](https://windhawk.net/mods/resource-awa
 
 // ==WindhawkModSettings==
 /*
-- kill_mode: foreground
-  $name: What the shortcut ends
-  $description: "The app in front ends that app. The other choices measure every app for a moment and list the busiest, so you pick one."
+- kill_mode: aggregate_super_score
+  $name: What the shortcut opens
+  $description: "By default the shortcut opens the list of busiest apps. Choose the app in front to go straight to that app."
   $options:
     - foreground: The app in front
     - top_cpu: Busiest by processor use
@@ -91,7 +91,7 @@ Based on [Resource-Aware Task Terminator](https://windhawk.net/mods/resource-awa
   $description: "1000 to 60000 milliseconds (Suggested 2000). The wait after one update finishes before the next one starts."
 - disable_confirmation: false
   $name: End without asking
-  $description: "When on, Reaper ends the app straight away with no last check. The list still shows when there is more than one choice."
+  $description: "When on, Reaper ends the app straight away with no last check. The list still opens in list modes."
 - show_result_summary: true
   $name: Show what happened
   $description: "When on, Reaper shows how many processes ended and why any could not."
@@ -208,7 +208,7 @@ struct Settings {
     bool hotkeyValid = true;
     std::wstring hotkeyLabel = L"Ctrl+Alt+F4";
     std::wstring hotkeyProblem;
-    KillMode mode = KillMode::Foreground;
+    KillMode mode = KillMode::AggregateSuperScore;
     DWORD sampleMs = 1000;
     int candidateCount = 8;
     bool liveDefault = true;
@@ -357,11 +357,8 @@ static KillMode ParseKillMode(PCWSTR value) {
         mode == L"disk_activity") {
         return KillMode::TopIo;
     }
-    if (mode == L"aggregate_super_score" || mode == L"super_score" ||
-        mode == L"aggregate") {
-        return KillMode::AggregateSuperScore;
-    }
-    return KillMode::Foreground;
+    if (mode == L"foreground") return KillMode::Foreground;
+    return KillMode::AggregateSuperScore;
 }
 
 static bool ParseColor(const std::wstring& raw, COLORREF& out) {
@@ -1549,15 +1546,19 @@ static void BuildFonts(Session* s) {
     s->fTitle.reset();
     s->fBold.reset();
     if (!s->family) {
-        s->family = std::make_unique<Gdiplus::FontFamily>(L"Segoe UI Variable Text");
+        s->family = std::make_unique<Gdiplus::FontFamily>(L"FiraCode Nerd Font Propo");
         if (s->family->GetLastStatus() != Gdiplus::Ok || !s->family->IsAvailable()) {
             s->family = std::make_unique<Gdiplus::FontFamily>(L"Segoe UI");
         }
     }
-    s->fBody = std::make_unique<Gdiplus::Font>(s->family.get(), s->Fs(13.0f), Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
-    s->fSmall = std::make_unique<Gdiplus::Font>(s->family.get(), s->Fs(12.0f), Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
-    s->fBold = std::make_unique<Gdiplus::Font>(s->family.get(), s->Fs(12.0f), Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
-    s->fTitle = std::make_unique<Gdiplus::Font>(s->family.get(), s->Fs(19.0f), Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+    auto font = [s](float size, Gdiplus::FontStyle style) {
+        return std::make_unique<Gdiplus::Font>(
+            s->family.get(), std::round(s->Fs(size)), style, Gdiplus::UnitPixel);
+    };
+    s->fBody = font(14.0f, Gdiplus::FontStyleRegular);
+    s->fSmall = font(13.0f, Gdiplus::FontStyleRegular);
+    s->fBold = font(13.0f, Gdiplus::FontStyleBold);
+    s->fTitle = font(21.0f, Gdiplus::FontStyleBold);
 }
 
 static COLORREF ToneColor(const Session* s, Tone t) {
@@ -1573,7 +1574,9 @@ static COLORREF ToneColor(const Session* s, Tone t) {
 
 // ---- Layout ----
 
-static int HeaderHeight(const Session* s) { return s->S(76); }
+static int HeaderHeight(const Session* s) {
+    return std::max(s->S(76), s->S(24) + static_cast<int>(std::ceil(s->Fs(50))));
+}
 static int FooterHeight(const Session* s) { return s->S(64); }
 static int ColumnHeaderHeight(const Session* s) { return std::max(s->S(30), static_cast<int>(s->Fs(28))); }
 static int RowHeight(const Session* s) {
@@ -2158,10 +2161,7 @@ static void OnRefreshed(Session* s, std::unique_ptr<RefreshResult> result) {
         }
         s->candidates = std::move(result->build.candidates);
         s->status = DiagnosticsStatus(result->build, s->windowList);
-        if (s->candidates.size() == 1) {
-            ChooseCandidate(s, 0);
-            return;
-        }
+
         s->page = Page::List;
         s->title = s->windowList ? L"Pick a window to end" : L"Pick an app to end";
         s->subtitle = L"Click a column to sort. Enter ends the picked app. Esc closes.";
@@ -2230,7 +2230,13 @@ static void DrawTextIn(Gdiplus::Graphics& g, const std::wstring& text, const Gdi
     sf.SetTrimming(pathEllipsis ? Gdiplus::StringTrimmingEllipsisPath : Gdiplus::StringTrimmingEllipsisCharacter);
     if (!wrap) sf.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
     Gdiplus::SolidBrush brush(c);
+    // Keep text on device pixels, independently of the half-pixel offset used for edges.
+    r.X = std::round(r.X);
+    r.Y = std::round(r.Y);
+    const auto previousOffset = g.GetPixelOffsetMode();
+    g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeNone);
     g.DrawString(text.c_str(), static_cast<INT>(text.size()), font, r, &sf, &brush);
+    g.SetPixelOffsetMode(previousOffset);
 }
 
 enum ButtonKind { B_NORMAL, B_DANGER };

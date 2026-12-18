@@ -3778,6 +3778,10 @@
     "fillColor": "#1E1E2E",
     "fillOpacity": 25,
     "fullscreenHotkey": "Shift+PrintScreen",
+    "gifCursor": 0,
+    "gifFps": 10,
+    "gifHotkey": "",
+    "gifSeconds": 15,
     "highlighterColor": "#F9E2AF",
     "highlighterOpacity": 38,
     "highlighterUsesPen": 0,
@@ -9201,5 +9205,26 @@
     "super_disk_weight": 25,
     "super_memory_weight": 10,
     "super_pagefault_weight": 20
+  },
+  "local@windfall": {
+    "caretBlink": 1,
+    "caretBottom": "#CBA6F7",
+    "caretGap": 3,
+    "caretGradient": 1,
+    "caretTop": "#89B4FA",
+    "caretWidth": 2,
+    "nativeSettingsTitleBar": 0,
+    "settingsAutoApply": 0,
+    "settingsGlass": 1,
+    "settingsTrayIcon": 1,
+    "showTrayIcon": 1,
+    "typingCaret": 0,
+    "typingCaretBlink": 1,
+    "typingCaretBlinkMs": 1150,
+    "typingCaretBottom": "#CBA6F7",
+    "typingCaretGap": 3,
+    "typingCaretGradient": 1,
+    "typingCaretTop": "#89B4FA",
+    "typingCaretWidth": 2
   }
 }
