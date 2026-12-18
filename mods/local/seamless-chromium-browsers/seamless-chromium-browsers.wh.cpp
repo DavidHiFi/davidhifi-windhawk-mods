@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.10
+// @version         1.4.11
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,12 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.4.11
+- Helium's glass is back to the original look: one even sheet of dark
+  frosted Mocha over the title bar, toolbar and side panel, with no lighter
+  band along the top. The newer glass method is kept as a setting, off by
+  default.
 
 ## What's new in 1.4.10
 - The toolbar shows the same dark frosted glass as the side panel instead
@@ -362,9 +368,12 @@ and pop-up settings.
   - frameStrength: 40
     $name: Frame strength (%)
     $description: "1 to 100. How solid the frame, toolbar and tab sidebar are over the window blur. 100 is solid. 0 uses the suggested 40."
+  - systemBackdrop: false
+    $name: Newer glass method
+    $description: "Off keeps the original rice: one even sheet of dark frosted Mocha over the whole window, tinted by Frame strength. On uses the Windows backdrop with a painted tint instead, which can show a lighter band along the title bar. Applies to windows opened after the change."
   - glassTint: 82
     $name: Glass tint (%)
-    $description: "1 to 100. How dark the frosted glass is over the title bar, toolbar and side panel. Lower shows more blur, 100 is solid Mocha. 0 uses the suggested 82."
+    $description: "Only with the newer glass method. 1 to 100. How dark the frosted glass is over the title bar, toolbar and side panel. Lower shows more blur, 100 is solid Mocha. 0 uses the suggested 82."
   - colorPageEdge: "#45475A"
     $name: Page edge color
     $description: "The thin line round the web page (Mocha Surface1)."
@@ -1260,6 +1269,8 @@ struct Settings {
     bool nativeFrame = true;
     bool gradientIcon = true;
     bool popupAcrylic = false;
+    // 1.4.11: false = original accent glass over the whole window.
+    bool systemBackdrop = false;
     // 1.4.1: edges, hover rings, glass menus and tooltips, page offset.
     int edgeW = 2;
     bool stockHover = false;
@@ -1312,6 +1323,7 @@ static void LoadSettings() {
     s.colors = Wh_GetIntSetting(L"colorsEnabled") != 0;
     s.nativeFrame = Wh_GetIntSetting(L"nativeFrameEnabled") != 0;
     s.popupAcrylic = Wh_GetIntSetting(L"popupAcrylic") != 0;
+    s.systemBackdrop = Wh_GetIntSetting(L"systemBackdrop") != 0;
     PCWSTR icon = Wh_GetStringSetting(L"appIcon");
     s.gradientIcon = !icon || wcscmp(icon, L"default") != 0;
     if (icon) Wh_FreeStringSetting(icon);
@@ -1375,7 +1387,12 @@ static void LoadSettings() {
                  b = (rgb & 0xFF) * a / 255;
         return ((unsigned)a << 24) | (r << 16) | (g << 8) | b;
     };
-    unsigned int clearBase = s.acrylic ? premul(base & 0x00FFFFFFu, aGlass) : base;
+    // 1.4.11: the original rice keeps these fills clear and lets the accent
+    // tint (g_mainTint) colour the whole window as one sheet. The premultiplied
+    // fill is only for the newer system-backdrop method.
+    unsigned int clearBase = !s.acrylic ? base
+        : s.systemBackdrop ? premul(base & 0x00FFFFFFu, aGlass)
+                           : (base & 0x00FFFFFFu);
     unsigned int tabSel = colorOf(L"colorTabSelected", 0xFF313244u, aTabS);
     unsigned int tabHov = colorOf(L"colorTabHover", 0xFF313244u, aTabH);
     unsigned int tabTxtA = colorOf(L"colorTabTextActive", 0xFFCDD6F4u, 0xFF);
@@ -3081,7 +3098,7 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
     // 1.4.7: set the backdrop again on every pass. The once-per-window set below
     // can be undone afterwards, by the accent clear or by the browser's own frame
     // work after a move, and was then never repeated.
-    if (g_set.acrylic && !bubble && !(exStyle & WS_EX_TOOLWINDOW) &&
+    if (g_set.acrylic && g_set.systemBackdrop && !bubble && !(exStyle & WS_EX_TOOLWINDOW) &&
         GetAncestor(hwnd, GA_ROOT) == hwnd && (style & WS_CAPTION)) {
         if (PFN_DwmSetWindowAttribute dwm2 = GetDwmSetWindowAttribute()) {
             int bd = 3;
@@ -3107,7 +3124,16 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
     if (wca) {
         bool mainWin = !bubble && !(exStyle & WS_EX_TOOLWINDOW) &&
                        GetAncestor(hwnd, GA_ROOT) == hwnd && (style & WS_CAPTION);
-        if (mainWin) {
+        if (mainWin && !g_set.systemBackdrop) {
+            // 1.4.11: the original rice. Dark Mocha acrylic accent over the
+            // whole window, title strip included, so it reads as one sheet.
+            ACCENTPOLICY policy = g_set.acrylic
+                ? ACCENTPOLICY{ 4, 2, g_mainTint.load(std::memory_order_relaxed), 0 }
+                : ACCENTPOLICY{ 0, 0, 0, 0 };
+            WINDOWCOMPOSITIONATTRDATA data = { 19, &policy, sizeof(policy) };
+            wca(hwnd, &data);
+            MTRACE_EARLY("glass: original accent sheet set");
+        } else if (mainWin) {
             ACCENTPOLICY off = { 0, 0, 0, 0 };  // ACCENT_DISABLED
             WINDOWCOMPOSITIONATTRDATA d0 = { 19, &off, sizeof(off) };
             wca(hwnd, &d0);
@@ -3132,7 +3158,7 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
         // acrylic look is on. Set after the accent clear so nothing fights it.
         if (g_set.acrylic && !bubble && !(exStyle & WS_EX_TOOLWINDOW) &&
             GetAncestor(hwnd, GA_ROOT) == hwnd && (style & WS_CAPTION)) {
-            int bd = 3;  // DWMSBT_MICA
+            int bd = g_set.systemBackdrop ? 3 : 1;  // 1.4.11: 1 = none, accent draws the glass
             dwm(hwnd, 38 /*DWMWA_SYSTEMBACKDROP_TYPE*/, &bd, sizeof(bd));
         }
     }
