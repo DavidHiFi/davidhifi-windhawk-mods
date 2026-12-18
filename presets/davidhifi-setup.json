@@ -5311,7 +5311,7 @@
     },
     {
       "id": "local@seamless-title-bars",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "SettingsChangeTime": 1797163251,
         "basicFrames.enabled": 0,

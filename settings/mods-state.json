@@ -294,7 +294,7 @@
     "version": "1.5.0"
   },
   "local@seamless-title-bars": {
-    "disabled": false,
+    "disabled": true,
     "include": "*|dwm.exe|windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "x86-64",

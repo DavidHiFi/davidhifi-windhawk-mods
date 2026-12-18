@@ -1,11 +1,11 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-18T10:06:32+08:00",
+  "generatedAt": "2026-12-18T11:54:05+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 47,
-    "enabled": 44,
+    "enabled": 43,
     "local": 41
   },
   "mods": [
@@ -367,7 +367,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-title-bars/seamless-title-bars.wh.cpp",
-      "enabled": true,
+      "enabled": false,
       "category": "Windows and menus"
     },
     {

@@ -2,7 +2,7 @@
 // @id              seamless-windows-firewall
 // @name            Seamless Windows Firewall
 // @description     Block or allow any app's internet in one click, from the tray icon or a shortcut
-// @version 1.3.11
+// @version 1.3.10
 // @author          DavidHiFi, Ashix
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -74,10 +74,6 @@ Change or clear any of them in the settings.
 - The Blocked list has a second view, Blocked by Windows Firewall, that shows
   the apps your own firewall rules block. Change those in Windows Defender
   Firewall.
-
-## What's new in 1.3.11
-
-- The tray icon comes back by itself when Windows misses it at sign-in.
 
 ## What's new in 1.3.10
 
@@ -6657,7 +6653,6 @@ static void AddTrayIcon(HWND hwnd) {
         return;
     }
     if (g_trayAdded) return;
-    if (g_nid.hIcon) DestroyIcon(g_nid.hIcon);
     g_nid = NOTIFYICONDATAW{};
     g_nid.cbSize = sizeof(g_nid);
     g_nid.hWnd = hwnd;
@@ -6673,20 +6668,6 @@ static void AddTrayIcon(HWND hwnd) {
         g_nid.uVersion = NOTIFYICON_VERSION_4;
         Shell_NotifyIconW(NIM_SETVERSION, &g_nid);
     }
-}
-
-// Explorer can miss an icon while it is busy at sign-in, or lose it later. Runs every second: a missing
-// icon is added again within five seconds, and one that should be there is checked every thirty.
-static void KeepTrayIcon(HWND hwnd) {
-    static int ticks = 0;
-    ++ticks;
-    if (g_trayAdded && ticks % 30 == 0) {
-        NOTIFYICONDATAW nid = g_nid;
-        nid.uFlags = NIF_TIP | NIF_SHOWTIP;
-        SetLastError(0);
-        if (!Shell_NotifyIconW(NIM_MODIFY, &nid) && GetLastError() != ERROR_TIMEOUT) g_trayAdded = false;
-    }
-    if (!g_trayAdded && ticks % 5 == 0) AddTrayIcon(hwnd);
 }
 
 static void TogglePanelFromTray() {
@@ -9586,7 +9567,6 @@ static LRESULT CALLBACK FloatingWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
                     KillTimer(hwnd, TIMER_CYCLE_UI);
                 }
             } else if (wParam == TIMER_FULLSCREEN) {
-                KeepTrayIcon(hwnd);
                 FullscreenBehavior fb = FullscreenBehavior::Hide;
                 {
                     std::lock_guard<std::mutex> lk(g_settingsMtx);
