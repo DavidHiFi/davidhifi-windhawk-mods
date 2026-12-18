@@ -2,7 +2,7 @@
 // @id           better-volume-mixer-plus
 // @name         Seamless Volume Mixer
 // @description  A compact tray volume mixer with per-app volume up to 1000%, a per-app compressor, and per-app output and input devices
-// @version      1.4.49
+// @version      1.4.50
 // @author       DavidHiFi, 0Allu, shubho
 // @github       https://github.com/DavidHiFi
 // @homepage     https://github.com/DavidHiFi/davids-windhawk-mods
@@ -124,7 +124,7 @@ Boost and compressor from
   $description: Give each row, the output picker and the page buttons a thin grey edge even when the pointer is not over them, so each one reads as its own card. The blue to mauve edge still fades in on hover. On by default.
 - buttonEdges: false
   $name: Edges on small buttons
-  $description: Draw the resting edge around the small buttons (compressor, expand, percentage, pin, mute and close). Off by default for a cleaner row; the hover and switched-on gradient shows either way.
+  $description: Draw the resting edge around the small buttons (compressor, expand, percentage, pin, mute and close). Off by default for a cleaner row. A button shows its edge only while the pointer is on it, and a switched-on button shows it by icon colour. Turn this on to also keep the gradient edge on switched-on buttons.
 - edgeWidth: 2
   $name: Edge width
   $description: Width of the resting and hover edges, in pixels at 100% scaling. Valid range is 1 to 4; default is 2.
@@ -267,6 +267,24 @@ Boost and compressor from
 
 #include <cmath>
 #include <commctrl.h>
+// Seamless shim: comctl32 5.82 (programs with no common-controls manifest) exports
+// GetWindowSubclass by ordinal 411 only, so a by-name import shows "Entry Point Not Found"
+// in those programs. Look it up at run time in the comctl32 that SetWindowSubclass bound to.
+static BOOL WINAPI SeamlessShim_GetWindowSubclass(HWND h, SUBCLASSPROC p, UINT_PTR id, DWORD_PTR* ref) {
+    using Fn = BOOL(WINAPI*)(HWND, SUBCLASSPROC, UINT_PTR, DWORD_PTR*);
+    static Fn fn = [] {
+        HMODULE m = nullptr;
+        if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                                (LPCWSTR)(void*)&SetWindowSubclass, &m))
+            m = GetModuleHandleW(L"comctl32.dll");
+        Fn f = m ? (Fn)(void*)GetProcAddress(m, "GetWindowSubclass") : nullptr;
+        if (!f && m) f = (Fn)(void*)GetProcAddress(m, MAKEINTRESOURCEA(411));
+        return f;
+    }();
+    if (ref) *ref = 0;
+    return fn ? fn(h, p, id, ref) : FALSE;
+}
+#define GetWindowSubclass SeamlessShim_GetWindowSubclass
 
 // ===== VolumeCaret: the gold-standard typing caret for Win32 EDIT controls ==================
 // Blue #89B4FA to mauve #CBA6F7 vertical gradient bar, 2px wide, rounded ends, calm fade blink,
@@ -1776,6 +1794,7 @@ ULONGLONG g_nameTooltipSince;
 void CancelNameTooltip(HWND window);
 
 int g_selectedRow = DRAG_MASTER;
+bool g_keyboardActive;  // a row key was the last input: show the selected row
 DWORD g_selectedProcessId;
 std::wstring g_selectedPinKey;
 HWND g_volumeEntry;
@@ -4351,6 +4370,9 @@ bool HandleRowKey(HWND window, WPARAM key, LPARAM flags) {
         (GetKeyState(VK_CONTROL) & 0x8000) || (GetKeyState(VK_MENU) & 0x8000)) {
         return false;
     }
+    if (key == VK_UP || key == VK_DOWN || key == VK_LEFT || key == VK_RIGHT || key == 'M') {
+        g_keyboardActive = true;
+    }
     if (key == VK_UP || key == VK_DOWN) {
         MoveKeyboardSelection(window, key == VK_DOWN ? 1 : -1);
         return true;
@@ -5000,6 +5022,8 @@ void DrawEdge(HDC dc, const RECT& rect, int diameter, float amount, float restin
 // buttons carry the resting edge while restingEdges is on; the small buttons
 // inside a row need buttonEdges on as well. Hover and selected states fade
 // the gradient in over the same width.
+// The small buttons paint no fill: they sit on a card that is already filled,
+// and a second fill shows as a box whenever its shade differs from the card.
 float RowEdge() { return g_settings.restingEdges ? 1.0f : 0.0f; }
 float ButtonEdge() { return g_settings.restingEdges && g_settings.buttonEdges ? 1.0f : 0.0f; }
 
@@ -5008,6 +5032,11 @@ void DrawStateSurface(HDC dc, const RECT& rect, COLORREF base, float hover, floa
     float amount = std::max(hover, selected);
     DrawSurface(dc, rect, Scale(16), base);  // Same fill at rest, on hover and when on.
     DrawEdge(dc, rect, Scale(16), amount, resting);
+}
+
+void DrawSmallButton(HDC dc, const RECT& rect, float hover, bool on) {
+    float held = on && g_settings.buttonEdges ? 1.0f : 0.0f;
+    DrawEdge(dc, rect, Scale(16), std::max(hover, held), ButtonEdge());
 }
 
 void DrawSlider(HDC dc, const RECT& rect, float volume, float peak,
@@ -5179,7 +5208,7 @@ void DrawBoostPanel(HDC dc, int visibleRow, int dataRow, int clientWidth,
 
 void DrawMuteButton(HDC dc, int visibleRow, int clientWidth, bool muted, float hover) {
     RECT button = MuteRectForRow(visibleRow, clientWidth);
-    DrawStateSurface(dc, button, g_theme.panel, hover, muted ? 1.0f : 0.0f, ButtonEdge());
+    DrawSmallButton(dc, button, hover, muted);
     DrawLabel(dc, muted ? L"\uE74F" : L"\uE767", button, g_symbolFont,
               muted ? g_theme.accent : IconColor(),
               DT_CENTER | DT_VCENTER | DT_SINGLELINE);
@@ -5242,7 +5271,7 @@ void DrawAudioRow(HDC dc, int visibleRow, int dataRow, int clientWidth) {
                     top + RowHeight() - Scale(2) +
                         static_cast<int>(std::lround(PanelHeight() * visual.expand))};
     COLORREF base = master ? g_theme.panel : g_theme.background;
-    AnimateState(visual.selection, g_selectedRow == dataRow || g_dragRow == dataRow);
+    AnimateState(visual.selection, (g_keyboardActive && g_selectedRow == dataRow) || g_dragRow == dataRow);
     // The master pill keeps a resting grey edge, matching the pagination
     // pills, so the pill still reads as a control when nothing is hovered.
     DrawStateSurface(dc, rowRect, base, visual.hover, visual.selection, RowEdge());
@@ -5274,8 +5303,8 @@ void DrawAudioRow(HDC dc, int visibleRow, int dataRow, int clientWidth) {
     swprintf_s(percent, L"%d%%",
                static_cast<int>(level * 100.0f + 0.5f));
     RECT percentRect = PercentRectForRow(visibleRow, clientWidth);
-    DrawStateSurface(dc, percentRect, base, visual.percentHover,
-        g_volumeEntry && g_volumeEntryRow == dataRow ? 1.0f : 0.0f, ButtonEdge());
+    DrawSmallButton(dc, percentRect, visual.percentHover,
+                    g_volumeEntry && g_volumeEntryRow == dataRow);
     // While this row's slider is being dragged, the percentage changes on
     // almost every frame, so a cache keyed on the exact string is a
     // guaranteed miss. Falling back to plain GDI text here avoids paying for
@@ -5294,7 +5323,7 @@ void DrawAudioRow(HDC dc, int visibleRow, int dataRow, int clientWidth) {
     if (!master) {
         RECT pin = PinRectForRow(visibleRow, clientWidth);
         bool pinned = (*g_apps)[dataRow].pinned;
-        DrawStateSurface(dc, pin, base, visual.pinHover, pinned ? 1.0f : 0.0f, ButtonEdge());
+        DrawSmallButton(dc, pin, visual.pinHover, pinned);
         DrawLabel(dc, pinned ? L"\uE840" : L"\uE718", pin, g_symbolFont,
                   pinned ? g_theme.accent : IconColor(),
                   DT_CENTER | DT_VCENTER | DT_SINGLELINE);
@@ -5305,11 +5334,11 @@ void DrawAudioRow(HDC dc, int visibleRow, int dataRow, int clientWidth) {
         RECT chevron = ChevronRectForRow(visibleRow, clientWidth);
         AnimateState(visual.compHover, g_hoverRow == dataRow && PtInRect(&comp, g_hoverPoint));
         AnimateState(visual.chevronHover, g_hoverRow == dataRow && PtInRect(&chevron, g_hoverPoint));
-        DrawStateSurface(dc, comp, base, visual.compHover, compressor ? 1.0f : 0.0f, ButtonEdge());
+        DrawSmallButton(dc, comp, visual.compHover, compressor);
         DrawLabel(dc, L"\uE9E9", comp, g_symbolFont,
                   compressor ? g_theme.accent : IconColor(),
                   DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-        DrawStateSurface(dc, chevron, base, visual.chevronHover, expanded ? 1.0f : 0.0f, ButtonEdge());
+        DrawSmallButton(dc, chevron, visual.chevronHover, expanded);
         DrawLabel(dc, expanded ? L"\uE70E" : L"\uE70D", chevron, g_symbolFont,
                   expanded ? g_theme.accent : IconColor(),
                   DT_CENTER | DT_VCENTER | DT_SINGLELINE);
@@ -5357,7 +5386,7 @@ void RenderMixerContents(HDC dc, const RECT& client) {
 
     RECT closeRect = CloseButtonRect(client.right);
     AnimateState(g_closeHoverAmount, g_closeHovered);
-    DrawStateSurface(dc, closeRect, g_theme.background, g_closeHoverAmount, 0, ButtonEdge());
+    DrawSmallButton(dc, closeRect, g_closeHoverAmount, false);
     DrawLabel(dc, L"\uE8BB", closeRect, g_symbolFont, IconColor(),
               DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 
@@ -6150,6 +6179,7 @@ void ShowMixer(HWND hWnd) {
     }
     if (opening) {
         SelectRow(DRAG_MASTER);
+        g_keyboardActive = false;
         RefreshAudioSessions(hWnd, true);
         UpdateMotionPreference(hWnd);
         g_openTime = g_motionEnabled ? GetTickCount64() : 0;
@@ -7654,7 +7684,10 @@ void ShowOutputPicker(HWND window) {
 void HandlePointerMove(HWND hWnd, POINT point) {
     bool pointChanged = point.x != g_hoverPoint.x || point.y != g_hoverPoint.y;
     g_hoverPoint = point;
-    if (pointChanged) InvalidateRect(hWnd, nullptr, FALSE);
+    if (pointChanged) {
+        g_keyboardActive = false;
+        InvalidateRect(hWnd, nullptr, FALSE);
+    }
     if (!g_popupHover) {
         g_popupHover = true;
         g_gpuChromeDirty = true;

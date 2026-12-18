@@ -186,7 +186,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.4.49"
+    "version": "1.4.50"
   },
   "local@seamless-explorer-view": {
     "disabled": false,
