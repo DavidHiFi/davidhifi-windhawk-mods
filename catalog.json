@@ -1,0 +1,1567 @@
+{
+  "version": 1,
+  "updated": "2026-12-18",
+  "mods": [
+    {
+      "id": "local@harbour",
+      "name": "Harbour",
+      "tagline": "Your taskbar as rounded docks: apps, media, clock, system info, AI usage and the tray drawer.",
+      "accent": "#89B4FA",
+      "glyph": "E90E",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-taskbar",
+        "local@seamless-taskbar#sysinfo",
+        "local@seamless-taskbar#media",
+        "local@seamless-taskbar#apps",
+        "local@seamless-taskbar#clock",
+        "local@seamless-taskbar#tooltips",
+        "local@seamless-taskbar#tray",
+        "local@seamless-taskbar#ai",
+        "local@seamless-taskbar#utils",
+        "local@seamless-taskbar#trayIcons",
+        "local@seamless-taskbar#wallpaper",
+        "local@seamless-taskbar#focus",
+        "local@seamless-taskbar#notes",
+        "local@seamless-taskbar#wintitle",
+        "local@seamless-taskbar#atc",
+        "local@seamless-taskbar#appState",
+        "local@seamless-taskbar#moonlight",
+        "local@seamless-taskbar#activeHighlight",
+        "local@seamless-taskbar#panelsUp",
+        "local@seamless-taskbar#trayHotkey",
+        "local@seamless-taskbar#dock",
+        "local@seamless-taskbar#dsxTrayFix",
+        "local@seamless-taskbar#trayIconSpacing",
+        "local@seamless-taskbar#traySystemIcons",
+        "local@seamless-taskbar#trayIconsFix",
+        "local@seamless-taskbar#missingIconsFix",
+        "local@seamless-taskbar#remoteDesktopIcons"
+      ],
+      "replaces": [
+        "local@taskbar-ai-usage-plus",
+        "local@seamless-taskbar",
+        "local@seamless-taskbar#sysinfo",
+        "local@seamless-taskbar#media",
+        "local@seamless-taskbar#apps",
+        "local@seamless-taskbar#clock",
+        "local@seamless-taskbar#tooltips",
+        "local@seamless-taskbar#tray",
+        "local@seamless-taskbar#ai",
+        "local@seamless-taskbar#utils",
+        "local@seamless-taskbar#trayIcons",
+        "local@seamless-taskbar#wallpaper",
+        "local@seamless-taskbar#focus",
+        "local@seamless-taskbar#notes",
+        "local@seamless-taskbar#wintitle",
+        "local@seamless-taskbar#atc",
+        "local@seamless-taskbar#appState",
+        "local@seamless-taskbar#moonlight",
+        "local@seamless-taskbar#activeHighlight",
+        "local@seamless-taskbar#panelsUp",
+        "local@seamless-taskbar#trayHotkey",
+        "local@seamless-dock",
+        "local@seamless-taskbar#dock",
+        "local@dsx-tray-icon-fix",
+        "local@seamless-taskbar#dsxTrayFix",
+        "taskbar-notification-icon-spacing",
+        "local@seamless-taskbar#trayIconSpacing",
+        "taskbar-tray-system-icon-tweaks",
+        "local@seamless-taskbar#traySystemIcons",
+        "taskbar-disappearing-tray-icons-fix",
+        "local@seamless-taskbar#trayIconsFix",
+        "fix-missing-taskbar-icons",
+        "local@seamless-taskbar#missingIconsFix",
+        "rdp-icon-refresh",
+        "local@seamless-taskbar#remoteDesktopIcons"
+      ],
+      "includes": [
+        "explorer.exe",
+        "windhawk-mod-elevated.exe",
+        "ShellHost.exe",
+        "ShellExperienceHost.exe",
+        "SystemSettings.exe",
+        "RuntimeBroker.exe",
+        "DSX.exe",
+        "SndVol.exe",
+        "StartMenuExperienceHost.exe",
+        "SearchHost.exe",
+        "SearchApp.exe"
+      ],
+      "why": "The docks, the tray drawer and the AI usage pill share one layout pass and one settings window (map groups G1, G2, G4), so they stay one mod. The old wallpaper picker stays inside, switched off, and never becomes a part.",
+      "state": "on",
+      "offParts": [
+        "local@seamless-taskbar#tooltips",
+        "local@seamless-taskbar#trayIcons",
+        "local@seamless-taskbar#wallpaper",
+        "local@seamless-taskbar#focus",
+        "local@seamless-taskbar#atc",
+        "local@seamless-taskbar#activeHighlight",
+        "local@seamless-taskbar#panelsUp",
+        "local@seamless-taskbar#trayHotkey"
+      ],
+      "stateNote": "Live taskbar is off since 8:47 pm on 17 Dec for the AI usage reload; switch-on is waiting on the live load hold. Not the owner's choice. Treat as on."
+    },
+    {
+      "id": "local@tailor",
+      "name": "Tailor",
+      "tagline": "Fine-tune the taskbar and Start: icon and preview sizes, click actions, hover motion, no web results in search.",
+      "accent": "#FAB387",
+      "glyph": "E70F",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-taskbar#iconSize",
+        "local@seamless-taskbar#thumbnailSize",
+        "local@seamless-taskbar#thumbnailStats",
+        "local@seamless-taskbar#buttonClick",
+        "local@seamless-taskbar#appMemory",
+        "local@seamless-taskbar#backgroundHelper",
+        "local@seamless-taskbar#onTop",
+        "local@seamless-taskbar#topWindowGuard",
+        "local@seamless-taskbar#hoverAnimations",
+        "local@seamless-taskbar#hideStartButton",
+        "local@seamless-taskbar#badgeCounter",
+        "local@seamless-taskbar#noWebSearch",
+        "local@seamless-taskbar#bingRedirect",
+        "local@seamless-taskbar#realFileLocation"
+      ],
+      "replaces": [
+        "taskbar-icon-size",
+        "local@seamless-taskbar#iconSize",
+        "taskbar-thumbnail-size",
+        "local@seamless-taskbar#thumbnailSize",
+        "taskbar-thumbnail-stats",
+        "local@seamless-taskbar#thumbnailStats",
+        "taskbar-button-click",
+        "local@seamless-taskbar#buttonClick",
+        "taskbar-app-memory",
+        "local@seamless-taskbar#appMemory",
+        "taskbar-background-helper",
+        "local@seamless-taskbar#backgroundHelper",
+        "taskbar-on-top",
+        "local@seamless-taskbar#onTop",
+        "taskbar-top-window-guard",
+        "local@seamless-taskbar#topWindowGuard",
+        "taskbar-hover-animations",
+        "local@seamless-taskbar#hoverAnimations",
+        "hide-start-button",
+        "local@seamless-taskbar#hideStartButton",
+        "local@seamless-taskbar-badge-counter",
+        "local@seamless-taskbar#badgeCounter",
+        "disable-web-search-in-start-menu",
+        "local@seamless-taskbar#noWebSearch",
+        "start-search-bing-redirector",
+        "local@seamless-taskbar#bingRedirect",
+        "start-menu-open-real-file-location",
+        "local@seamless-taskbar#realFileLocation"
+      ],
+      "includes": [
+        "explorer.exe",
+        "StartMenuExperienceHost.exe",
+        "ShellExperienceHost.exe",
+        "ShellHost.exe",
+        "windhawk-mod-elevated.exe",
+        "SearchHost.exe",
+        "SearchApp.exe",
+        "RuntimeBroker.exe"
+      ],
+      "why": "Small taskbar and Start fixes with few settings each; one switch for 'make the bar behave'.",
+      "state": "on"
+    },
+    {
+      "id": "local@perch",
+      "name": "Perch",
+      "tagline": "Choose where notifications, flyouts and the volume pill appear, and close old banners on their own.",
+      "accent": "#A6E3A1",
+      "glyph": "E7E7",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-taskbar#notificationsPlacement",
+        "local@seamless-taskbar#flyoutPositions",
+        "local@seamless-taskbar#actionCenterDisplay",
+        "local@seamless-taskbar#searchDisplay",
+        "local@seamless-taskbar#osdPosition",
+        "local@seamless-taskbar#osdPill",
+        "local@seamless-taskbar#notificationCenter",
+        "local@seamless-toast-dismiss"
+      ],
+      "replaces": [
+        "notifications-placement",
+        "local@seamless-taskbar#notificationsPlacement",
+        "shell-flyout-positions",
+        "local@seamless-taskbar#flyoutPositions",
+        "action-center-active-display",
+        "local@seamless-taskbar#actionCenterDisplay",
+        "search-active-display",
+        "local@seamless-taskbar#searchDisplay",
+        "on-screen-indicator-position",
+        "local@seamless-taskbar#osdPosition",
+        "osd-custom-pill",
+        "local@seamless-taskbar#osdPill",
+        "local@notification-center-styler-plus",
+        "local@seamless-taskbar#notificationCenter",
+        "local@seamless-toast-dismiss"
+      ],
+      "includes": [
+        "explorer.exe",
+        "ShellExperienceHost.exe",
+        "ShellHost.exe",
+        "StartMenuExperienceHost.exe",
+        "SearchHost.exe",
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "RuntimeBroker.exe",
+        "CredentialUIBroker.exe"
+      ],
+      "why": "Everything about where pop-ups land and how long they stay.",
+      "state": "on"
+    },
+    {
+      "id": "local@pocket",
+      "name": "Pocket",
+      "tagline": "Handy tray buttons: Logitech battery, power options, Recycle Bin, stay awake, network on or off and a speed test.",
+      "accent": "#F5C2E7",
+      "glyph": "E90F",
+      "kind": "mod",
+      "settingsKit": "popover",
+      "members": [
+        "local@seamless-taskbar#logitechBattery",
+        "local@seamless-taskbar#powerButton",
+        "local@seamless-taskbar#recycleBin",
+        "local@seamless-taskbar#keepAwake",
+        "local@seamless-taskbar#networkToggle",
+        "local@seamless-taskbar#speedTest",
+        "local@network-speedtest-plus"
+      ],
+      "replaces": [
+        "local@logitech-battery-tray",
+        "local@seamless-taskbar#logitechBattery",
+        "local@power-options-button-plus",
+        "local@seamless-taskbar#powerButton",
+        "local@recycle-bin-tray-plus",
+        "local@seamless-taskbar#recycleBin",
+        "local@seamless-taskbar#keepAwake",
+        "local@seamless-taskbar#networkToggle",
+        "local@network-speedtest-plus",
+        "local@seamless-taskbar#speedTest"
+      ],
+      "includes": [
+        "explorer.exe",
+        "windhawk-mod-elevated.exe"
+      ],
+      "why": "popover: each part is a tray button, so its few settings belong in a small flyout from the tray. The speed test joins as one more tray button, with its history in the flyout. Stay awake and network on or off move last, with the taskbar glue (map group G3).",
+      "state": "on",
+      "offParts": [
+        "local@seamless-taskbar#recycleBin",
+        "local@seamless-taskbar#keepAwake",
+        "local@seamless-taskbar#networkToggle"
+      ]
+    },
+    {
+      "id": "local@fader",
+      "name": "Fader",
+      "tagline": "A tray volume mixer with per-app volume, scroll on the taskbar to change volume, and screen brightness.",
+      "accent": "#CBA6F7",
+      "glyph": "E767",
+      "kind": "mod",
+      "settingsKit": "popover",
+      "members": [
+        "local@better-volume-mixer-plus",
+        "local@seamless-volume-key-step",
+        "local@seamless-taskbar#scrollVolume",
+        "local@seamless-taskbar#scrollAppVolume",
+        "local@seamless-taskbar#brightness"
+      ],
+      "replaces": [
+        "local@better-volume-mixer-plus",
+        "local@seamless-volume-key-step",
+        "taskbar-volume-control",
+        "local@seamless-taskbar#scrollVolume",
+        "taskbar-volume-control-per-app",
+        "local@seamless-taskbar#scrollAppVolume",
+        "per-monitor-brightness",
+        "local@seamless-taskbar#brightness"
+      ],
+      "includes": [
+        "windhawk.exe",
+        "explorer.exe",
+        "windhawk-mod.exe",
+        "windhawk-mod-elevated.exe",
+        "ShellExperienceHost.exe",
+        "SndVol.exe",
+        "ShellHost.exe"
+      ],
+      "why": "popover: the mixer already is a tray flyout; sliders for sound and brightness sit together.",
+      "state": "on"
+    },
+    {
+      "id": "local@chime",
+      "name": "Chime",
+      "tagline": "Change every Windows sound with a scheme, add typing sounds, and play a sound when an app flashes.",
+      "accent": "#F9E2AF",
+      "glyph": "EC4F",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@seamless-sound-manager",
+        "local@seamless-key-click-sounds",
+        "local@seamless-taskbar#flashSounds"
+      ],
+      "replaces": [
+        "local@seamless-sound-manager",
+        "local@seamless-key-click-sounds",
+        "local@seamless-taskbar#flashSounds"
+      ],
+      "includes": [
+        "windhawk-mod.exe",
+        "windhawk.exe",
+        "windhawk-mod-elevated.exe",
+        "explorer.exe"
+      ],
+      "why": "studio: 161 sound schemes and every sound to preview and play is real content, not a form.",
+      "state": "on",
+      "offParts": [
+        "local@seamless-taskbar#flashSounds"
+      ]
+    },
+    {
+      "id": "local@scenery",
+      "name": "Scenery",
+      "tagline": "Parallax wallpapers with snow and rain, live video, lock screen pictures and a wallpaper picker.",
+      "accent": "#94E2D5",
+      "glyph": "E91B",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@seamless-wallpaper"
+      ],
+      "replaces": [
+        "local@seamless-wallpaper"
+      ],
+      "includes": [
+        "windhawk.exe",
+        "explorer.exe",
+        "LogonUI.exe",
+        "LockApp.exe"
+      ],
+      "why": "Kept whole on the owner's order. studio: the picker shows real wallpaper previews.",
+      "state": "on"
+    },
+    {
+      "id": "local@mocha",
+      "name": "Mocha",
+      "tagline": "Rounded Mocha buttons, blurred menus, your own font, rounded selection boxes and accent highlights everywhere.",
+      "accent": "#CBA6F7",
+      "glyph": "E790",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-controls",
+        "local@seamless-rounded-selection",
+        "local@seamless-shell-font",
+        "local@seamless-flyouts",
+        "local@seamless-common-controls",
+        "local@seamless-accent-highlight",
+        "local@seamless-theme-tool-plus",
+        "local@theme-tool-plus"
+      ],
+      "replaces": [
+        "local@seamless-controls",
+        "local@seamless-rounded-selection",
+        "local@seamless-shell-font",
+        "local@seamless-flyouts",
+        "local@seamless-common-controls",
+        "local@seamless-accent-highlight",
+        "local@seamless-theme-tool-plus",
+        "local@theme-tool-plus"
+      ],
+      "includes": [
+        "*",
+        "windhawk.exe",
+        "winlogon.exe",
+        "logonui.exe",
+        "explorer.exe",
+        "systemsettings.exe",
+        "rundll32.exe"
+      ],
+      "why": "The whole-system look in one switch. Theme Tool Plus joins because it loads the theme this look is built on.",
+      "state": "on",
+      "stateNote": "Live mod is off since 3:11 am on 17 Dec after a refused install, not by the owner; thread 03289ae1 has its switch-on queued. Treat as on."
+    },
+    {
+      "id": "local@masthead",
+      "name": "Masthead",
+      "tagline": "One title bar look on every window: colours, caption buttons, a glass title dock and centred titles.",
+      "accent": "#74C7EC",
+      "glyph": "E8A7",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-title-bars"
+      ],
+      "replaces": [
+        "local@seamless-title-bars"
+      ],
+      "includes": [
+        "*",
+        "dwm.exe",
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "windhawk-mod-elevated.exe"
+      ],
+      "why": "Kept alone: it runs in dwm.exe, so nothing else rides along.",
+      "state": "on"
+    },
+    {
+      "id": "local@wrangler",
+      "name": "Wrangler",
+      "tagline": "Move, snap, pin, switch and arrange windows, with borders, Alt+Tab, a force-quit key and close-all on Alt+F4.",
+      "accent": "#F38BA8",
+      "glyph": "E7C4",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-window-manager",
+        "local@seamless-always-on-top",
+        "local@seamless-minimize-to-tray",
+        "local@seamless-force-kill",
+        "local@seamless-win-d-per-monitor",
+        "local@seamless-window-places",
+        "local@seamless-middle-click-title-bar",
+        "local@seamless-borders",
+        "local@simple-window-switcher-plus",
+        "local@seamless-maximize-fix",
+        "local@seamless-alt-f4"
+      ],
+      "replaces": [
+        "local@seamless-window-manager",
+        "local@seamless-always-on-top",
+        "local@seamless-minimize-to-tray",
+        "local@seamless-force-kill",
+        "local@seamless-win-d-per-monitor",
+        "local@seamless-window-places",
+        "local@seamless-middle-click-title-bar",
+        "local@seamless-borders",
+        "local@simple-window-switcher-plus",
+        "local@seamless-maximize-fix",
+        "local@seamless-alt-f4"
+      ],
+      "includes": [
+        "*",
+        "windhawk.exe",
+        "explorer.exe",
+        "windhawk-mod.exe",
+        "RuntimeBroker.exe",
+        "CredentialUIBroker.exe"
+      ],
+      "why": "Everything that handles windows. Borders and the Alt+Tab switcher join because tiling window managers show both. Maximize Fix and Alt+F4 (hold to close every app) are about windows too.",
+      "state": "on"
+    },
+    {
+      "id": "local@jelly",
+      "name": "Jelly",
+      "tagline": "Windows that wobble when you drag them, animate when they open and close, and desktops that turn as a cube.",
+      "accent": "#F9E2AF",
+      "glyph": "E7AD",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-wobbly-windows",
+        "local@seamless-window-animations",
+        "local@seamless-desktop-cube"
+      ],
+      "replaces": [
+        "local@seamless-wobbly-windows",
+        "local@seamless-window-animations",
+        "local@seamless-desktop-cube"
+      ],
+      "includes": [
+        "*",
+        "windhawk.exe",
+        "explorer.exe"
+      ],
+      "why": "The eye candy for windows; people switch it on and off as one.",
+      "state": "on"
+    },
+    {
+      "id": "local@scout",
+      "name": "Scout",
+      "tagline": "A smarter File Explorer: reopen closed tabs, pinned items, tags, folder sizes, real paths and a copy queue.",
+      "accent": "#A6E3A1",
+      "glyph": "E8B7",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-reopen-closed-tab",
+        "local@seamless-keep-open-tabs",
+        "local@seamless-start-folder",
+        "local@seamless-double-click-up",
+        "local@seamless-double-f2",
+        "local@seamless-row-right-click",
+        "local@seamless-real-folder-paths",
+        "local@seamless-pinned-items",
+        "local@seamless-faster-folder-switching",
+        "local@seamless-no-minimum-window-size",
+        "local@seamless-no-title-suffix",
+        "local@seamless-folder-tree-crash-guard",
+        "local@seamless-media-key-fix",
+        "local@seamless-harmful-files-question",
+        "local@seamless-no-rename-warning",
+        "local@seamless-preview-downloads",
+        "local@seamless-status-bar-details",
+        "local@seamless-tags-panel",
+        "local@seamless-video-scrubber",
+        "local@seamless-explorer-extras",
+        "local@seamless-copy-queue",
+        "local@seamless-hidden-files-key",
+        "local@seamless-folder-tree-stays-folded",
+        "local@seamless-file-sizes",
+        "local@explorer-details-better-file-sizes-plus",
+        "local@seamless-clean-shortcuts"
+      ],
+      "replaces": [
+        "local@seamless-reopen-closed-tab",
+        "local@seamless-keep-open-tabs",
+        "local@seamless-start-folder",
+        "local@seamless-double-click-up",
+        "local@seamless-double-f2",
+        "local@seamless-row-right-click",
+        "local@seamless-real-folder-paths",
+        "local@seamless-pinned-items",
+        "local@seamless-faster-folder-switching",
+        "local@seamless-no-minimum-window-size",
+        "local@seamless-no-title-suffix",
+        "local@seamless-folder-tree-crash-guard",
+        "local@seamless-media-key-fix",
+        "local@seamless-harmful-files-question",
+        "local@seamless-no-rename-warning",
+        "local@seamless-preview-downloads",
+        "local@seamless-status-bar-details",
+        "local@seamless-tags-panel",
+        "local@seamless-video-scrubber",
+        "local@seamless-explorer-extras",
+        "local@seamless-copy-queue",
+        "local@seamless-hidden-files-key",
+        "local@seamless-folder-tree-stays-folded",
+        "local@seamless-file-sizes",
+        "local@explorer-details-better-file-sizes-plus",
+        "local@seamless-clean-shortcuts"
+      ],
+      "includes": [
+        "explorer.exe",
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "RuntimeBroker.exe",
+        "CredentialUIBroker.exe",
+        "*"
+      ],
+      "why": "How File Explorer behaves. Folder sizes, the folded tree and Ctrl+H come over from other suites because people look for them here. Clean Shortcuts (no \" - Shortcut\" on new shortcuts) is Explorer behaviour too.",
+      "state": "on",
+      "offParts": [
+        "local@seamless-keep-open-tabs",
+        "local@seamless-video-scrubber",
+        "local@seamless-explorer-extras"
+      ]
+    },
+    {
+      "id": "local@facelift",
+      "name": "Facelift",
+      "tagline": "File Explorer in the Mocha look: styler themes, classic menu bar, a tidy folder tree and a modern copy window.",
+      "accent": "#F2CDCD",
+      "glyph": "E771",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-explorer-styler",
+        "local@seamless-classic-menu-bar",
+        "local@seamless-home-button",
+        "local@seamless-tidy-folder-tree",
+        "local@seamless-no-tree-lines",
+        "local@seamless-nested-folder-indent",
+        "local@seamless-no-focus-box",
+        "local@seamless-icon-colours",
+        "local@seamless-copy-delete-window"
+      ],
+      "replaces": [
+        "local@seamless-explorer-styler",
+        "local@seamless-classic-menu-bar",
+        "local@seamless-home-button",
+        "local@seamless-tidy-folder-tree",
+        "local@seamless-no-tree-lines",
+        "local@seamless-nested-folder-indent",
+        "local@seamless-no-focus-box",
+        "local@seamless-icon-colours",
+        "local@seamless-copy-delete-window"
+      ],
+      "includes": [
+        "explorer.exe"
+      ],
+      "why": "How File Explorer looks, apart from how it behaves (Scout).",
+      "state": "on",
+      "offParts": [
+        "local@seamless-nested-folder-indent"
+      ]
+    },
+    {
+      "id": "local@menu-maker",
+      "name": "Menu Maker",
+      "tagline": "Trim, rename and add right-click menu items, uninstall apps, copy a file's text or hash, and open menus faster.",
+      "accent": "#FAB387",
+      "glyph": "E8FD",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-hide-menu-items",
+        "local@seamless-rename-menu-items",
+        "local@seamless-menu-custom-items",
+        "local@seamless-menu-preload",
+        "local@seamless-copy-contents",
+        "local@seamless-no-store-in-open-with",
+        "local@seamless-menu-uninstaller"
+      ],
+      "replaces": [
+        "local@seamless-hide-menu-items",
+        "local@seamless-rename-menu-items",
+        "local@seamless-menu-custom-items",
+        "local@seamless-menu-preload",
+        "local@seamless-copy-contents",
+        "local@seamless-no-store-in-open-with",
+        "local@seamless-menu-uninstaller"
+      ],
+      "includes": [
+        "explorer.exe",
+        "*"
+      ],
+      "why": "Every right-click menu change in one place. Menu Uninstaller is a right-click item, so it joins here.",
+      "state": "on"
+    },
+    {
+      "id": "local@glide",
+      "name": "Glide",
+      "tagline": "Faster File Explorer views drawn on the graphics card, with smooth scrolling and quicker submenus.",
+      "accent": "#89DCEB",
+      "glyph": "E7C3",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-explorer-view"
+      ],
+      "replaces": [
+        "local@seamless-explorer-view"
+      ],
+      "includes": [
+        "explorer.exe"
+      ],
+      "why": "Kept alone: it swaps out Explorer's view drawing, which is a bigger risk than any small tweak.",
+      "state": "on"
+    },
+    {
+      "id": "local@ferret",
+      "name": "Ferret",
+      "tagline": "Finds any file by name in a blink, knows every folder's size, and answers Explorer's search box from that index.",
+      "accent": "#B4BEFE",
+      "glyph": "E721",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@seamless-file-indexer",
+        "local@seamless-explorer-search"
+      ],
+      "replaces": [
+        "local@seamless-file-indexer",
+        "local@seamless-explorer-search"
+      ],
+      "includes": [
+        "windhawk.exe",
+        "explorer.exe",
+        "windhawk-mod.exe"
+      ],
+      "why": "The file index and the search that reads it are one job, so they are one mod. studio: the search pop-up shows a live list of results. The Rust indexer program is parked; this mod is what stays. Explorer search's copy inside the Explorer suite was off and shares the same id; both fold in here.",
+      "state": "on"
+    },
+    {
+      "id": "local@peek",
+      "name": "Peek",
+      "tagline": "Select a file in File Explorer and press Space to preview it.",
+      "accent": "#89B4FA",
+      "glyph": "E8A1",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@peek"
+      ],
+      "replaces": [
+        "local@peek"
+      ],
+      "includes": [
+        "windhawk-mod.exe"
+      ],
+      "why": "Already a clear, short name. studio: shows real file previews.",
+      "state": "on"
+    },
+    {
+      "id": "local@pry",
+      "name": "Pry",
+      "tagline": "Find what is holding a file, folder or USB drive, then let go of it, move it or delete it.",
+      "accent": "#EBA0AC",
+      "glyph": "E785",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@seamless-file-unlocker",
+        "local@seamless-unlock-folder",
+        "local@seamless-eject-dialog"
+      ],
+      "replaces": [
+        "local@seamless-file-unlocker",
+        "local@seamless-unlock-folder",
+        "local@seamless-eject-dialog"
+      ],
+      "includes": [
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "windhawk-mod-elevated.exe",
+        "explorer.exe",
+        "RuntimeBroker.exe",
+        "CredentialUIBroker.exe"
+      ],
+      "why": "Three parts answered the same question ('what is using this?'). studio: lists the programs holding the file.",
+      "state": "on"
+    },
+    {
+      "id": "local@recast",
+      "name": "Recast",
+      "tagline": "Rename many files at once with a stack of rules and a live before and after list.",
+      "accent": "#CBA6F7",
+      "glyph": "E8AC",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@seamless-bulk-rename"
+      ],
+      "replaces": [
+        "local@seamless-bulk-rename"
+      ],
+      "includes": [
+        "windhawk.exe",
+        "explorer.exe"
+      ],
+      "why": "Stays a mod on the owner's order (18 Dec). studio: the before and after list of file names is real content.",
+      "state": "on"
+    },
+    {
+      "id": "local@iconic",
+      "name": "Iconic",
+      "tagline": "Icon themes, swaps for built-in icons, file type and project folder icons, an icon viewer, and no shortcut arrows.",
+      "accent": "#F5E0DC",
+      "glyph": "ECA5",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@seamless-icons",
+        "local@seamless-app-icons",
+        "local@seamless-store-app-icons",
+        "local@seamless-windows-icon-swaps",
+        "local@seamless-icon-themes",
+        "local@seamless-shortcut-arrows",
+        "local@seamless-file-type-icons",
+        "local@seamless-project-folder-icons",
+        "local@seamless-icon-viewer"
+      ],
+      "replaces": [
+        "local@seamless-icons",
+        "local@seamless-app-icons",
+        "local@seamless-store-app-icons",
+        "local@seamless-windows-icon-swaps",
+        "local@seamless-icon-themes",
+        "local@seamless-shortcut-arrows",
+        "local@seamless-file-type-icons",
+        "local@seamless-project-folder-icons",
+        "local@seamless-icon-viewer"
+      ],
+      "includes": [
+        "*",
+        "explorer.exe"
+      ],
+      "why": "Every icon change. studio: themes and swaps are picked from real icon previews. Icon Viewer (an Icons tab in Properties) joins because it is about icons. Built from Icons 1.0.14, not the live 1.0.13.",
+      "state": "on",
+      "offParts": [
+        "local@seamless-store-app-icons"
+      ]
+    },
+    {
+      "id": "local@coast",
+      "name": "Coast",
+      "tagline": "Smooth scrolling in old apps, middle-click autoscroll, and Alt plus arrow keys to scroll.",
+      "accent": "#94E2D5",
+      "glyph": "EC8F",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-middle-click-autoscroll",
+        "local@seamless-smooth-scrolling",
+        "local@seamless-keyboard-scrolling"
+      ],
+      "replaces": [
+        "local@seamless-middle-click-autoscroll",
+        "local@seamless-smooth-scrolling",
+        "local@seamless-keyboard-scrolling"
+      ],
+      "includes": [
+        "explorer.exe",
+        "chrome.exe",
+        "msedge.exe",
+        "brave.exe",
+        "vivaldi.exe",
+        "chromium.exe",
+        "opera.exe",
+        "thorium.exe",
+        "arc.exe",
+        "msedgewebview2.exe",
+        "HaloCord.exe",
+        "Discord.exe",
+        "Vesktop.exe",
+        "Code.exe",
+        "VSCodium.exe",
+        "Cursor.exe",
+        "Antigravity.exe",
+        "Antigravity IDE.exe",
+        "T3 Code*.exe",
+        "OpenCode.exe",
+        "Obsidian.exe",
+        "Notion.exe",
+        "Slack.exe",
+        "Dopamine*.exe",
+        "SoundCloud.exe",
+        "Hydra.exe",
+        "Kepler.exe",
+        "Melty.exe",
+        "Vortex.exe",
+        "Nightlight Launcher.exe",
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "windhawk-mod-elevated.exe",
+        "regedit.exe",
+        "mmc.exe",
+        "control.exe",
+        "wordpad.exe",
+        "taskmgr.exe"
+      ],
+      "why": "All the ways to scroll. Keyboard scrolling is already live alone under the same id as its off suite copy; both fold in here.",
+      "state": "on"
+    },
+    {
+      "id": "local@comet",
+      "name": "Comet",
+      "tagline": "A motion trail for the mouse pointer, sharp pointers in browsers, and a pointer that hides when idle.",
+      "accent": "#F5C2E7",
+      "glyph": "E962",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-pointer-trail",
+        "local@seamless-hide-idle-pointer",
+        "local@seamless-browser-pointers",
+        "local@seamless-language-badge"
+      ],
+      "replaces": [
+        "local@seamless-pointer-trail",
+        "local@seamless-hide-idle-pointer",
+        "local@seamless-browser-pointers",
+        "local@seamless-language-badge"
+      ],
+      "includes": [
+        "windhawk.exe",
+        "explorer.exe",
+        "windhawk-mod.exe",
+        "windhawk-mod-elevated.exe",
+        "*"
+      ],
+      "why": "How the mouse pointer looks.",
+      "state": "on",
+      "offParts": [
+        "local@seamless-language-badge"
+      ]
+    },
+    {
+      "id": "local@keysmith",
+      "name": "Keysmith",
+      "tagline": "Remap and block keys, global shortcuts, faster Backspace, lock key cards, text replace and an auto clicker.",
+      "accent": "#B4BEFE",
+      "glyph": "E765",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-keyboard-shortcuts",
+        "local@seamless-fast-backspace",
+        "local@seamless-copilot-key",
+        "local@seamless-ctrl-backspace-fix",
+        "local@seamless-ctrl-shift-enter-run",
+        "local@seamless-block-f1",
+        "local@seamless-block-win-f",
+        "local@seamless-block-office-keys",
+        "local@seamless-block-voice-access-key",
+        "local@seamless-lock-key-cards",
+        "local@seamless-text-replace",
+        "local@seamless-ai-text-fixer",
+        "local@seamless-auto-clicker"
+      ],
+      "replaces": [
+        "local@seamless-keyboard-shortcuts",
+        "local@seamless-fast-backspace",
+        "local@seamless-copilot-key",
+        "local@seamless-ctrl-backspace-fix",
+        "local@seamless-ctrl-shift-enter-run",
+        "local@seamless-block-f1",
+        "local@seamless-block-win-f",
+        "local@seamless-block-office-keys",
+        "local@seamless-block-voice-access-key",
+        "local@seamless-lock-key-cards",
+        "local@seamless-text-replace",
+        "local@seamless-ai-text-fixer",
+        "local@seamless-auto-clicker"
+      ],
+      "includes": [
+        "explorer.exe",
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "windhawk-mod-elevated.exe",
+        "*",
+        "HelpPane.exe",
+        "notepad.exe",
+        "7zFM.exe",
+        "WinRAR.exe",
+        "RuntimeBroker.exe",
+        "CredentialUIBroker.exe"
+      ],
+      "why": "What your keys and buttons do. Many are tiny fixes with no settings, so they ride with the shortcuts.",
+      "state": "on",
+      "offParts": [
+        "local@seamless-ai-text-fixer"
+      ]
+    },
+    {
+      "id": "local@stash",
+      "name": "Stash",
+      "tagline": "Everything you copy, text and pictures, kept in a list you can search on Win+V.",
+      "accent": "#89B4FA",
+      "glyph": "E77F",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@seamless-clipboard-manager"
+      ],
+      "replaces": [
+        "local@seamless-clipboard-manager"
+      ],
+      "includes": [
+        "windhawk.exe"
+      ],
+      "why": "studio: the clipboard history is a real list of what you copied, with pictures.",
+      "state": "on"
+    },
+    {
+      "id": "local@parrot",
+      "name": "Parrot",
+      "tagline": "Press a shortcut, speak, and your words are typed where the cursor is.",
+      "accent": "#A6E3A1",
+      "glyph": "E720",
+      "kind": "mod",
+      "settingsKit": "popover",
+      "members": [
+        "local@seamless-dictate"
+      ],
+      "replaces": [
+        "local@seamless-dictate"
+      ],
+      "includes": [
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "windhawk-mod-elevated.exe"
+      ],
+      "why": "popover: a tray microphone with a few settings (shortcut, language, model) in a small flyout.",
+      "state": "on"
+    },
+    {
+      "id": "local@snipper",
+      "name": "Snipper",
+      "tagline": "Snip a region, a window or the screen, pick a colour, or shake the mouse and ask about what you point at.",
+      "accent": "#FAB387",
+      "glyph": "E7A8",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-snipper",
+        "local@seamless-magic-pointer",
+        "local@seamless-color-picker"
+      ],
+      "replaces": [
+        "local@seamless-snipper",
+        "local@seamless-magic-pointer",
+        "local@seamless-color-picker"
+      ],
+      "includes": [
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "explorer.exe",
+        "RuntimeBroker.exe",
+        "CredentialUIBroker.exe"
+      ],
+      "why": "Grab something off the screen. The colour picker joins because it shares the magnifier idea.",
+      "state": "on"
+    },
+    {
+      "id": "local@clipper",
+      "name": "Clipper",
+      "tagline": "Instant replay and screen recording on the ShadowPlay keys, with a glass overlay.",
+      "accent": "#F38BA8",
+      "glyph": "E714",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-clipper"
+      ],
+      "replaces": [
+        "local@seamless-clipper"
+      ],
+      "includes": [
+        "windhawk.exe"
+      ],
+      "why": "Already a clear, short name.",
+      "state": "on"
+    },
+    {
+      "id": "local@loupe",
+      "name": "Loupe",
+      "tagline": "Zoom in, draw on the screen and read small text under the mouse on a hotkey.",
+      "accent": "#A6E3A1",
+      "glyph": "E71E",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@zoomit"
+      ],
+      "replaces": [
+        "local@zoomit"
+      ],
+      "includes": [
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "windhawk-mod-uiaccess.exe"
+      ],
+      "why": "Renamed so it no longer clashes with Sysinternals ZoomIt.",
+      "state": "on"
+    },
+    {
+      "id": "local@pace",
+      "name": "Pace",
+      "tagline": "Cap your games' frame rate and watch FPS, frame times and temperatures in an overlay, with a crosshair.",
+      "accent": "#FAB387",
+      "glyph": "E7FC",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@seamless-fps-capper",
+        "local@seamless-fps-overlay",
+        "local@seamless-taskbar#crosshair"
+      ],
+      "replaces": [
+        "local@seamless-fps-capper",
+        "local@seamless-fps-overlay",
+        "local@seamless-crosshair",
+        "local@seamless-taskbar#crosshair"
+      ],
+      "includes": [
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "windhawk-mod-elevated.exe"
+      ],
+      "why": "Frame rate tools you watch while playing. studio: the overlay and crosshair settings show a live preview. The crosshair joins when the taskbar splits.",
+      "state": "on"
+    },
+    {
+      "id": "local@frameless",
+      "name": "Frameless",
+      "tagline": "Games in a window play like fullscreen: no border, the whole screen and the low-latency display path.",
+      "accent": "#89B4FA",
+      "glyph": "E740",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-borderless-fullscreen",
+        "local@seamless-d3d9-flip-model-upgrade",
+        "local@seamless-dxgi-flip-model-upgrade"
+      ],
+      "replaces": [
+        "local@seamless-borderless-fullscreen",
+        "local@seamless-d3d9-flip-model-upgrade",
+        "local@seamless-dxgi-flip-model-upgrade"
+      ],
+      "includes": [
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "windhawk-mod-elevated.exe"
+      ],
+      "why": "Borderless plus the two flip upgrades are one goal: windowed games without the windowed penalty.",
+      "state": "on"
+    },
+    {
+      "id": "local@butler",
+      "name": "Butler",
+      "tagline": "Chores Windows should do itself: clear temp files, sync the clock, keep Bluetooth awake, count down shutdowns.",
+      "accent": "#F9E2AF",
+      "glyph": "E895",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-bluetooth-awake",
+        "local@seamless-time-sync",
+        "local@seamless-auto-clean",
+        "local@seamless-power-countdown",
+        "local@seamless-usb-scan-fix",
+        "local@seamless-hello-auto-ok",
+        "local@seamless-startup-delay-fix"
+      ],
+      "replaces": [
+        "local@seamless-bluetooth-awake",
+        "local@seamless-time-sync",
+        "local@seamless-auto-clean",
+        "local@seamless-power-countdown",
+        "local@seamless-usb-scan-fix",
+        "local@seamless-hello-auto-ok",
+        "local@seamless-startup-delay-fix"
+      ],
+      "includes": [
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "explorer.exe",
+        "RuntimeBroker.exe",
+        "CredentialUIBroker.exe"
+      ],
+      "why": "Background housekeeping you set once and forget.",
+      "state": "on",
+      "offParts": [
+        "local@seamless-usb-scan-fix",
+        "local@seamless-hello-auto-ok"
+      ]
+    },
+    {
+      "id": "local@bouncer",
+      "name": "Bouncer",
+      "tagline": "Block or let through any app's internet in one click, from the tray or a shortcut.",
+      "accent": "#F38BA8",
+      "glyph": "EA18",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@seamless-windows-firewall"
+      ],
+      "replaces": [
+        "local@seamless-windows-firewall"
+      ],
+      "includes": [
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "windhawk-mod-elevated.exe"
+      ],
+      "why": "studio: the list of apps and their internet rules is real content.",
+      "state": "on"
+    },
+    {
+      "id": "local@tidy",
+      "name": "Tidy",
+      "tagline": "Free up space, turn off tracking and ads, remove unused apps and choose what starts with Windows.",
+      "accent": "#94E2D5",
+      "glyph": "E74D",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@seamless-windows-optimizer",
+        "local@startup-control"
+      ],
+      "replaces": [
+        "local@seamless-windows-optimizer",
+        "local@startup-control"
+      ],
+      "includes": [
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "windhawk-mod-elevated.exe"
+      ],
+      "why": "Startup Control joins because 'what starts with Windows' is one more way to clean up. studio: lists of cleanups, apps and startup items.",
+      "state": "on"
+    },
+    {
+      "id": "local@wardrobe",
+      "name": "Wardrobe",
+      "tagline": "Dark looks and small fixes for your apps and browsers: Ableton, NanaZip, NVIDIA, UniGetUI, Helium and more.",
+      "accent": "#CBA6F7",
+      "glyph": "E7F4",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-chromium-browsers",
+        "local@seamless-browser-dark-colors",
+        "local@seamless-chrome-menu-items",
+        "local@seamless-no-fullscreen-hint",
+        "local@seamless-ableton-glass",
+        "local@seamless-notepad-dark-dialogs",
+        "local@seamless-no-copilot-webview",
+        "local@seamless-nanazip-dark",
+        "local@seamless-nanazip-look",
+        "local@seamless-nvcleanstall-styler",
+        "local@seamless-nvidia-panel-dark",
+        "local@seamless-qbittorrent-popups",
+        "local@seamless-unigetui"
+      ],
+      "replaces": [
+        "local@seamless-chromium-browsers",
+        "local@seamless-browser-dark-colors",
+        "local@seamless-chrome-menu-items",
+        "local@seamless-no-fullscreen-hint",
+        "local@seamless-ableton-glass",
+        "local@seamless-notepad-dark-dialogs",
+        "local@seamless-no-copilot-webview",
+        "local@seamless-nanazip-dark",
+        "local@seamless-nanazip-look",
+        "local@seamless-nvcleanstall-styler",
+        "local@seamless-nvidia-panel-dark",
+        "local@seamless-qbittorrent-popups",
+        "local@seamless-unigetui"
+      ],
+      "includes": [
+        "chrome.exe",
+        "brave.exe",
+        "msedge.exe",
+        "vivaldi.exe",
+        "thorium.exe",
+        "chromium.exe",
+        "firefox.exe",
+        "msedgewebview*.exe",
+        "opera.exe",
+        "comet.exe",
+        "Maxthon.exe",
+        "whale.exe",
+        "aloha.exe",
+        "Ableton Live 12 Suite.exe",
+        "notepad++.exe",
+        "onedrive.exe",
+        "XboxGameBarWidgets.exe",
+        "NanaZip.Modern.FileManager.exe",
+        "NanaZip.Universal.Windows.exe",
+        "NanaZip.Windows.exe",
+        "NVCleanstall.exe",
+        "nvcplui.exe",
+        "qbittorrent.exe",
+        "UniGetUI.exe"
+      ],
+      "why": "One switch per app, all in one place: each part only loads in its own app.",
+      "state": "on",
+      "offParts": [
+        "local@seamless-chrome-menu-items",
+        "local@seamless-no-fullscreen-hint"
+      ]
+    },
+    {
+      "id": "local@cog",
+      "name": "Cog",
+      "tagline": "Mocha glass for Windows Settings, About Windows, the share window, system consoles and the ver command.",
+      "accent": "#74C7EC",
+      "glyph": "E713",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-settings-styler",
+        "local@seamless-winver-configurator",
+        "local@seamless-share",
+        "local@seamless-management-console-dark",
+        "local@seamless-cmd-ver-text"
+      ],
+      "replaces": [
+        "local@seamless-settings-styler",
+        "local@seamless-winver-configurator",
+        "local@seamless-share",
+        "local@seamless-management-console-dark",
+        "local@seamless-cmd-ver-text"
+      ],
+      "includes": [
+        "SystemSettings.exe",
+        "ApplicationFrameHost.exe",
+        "winver.exe",
+        "windhawk.exe",
+        "ShellExperienceHost.exe",
+        "mmc.exe",
+        "cmd.exe"
+      ],
+      "why": "Windows' own windows, apart from third-party apps (Wardrobe).",
+      "state": "on"
+    },
+    {
+      "id": "local@nest",
+      "name": "Nest",
+      "tagline": "Theme Windhawk itself, and find every app and extra in one place on its Extra tab.",
+      "accent": "#F5E0DC",
+      "glyph": "E80F",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@windhawk-enhanced-styler"
+      ],
+      "replaces": [
+        "local@windhawk-enhanced-styler"
+      ],
+      "includes": [
+        "windhawk-ui.exe",
+        "windhawk.exe"
+      ],
+      "why": "The home base: takes over the old Workshop and hub jobs through its Extra tab (helper 3). Renamed from Windhawk Enhanced Styler because a bare 'Styler' clashes with the store's Taskbar, Start menu and Notification Center Stylers.",
+      "state": "on"
+    },
+    {
+      "id": "local@halo",
+      "name": "Halo",
+      "tagline": "Press a key and type to open apps, files, sums and web searches, or open a full-screen grid of all your apps.",
+      "accent": "#B4BEFE",
+      "glyph": "E945",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@halo-launcher",
+        "local@seamless-launchpad"
+      ],
+      "replaces": [
+        "local@halo-launcher",
+        "local@seamless-launchpad"
+      ],
+      "includes": [
+        "windhawk-mod.exe",
+        "explorer.exe"
+      ],
+      "why": "Both open apps fast, so Launchpad's grid joins as a second view (one feature, one mod). studio: a live results list and the app grid.",
+      "state": "on"
+    },
+    {
+      "id": "local@medic",
+      "name": "Medic",
+      "tagline": "A notice when a program crashes or freezes, and an AI agent that finds out why.",
+      "accent": "#F38BA8",
+      "glyph": "E9D9",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@seamless-crash-watch"
+      ],
+      "replaces": [
+        "local@seamless-crash-watch"
+      ],
+      "includes": [
+        "windhawk-mod.exe"
+      ],
+      "why": "studio: shows the crash history.",
+      "state": "on"
+    },
+    {
+      "id": "local@aura",
+      "name": "Aura",
+      "tagline": "Soft animated light behind every glass window.",
+      "accent": "#F2CDCD",
+      "glyph": "EA80",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@acrylic-color-glows-plus"
+      ],
+      "replaces": [
+        "local@acrylic-color-glows-plus"
+      ],
+      "includes": [
+        "windhawk.exe"
+      ],
+      "why": "Kept as a mod, switched off: the owner saw its orbs as oval smears and turned it off. Never switch it on unasked.",
+      "state": "off",
+      "stateNote": "Off by the owner. Stays off."
+    }
+  ],
+  "apps": [
+    {
+      "id": "seamless-music-player",
+      "name": "Seamless Music Player",
+      "tagline": "A light music player with Soulseek and YouTube download, in the Mocha look.",
+      "accent": "#CBA6F7",
+      "glyph": "E8D6",
+      "repo": "DavidHiFi/seamless-music-player",
+      "replacesMod": null,
+      "status": "released"
+    },
+    {
+      "id": "seamless-download-manager",
+      "name": "Seamless Download Manager",
+      "tagline": "A fast download manager with its own browser extension, in the Mocha look.",
+      "accent": "#89B4FA",
+      "glyph": "E896",
+      "repo": "DavidHiFi/seamless-download-manager",
+      "replacesMod": null,
+      "status": "released"
+    },
+    {
+      "id": "freedictate",
+      "name": "FreeDictate",
+      "tagline": "Hold Ctrl+Win, speak, let go: local speech to text with no account and no limit.",
+      "accent": "#A6E3A1",
+      "glyph": "EC71",
+      "repo": "DavidHiFi/freedictate",
+      "replacesMod": null,
+      "status": "released",
+      "pairedMod": "local@parrot",
+      "note": "Overlaps the Parrot mod (both type what you say); see open risks."
+    },
+    {
+      "id": "etcher",
+      "name": "Etcher Audio Router",
+      "tagline": "Low-delay audio routing and effects for Windows.",
+      "accent": "#FAB387",
+      "glyph": "E7F5",
+      "repo": "DavidHiFi/etcher",
+      "replacesMod": null,
+      "status": "building"
+    },
+    {
+      "id": "seamless-task-manager",
+      "name": "Seamless Task Manager",
+      "tagline": "A fast, light task manager in the house look.",
+      "accent": "#94E2D5",
+      "glyph": "E9D2",
+      "repo": null,
+      "replacesMod": null,
+      "status": "building"
+    },
+    {
+      "id": "seamless-deck",
+      "name": "Seamless Deck",
+      "tagline": "A fast, private Stream Deck controller that runs the official profiles and plugins.",
+      "accent": "#F9E2AF",
+      "glyph": "E8A9",
+      "repo": "DavidHiFi/seamless-deck",
+      "replacesMod": null,
+      "status": "building"
+    },
+    {
+      "id": "window-ring",
+      "name": "Window Ring",
+      "tagline": "A smooth coloured ring around every window, with the focused one in your accent colour.",
+      "accent": "#F5C2E7",
+      "glyph": "E91F",
+      "repo": "DavidHiFi/window-ring",
+      "replacesMod": null,
+      "status": "building",
+      "pairedMod": "local@wrangler",
+      "note": "Overlaps the borders part of Wrangler; see open risks."
+    },
+    {
+      "id": "ditto-enhanced",
+      "name": "Ditto Enhanced",
+      "tagline": "The Ditto clipboard manager in the Mocha look, with a frosted backdrop.",
+      "accent": "#89DCEB",
+      "glyph": "E8C8",
+      "repo": "DavidHiFi/Ditto-Enhanced",
+      "replacesMod": null,
+      "status": "building",
+      "pairedMod": "local@stash",
+      "note": "Overlaps the Stash mod (both keep a clipboard history); see open risks."
+    },
+    {
+      "id": "seamless-file-indexer",
+      "name": "Seamless File Indexer",
+      "tagline": "The Rust file index engine behind Ferret, as a stand-alone program.",
+      "accent": "#B4BEFE",
+      "glyph": "E8F1",
+      "repo": "DavidHiFi/seamless-file-indexer",
+      "replacesMod": null,
+      "status": "parked",
+      "pairedMod": "local@ferret",
+      "note": "Parked on the owner's order (18 Dec): the Ferret mod is what stays. Its engine is still built into that mod."
+    },
+    {
+      "id": "seamless-converter",
+      "name": "Seamless Converter",
+      "tagline": "Convert files to another format from the right-click menu, in the Mocha look.",
+      "accent": "#EBA0AC",
+      "glyph": "E8AB",
+      "repo": null,
+      "replacesMod": null,
+      "status": "building",
+      "note": "Rust app being built to replace the File Converter program (not a mod). No repo yet."
+    }
+  ],
+  "stock": [
+    {
+      "id": "acrylic-color-glows",
+      "name": "Acrylic Color Glows",
+      "state": "off",
+      "why": "Store original of Aura; off on the owner's order (Glow stays off)."
+    },
+    {
+      "id": "custom-corner-radius",
+      "name": "Custom Window Corner Radius",
+      "state": "on",
+      "why": "Approved dwm.exe mod; we only set the radius."
+    },
+    {
+      "id": "dwm-custom-projection-border",
+      "name": "DWM Custom Projection Border",
+      "state": "on",
+      "why": "Approved dwm.exe mod; we only hide the capture border."
+    },
+    {
+      "id": "fully-customizable-winver",
+      "name": "Fully Customizable WinVer",
+      "state": "on",
+      "why": "Store mod we configure; overlaps Cog's About Windows part (see risks)."
+    },
+    {
+      "id": "passkey-popup-blocker",
+      "name": "\"Sign in with a passkey\" popup blocker",
+      "state": "on",
+      "why": "Store mod we configure as is."
+    },
+    {
+      "id": "windows-11-taskbar-styler",
+      "name": "Windows 11 Taskbar Styler",
+      "state": "on",
+      "why": "Store mod; Harbour and Mocha themes ride on it."
+    }
+  ],
+  "retired": [
+    {
+      "id": "local@seamless-workshop",
+      "why": "Retired on the owner's order: the Workshop is removed, its job moves to Nest's Extra tab (today's Windhawk Enhanced Styler), and its repo is now DavidHiFi/davidhifi-windhawk-mods."
+    },
+    {
+      "id": "local@seamless-hub",
+      "why": "Retired on the owner's order: the hub moves into Nest's Extra tab."
+    },
+    {
+      "id": "local@seamless-gaming",
+      "why": "Suite split: its 5 parts now live in Frameless and Pace."
+    },
+    {
+      "id": "local@seamless-tools",
+      "why": "Suite split: its 15 parts now live in Keysmith, Snipper, Butler, Scout, Pry, Perch and Wrangler."
+    },
+    {
+      "id": "local@seamless-input",
+      "why": "Suite split: its 20 parts now live in Coast, Comet, Chime, Keysmith, Wrangler and Fader."
+    },
+    {
+      "id": "local@seamless-apps",
+      "why": "Suite split: its 15 parts now live in Wardrobe and Cog."
+    },
+    {
+      "id": "local@seamless-explorer",
+      "why": "Suite split: its 39 parts now live in Facelift, Menu Maker, Scout, Iconic, Pry and Ferret."
+    }
+  ]
+}
