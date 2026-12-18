@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-taskbar",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "SettingsWindow.nativeSettingsTitleBar": 1,
         "SettingsWindow.settingsGlass": 1,

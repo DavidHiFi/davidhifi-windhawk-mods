@@ -47,6 +47,7 @@
         "helium.colorsEnabled": 1,
         "helium.edgeWidth": 2,
         "helium.frameStrength": 40,
+        "helium.glassTint": 82,
         "helium.hoverEdgeInset": 0,
         "helium.hoverEdgeRadius": 0,
         "helium.keepPageOffset": 0,
