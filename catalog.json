@@ -1360,8 +1360,8 @@
     },
     {
       "id": "local@medic",
-      "name": "Medic",
-      "tagline": "A notice when a program crashes or freezes, and an AI agent that finds out why.",
+      "name": "Impeccable Notifier",
+      "tagline": "Every app's notification, crash and low-disk warning in one Mocha notice, with an AI agent a click away.",
       "accent": "#F38BA8",
       "glyph": "E9D9",
       "kind": "mod",
@@ -1375,7 +1375,7 @@
       "includes": [
         "windhawk-mod.exe"
       ],
-      "why": "studio: shows the crash history.",
+      "why": "studio: shows the crash history. Renamed from Medic on 18 Dec (owner order); replaces Windows slide-in banners, so Perch's banner placement does nothing while it is on.",
       "state": "on"
     },
     {
