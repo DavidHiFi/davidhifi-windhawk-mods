@@ -1,7 +1,7 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-18T19:06:23+08:00",
+  "generatedAt": "2026-12-18T19:18:54+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 48,
@@ -387,7 +387,7 @@
       "name": "Seamless Wallpaper",
       "author": "DavidHiFi, HaVeN80, AKS HAY, grn15RenS, HHeitlager, RandomGuy5747",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.4.1",
+      "version": "1.5.0",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
