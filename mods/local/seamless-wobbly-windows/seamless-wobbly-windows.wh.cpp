@@ -2,7 +2,7 @@
 // @id              seamless-wobbly-windows
 // @name            Seamless Wobbly Windows
 // @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
-// @version         1.2.31
+// @version         1.2.32
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -6515,14 +6515,17 @@ static int KeyBucket(uint32_t p) {
 
 // Glass the capture cannot see (a glass title strip comes back black) is taken
 // from the screen picture instead, pixel by pixel, so the copy starts exactly
-// as the window looked. Only for small glass parts: a mostly-glass window keeps
-// the live blur, which follows the backdrop as it moves. True when patched.
+// as the window looked. Every pixel of the glass colour is taken, not just one
+// 5-bit bucket of it: a bucket test left its neighbours unpatched, and that
+// two-tone edge was the speckle seen in a real drag. Only for small glass
+// parts: a mostly-glass window keeps the live blur, which follows the
+// backdrop as it moves. True when patched.
 static bool PatchGlassFromShot(Canvas& c, const GlassShot& shot, const float key[3]) {
     if (!ShotFits(c, &shot)) return false;
     const int vw = c.w - 2 * c.P, vh = c.h - 2 * c.P;
-    const uint32_t kp = ((uint32_t)(key[0] * 255.0f + 0.5f) << 16) |
-                        ((uint32_t)(key[1] * 255.0f + 0.5f) << 8) | (uint32_t)(key[2] * 255.0f + 0.5f);
-    const int kb = KeyBucket(kp);
+    const int kr = (int)(key[0] * 255.0f + 0.5f), kg = (int)(key[1] * 255.0f + 0.5f),
+              kb = (int)(key[2] * 255.0f + 0.5f);
+    const int lim2 = 20 * 20;
     std::vector<int> hits;
     hits.reserve(4096);
     size_t body = 0;
@@ -6532,7 +6535,10 @@ static bool PatchGlassFromShot(Canvas& c, const GlassShot& shot, const float key
             const uint32_t p = c.px[(size_t)cy * c.w + cx];
             if ((p >> 24) != 255) continue;
             ++body;
-            if (KeyBucket(p) == kb && ShowsThrough(c, shot, cx, cy)) hits.push_back(cy * c.w + cx);
+            const int dr = (int)((p >> 16) & 255) - kr, dg = (int)((p >> 8) & 255) - kg,
+                      db = (int)(p & 255) - kb;
+            if (dr * dr + dg * dg + db * db <= lim2 && ShowsThrough(c, shot, cx, cy))
+                hits.push_back(cy * c.w + cx);
         }
     if (hits.empty() || body == 0 || hits.size() * 4 > body) return false;
     for (const int i : hits) {
@@ -7244,11 +7250,23 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     Canvas canvas;
     RingSpec ring;
     bool built = false;
+    bool shotFresh = false;
     const bool shadowed = WindowHasShadow(hwnd);
     for (int attempt = 0; attempt < 3 && !built; ++attempt) {
         if (!HeldFor(rq) || QuitRequested()) return;
         RECT o{}, v{};
         if (!ReadFramePair(hwnd, o, v)) return;
+        // The move has begun, so the window is active now: take the screen
+        // picture once more, so the glass patch is built from the active look
+        // and not from the frame before the activation repaint.
+        if (wantGlass) {
+            GlassShot fresh;
+            ShootGlass(hwnd, fresh);
+            if (fresh.ok) {
+                glass = std::move(fresh);
+                shotFresh = true;
+            }
+        }
         ring = RingSpec{};
         if (bordersOn) {
             const RingSpec probe = ReadRingSpec(MonitorScale(v), GetForegroundWindow() == hwnd);
@@ -7306,17 +7324,13 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
             else Wh_Log(L"glass: no screen picture, dark glass %.3f %.3f %.3f kept live", key[0], key[1], key[2]);
         } else if (LooksSolid(canvas, glass) || !FindGlowKey(canvas, MonitorScale(canvas.vis), key, &glass))
             solidLook = true;
-        else {
-            // A successful patch speckles a real-mouse drag: the screen picture
-            // predates the window's activation repaint, so patched pixels swap
-            // colours pixel by pixel against unpatched neighbours. Undo it and
-            // take the plain copy. A refused patch (mostly glass) leaves the
-            // canvas untouched for the live-blur path below.
-            const std::vector<uint32_t> before = canvas.px;
-            if (PatchGlassFromShot(canvas, glass, key)) {
-                canvas.px = before;
-                solidLook = patched = true;
-            }
+        else if (shotFresh && PatchGlassFromShot(canvas, glass, key)) {
+            // Keep the patch. It used to be undone because the screen picture
+            // predated the activation repaint and patched pixels speckled
+            // against unpatched neighbours; the picture is now taken after the
+            // move began and every glass pixel comes from it, so the strip is
+            // one consistent picture.
+            solidLook = patched = true;
         }
     }
     if (solidLook) {
