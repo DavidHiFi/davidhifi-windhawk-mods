@@ -1,7 +1,7 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-18T23:14:14+08:00",
+  "generatedAt": "2026-12-19T00:21:51+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 48,
@@ -134,10 +134,10 @@
     },
     {
       "id": "local@seamless-bulk-rename",
-      "name": "Seamless Bulk Rename",
+      "name": "Recast",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.10",
+      "version": "1.1.1",
       "license": "MIT",
       "origin": "local",
       "upstream": "",

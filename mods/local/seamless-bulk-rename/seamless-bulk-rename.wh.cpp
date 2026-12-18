@@ -1,11 +1,11 @@
 // ==WindhawkMod==
 // @id              seamless-bulk-rename
-// @name            Seamless Bulk Rename
-// @description     Rename many files at once with a stack of rules and a live before and after list
-// @version         1.0.10
+// @name            Recast
+// @description     Rename many files at once: a big live before and after list with the rules beside it
+// @version         1.1.1
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
-// @homepage        https://github.com/DavidHiFi/seamless-workshop
+// @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
 // @license         MIT
 // @donateUrl       https://ko-fi.com/DavidHiFi
 // @include         windhawk.exe
@@ -15,13 +15,14 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Bulk Rename
+# Recast
 
-Rename a whole folder of files in one go. Stack up rules on the left, watch every
-new name appear on the right before anything changes, then press Rename. One click
-puts it all back if you change your mind.
+Rename a whole folder of files in one go. The big list on the left shows every
+file's name now and its new name. Change the rules on the right and the list
+follows as you type. Nothing changes until you press Rename, and one click puts
+it all back.
 
-![Seamless Bulk Rename](https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/media/previews/seamless-bulk-rename.png)
+![Recast](https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/media/previews/seamless-bulk-rename.png)
 
 ## How to open it
 
@@ -57,6 +58,8 @@ puts it all back if you change your mind.
 - Nothing changes until you press Rename. Names that would clash, break or repeat show in red and are skipped.
 - Every run is written to an undo list first, so even a crash halfway can be put back.
 - The rules you set are kept when you press Save. Presets keep up to five sets.
+- Recast used to be called Seamless Bulk Rename. Your rules, presets and settings carry over.
+- The tabs along the top pick a set of rules. Ctrl+Tab moves to the next one.
 
 ## Credits
 
@@ -413,7 +416,7 @@ Made by [DavidHiFi](https://github.com/DavidHiFi). Like it? [Buy me a coffee on 
 - settingsGlass: true
   $name: Blurred settings window
   $description: "Off gives this window a solid background."
-- typingCaret: true
+- typingCaret: false
   $name: Gradient typing cursor
   $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
 - typingCaretGradient: true
@@ -2940,7 +2943,7 @@ constexpr float kSetPadX = 40, kSetMaxW = 720, kSetRowMin = 56, kSetRowGap = 8, 
                 kSetDropItem = 32, kSetRailTop = 76, kSetRailItem = 36, kSetRailPitch = 40;
 constexpr int kSetDropMax = 9;  // A dropdown with more options than this scrolls.
 // The sidebar is a floating dock: dragged between min and max, or collapsed to an icon rail.
-constexpr float kSetDockGap = 10, kSetRailDef = 232, kSetRailMin = 200, kSetRailMax = 380, kSetRailMini = 60,
+constexpr float kSetDockGap = 10, kSetRailDef = 232, kSetRailMin = 200, kSetRailMax = 380, kSetRailMini = 0,
                 kSetRailSnap = 130, kSetEdgeGrab = 5;
 // The footer is a floating pill dock at the bottom right of the page.
 constexpr float kSetFootBtnH = 36, kSetFootPad = 8, kSetFootH = kSetFootBtnH + 2 * kSetFootPad, kSetFootGap = 14;
@@ -2962,10 +2965,10 @@ constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetCreditPowerToys = L"https://github.com/microsoft/PowerToys";
 constexpr PCWSTR kSetCreditBru = L"https://www.bulkrenameutility.co.uk";
-constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/seamless-workshop";
+constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davidhifi-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/seamless-workshop/issues/new?title=%5BSeamless%20Bulk%20Rename%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Bulk Rename";
+    L"https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new?title=%5BRecast%5D%20";
+constexpr PCWSTR kSetTitle = L"Recast";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -3007,7 +3010,7 @@ struct SetWindow {
     bool nativeTitle = false;  // Windows draws the title bar and its buttons.
     bool glass = false;        // Acrylic behind the window; the page is drawn see-through.
     ULONGLONG lastTick = 0;
-    int page = 0, recording = -1, editing = -1, focus = -1, openSel = -1;
+    int page = 0, recording = -1, editing = -1, focus = -1000, openSel = -1;
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first option shown when the dropdown scrolls.
@@ -4055,7 +4058,7 @@ static void Set_AddCaretFields(SetWindow& w) {
         if (w.fields[i].page == page) at = i + 1;
     struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
     static const Row rows[] = {
-        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"1", 0, 100},
+        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"0", 0, 100},
         {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"1", 0, 100},
         {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
         {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
@@ -4390,36 +4393,79 @@ static float Bru_PaneW(const SetWindow&);
 static float Bru_ThumbX(const SetWindow&);
 static LONG Bru_MinSide(HWND, int, UINT, bool);
 static void Bru_DrawPreview(SetPaint&, SetWindow&);
+static void Bru_DrawBar(SetPaint&, SetWindow&);
 static void Bru_Link(PCWSTR);
 static void Bru_Attach();
 static std::wstring Bru_PresetLabel(int);
 
-// A window too narrow for the open sidebar, the page and the rename list folds the sidebar to its icons by itself,
-// and opens it again once there is room. Opening it by hand while narrow is respected until the window widens.
-static bool g_bruRailAuto = false, g_bruRailKeep = false;
+// ---- The Recast studio layout ----------------------------------------------------------------------------------
+// One bar across the top (mark, name, rule tabs, back, forward, updates), the rename list as the big pane on the
+// left, and the rules for the chosen tab in a column on the right. There is no sidebar: it stays shut for good.
 static void Bru_FitRail(SetWindow& w) {
-    const bool narrow = w.cw < kSetDockGap + w.railW + 14 + 500 + 320;
-    if (!narrow) {
-        g_bruRailKeep = false;
-        if (g_bruRailAuto) { g_bruRailAuto = false; w.railCollapsed = false; }
-        return;
-    }
-    if (g_bruRailAuto && !w.railCollapsed) { g_bruRailAuto = false; g_bruRailKeep = true; }
-    if (!w.railCollapsed && !g_bruRailKeep) { w.railCollapsed = true; g_bruRailAuto = true; }
+    w.railCollapsed = true;
+    w.railCur = 0;
 }
 
-// Lays out the current page's items for the current width. The rename list takes the right side of the window, so
-// the page is centred in what is left of it.
+constexpr float kBruBarTop = 10, kBruBarH = 52, kBruBodyTop = kBruBarTop + kBruBarH + 10, kBruTabH = 36,
+                kBruTabIcon = 40, kBruTabGap = 4, kBruAboutGap = 10;
+
+// The rules column: about two fifths of the window, never under 400 or over 560 DIP.
+static float Bru_ColW(const SetWindow& w) { return std::clamp(std::floor((w.cw - 30) * 0.4f), 400.0f, 560.0f); }
+static float Bru_ColLeft(const SetWindow& w) { return w.cw - 10 - Bru_ColW(w); }
+static D2D1_RECT_F Bru_Bar(const SetWindow& w) { return {10, kBruBarTop, w.cw - 10, kBruBarTop + kBruBarH}; }
+
+// The round buttons at the right end of the bar: 0 back, 1 forward, 2 check for updates.
+static D2D1_RECT_F Bru_BarBtn(const SetWindow& w, int i) {
+    D2D1_RECT_F b = Bru_Bar(w);
+    float top = b.top + (kBruBarH - 36) / 2, right = b.right - 8 - (2 - i) * 40 - (i < 2 ? 12 : 0);
+    return {right - 36, top, right, top + 36};
+}
+
+struct BruTabs {
+    D2D1_RECT_F r[kSetPageCount];
+    bool label[kSetPageCount];
+};
+
+// One tab per rule page. With room every tab has its name; when the bar gets tight only the chosen tab keeps its
+// name, and at the tightest every tab is an icon.
+static BruTabs Bru_Tabs(const SetWindow& w) {
+    BruTabs t{};
+    D2D1_RECT_F b = Bru_Bar(w);
+    const float title = w.fBig ? Set_TextW(w.fBig.get(), L"Recast") : 70;
+    const float x0 = b.left + 50 + title + 24, x1 = Bru_BarBtn(w, 0).left - 12;
+    float tw[kSetPageCount];
+    for (int i = 0; i < kSetPageCount; i++) {
+        t.label[i] = true;
+        tw[i] = 36 + (w.fValue ? Set_TextW(w.fValue.get(), kSetPages[i].name) : 60) + 14;
+    }
+    auto total = [&] {
+        float s = kBruTabGap * (kSetPageCount - 1) + kBruAboutGap;
+        for (int i = 0; i < kSetPageCount; i++) s += t.label[i] ? tw[i] : kBruTabIcon;
+        return s;
+    };
+    if (total() > x1 - x0)
+        for (int i = 0; i < kSetPageCount; i++) t.label[i] = i == w.page;
+    if (total() > x1 - x0) t.label[w.page] = false;
+    float x = x0, top = b.top + (kBruBarH - kBruTabH) / 2;
+    for (int i = 0; i < kSetPageCount; i++) {
+        if (i == kSetAboutPage) x += kBruAboutGap;
+        float wd = t.label[i] ? tw[i] : kBruTabIcon;
+        t.r[i] = {x, top, x + wd, top + kBruTabH};
+        x += wd + kBruTabGap;
+    }
+    return t;
+}
+
+// Lays out the current page's items in the rules column on the right of the window. Every item gets its own x
+// and width, so the engine's full-width reflow leaves the column alone.
 static void Set_BuildPage(SetWindow& w) {
     w.items.clear();
     Bru_FitRail(w);
-    const float space = Set_RailSpace(w), paneW = Bru_PaneW(w);
-    const float avail = w.cw - space - paneW - (paneW > 0 ? 14 : 0);
-    w.contentW = std::clamp(avail - 2 * kSetPadX, 420.0f, kSetMaxW);
-    w.contentX = space + std::max(kSetPadX, (avail - w.contentW) / 2);
+    w.contentX = Bru_ColLeft(w);
+    w.contentW = Bru_ColW(w) - 22;  // Room on the right for the page's scroll thumb.
     PCWSTR intro = kSetPages[w.page].intro;
-    float introH = (intro && *intro) ? Set_TextH(w.fIntro.get(), intro, w.contentW) + 24 : 16;
-    float y = 36 + 36 + 4 + introH;
+    float introH = (intro && *intro) ? Set_TextH(w.fIntro.get(), intro, w.contentW - 8) + 14 : 4;
+    float y = kBruBodyTop + 44 + introH;
     PCWSTR lastGroup = nullptr;
     for (size_t k = 0; k < w.fields.size(); k++) {
         const SetField& f = w.fields[k];
@@ -4491,6 +4537,10 @@ static void Set_BuildPage(SetWindow& w) {
         group(L"Project");
         add(SetItem::Link, 56, L"Project page on GitHub", L"github.com/DavidHiFi/seamless-workshop", kSetRepoUrl);
         add(SetItem::Link, 56, L"Report a problem", L"Opens a new issue on GitHub, with the mod's name filled in", kSetBugUrl);
+    }
+    for (auto& it : w.items) {
+        it.x = w.contentX;
+        it.w = w.contentW;
     }
     w.contentH = y + Set_FootClear();
     w.scrollTarget = std::clamp(w.scrollTarget, 0.0f, std::max(0.0f, w.contentH - Set_ViewH(w)));
@@ -4774,10 +4824,10 @@ static D2D1_RECT_F Set_SupportButton(const SetWindow& w, const SetItem& it) {
 }
 
 static D2D1_RECT_F Set_ScrollThumb(const SetWindow& w) {
-    float view = Set_ViewH(w), range = w.contentH - view;
-    if (range <= 0) return {};
-    float th = std::max(36.0f, view * view / w.contentH);
-    float top = (w.scrollY / range) * (view - th - 8) + 4;
+    float view = Set_ViewH(w), range = w.contentH - view, track = view - kBruBodyTop - 10;
+    if (range <= 0 || track <= 0) return {};
+    float th = std::max(36.0f, track * view / w.contentH);
+    float top = kBruBodyTop + (w.scrollY / range) * (track - th);
     return {Bru_ThumbX(w) - 18, top + 4, Bru_ThumbX(w) - 12, top + th - 4};
 }
 
@@ -5321,7 +5371,18 @@ static void Set_AddUpdateItems(SetWindow& w) {
     w.contentH += y - start;
 }
 
+// True unless "Gradient typing cursor" is on: the box then draws the ordinary Windows cursor.
+static bool Set_PlainCaret(const SetWindow& w) {
+    for (const auto& f : w.fields)
+        if (Set_KeyEnds(f.key, L"typingCaret")) return f.cur.empty() || f.cur == L"0";
+    return true;
+}
+
 static float Set_CaretAlpha(const SetWindow& w) {
+    if (Set_PlainCaret(w)) {  // On, off, at the speed set in Windows; solid when blinking is off there.
+        const UINT ms = GetCaretBlinkTime();
+        return !ms || ms == INFINITE || (GetTickCount64() - w.editTick) / ms % 2 == 0 ? 1.0f : 0.0f;
+    }
     if (!Set_Anim(w)) return 1;
     float t = std::fmod((float)(GetTickCount64() - w.editTick), kSetCaretBlink) / kSetCaretBlink;
     auto ease = [](float x) { return x * x * (3 - 2 * x); };
@@ -5396,6 +5457,14 @@ static void Set_DrawEditText(SetPaint& p, SetWindow& w, const D2D1_RECT_F& area,
         if (w.editCaret == 0) x = x0 - kSetCaretGap - kSetCaretW;  // The gap before the first letter.
         else if (w.editCaret >= s.size()) x = x0 + cx + kSetCaretGap;  // And after the last.
         float mid = (area.top + area.bottom) / 2, ch = std::min(h - 4, 13 * 1.3f);
+        if (Set_PlainCaret(w)) {  // One whole pixel wide, square, in the colour of the words.
+            float dx = 96, dy = 96;
+            p.rt->GetDpi(&dx, &dy);
+            const float px = 96 / std::max(dx, 1.0f), left = std::round((x0 + cx) / px) * px;
+            p.Fill({left, mid - ch / 2, left + px, mid + ch / 2}, mocha::text, ca);
+            p.rt->PopAxisAlignedClip();
+            return;
+        }
         D2D1_RECT_F bar{x, mid - ch / 2, x + kSetCaretW, mid + ch / 2};
         SetCom<ID2D1GradientStopCollection> stops;
         D2D1_GRADIENT_STOP gs[2] = {{0, D2DColor(mocha::blue, ca * p.fade)}, {1, D2DColor(mocha::mauve, ca * p.fade)}};
@@ -5878,7 +5947,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     }
     float x = mark.right + 20;
     float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
-    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Bulk Rename", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
+    ay = Set_FlowText(p, w.fBig.get(), L"Recast", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  MIT license  \u00B7  A Windhawk mod";
 #else
@@ -6186,6 +6255,8 @@ static void Set_DrawAutoScroll(SetPaint& p, SetWindow& w, bool frosted) {
 }
 
 static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
+    w.railCollapsed = true;  // Recast has no sidebar; a stray Ctrl+B or saved state can never open one.
+    w.railCur = 0;
     if (Set_FitBoxes(w) | std::exchange(Set_AboutPending(), false)) {
         Set_Layout(w);
         Set_PlaceEdit(w);
@@ -6224,7 +6295,7 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
 
     auto drawPage = [&](SetPaint& cp) {
         ID2D1RenderTarget* crt = cp.rt;
-        crt->PushAxisAlignedClip(D2D1::RectF(Set_RailSpace(w) + 4, 0, w.cw, viewH), D2D1_ANTIALIAS_MODE_ALIASED);
+        crt->PushAxisAlignedClip(D2D1::RectF(Bru_ColLeft(w) - 4, kBruBodyTop - 4, w.cw, viewH), D2D1_ANTIALIAS_MODE_ALIASED);
         auto place = [&](int index, float& rise) {
             float t = w.pageT >= 1 ? 1.0f : Set_Ease(w.pageT * 1.7f - std::min(index, 9) * 0.07f);
             cp.fade = t;
@@ -6233,10 +6304,11 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         };
         float rise = 0;
         place(0, rise);
-        cp.Text(w.fTitle.get(), kSetPages[w.page].name, {w.contentX, 36, w.contentX + w.contentW, 72}, mocha::text);
+        cp.Glyph(w.fIcon.get(), kSetPages[w.page].glyph, {w.contentX + 2, kBruBodyTop + 6, w.contentX + 30, kBruBodyTop + 34}, mocha::mauve);
+        cp.Text(w.fBig.get(), kSetPages[w.page].name, {w.contentX + 36, kBruBodyTop + 6, w.contentX + w.contentW, kBruBodyTop + 34}, mocha::text);
         place(1, rise);
         if (kSetPages[w.page].intro && *kSetPages[w.page].intro)
-            cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
+            cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX + 4, kBruBodyTop + 42, w.contentX + w.contentW - 4, kBruBodyTop + 82}, mocha::subtext0);
         for (size_t i = 0; i < w.items.size(); i++) {
             const SetItem& it = w.items[i];
             if (it.y + it.h < w.scrollY - 20 || it.y > w.scrollY + viewH + 20) continue;
@@ -6326,7 +6398,7 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
 
     Bru_DrawPreview(p, w);
     Set_DrawFooter(p, w);
-    Set_DrawRail(p, w);
+    Bru_DrawBar(p, w);
     Set_DrawPopup(p, w);
     Set_DrawAutoScroll(p, w, blurred);
     rt->SetTransform(D2D1::Matrix3x2F::Identity());
@@ -6362,26 +6434,23 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         }
         return h;
     }
-    D2D1_RECT_F dock = Set_RailDock(w);
-    if (y >= dock.top + 14 && y < dock.bottom - 14 && fabsf(x - dock.right) <= kSetEdgeGrab) {
-        h.kind = SetHit::RailEdge;
-        h.id = 41;
-        return h;
-    }
-    if (x < dock.right + kSetDockGap) {
-        if (Set_In(Set_UpdRect(w), x, y)) {  // The update arrow rides the toggle's click (a = 1).
-            h.kind = SetHit::RailToggle;
-            h.a = 1;
-            h.id = 46;
+    if (y < kBruBodyTop - 4) {  // The studio bar: tabs, back, forward and the update arrow.
+        for (int i = 0; i < 3; i++) {
+            if (!Set_In(Bru_BarBtn(w, i), x, y)) continue;
+            if (i == 2) {  // The update arrow rides the old sidebar toggle's click (a = 1).
+                h.kind = SetHit::RailToggle;
+                h.a = 1;
+                h.id = 46;
+            } else {
+                h.kind = SetHit::Nav;
+                h.a = i;
+                h.id = 43 + i;
+            }
             return h;
         }
-        if (Set_In(Set_RailToggleRect(w), x, y)) {
-            h.kind = SetHit::RailToggle;
-            h.id = 42;
-            return h;
-        }
+        BruTabs tabs = Bru_Tabs(w);
         for (int i = 0; i < kSetPageCount; i++) {
-            if (Set_In(Set_RailRect(w, i), x, y)) {
+            if (Set_In(tabs.r[i], x, y)) {
                 h.kind = SetHit::Rail;
                 h.a = i;
                 h.id = 100 + i;
@@ -6390,14 +6459,7 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         }
         return h;
     }
-    for (int i = 0; i < 2; i++) {
-        if (Set_In(Set_NavRect(w, i), x, y)) {
-            h.kind = SetHit::Nav;
-            h.a = i;
-            h.id = 43 + i;
-            return h;
-        }
-    }
+    if (x < Bru_ColLeft(w) - 4) return h;  // The rename list handles its own pane.
     D2D1_RECT_F foot = Set_FooterDock(w);
     if (Set_In(foot, x, y)) {
         for (int i = 0; i < 3; i++) {
@@ -6884,7 +6946,7 @@ static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
     s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
     if (!SetWindowSubclass(h, Set_CaretProc, kSetCaretSub, (DWORD_PTR)s)) { delete s; return false; }
     Set_CaretUpdate(h, &s->o);
-    if (GetFocus() == h) {  // Attached while the box already has focus.
+    if (s->o.on && GetFocus() == h) {  // Attached while the box already has focus.
         HideCaret(h);
         Set_CaretFocus(h, s, true);
     }
@@ -6926,7 +6988,7 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
         if (!f || !Set_ParseHex(f->cur, rgb)) return def;
         return RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
     };
-    o.on = on(L"typingCaret", true);
+    o.on = on(L"typingCaret", false);
     o.gradient = on(L"typingCaretGradient", true);
     o.top = col(L"typingCaretTop", o.top);
     o.bottom = col(L"typingCaretBottom", o.bottom);
@@ -7072,7 +7134,7 @@ static void Set_GoPage(SetWindow& w, int page) {
     w.page = page;
     if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
-    w.focus = -1;
+    w.focus = -1000;  // Nothing selected; -1 is the Reset button.
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
     Set_BuildAndClamp(w);
 }
@@ -7549,11 +7611,15 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             else Set_MoveFocus(w, shift ? -1 : 1);
             return true;
         case VK_SPACE:
-        case VK_RETURN:
+        case VK_RETURN: {
+            // Footer buttons answer only after Tab reached them: focus -1 is both "nothing yet"
+            // and Reset, so a first Enter used to reset every setting.
+            bool wasKbd = w.kbd;
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (wasKbd && w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
             return true;
+        }
         case VK_LEFT:
         case VK_RIGHT:
             w.kbd = true;
@@ -7839,7 +7905,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_TIMER:
             if (wParam == kSetTimerId) {
                 Set_StepWindowAnim(*w);
-                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
+                // Ending the close animation destroys the window and frees w (WM_NCDESTROY resets g_setWin).
+                if (g_setWin && g_setWin.get() == w && !w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;
@@ -7879,8 +7946,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             }
             if (w->dragScroll) {
                 D2D1_RECT_F th = Set_ScrollThumb(*w);
-                float view = Set_ViewH(*w), thh = th.bottom - th.top, range = view - thh - 8;
-                float t = range > 0 ? std::clamp((y - w->dragOff - 4) / range, 0.0f, 1.0f) : 0;
+                float view = Set_ViewH(*w), thh = th.bottom - th.top, range = view - kBruBodyTop - 10 - thh - 8;
+                float t = range > 0 ? std::clamp((y - w->dragOff - 4 - kBruBodyTop) / range, 0.0f, 1.0f) : 0;
                 w->scrollTarget = w->scrollY = t * std::max(0.0f, w->contentH - view);
                 Set_PlaceEdit(*w);
                 Set_Invalidate(*w);
@@ -8140,8 +8207,7 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 SetState(StateKey(L"Settings", L"CY").c_str(), r.bottom - r.top);
             }
             if (!w->render) {
-                SetState(StateKey(L"Settings", L"RailW").c_str(), (int)w->railW);
-                SetState(StateKey(L"Settings", L"RailCollapsed").c_str(), (w->railCollapsed && !g_bruRailAuto) ? 1 : 0);
+                SetState(StateKey(L"Settings", L"RailW").c_str(), (int)w->railW);  // Kept for 1.0.x; Recast has no sidebar.
             }
             return 0;
         }
@@ -8244,7 +8310,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Bulk Rename settings", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Recast", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {
@@ -8262,8 +8328,8 @@ static bool Set_Create(bool render) {
     Set_LoadFields(*w);
     if (!render) {
         w->railW = std::clamp((float)GetState(StateKey(L"Settings", L"RailW").c_str(), (int)kSetRailDef), kSetRailMin, kSetRailMax);
-        w->railCollapsed = GetState(StateKey(L"Settings", L"RailCollapsed").c_str(), 0) != 0;
-        w->railCur = w->railCollapsed ? kSetRailMini : w->railW;
+        w->railCollapsed = true;
+        w->railCur = 0;
         w->page = std::clamp(Wh_GetIntValue(L"Settings_Page", 0), 0, kSetPageCount - 1);
     }
     if (!render) {
@@ -8385,8 +8451,8 @@ void CloseSettingsWindow() {
  if(g_settingsThread) { WaitForSingleObject(g_settingsThread,INFINITE); CloseHandle(g_settingsThread); g_settingsThread=nullptr; }
 }
 // ---- The rename list ------------------------------------------------------------------------------------------------
-// A dock on the right of the settings window: the files, their names now and after the rules, and the Rename button.
-// The rule cards on the left are the settings pages, so every change shows in the list straight away.
+// The heart of the Recast window: a big pane on the left with the files, their names now and after the rules, and the
+// Rename button. The rule cards in the column on the right are the settings pages, so every change shows straight away.
 
 static constexpr UINT WM_APP_BRU_TAKE = WM_APP + 60, WM_APP_BRU_UNDO = WM_APP + 61, WM_APP_BRU_DONE = WM_APP + 62;
 static constexpr UINT_PTR kBruTimer = 0xB0, kBruSubclass = 0xB1;
@@ -8453,11 +8519,10 @@ static std::wstring Bru_Files(int n) { return std::to_wstring(n) + (n == 1 ? L" 
 
 // ---- Layout ---------------------------------------------------------------------------------------------------------
 
-static float Bru_PaneW(const SetWindow& w) {
-    return std::clamp(w.cw - Set_RailSpace(w) - 14 - 560, 320.0f, 640.0f);
-}
+static float Bru_PaneW(const SetWindow& w) { return std::max(320.0f, Bru_ColLeft(w) - 20); }
 
-static float Bru_ThumbX(const SetWindow& w) { return w.cw - Bru_PaneW(w) - 24; }
+// The page's scroll thumb sits at the right edge of the rules column.
+static float Bru_ThumbX(const SetWindow& w) { return w.cw - 2; }
 
 // The smallest the window may get, but never more than most of the screen it is on, so a small screen still
 // shows the whole window and its Rename button.
@@ -8468,19 +8533,18 @@ static LONG Bru_MinSide(HWND hwnd, int want, UINT dpi, bool tall) {
     return std::min<LONG>(MulDiv(want, dpi, 96), room * 9 / 10);
 }
 
-static D2D1_RECT_F Bru_Pane(const SetWindow& w) {
-    float pw = Bru_PaneW(w);
-    return {w.cw - pw - 10, 10, w.cw - 10, w.ch - 10};
-}
+static D2D1_RECT_F Bru_Pane(const SetWindow& w) { return {10, kBruBodyTop, 10 + Bru_PaneW(w), w.ch - 10}; }
 
 static D2D1_RECT_F Bru_ListRect(const SetWindow& w) {
     D2D1_RECT_F P = Bru_Pane(w);
-    return {P.left + 8, P.top + 146, P.right - 8, P.bottom - 100};
+    return {P.left + 8, P.top + 104, P.right - 8, P.bottom - 76};
 }
 
+// Rename sits at the bottom right of the pane; the status line runs beside it.
 static D2D1_RECT_F Bru_RenameRect(const SetWindow& w) {
     D2D1_RECT_F P = Bru_Pane(w);
-    return {P.left + 20, P.bottom - 62, P.right - 20, P.bottom - 18};
+    float bw = std::clamp((P.right - P.left) * 0.36f, 200.0f, 280.0f);
+    return {P.right - 20 - bw, P.bottom - 62, P.right - 20, P.bottom - 18};
 }
 
 struct BruPills {
@@ -8491,7 +8555,8 @@ struct BruPills {
 static BruPills Bru_Pills(const SetWindow& w) {
     D2D1_RECT_F P = Bru_Pane(w);
     BruPills b{};
-    float left = P.left + 20, avail = P.right - 20 - left, gap = 8, tw[4];
+    // The pills sit at the top right of the pane, level with its title.
+    float left = P.left + 230, avail = P.right - 20 - left, gap = 8, tw[4];
     for (int i = 0; i < 4; i++) {
         b.label[i] = true;
         tw[i] = (w.fSmall ? Set_TextW(w.fSmall.get(), kBruPillText[i]) : 60) + 12 + 16 + 8 + 14;
@@ -8503,10 +8568,10 @@ static BruPills Bru_Pills(const SetWindow& w) {
     };
     if (total() > avail) b.label[2] = b.label[3] = false;
     if (total() > avail) b.label[0] = b.label[1] = false;
-    float x = left;
+    float x = P.right - 20 - total();
     for (int i = 0; i < 4; i++) {
         float wd = b.label[i] ? tw[i] : 32;
-        b.r[i] = {x, P.top + 76, x + wd, P.top + 108};
+        b.r[i] = {x, P.top + 18, x + wd, P.top + 50};
         x += wd + gap;
     }
     return b;
@@ -8870,7 +8935,7 @@ static void Bru_DrawPreview(SetPaint& p, SetWindow& w) {
     D2D1_RECT_F P = Bru_Pane(w);
     Set_DrawDock(p, w, P, 14, w.glass ? 0.58f : 1, 0);
     float l = P.left + 20, r = P.right - 20, t = P.top;
-    p.Text(w.fBig.get(), L"Files", {l, t + 16, r, t + 44}, mocha::text);
+    p.Text(w.fBig.get(), L"Files", {l, t + 16, Bru_Pills(w).r[0].left - 12, t + 44}, mocha::text);
     std::wstring count;
     if (pn.list.view.empty()) {
         count = L"Nothing added yet";
@@ -8878,7 +8943,7 @@ static void Bru_DrawPreview(SetPaint& p, SetWindow& w) {
         count = Bru_Files(pn.counts.total) + L"  ·  " + std::to_wstring(pn.counts.changing) + L" will change";
         if (pn.counts.problems) count += L"  ·  " + std::to_wstring(pn.counts.problems) + L" can't";
     }
-    p.Text(w.fSmall.get(), count, {l, t + 46, r, t + 64}, mocha::subtext0);
+    p.Text(w.fSmall.get(), count, {l, t + 46, Bru_Pills(w).r[0].left - 12, t + 64}, mocha::subtext0);
 
     BruPills b = Bru_Pills(w);
     for (int i = 0; i < 4; i++) {
@@ -8888,8 +8953,9 @@ static void Bru_DrawPreview(SetPaint& p, SetWindow& w) {
 
     D2D1_RECT_F L = Bru_ListRect(w);
     float c1 = L.left + 34, c2r = L.right - 16, mid = (c1 + c2r) / 2;
-    p.Text(w.fSection.get(), L"NOW", {c1, t + 124, mid - 8, t + 140}, mocha::subtext0);
-    p.Text(w.fSection.get(), L"NEW NAME", {mid + 8, t + 124, c2r, t + 140}, mocha::subtext0);
+    p.Text(w.fSection.get(), L"NOW", {c1, t + 82, mid - 12, t + 98}, mocha::subtext0);
+    p.Glyph(w.fIconS.get(), 0xE72A, {mid - 10, t + 82, mid + 10, t + 98}, mocha::mauve);
+    p.Text(w.fSection.get(), L"NEW NAME", {mid + 12, t + 82, c2r, t + 98}, mocha::mauve);
     p.rt->DrawLine({L.left + 10, L.top - 2}, {L.right - 10, L.top - 2}, p.B(mocha::surface1, 0.6f), 2);
 
     if (pn.list.view.empty()) {
@@ -8920,11 +8986,14 @@ static void Bru_DrawPreview(SetPaint& p, SetWindow& w) {
                 p.rt->DrawEllipse(D2D1::Ellipse({cx, cy}, 6, 6), p.B(mocha::surface1), 2);
             }
             float a = it.checked ? 1 : 0.5f;
-            p.Text(w.fValue.get(), it.name, {c1, y, mid - 8, y + kBruRowH}, mocha::subtext1, a);
+            p.Text(w.fValue.get(), it.name, {c1, y, mid - 12, y + kBruRowH}, mocha::subtext1, a);
             std::wstring nn = it.checked ? it.newName : L"Left out";
-            UINT32 nc = !it.checked ? mocha::overlay0 : it.state == 2 ? mocha::red : it.state == 1 ? mocha::blue
+            UINT32 nc = !it.checked ? mocha::overlay0 : it.state == 2 ? mocha::red : it.state == 1 ? mocha::mauve
                                                                                                     : mocha::overlay1;
-            p.Text(w.fValue.get(), nn, {mid + 8, y, c2r, y + kBruRowH}, nc, a);
+            // The arrow lights up on a row that will change, so the eye finds the changes down the list.
+            p.Glyph(w.fIconS.get(), 0xE72A, {mid - 10, y, mid + 10, y + kBruRowH},
+                    it.checked && it.state == 1 ? mocha::mauve : mocha::surface2, a);
+            p.Text(w.fValue.get(), nn, {mid + 12, y, c2r, y + kBruRowH}, nc, a);
         }
         p.rt->PopAxisAlignedClip();
         D2D1_RECT_F th = Bru_Thumb(w);
@@ -8939,21 +9008,77 @@ static void Bru_DrawPreview(SetPaint& p, SetWindow& w) {
     }
     if (line.empty() && pn.busy) line = L"Renaming...";
     if (line.empty() && !pn.list.view.empty()) line = L"Click a row to leave that file out.";
-    p.Text(w.fStatusLine.get(), line, {l, P.bottom - 94, r, P.bottom - 70}, err ? mocha::red : mocha::overlay1);
-
     D2D1_RECT_F R = Bru_RenameRect(w);
+    p.Text(w.fStatusLine.get(), line, {l, P.bottom - 52, R.left - 16, P.bottom - 28}, err ? mocha::red : mocha::overlay1);
+
     bool on = !pn.busy && pn.counts.changing > 0;
     float rg = Bru_Glow(5), rad = 12;
     std::wstring label = pn.busy ? L"Working..." : pn.counts.changing > 0
                                                        ? (bru::Truthy(Bru_Get(w, L"cp.on")) ? L"Copy " : L"Rename ") +
                                                              Bru_Files(pn.counts.changing)
                                                        : L"Rename";
-    // A dark button with the 2px edge: grey at rest, blue to mauve under the pointer.
+    // A dark button with the 2px edge: grey when there is nothing to do, mauve when it is ready, blue to mauve
+    // under the pointer.
     if (!on) rg = 0;
     p.Round(R, rad, kSetBoxFill, w.glass ? 0.7f : 1);
-    p.Edge(R, rad, mocha::surface1, 1 - rg, 2);
+    if (on) p.Round(R, rad, mocha::mauve, 0.12f);
+    p.Edge(R, rad, on ? mocha::mauve : mocha::surface1, 1 - rg, 2);
     p.GradRing(R, rad, rg, 2);
-    p.Text(w.fButton.get(), label, R, on ? mocha::blue : mocha::overlay1);
+    p.Text(w.fButton.get(), label, R, on ? mocha::mauve : mocha::overlay1);
+}
+
+// The studio bar across the top: the mark and name, one tab per rule page, back, forward and the update arrow.
+static void Bru_DrawBar(SetPaint& p, SetWindow& w) {
+    D2D1_RECT_F b = Bru_Bar(w);
+    Set_DrawDock(p, w, b, 14, w.glass ? 0.58f : 1, 0);
+    const float my = (b.top + b.bottom) / 2;
+    Set_DrawMark(p, w.fIcon.get(), {b.left + 14, my - 13, b.left + 40, my + 13}, 1);
+    p.Text(w.fBig.get(), L"Recast", {b.left + 50, my - 14, b.left + 50 + 160, my + 14}, mocha::text);
+
+    BruTabs t = Bru_Tabs(w);
+    for (int i = 0; i < kSetPageCount; i++) {
+        const D2D1_RECT_F& r = t.r[i];
+        if (i == kSetAboutPage) p.Round({r.left - 8, r.top + 9, r.left - 6, r.bottom - 9}, 1, mocha::surface1);
+        float hov = Set_GlowOf(w, 100 + i);
+        bool act = i == w.page;
+        const float rr = Set_Rad(r);
+        p.Round(r, rr, act ? mocha::mauve : mocha::surface0, act ? 0.16f : 0.28f);
+        p.Edge(r, rr, act ? mocha::mauve : mocha::surface1, 1 - hov);
+        p.GradRing(r, rr, hov);
+        UINT32 gc = act ? mocha::mauve : hov > 0.5f ? mocha::text : mocha::subtext0;
+        if (t.label[i]) {
+            p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left + 6, r.top, r.left + 34, r.bottom}, gc);
+            p.Text(w.fValue.get(), kSetPages[i].name, {r.left + 36, r.top, r.right - 8, r.bottom},
+                   act ? mocha::text : mocha::subtext1);
+        } else {
+            p.Glyph(w.fIcon.get(), kSetPages[i].glyph, r, gc);
+        }
+    }
+
+    for (int i = 0; i < 2; i++) {  // Back and forward, greyed out when there is nowhere to go.
+        D2D1_RECT_F r = Bru_BarBtn(w, i);
+        bool on = i == 0 ? !w.histBack.empty() : !w.histFwd.empty();
+        float hov = on ? Set_GlowOf(w, 43 + i) : 0.0f;
+        const float rr = Set_Rad(r);
+        p.Round(r, rr, mocha::base, w.glass ? 0.7f : 1.0f);
+        p.Edge(r, rr, mocha::surface1, 1 - hov);
+        p.GradRing(r, rr, hov);
+        UINT32 c = on ? (hov > 0.5f ? mocha::text : mocha::subtext1) : mocha::surface2;
+        float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, s = i == 0 ? 1.0f : -1.0f;
+        p.rt->DrawLine({cx + 3 * s, cy - 6}, {cx - 3 * s, cy}, p.B(c), 2.0f);
+        p.rt->DrawLine({cx - 3 * s, cy}, {cx + 3 * s, cy + 6}, p.B(c), 2.0f);
+    }
+
+    D2D1_RECT_F u = Bru_BarBtn(w, 2);  // Check for updates: spins while checking, mauve when one is ready.
+    float hov = Set_GlowOf(w, 46);
+    const float ur = Set_Rad(u);
+    p.Round(u, ur, kSetBoxFill);
+    p.Edge(u, ur, mocha::surface1, 1 - hov);
+    p.GradRing(u, ur, hov);
+    bool spin = Set_UpdSpinning(), ready = Set_UpdReady();
+    float turn = spin ? (float)((GetTickCount64() - Set_Upd().spin0) % 900) * 0.4f : 0.0f;
+    Set_DrawUpdArrow(p, {(u.left + u.right) / 2, (u.top + u.bottom) / 2}, 7.0f, turn,
+                     ready ? mocha::mauve : hov > 0.5f ? mocha::text : mocha::subtext1);
 }
 
 // ---- Input ------------------------------------------------------------------------------------------------------------
@@ -9198,6 +9323,7 @@ static LRESULT CALLBACK Bru_Subclass(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, 
                     Bru_Rename(*w);
                     return 0;
                 }
+                if (wp == 'B') return 0;  // Ctrl+B folded the old sidebar; Recast has none.
                 if (wp == 'Z' && !pn.busy) {
                     g_bruUndoPending = true;
                     PostMessageW(hwnd, WM_APP_BRU_UNDO, 0, 0);
@@ -9264,7 +9390,7 @@ void Bru_WaitWorkers() {
 // The tray icon's right-click menu. Returns 1 to open, 2 to undo, 3 for settings, 0 for nothing.
 int ShowTrayMenu(HWND owner, POINT pt) {
     std::vector<SetMenuItem> rows;
-    rows.push_back(Set_MenuRow(1, L"\uE8AC", L"Open Bulk Rename"));
+    rows.push_back(Set_MenuRow(1, L"\uE8AC", L"Open Recast"));
     rows.push_back(Set_MenuRow(2, L"\uE7A7", L"Undo last rename"));
     rows.push_back(Set_MenuSep());
     rows.push_back(Set_MenuRow(3, L"\uEB51", L"Settings"));
@@ -9442,7 +9568,7 @@ static void UpdateTray(HWND hwnd, bool recreate) {
     nid.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_APP_TRAY;
     nid.hIcon = icon;
-    wcscpy_s(nid.szTip, L"Seamless Bulk Rename");
+    wcscpy_s(nid.szTip, L"Recast");
     if (recreate) g_trayShown = false;
     if (!g_trayShown) {
         Shell_NotifyIconW(NIM_DELETE, &nid);
