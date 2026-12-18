@@ -1,12 +1,12 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-18T19:34:05+08:00",
+  "generatedAt": "2026-12-18T21:51:43+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
-    "mods": 49,
-    "enabled": 44,
-    "local": 43
+    "mods": 48,
+    "enabled": 43,
+    "local": 42
   },
   "mods": [
     {
@@ -336,7 +336,7 @@
       "name": "Seamless Sound Manager",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.17",
+      "version": "1.0.18",
       "license": "CDDL-1.0",
       "origin": "local",
       "upstream": "",

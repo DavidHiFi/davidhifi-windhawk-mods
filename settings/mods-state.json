@@ -788,7 +788,7 @@
     "include": "windhawk-mod.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.0.17"
+    "version": "1.0.18"
   },
   "local@seamless-taskbar-badge-counter": {
     "disabled": false,
