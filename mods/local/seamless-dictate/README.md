@@ -3,8 +3,8 @@
 [☕ Support on Ko-fi](https://ko-fi.com/DavidHiFi)
 
 Hold a shortcut, speak, and your words are typed where the cursor is, in any
-app. An AI provider you set up with your own key (Groq is free and fast)
-transcribes what you said and cleans it up in your style, or translates it.
+app. Groq uses your saved key to transcribe your speech, clean it up
+in your chosen style or translate it.
 
 ![Seamless Dictate preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dictate.png)
 
@@ -36,7 +36,7 @@ transcribes what you said and cleans it up in your style, or translates it.
 1. In Windhawk, choose **Create a new mod**.
 2. Paste [seamless-dictate.wh.cpp](seamless-dictate.wh.cpp) and click
    **Compile**.
-3. Open the tray icon's settings and add a provider key.
+3. Open the tray icon's settings and add your Groq API key. Separate multiple keys with commas.
 
 ## Credits
 Made by [DavidHiFi](https://github.com/DavidHiFi). Built on

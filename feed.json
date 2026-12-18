@@ -870,7 +870,7 @@
       "id": "local@seamless-dictate",
       "name": "Seamless Dictate",
       "version": "1.4.1",
-      "description": "Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed, reads selected text aloud, and with Windfall does what you ask out loud, hands-free",
+      "description": "Dictate, translate or polish text with Groq and read it aloud with Windows voices.",
       "url": "https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/b45fbcdaebc3cb23122faec67a5adf052a68f763/mods/local/seamless-dictate/seamless-dictate.wh.cpp",
       "sha256": "7bd7bb31c9d04006305109b435a3753df104f811b4f352a34f0eef90d0030901",
       "category": "Programs",

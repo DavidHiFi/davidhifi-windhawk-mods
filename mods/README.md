@@ -119,7 +119,7 @@ Bigger tools that run as their own program.
 | [Halo Launcher](local/halo-launcher) | Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module | 0.6.46 | MIT |
 | [Seamless Clipboard Manager](local/seamless-clipboard-manager) | Keeps everything you copy, text and images, in a searchable list you open with Win+V | 1.5.3 | GPL-3.0 |
 | [Seamless Crash Watch](local/seamless-crash-watch) | A notice when a program crashes or freezes. Click it and an AI agent in a terminal finds out why, like Omarchy | 1.3.13 | MIT |
-| [Seamless Dictate](local/seamless-dictate) | Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud | 1.3.42 | MIT |
+| [Seamless Dictate](local/seamless-dictate) | Dictate, translate or polish text with Groq and read it aloud with Windows voices. | 1.5.1 | MIT |
 | [Seamless Launchpad](local/seamless-launchpad) | A fullscreen GPU rendered grid of all your apps in place of Start, with instant search, adjustable blur, wiggle edit mode and power buttons | 2.8.4 | MIT |
 | [Seamless Snipper](local/seamless-snipper) | Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it | 0.9.5 | GPL-3.0 |
 | [Seamless Sound Manager](local/seamless-sound-manager) | Change every Windows sound with a scheme: 161 presets, startup and logon sounds. A port of Sound Manager | 1.0.17 | CDDL-1.0 |

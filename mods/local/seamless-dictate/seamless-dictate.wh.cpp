@@ -3,10 +3,10 @@
 // @name            Seamless Dictate
 // @name:pt-BR      Seamless Dictate
 // @name:es         Seamless Dictate
-// @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed, reads selected text aloud, and with Windfall does what you ask out loud, hands-free
-// @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou, lê em voz alta o texto selecionado e, com o Windfall, faz o que você pede em voz alta, sem as mãos
-// @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste, lee en voz alta el texto seleccionado y, con Windfall, hace lo que pides en voz alta, sin manos
-// @version         1.4.1
+// @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq). It also polishes text you typed, reads selected text aloud.
+// @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq). Também pole o texto que você digitou, lê em voz alta o texto selecionado.
+// @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq). También pule el texto que escribiste, lee en voz alta el texto seleccionado.
+// @version         1.5.1
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -66,24 +66,13 @@ your own key: **Groq** is recommended (very fast, and its key is free).
   help), **Bullets**, **Shorter**, or any other style. Choose "Ask each time"
   to get the list instead. The result card's chips redo it in another style.
 - **Read aloud.** Select text and press Ctrl+Alt+R to hear it. Windows' own
-  voices work offline; Gemini and OpenAI voices sound more natural and use
-  your saved keys. Press it again, or Esc, to stop.
-- **Windfall.** Press Ctrl+Alt+H to turn it on, then just say what you want,
-  hands off the keyboard. It hands the request to an agent on your PC (a free
-  OpenCode model by default, Claude Code, Codex or your own command), speaks the answer, and
-  shows what it's doing in a small pop-up at the top of the screen. It asks
-  before anything risky. It needs its free helper program,
-  [Windfall](https://github.com/DavidHiFi/seamless-skydive/releases/latest),
-  and its settings are on the Windfall page. It stays off until you turn it on.
+  voices work offline. Press it again, or Esc, to stop.
 - **About 100 languages** to speak in, detected by itself or chosen. The
   settings and the bar are in English, Spanish, Portuguese, French, German,
   Japanese, Chinese, Russian, Hindi and Bengali.
-- **Several providers**: Groq, Google Gemini, Mistral, OpenRouter, OpenAI, or
-  an OpenAI-compatible server. With more than one set up, the next one is
-  tried when one fails (a setting turns this off), and the card says which
-  one answered. If a provider blocks your network or VPN, the error says
-  so instead of blaming the key. If the transcription still fails, the
-  recording is kept so you can **try again** without speaking it all again.
+- **Groq** transcribes and rewrites. If a model reaches its limit, Dictate
+  tries another Groq model. You can save a second key. If transcription
+  still fails, you can **try again** without speaking it all again.
 - **Stop when I go quiet** (off by default). A press-once recording can end
   itself after 1 to 60 seconds of quiet that follow your speech (Settings >
   Shortcuts > Dictating). Hold mode ignores it.
@@ -105,7 +94,6 @@ your own key: **Groq** is recommended (very fast, and its key is free).
 | **Ctrl+Alt+K** | Command on the selected text (while you speak, the card also offers the styles, to apply one without speaking) |
 | **Ctrl+Alt+P** | Polish the selected text you typed |
 | **Ctrl+Alt+R** | Read the selected text aloud (again to stop) |
-| **Ctrl+Alt+H** | Turn Windfall on or off (while on, it acts on what you say) |
 | **Esc** | Cancel while recording (while it's being processed, the bar's ✕ cancels) |
 
 Every shortcut can be changed in the settings. "Paste again" (the last
@@ -123,12 +111,8 @@ history) still open in the older window from links on its pages.
 setup are pages of the settings window; the older window no longer has them. Mic privacy
 now warns when an app records from the same microphone as Dictate, which it cannot mute.
 
-**1.4.1:** Windfall keeps a compact status bubble on screen. Click it to open the full view.
+**1.5.0** Windfall is a separate mod. Dictate pauses its listening while recording or reading aloud.
 
-**1.4.0:** Windfall: turn it on and ask for anything out loud, without touching the keyboard. It
-has its own page in the settings, its own shortcut (Ctrl+Alt+H), a tick in the icon's
-menu, and a pop-up at the top of the screen that shows what it's doing. It stays off until
-you turn it on.
 
 Click the mod's icon in the notification area to open them (right-click it
 for a quick menu): this session's history (with "Redo" in another style or
@@ -148,17 +132,11 @@ be turned off.
   your dictionary (in English, Groq's speech service also gets those words,
   so it spells them right). With Command and Polish, the selected text goes
   too. Read
-  aloud with Windows' voices stays on your PC; with Gemini or OpenAI voices
-  the selected text goes to that provider. Each provider's
-  own privacy policy applies (on Gemini's free tier, Google may use what's
-  sent to improve its products).
+  aloud with Windows' voices stays on your PC. Groq's privacy policy applies to its requests.
 - If Groq answers that the chosen model no longer exists, the mod asks Groq
   for its current list of models, tries up to 4 of them with a short test
   (a second of near-silence, or "OK"), and keeps the one that works.
-- Servers contacted, only those of the providers you set up:
-  `api.groq.com`, `generativelanguage.googleapis.com` (Gemini),
-  `openrouter.ai`, `api.mistral.ai`, `api.openai.com`, or the address you
-  give for an OpenAI-compatible server.
+- Server contacted for dictation and rewriting: `api.groq.com`.
 - Nothing is saved to disk: the audio, the text and the history stay in
   memory. A recording whose transcription failed also stays only in memory
   (the last 3), until it's tried again or the history is cleared.
@@ -167,11 +145,6 @@ be turned off.
   was.
 - Your keys are stored encrypted for your Windows account (DPAPI), in the
   mod's own storage, and are removed with the mod.
-- Windfall, once you turn it on, listens and turns what you say into text on
-  this PC (or with Groq, if you tick that). Only your request goes out, to the
-  agent you picked (and that agent's own provider). Tick "Wait for its name"
-  if it should only act after "Hey Windfall". Its settings, record and history stay in
-  `%LOCALAPPDATA%\SeamlessSkydive`.
 
 ## Known limitations
 
@@ -182,14 +155,12 @@ be turned off.
   program there).
 - Ctrl+Alt is AltGr on many keyboards: where AltGr+K types a character (for
   example Hungarian or Czech), Command starts without a shortcut; choose one
-  in the settings. The same goes for Polish (P), Read aloud (R) and Windfall (H).
+  in the settings. The same goes for Polish (P) and Read aloud (R).
 - The glass look needs Windows' transparency effects (with them off, or with
   the energy saver on, the bar stays solid).
-- Dictation, Command, Polish and the Gemini and OpenAI voices use cloud
+- Dictation, Command and Polish use cloud
   providers over https, so they need an internet connection. The
-  OpenAI-compatible server is used for the text, not for speech. Windfall
-  reads what you say on the PC itself (or with Groq, if you tick that); only
-  your request goes to the agent you picked.
+  OpenAI-compatible server is used for the text, not for speech.
 - A recording stops by itself after 12 minutes and is transcribed (the
   providers take files of about 13 minutes at most).
 
@@ -244,23 +215,14 @@ e a chave é grátis).
   (parágrafos e listas onde ajudam), **Tópicos**, **Mais curto** ou qualquer
   outro estilo. Escolha "Perguntar sempre" para ver a lista.
 - **Ler em voz alta.** Selecione um texto e aperte Ctrl+Alt+R para ouvir. As
-  vozes do Windows funcionam offline; as do Gemini e da OpenAI soam mais
-  naturais e usam suas chaves salvas. Aperte de novo, ou Esc, para parar.
-- **Windfall.** Aperte Ctrl+Alt+H para ligar e é só dizer o que você quer,
-  sem tocar no teclado. Ele passa o pedido para um agente no seu PC (um
-  modelo grátis do OpenCode por padrão, Claude Code, Codex ou um comando seu), fala a resposta e
-  mostra o que está fazendo num pop-up pequeno no topo da tela. Pergunta
-  antes de qualquer coisa arriscada. Precisa do programa auxiliar grátis
-  [Windfall](https://github.com/DavidHiFi/seamless-skydive/releases/latest);
-  as opções ficam na página Windfall. Fica desligado até você ligar.
+  vozes do Windows funcionam offline. Aperte de novo, ou Esc, para parar.
 - **Botão flutuante** (desligado por padrão). Selecione um texto em qualquer
   app e um botão pequeno de Polir e Ler em voz alta aparece acima dele.
 - **Cerca de 100 idiomas** para falar, detectados sozinhos ou escolhidos. As
   configurações e a barra estão em português, inglês, espanhol, francês,
   alemão, japonês, chinês, russo, hindi e bengali.
-- **Vários provedores**: Groq, Google Gemini, Mistral, OpenRouter, OpenAI ou
-  um servidor compatível com a OpenAI. Com mais de um, o próximo é tentado
-  quando um falha. Se a transcrição ainda assim falhar, a gravação fica
+- **Groq** transcreve e reescreve. Quando um modelo atinge o limite, outro
+  modelo da Groq é tentado. Se a transcrição falhar, a gravação fica
   guardada para **tentar de novo** sem falar tudo outra vez.
 
 ### Como começar
@@ -281,7 +243,6 @@ e a chave é grátis).
 | **Ctrl+Alt+K** | Comando no texto selecionado (enquanto você fala, o card também oferece os estilos, para aplicar um sem falar) |
 | **Ctrl+Alt+P** | Polir o texto selecionado que você digitou |
 | **Ctrl+Alt+R** | Ler em voz alta o texto selecionado (de novo para parar) |
-| **Ctrl+Alt+H** | Liga ou desliga o Windfall (ligado, ele faz o que você diz) |
 | **Esc** | Cancela durante a gravação (enquanto processa, o ✕ da barra cancela) |
 
 Todos os atalhos podem ser trocados nas configurações. "Colar de novo" (o
@@ -307,17 +268,12 @@ para desligar.
   então vai ao provedor de texto para o estilo ou a tradução, junto com o
   nome do app em que você está digitando (para o texto combinar com ele) e
   as palavras do seu dicionário. No Comando e no Polir, o texto selecionado
-  vai junto. Ler em voz alta com as vozes do Windows fica no seu PC; com as
-  vozes do Gemini ou da OpenAI, o texto selecionado vai para esse provedor.
-  Vale a política de privacidade de cada provedor (no plano grátis do
-  Gemini, o Google pode usar o que é enviado para melhorar os produtos dele).
+  vai junto. Ler em voz alta com as vozes do Windows fica no seu PC.
+  Vale a política de privacidade da Groq para as solicitações enviadas.
 - Se a Groq responder que o modelo escolhido não existe mais, o mod pede à
   Groq a lista atual de modelos, testa até 4 deles com um teste curto (um
   segundo de quase silêncio, ou "OK") e fica com o que funcionar.
-- Servidores contatados, só os dos provedores que você configurou:
-  `api.groq.com`, `generativelanguage.googleapis.com` (Gemini),
-  `openrouter.ai`, `api.mistral.ai`, `api.openai.com`, ou o endereço que
-  você informar para um servidor compatível com a OpenAI.
+- Servidor usado para transcrever e reescrever: `api.groq.com`.
 - Nada é gravado em disco: o áudio, o texto e o histórico ficam na memória.
   Uma gravação cuja transcrição falhou também fica só na memória (as 3
   últimas), até ser tentada de novo ou o histórico ser limpo.
@@ -326,11 +282,6 @@ para desligar.
   transferência como estava.
 - As chaves são guardadas criptografadas para a sua conta do Windows
   (DPAPI), no armazenamento do próprio mod, e são apagadas junto com ele.
-- O Windfall, quando ligado, ouve e transforma o que você fala em texto no
-  próprio PC (ou na Groq, se você marcar essa opção). Só o pedido sai, para o
-  agente que você escolheu (e o provedor desse agente). Marque "Esperar o
-  nome" se ele só deve agir depois de "Hey Windfall". As configurações, o registro e o histórico dele
-  ficam em `%LOCALAPPDATA%\SeamlessSkydive`.
 
 ### Limitações conhecidas
 
@@ -344,11 +295,9 @@ para desligar.
   nas configurações.
 - O vidro precisa dos efeitos de transparência do Windows (desligados, ou
   com a economia de energia, a barra fica sólida).
-- O ditado, o Comando, o Polir e as vozes do Gemini e da OpenAI usam
+- O ditado, o Comando e o Polir usam
   provedores na nuvem, por https, então precisam de internet. O servidor
-  compatível com a OpenAI é usado para o texto, não para a voz. O Windfall
-  lê o que você fala no próprio PC (ou na Groq, se marcar); só o pedido vai para o
-  agente que você escolheu.
+  compatível com a OpenAI é usado para o texto, não para a voz.
 - Uma gravação para sozinha depois de 12 minutos e é transcrita (os
   provedores aceitam arquivos de uns 13 minutos no máximo).
 
@@ -388,20 +337,15 @@ es gratis).
 - **Pulir** (Ctrl+Alt+P): selecciona un texto que escribiste y la IA lo
   corrige en tu estilo de pulido (Solo corregir, Ordenar, Viñetas, Más corto)
   y lo deja en su lugar.
-- **Leer en voz alta** (Ctrl+Alt+R): con las voces de Windows, sin conexión,
-  o con las de Gemini y OpenAI. Púlsalo otra vez, o Esc, para parar.
-- **Windfall** (Ctrl+Alt+H, apagado por defecto): enciéndelo y pide lo que
-  quieras en voz alta, sin manos; un agente en tu PC lo hace y te responde en
-  voz alta. Necesita el programa auxiliar gratis
-  [Windfall](https://github.com/DavidHiFi/seamless-skydive/releases/latest).
+- **Leer en voz alta** (Ctrl+Alt+R): con las voces de Windows, sin conexión.
+  Púlsalo otra vez, o Esc, para parar.
 - **Botón flotante** (apagado por defecto) sobre el texto seleccionado.
 - **Unos 100 idiomas** para hablar; la configuración y la barra están en
   español, inglés, portugués, francés, alemán, japonés, chino, ruso, hindi y
   bengalí.
-- **Varios proveedores** (Groq, Gemini, Mistral, OpenRouter, OpenAI o un
-  servidor compatible con OpenAI): si uno falla, se usa el siguiente, y si la
-  transcripción falla, la grabación se guarda para reintentar sin volver a
-  hablar.
+- **Groq** transcribe y reescribe. Si un modelo llega a su límite, se
+  prueba otro modelo de Groq. Si la transcripción falla, la grabación
+  se guarda para reintentar sin volver a hablar.
 
 Para empezar: crea una clave gratis en
 [console.groq.com/keys](https://console.groq.com/keys); la primera vez se
@@ -414,16 +358,14 @@ una clave guardada (mientras hablas, para la vista previa en vivo, y al
 parar); el texto va al proveedor de texto, con el nombre de la app en la que
 escribes y las palabras de tu diccionario, y con el Comando y Pulir también
 va el texto seleccionado. Leer en voz alta con las voces de Windows no sale
-de tu PC; con Gemini u OpenAI el texto seleccionado va a ese proveedor. Si Groq responde que el modelo elegido ya no existe, el
-mod pide su lista de modelos y prueba hasta 4 con una prueba corta. Rige la
-política de privacidad de cada proveedor. No se
+de tu PC. Si Groq responde que el modelo elegido ya no existe, el mod pide
+su lista de modelos y prueba hasta 4 con una prueba corta. Rige la política
+de privacidad de Groq para sus solicitudes. No se
 guarda nada en disco: si una transcripción falla, la grabación queda solo en
 memoria (las 3 últimas). Las claves se guardan cifradas para tu cuenta de
-Windows. Windfall, encendido, pasa tu voz a texto en el propio PC (o en Groq si lo marcas); solo
-tu pedido va al agente que elegiste. Limitaciones: no escribe en apps abiertas como administrador (el
+Windows. Limitaciones: no escribe en apps abiertas como administrador (el
 texto queda copiado), el Comando, Pulir y Leer en voz alta no funcionan en terminales, el dictado usa
-proveedores en la nube y necesita internet (Windfall lee tu voz en el
-propio PC), y una grabación se detiene sola a
+proveedores en la nube y necesita internet, y una grabación se detiene sola a
 los 12 minutos.
 */
 // ==/WindhawkModReadme==
@@ -3337,7 +3279,6 @@ std::wstring FriendlyAppName(std::wstring_view id) {
         {L"zed", L"Zed", nullptr},
         {L"claude", L"Claude", nullptr},
         {L"chatgpt", L"ChatGPT", nullptr},
-        {L"gemini", L"Gemini", nullptr},
         {L"chrome", L"Chrome", nullptr},
         {L"msedge", L"Edge", nullptr},
         {L"firefox", L"Firefox", nullptr},
@@ -3389,7 +3330,6 @@ std::wstring WebAppFromTitle(std::wstring_view title) {
         {L"discord", {L"discord"}},
         {L"chatgpt", {L"chatgpt"}},
         {L"claude", {L"claude"}},
-        {L"gemini", {L"gemini", L"google gemini"}},
         {L"teams", {L"microsoft teams", L"teams"}},
         {L"telegram", {L"telegram", L"telegram web"}},
         {L"notion", {L"notion"}},
@@ -3549,7 +3489,7 @@ struct Config {
     bool skydiveWords = true;
     // Where it was dragged to, per display: "device=offset;..." (DIPs).
     std::string skydiveOffsets;
-    // "windows" (offline voices), "gemini" or "openai" (the saved keys).
+    // Read aloud uses offline Windows voices.
     std::string ttsEngine = "windows";
     // The voice's name ("" = the engine's default).
     std::string ttsVoice;
@@ -3601,19 +3541,12 @@ struct Config {
         std::string baseUrl;
     };
     std::vector<std::pair<std::string, ProviderModels>> providers;
-    // The order providers are tried in when one fails (FlowVoice's
-    // failover): for speech and for the text.
-    std::vector<std::string> sttOrder = {"groq", "openai", "gemini", "mistral"};
-    std::vector<std::string> llmOrder = {"groq",    "gemini", "openrouter",
-                                         "mistral", "openai", "custom"};
-    // When one provider fails, the next one in the order is tried. Off: only
-    // the first provider with a key is ever asked.
-    bool providerFailover = true;
+    std::vector<std::string> sttOrder = {"groq"};
+    std::vector<std::string> llmOrder = {"groq"};
 };
 
 // Every cloud provider (kProviders has their details).
-constexpr const char* kProviderIds[] = {"groq", "gemini", "openrouter", "mistral", "openai",
-                                        "custom"};
+constexpr const char* kProviderIds[] = {"groq"};
 
 // "#D7FF3F" → 0xD7FF3F.
 std::optional<UINT32> ParseAccent(std::string_view text) {
@@ -3875,9 +3808,7 @@ void NormalizeConfig(Config* c) {
     if (!c->polishStyle.empty() && !StyleExists(*c, c->polishStyle)) {
         c->polishStyle = "fix";
     }
-    if (c->ttsEngine != "gemini" && c->ttsEngine != "openai") {
-        c->ttsEngine = "windows";
-    }
+    c->ttsEngine = "windows";
     c->ttsVoice = CleanText(c->ttsVoice, 80);
     c->ttsSpeed = std::clamp(c->ttsSpeed, 50, 200);
     c->autoStopSilence = std::clamp(c->autoStopSilence, 0, 60);
@@ -3907,36 +3838,9 @@ void NormalizeConfig(Config* c) {
     }
     c->dictionary = std::move(dictionary);
     // Known providers only, once each; text short.
-    std::vector<std::pair<std::string, Config::ProviderModels>> providers;
-    for (auto& [id, models] : c->providers) {
-        const bool known = std::any_of(std::begin(kProviderIds), std::end(kProviderIds),
-                                       [&](const char* p) { return id == p; });
-        if (known && id != "groq" &&
-            std::none_of(providers.begin(), providers.end(),
-                         [&](const auto& p) { return p.first == id; })) {
-            providers.push_back({id, {CleanText(models.model, 120), CleanText(models.sttModel, 120),
-                                      CleanText(models.baseUrl, 300)}});
-        }
-    }
-    c->providers = std::move(providers);
-    // Each order: its known ids once, then the ones it's missing.
-    auto normalizeOrder = [](std::vector<std::string>* order, const std::vector<std::string>& all) {
-        std::vector<std::string> clean;
-        for (const std::string& id : *order) {
-            if (std::find(all.begin(), all.end(), id) != all.end() &&
-                std::find(clean.begin(), clean.end(), id) == clean.end()) {
-                clean.push_back(id);
-            }
-        }
-        for (const std::string& id : all) {
-            if (std::find(clean.begin(), clean.end(), id) == clean.end()) {
-                clean.push_back(id);
-            }
-        }
-        *order = std::move(clean);
-    };
-    normalizeOrder(&c->sttOrder, Config{}.sttOrder);
-    normalizeOrder(&c->llmOrder, Config{}.llmOrder);
+    c->providers.clear();
+    c->sttOrder = {"groq"};
+    c->llmOrder = {"groq"};
     std::vector<AppRule> rules;
     for (const AppRule& rule : c->appStyles) {
         const std::string app = WideToUtf8(NormalizeAppId(Utf8ToWide(rule.app)));
@@ -4003,7 +3907,6 @@ std::string ConfigToJson(const Config& c) {
                        ",\"overlayTop\":" + boolean(c.overlayTop) +
                        ",\"overlayDisplay\":" + JsonQuote(c.overlayDisplay) +
                        ",\"historyEnabled\":" + boolean(c.historyEnabled) +
-                       ",\"providerFailover\":" + boolean(c.providerFailover) +
                        ",\"userName\":" + JsonQuote(c.userName) +
                        ",\"onboarded\":" + boolean(c.onboarded) +
                        ",\"chatModel\":" + JsonQuote(c.chatModel) +
@@ -4126,7 +4029,6 @@ Config ConfigFromJson(std::string_view text) {
     boolean("overlayTop", &c.overlayTop);
     str("overlayDisplay", &c.overlayDisplay);
     boolean("historyEnabled", &c.historyEnabled);
-    boolean("providerFailover", &c.providerFailover);
     str("userName", &c.userName);
     c.onboarded = true;
     boolean("onboarded", &c.onboarded);
@@ -5172,8 +5074,7 @@ bool ModelGone(int status, std::string_view lowerMessage) {
     return false;
 }
 
-// Seconds to wait from an answer's body: Gemini's "retryDelay": "21s",
-// "Please retry in 21.4s", Groq's "try again in 1m2.5s". -1 when absent.
+// Seconds to wait from an answer's body, e.g. Groq's "try again in 1m2.5s".
 float RetryFromBody(std::string_view body) {
     const std::string lower = AsciiLower(body);
     for (const char* marker : {"\"retrydelay\": \"", "retry in ", "try again in "}) {
@@ -5678,15 +5579,6 @@ struct ProviderSpec {
 constexpr ProviderSpec kProviders[] = {
     {"groq", L"Groq", "https://api.groq.com/openai/v1", "openai/gpt-oss-20b", "whisper-large-v3",
      "https://console.groq.com/keys"},
-    {"gemini", L"Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai",
-     "gemini-3.1-flash-lite", "gemini-3.1-flash-lite", "https://aistudio.google.com/apikey"},
-    {"openrouter", L"OpenRouter", "https://openrouter.ai/api/v1", "google/gemma-4-31b-it:free", "",
-     "https://openrouter.ai/settings/keys"},
-    {"mistral", L"Mistral", "https://api.mistral.ai/v1", "mistral-small-latest",
-     "voxtral-mini-latest", "https://console.mistral.ai"},
-    {"openai", L"OpenAI", "https://api.openai.com/v1", "gpt-6-luna", "gpt-transcribe",
-     "https://platform.openai.com/api-keys"},
-    {"custom", L"OpenAI-compatible", "", "", "", ""},
 };
 
 const ProviderSpec* FindProvider(std::string_view id) {
@@ -5706,14 +5598,8 @@ std::wstring ProviderName(std::string_view id) {
     return spec ? spec->name : Utf8ToWide(id);
 }
 
-// The API's address: the provider's own, or the user's (custom).
-std::wstring ProviderBase(std::string_view id, std::string_view custom) {
-    const ProviderSpec* spec = FindProvider(id);
-    std::string base = spec && spec->base[0] ? spec->base : std::string(custom);
-    while (!base.empty() && base.back() == '/') {
-        base.pop_back();
-    }
-    return Utf8ToWide(base);
+std::wstring ProviderBase(std::string_view, std::string_view) {
+    return kGroqApi;
 }
 
 struct Transcript {
@@ -5723,7 +5609,6 @@ struct Transcript {
     std::string language;
     ProviderError error;
     // Set when an earlier provider failed and a later one answered:
-    // "Groq failed: ... Gemini answered instead."
     std::wstring fallbackNote;
 };
 
@@ -5788,30 +5673,11 @@ ChatReply PostChat(std::string_view provider,
     return r;
 }
 
-std::string Base64(std::string_view data) {
-    static constexpr char kDigits[] =
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    std::string out;
-    out.reserve((data.size() + 2) / 3 * 4);
-    for (size_t i = 0; i < data.size(); i += 3) {
-        const UINT32 n = ((UINT32)(BYTE)data[i] << 16) |
-                         (i + 1 < data.size() ? (UINT32)(BYTE)data[i + 1] << 8 : 0) |
-                         (i + 2 < data.size() ? (UINT32)(BYTE)data[i + 2] : 0);
-        out.push_back(kDigits[(n >> 18) & 63]);
-        out.push_back(kDigits[(n >> 12) & 63]);
-        out.push_back(i + 1 < data.size() ? kDigits[(n >> 6) & 63] : '=');
-        out.push_back(i + 2 < data.size() ? kDigits[n & 63] : '=');
-    }
-    return out;
-}
-
 // One attempt. `language` is "auto" or an ISO code. `hint` (Groq, final
 // transcription only): a plain sentence holding the words to spell right,
 // which Whisper reads as text that came before the audio. Never an
 // instruction; a transcript that only repeats it is dropped as no speech.
-// `detect`: also ask which language it heard (Groq: a longer answer, only
-// for the final transcription). Gemini listens through its chat
-// (FlowVoice's instruction).
+// `detect`: also ask which language Whisper heard in the final transcription.
 Transcript TranscribeOnce(const std::string& wav,
                           const std::string& model,
                           const std::wstring& language,
@@ -5829,28 +5695,6 @@ Transcript TranscribeOnce(const std::string& wav,
         return t;
     }
     const std::wstring base = ProviderBase(provider, customBase);
-    if (provider == "gemini") {
-        const std::string where =
-            language == L"auto" ? "no idioma falado"
-                                : "no idioma \"" + WideToUtf8(language) + "\"";
-        const std::string instruction =
-            "Transcreva este áudio literalmente " + where +
-            ", palavra por palavra, com pontuação. Não resuma, não traduza, não comente e "
-            "nunca censure palavrões. Responda somente com a transcrição. Se não houver fala, "
-            "responda vazio.";
-        const std::string body =
-            "{\"model\":" + JsonQuote(model) +
-            ",\"temperature\":0,\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":"
-            "\"text\",\"text\":" +
-            JsonQuote(instruction) +
-            "},{\"type\":\"input_audio\",\"input_audio\":{\"data\":\"" + Base64(wav) +
-            "\",\"format\":\"wav\"}}]}]}";
-        const ChatReply r = PostChat(provider, base, key, body, timeout, cancel);
-        t.ok = r.ok;
-        t.text = r.text;
-        t.error = r.error;
-        return t;
-    }
     Multipart form(NewBoundary());
     form.File("file", "audio.wav", "audio/wav", wav);
     form.Field("model", model);
@@ -6001,10 +5845,7 @@ ChatReply ChatOnce(const std::string& model,
         if (provider == "groq") {
             body += ",\"include_reasoning\":false";
         }
-        if ((provider == "groq" && m.find("gpt-oss") != std::string::npos) ||
-            (provider == "openai" &&
-             (m.starts_with("gpt-5") || m.starts_with("gpt-6") || m.starts_with("o"))) ||
-            provider == "gemini") {
+        if (provider == "groq" && m.find("gpt-oss") != std::string::npos) {
             body += std::string(",\"reasoning_effort\":\"") + t_reasoningEffort + "\"";
         }
     }
@@ -6096,14 +5937,57 @@ bool AltGrTypesWith(UINT vk) {
     return false;
 }
 
+#ifdef WINDFALL_STANDALONE
+// A one-time copy of presentation and shortcut preferences only. The original
+// remains in Dictate. No dictation history, custom prompts or keys cross over.
+std::string LegacyWindfallPreferences() {
+    for (PCWSTR id : {L"local@seamless-dictate", L"seamless-dictate"}) {
+        const std::wstring path = std::wstring(L"SOFTWARE\\Windhawk\\Engine\\ModsWritable\\") +
+                                  id + L"\\LocalStorage";
+        auto text = std::make_unique<WCHAR[]>(kConfigMaxChars + 1);
+        DWORD bytes = (kConfigMaxChars + 1) * sizeof(WCHAR);
+        if (RegGetValueW(HKEY_LOCAL_MACHINE, path.c_str(), ConfigValueName().c_str(),
+                         RRF_RT_REG_SZ, nullptr, text.get(), &bytes) != ERROR_SUCCESS) continue;
+        const auto raw = WideToUtf8(text.get());
+        Json parsed;
+        if (!ParseJson(raw, &parsed) || !parsed.Get("skydiveHotkey")) continue;
+        const auto old = ConfigFromJson(raw);
+        Config fresh;
+        fresh.skydiveHotkey = old.skydiveHotkey;
+        fresh.skydiveAutoStart = old.skydiveAutoStart;
+        fresh.skydiveExe = old.skydiveExe;
+        fresh.skydiveShow = old.skydiveShow;
+        fresh.skydivePlace = old.skydivePlace;
+        fresh.skydiveDisplay = old.skydiveDisplay;
+        fresh.skydiveSize = old.skydiveSize;
+        fresh.skydiveGlass = old.skydiveGlass;
+        fresh.skydiveRest = old.skydiveRest;
+        fresh.skydiveMotion = old.skydiveMotion;
+        fresh.skydiveMotionStyle = old.skydiveMotionStyle;
+        fresh.skydiveSpeed = old.skydiveSpeed;
+        fresh.skydiveWords = old.skydiveWords;
+        fresh.skydiveOffsets = old.skydiveOffsets;
+        fresh.uiLanguage = old.uiLanguage;
+        const auto saved = ConfigToJson(fresh);
+        if (!Wh_SetStringValue(ConfigValueName().c_str(), Utf8ToWide(saved).c_str()))
+            Log(L"Windfall preferences could not be saved");
+        return saved;
+    }
+    return {};
+}
+#endif
+
 void LoadConfig() {
     // Every writer stays under kConfigMaxChars: one read.
     auto buffer = std::make_unique_for_overwrite<WCHAR[]>(kConfigMaxChars + 1);
     const size_t length = Wh_GetStringValue(ConfigValueName().c_str(),
                                             buffer.get(), kConfigMaxChars + 1);
-    const std::string stored =
+    std::string stored =
         length ? WideToUtf8(std::wstring_view(buffer.get(), length)) : std::string();
-    Config config = length ? ConfigFromJson(stored) : Config{};
+#ifdef WINDFALL_STANDALONE
+    if (!length) stored = LegacyWindfallPreferences();
+#endif
+    Config config = stored.empty() ? Config{} : ConfigFromJson(stored);
     // The Ctrl+Alt default, until saved once: not where it'd take a
     // character the keyboard types (the user can still choose it).
     Json json;
@@ -6284,14 +6168,14 @@ Transcript TranscribeGroq(const std::string& wav,
                 t = TranscribeOnce(wav, model, language, key, deadline, cancel, true, "groq",
                                    "", hint);
             }
-        } else if (model.find("whisper-large-v3") != std::string::npos) {
-            const std::string alt = model.find("turbo") != std::string::npos
-                                        ? "whisper-large-v3"
-                                        : "whisper-large-v3-turbo";
-            Log(L"Rate limited, trying %S", alt.c_str());
-            t = TranscribeOnce(wav, alt, language, key, deadline, cancel, true, "groq", "",
-                               hint);
         }
+    }
+    if (!t.ok && (t.error.status == 429 || t.error.modelGone)) {
+        const std::string alt = model == "whisper-large-v3"
+                                    ? "whisper-large-v3-turbo"
+                                    : "whisper-large-v3";
+        Log(L"Groq %S unavailable, trying %S", model.c_str(), alt.c_str());
+        t = TranscribeOnce(wav, alt, language, key, deadline, cancel, true, "groq", "", hint);
     }
     return t;
 }
@@ -6396,15 +6280,8 @@ std::vector<ProviderUse> UsableProvidersInOrder(const Config& c, bool speech) {
     for (const std::string& id : speech ? c.sttOrder : c.llmOrder) {
         const Config::ProviderModels models = ModelsOf(c, id);
         const std::string& model = speech ? models.sttModel : models.model;
-        if (Trim(Utf8ToWide(model)).empty() ||
-            (id == "custom" && !models.baseUrl.starts_with("https://"))) {
-            continue;
-        }
+        if (id != "groq" || Trim(Utf8ToWide(model)).empty()) continue;
         const std::vector<std::string> keys = SplitKeys(LoadApiKey(id));
-        // (The OpenAI-compatible server may need no key.)
-        if (keys.empty() && id == "custom") {
-            usable.push_back({id, "", model, models.baseUrl});
-        }
         // Each key is a try of its own.
         for (const std::string& key : keys) {
             usable.push_back({id, key, model, models.baseUrl});
@@ -6424,9 +6301,7 @@ std::wstring ProviderLabel(const ProviderUse& use) {
     return ProviderName(use.id) + L" · " + Utf8ToWide(use.model);
 }
 
-// What went wrong with the providers tried before the one that answered,
-// as one plain line ("Groq failed: the key is wrong or has expired. Gemini
-// answered instead.").
+// Explain the earlier failed attempts when a later key answered.
 std::wstring FallbackNote(const std::vector<std::pair<std::wstring, std::wstring>>& failures,
                           const std::wstring& answeredBy) {
     if (failures.empty()) {
@@ -6464,7 +6339,6 @@ Transcript TranscribeAny(const std::string& wav,
                          std::wstring* used) {
     Transcript first;
     bool failed = false;
-    std::string firstId;
     std::vector<std::pair<std::wstring, std::wstring>> failures;
     // Groq Whisper's spelling hint: English only (an English sentence would
     // pull other languages toward English).
@@ -6472,9 +6346,6 @@ Transcript TranscribeAny(const std::string& wav,
     for (const ProviderUse& p : UsableProviders(c, true)) {
         // Failover off: only the first provider is asked (its other keys
         // still count).
-        if (failed && !c.providerFailover && p.id != firstId) {
-            break;
-        }
         Transcript t =
             p.id == "groq"
                 ? TranscribeGroq(wav, language, p.key, deadline, cancel, hint)
@@ -6491,7 +6362,6 @@ Transcript TranscribeAny(const std::string& wav,
         if (!failed) {
             first = t;
             *used = ProviderName(p.id);
-            firstId = p.id;
             failed = true;
         }
         if (failures.empty() || failures.back().first != ProviderName(p.id)) {
@@ -6511,6 +6381,10 @@ Transcript TranscribeAny(const std::string& wav,
     return first;
 }
 
+constexpr const char* kGroqSpareChatModels[] = {
+    "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "llama-3.3-70b-versatile", "openai/gpt-oss-20b",
+};
+
 // Each text provider in turn until one answers. Groq's retired models are
 // healed on the way. `used`: who answered, or the first one's name.
 ChatReply ChatAny(const std::string& system,
@@ -6522,12 +6396,8 @@ ChatReply ChatAny(const std::string& system,
                   std::wstring* used) {
     ChatReply first;
     bool failed = false;
-    std::string firstId;
     std::vector<std::pair<std::wstring, std::wstring>> failures;
     for (const ProviderUse& p : UsableProviders(c, false)) {
-        if (failed && !c.providerFailover && p.id != firstId) {
-            break;
-        }
         std::string model = p.model;
         ChatReply r = ProviderChat(p.id, p.base, model, system, user, maxTokens, p.key, deadline,
                                    cancel);
@@ -6536,6 +6406,25 @@ ChatReply ChatAny(const std::string& system,
                 model = *healed;
                 r = ProviderChat(p.id, p.base, model, system, user, maxTokens, p.key, deadline,
                                  cancel);
+            }
+        }
+        if (!r.ok && (r.error.status == 429 || r.error.modelGone)) {
+            for (const char* alternate : kGroqSpareChatModels) {
+                if (!TimeLeft(deadline)) {
+                    break;
+                }
+                if (AsciiLower(model) == alternate) {
+                    continue;
+                }
+                ChatReply next = GroqChat(alternate, system, user, maxTokens, p.key, deadline,
+                                          cancel);
+                if (next.ok || next.error.keyProblem) {
+                    r = std::move(next);
+                    break;
+                }
+                if (next.error.status == 429) {
+                    r = std::move(next);
+                }
             }
         }
         if (r.ok) {
@@ -6549,7 +6438,6 @@ ChatReply ChatAny(const std::string& system,
         if (!failed) {
             first = r;
             *used = ProviderName(p.id);
-            firstId = p.id;
             failed = true;
         }
         if (failures.empty() || failures.back().first != ProviderName(p.id)) {
@@ -9751,7 +9639,7 @@ DWORD WINAPI PreviewThreadProc(void* param) {
 extern HMODULE g_module;
 
 constexpr ULONG_PTR kDiveCopyId = 0x44495645;
-constexpr WCHAR kDiveClass[] = L"SeamlessDictateSkydive";
+constexpr WCHAR kDiveClass[] = L"WindfallBridge_" WH_MOD_ID;
 constexpr WCHAR kDiveHostClass[] = L"SeamlessSkydiveHost";
 constexpr WCHAR kDiveMutexName[] = L"Local\\SeamlessSkydiveSettings";
 constexpr WCHAR kDiveDownloadUrl[] =
@@ -9941,6 +9829,19 @@ bool DiveWriteSettings(const std::vector<DiveChange>& changes) {
         }
         json = Json{};
         json.type = Json::Type::Object;
+    }
+    const bool routeChanged = std::any_of(changes.begin(), changes.end(), [&](const DiveChange& change) {
+        if (change.key != "agent" && change.key != "provider") return false;
+        const Json* oldValue = json.Get(change.key);
+        const std::string fallback = change.key == "agent" ? "opencode-free" : "";
+        const std::string* previous = oldValue ? oldValue->String() : nullptr;
+        const std::string* next = change.value ? change.value->String() : nullptr;
+        return (previous ? *previous : fallback) != (next ? *next : fallback);
+    });
+    if (routeChanged) {
+        std::erase_if(json.members, [](const JsonMember& m) {
+            return m.key == "model" || m.key == "effort" || m.key == "endpoint" || m.key == "api_key_env";
+        });
     }
     for (const DiveChange& change : changes) {
         std::erase_if(json.members, [&](const JsonMember& m) { return m.key == change.key; });
@@ -10150,15 +10051,31 @@ class DiveLink {
             Add(std::move(job));
         }
     }
+    // Separate Windhawk tool processes share only the two activity signals.
+    // A crashed Dictate loses its handles, so it cannot leave Windfall paused.
     void Busy(int what, bool busy) {
-        if (busy) {
-            m_busy |= what;
-        } else {
-            m_busy &= ~what;
+        static std::mutex guard;
+        static HANDLE mic = nullptr, speech = nullptr;
+        std::lock_guard lock(guard);
+        HANDLE& event = what == kDiveBusyMic ? mic : speech;
+        if (!busy) {
+            if (event) {
+                ResetEvent(event);
+                CloseHandle(event);
+                event = nullptr;
+            }
+            return;
         }
-        if (m_on) {
-            Wake();
-        }
+        if (event) return;
+        PSECURITY_DESCRIPTOR sd = nullptr;
+        const std::wstring acl = L"D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGX;;;" + g_userSid + L")";
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(acl.c_str(), SDDL_REVISION_1, &sd, nullptr);
+        SECURITY_ATTRIBUTES sa{sizeof(sa), sd, FALSE};
+        event = CreateEventW(sd ? &sa : nullptr, TRUE, TRUE,
+            what == kDiveBusyMic ? L"Local\\WindfallDictateMic" : L"Local\\WindfallDictateSpeech");
+        if (sd) LocalFree(sd);
+        if (event) SetEvent(event);
+        else Log(L"Could not signal Dictate activity: %u", GetLastError());
     }
     // The microphone muted from the pop-up (it stops listening for its name).
     void Mute(bool on) {
@@ -10204,6 +10121,9 @@ class DiveLink {
 
    private:
     void Add(DiveJob job) {
+#ifndef WINDFALL_STANDALONE
+        return;
+#else
         std::lock_guard guard(m_lock);
         if (m_quit || g_stopping) {
             return;
@@ -10220,6 +10140,7 @@ class DiveLink {
         }
         m_jobs.push_back(std::move(job));
         SetEvent(m_wake);
+#endif
     }
     void Wake() {
         std::lock_guard guard(m_lock);
@@ -10260,7 +10181,6 @@ class DiveLink {
     std::atomic<bool> m_quit{false};
     std::atomic<bool> m_on{false};
     std::atomic<bool> m_muted{false};
-    std::atomic<int> m_busy{0};
 
     HWND m_hwnd = nullptr;
     HANDLE m_process = nullptr;
@@ -10272,7 +10192,6 @@ class DiveLink {
     // Running, but only its window can be watched (no process handle).
     bool m_watchWindow = false;
     bool m_hello = false;
-    bool m_busySent = false;
     bool m_stateSeen = false;
     DivePhase m_phase = DivePhase::Off;
     std::wstring m_name;
@@ -10401,12 +10320,6 @@ void DiveLink::Run() {
         if (!m_hello) {
             continue;
         }
-        if (const bool busy = m_busy != 0; busy != m_busySent) {
-            if (Tell(busy ? "{\"cmd\":\"dictating\",\"on\":true}"
-                          : "{\"cmd\":\"dictating\",\"on\":false}")) {
-                m_busySent = busy;
-            }
-        }
         while (!m_outbox.empty() && Tell(m_outbox.front())) {
             m_outbox.pop_front();
         }
@@ -10429,7 +10342,7 @@ DWORD DiveLink::NextWait() const {
         return m_startAt > now ? (DWORD)(m_startAt - now) : 0;
     }
     if ((m_process || m_watchWindow) &&
-        (!m_hello || !m_outbox.empty() || (m_busy != 0) != m_busySent)) {
+        (!m_hello || !m_outbox.empty())) {
         return 200;
     }
     return m_watchWindow ? 2000 : INFINITE;
@@ -10467,6 +10380,14 @@ void DiveLink::ReadSettings() {
 
 void DiveLink::TurnOn(bool quiet) {
     if (m_on) {
+        return;
+    }
+    if (FindWindowW(L"AIVoiceTypingOverlay_local@seamless-dictate", nullptr) ||
+        FindWindowW(L"AIVoiceTypingOverlay_seamless-dictate", nullptr) ||
+        FindWindowExW(HWND_MESSAGE, nullptr, L"SeamlessDictateSkydive", nullptr)) {
+        Failed(T(L"Update Seamless Dictate to use the standalone Windfall.",
+                 L"Atualize o Seamless Dictate para usar o Windfall independente."),
+               false);
         return;
     }
     if (!DiveInstalled()) {
@@ -10534,7 +10455,6 @@ void DiveLink::Failed(const std::wstring& text, bool missing) {
 void DiveLink::Launch() {
     const std::wstring exe = DiveExePath();
     m_hello = false;
-    m_busySent = false;
     m_stateSeen = false;
     m_watchWindow = false;
     // This process may run as administrator (for the shortcuts in such
@@ -10641,7 +10561,6 @@ void DiveLink::ProcessEnded() {
     CloseHandle(m_process);
     m_process = nullptr;
     m_hello = false;
-    m_busySent = false;
     if (code == 0) {
         if (Adopt()) {
             return;
@@ -10688,7 +10607,6 @@ void DiveLink::Crashed() {
 void DiveLink::EndHelper(DWORD patience) {
     m_outbox.clear();
     m_hello = false;
-    m_busySent = false;
     if (!m_process && !m_watchWindow) {
         return;
     }
@@ -11314,8 +11232,7 @@ void Escape() {
 
 ////////////////////////////////////////////////////////////////////////////////
 // Polish (the selected typed text, cleaned up in a style) and Read aloud (the
-// selection, spoken: Windows' own voices offline, or Gemini's or OpenAI's
-// with the saved keys). The Polish shortcut offers both in its list.
+// selection, spoken with Windows' own offline voices.
 
 // The window the Polish list was shown for (its clicks act there).
 std::atomic<HWND> g_pillTarget;
@@ -11411,34 +11328,6 @@ struct Pcm {
     std::vector<BYTE> data;
 };
 
-std::string Base64Decode(std::string_view text) {
-    auto value = [](char c) -> int {
-        if (c >= 'A' && c <= 'Z') return c - 'A';
-        if (c >= 'a' && c <= 'z') return c - 'a' + 26;
-        if (c >= '0' && c <= '9') return c - '0' + 52;
-        if (c == '+' || c == '-') return 62;
-        if (c == '/' || c == '_') return 63;
-        return -1;
-    };
-    std::string out;
-    out.reserve(text.size() * 3 / 4);
-    unsigned bits = 0;
-    int count = 0;
-    for (char c : text) {
-        const int v = value(c);
-        if (v < 0) {
-            continue;
-        }
-        bits = (bits << 6) | (unsigned)v;
-        count += 6;
-        if (count >= 8) {
-            count -= 8;
-            out.push_back((char)((bits >> count) & 0xFF));
-        }
-    }
-    return out;
-}
-
 // A WAV file's 16-bit PCM (what Windows' voices give).
 bool PcmFromWav(const BYTE* bytes, size_t size, Pcm* pcm) {
     if (size < 12 || memcmp(bytes, "RIFF", 4) || memcmp(bytes + 8, "WAVE", 4)) {
@@ -11467,16 +11356,6 @@ bool PcmFromWav(const BYTE* bytes, size_t size, Pcm* pcm) {
     return false;
 }
 
-constexpr const char* kGeminiVoices[] = {"Kore", "Puck", "Charon", "Aoede",
-                                         "Fenrir", "Leda", "Orus", "Zephyr"};
-constexpr const char* kOpenAiVoices[] = {"alloy", "ash", "coral", "echo", "fable",
-                                         "nova", "onyx", "sage", "shimmer"};
-
-template <size_t N>
-bool InVoiceList(const char* const (&list)[N], std::string_view voice) {
-    return std::any_of(std::begin(list), std::end(list),
-                       [&](const char* v) { return voice == v; });
-}
 
 // Windows' installed voices (their display names).
 std::vector<std::wstring> WindowsVoices() {
@@ -11530,156 +11409,6 @@ bool SynthesizeWindows(const std::wstring& text, const Config& config, Pcm* pcm,
                L"Speech, or choose a cloud voice.",
                L"As vozes do Windows não estão disponíveis. Adicione uma em Configurações > "
                L"Hora e idioma > Fala, ou escolha uma voz na nuvem.");
-    return false;
-}
-
-// Gemini's speech model: the default, or one its list offers when that one
-// is gone (found once per session).
-std::mutex g_geminiTtsLock;
-std::string g_geminiTtsModel = "gemini-2.5-flash-preview-tts";
-
-std::string FindGeminiTtsModel(const std::string& key, HttpCancel* cancel) {
-    const HttpResult r =
-        HttpsRequest(L"GET", L"https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",
-                     L"x-goog-api-key: " + Utf8ToWide(key) + L"\r\n", "", 15000, cancel);
-    Json json;
-    if (!r.done || r.status != 200 || !ParseJson(r.body, &json)) {
-        return {};
-    }
-    std::string best;
-    if (const Json* models = json.Get("models")) {
-        for (const Json& m : models->items) {
-            const Json* name = m.Get("name");
-            if (!name || !name->String()) {
-                continue;
-            }
-            std::string id = *name->String();
-            if (id.starts_with("models/")) {
-                id = id.substr(7);
-            }
-            if (id.find("tts") == std::string::npos) {
-                continue;
-            }
-            // Flash first (faster, bigger free limits), newest last in the list.
-            if (best.empty() || (id.find("flash") != std::string::npos) ||
-                best.find("flash") == std::string::npos) {
-                best = id;
-            }
-        }
-    }
-    return best;
-}
-
-bool SynthesizeCloud(const std::wstring& text, const Config& config, Pcm* pcm,
-                     std::wstring* error, HttpCancel* cancel) {
-    const bool gemini = config.ttsEngine == "gemini";
-    const std::vector<std::string> keys = SplitKeys(LoadApiKey(gemini ? "gemini" : "openai"));
-    if (keys.empty()) {
-        *error = gemini ? T(L"Read aloud with Gemini needs a Gemini key (Settings > Providers).",
-                            L"Ler em voz alta com o Gemini precisa de uma chave do Gemini "
-                            L"(Configurações > Provedores).")
-                        : T(L"Read aloud with OpenAI needs an OpenAI key (Settings > Providers).",
-                            L"Ler em voz alta com a OpenAI precisa de uma chave da OpenAI "
-                            L"(Configurações > Provedores).");
-        return false;
-    }
-    const std::string text8 = WideToUtf8(text);
-    ProviderError last;
-    for (const std::string& key : keys) {
-        for (int attempt = 0; attempt < 2; attempt++) {
-            HttpResult r;
-            if (gemini) {
-                const std::string voice =
-                    InVoiceList(kGeminiVoices, config.ttsVoice) ? config.ttsVoice : "Kore";
-                std::string model;
-                {
-                    std::lock_guard guard(g_geminiTtsLock);
-                    model = g_geminiTtsModel;
-                }
-                const std::string body =
-                    "{\"contents\":[{\"parts\":[{\"text\":" + JsonQuote(text8) +
-                    "}]}],\"generationConfig\":{\"responseModalities\":[\"AUDIO\"],"
-                    "\"speechConfig\":{\"voiceConfig\":{\"prebuiltVoiceConfig\":{\"voiceName\":" +
-                    JsonQuote(voice) + "}}}}}";
-                r = HttpsRequest(L"POST",
-                                 L"https://generativelanguage.googleapis.com/v1beta/models/" +
-                                     Utf8ToWide(model) + L":generateContent",
-                                 L"Content-Type: application/json\r\nx-goog-api-key: " +
-                                     Utf8ToWide(key) + L"\r\n",
-                                 body, 90000, cancel);
-                if (r.done && r.status == 404 && attempt == 0) {
-                    const std::string found = FindGeminiTtsModel(key, cancel);
-                    if (!found.empty() && found != model) {
-                        Log(L"Gemini speech model %S is gone: using %S", model.c_str(),
-                            found.c_str());
-                        std::lock_guard guard(g_geminiTtsLock);
-                        g_geminiTtsModel = found;
-                        continue;
-                    }
-                }
-                if (r.done && r.status == 200) {
-                    Json json;
-                    const Json* parts = nullptr;
-                    if (ParseJson(r.body, &json)) {
-                        const Json* candidates = json.Get("candidates");
-                        const Json* first = candidates ? candidates->At(0) : nullptr;
-                        const Json* content = first ? first->Get("content") : nullptr;
-                        parts = content ? content->Get("parts") : nullptr;
-                    }
-                    for (size_t i = 0; parts && i < parts->items.size(); i++) {
-                        const Json* inline_ = parts->items[i].Get("inlineData");
-                        const Json* data = inline_ ? inline_->Get("data") : nullptr;
-                        if (!data || !data->String()) {
-                            continue;
-                        }
-                        const std::string audio = Base64Decode(*data->String());
-                        pcm->rate = 24000;
-                        if (const Json* mime = inline_->Get("mimeType"); mime && mime->String()) {
-                            const size_t at = mime->String()->find("rate=");
-                            if (at != std::string::npos) {
-                                pcm->rate = (DWORD)std::max(8000, atoi(mime->String()->c_str() + at + 5));
-                            }
-                        }
-                        pcm->channels = 1;
-                        pcm->data.assign(audio.begin(), audio.end());
-                        return !pcm->data.empty();
-                    }
-                    *error = T(L"Gemini answered without audio.", L"O Gemini respondeu sem áudio.");
-                    return false;
-                }
-            } else {
-                const std::string voice =
-                    InVoiceList(kOpenAiVoices, config.ttsVoice) ? config.ttsVoice : "alloy";
-                char speed[16];
-                snprintf(speed, sizeof(speed), "%.2f", config.ttsSpeed / 100.0);
-                const std::string body = "{\"model\":\"gpt-4o-mini-tts\",\"input\":" +
-                                         JsonQuote(text8) + ",\"voice\":" + JsonQuote(voice) +
-                                         ",\"response_format\":\"pcm\",\"speed\":" + speed + "}";
-                r = HttpsRequest(L"POST", ProviderBase("openai", "") + L"/audio/speech",
-                                 L"Content-Type: application/json\r\n" + AuthHeader(key), body,
-                                 90000, cancel);
-                if (r.done && r.status == 200) {
-                    pcm->rate = 24000;
-                    pcm->channels = 1;
-                    pcm->data.assign(r.body.begin(), r.body.end());
-                    return !pcm->data.empty();
-                }
-            }
-            if (!r.done) {
-                last = NetError(r.error);
-            } else {
-                last = FriendlyError((int)r.status, r.body, r.retryAfter);
-                Log(L"Read aloud: %s answered %u", gemini ? L"Gemini" : L"OpenAI",
-                    (unsigned)r.status);
-            }
-            break;
-        }
-        if (!last.keyProblem) {
-            break;
-        }
-    }
-    *error = last.message.empty() ? T(L"The voice didn't answer.", L"A voz não respondeu.")
-                                  : last.message;
     return false;
 }
 
@@ -11821,10 +11550,7 @@ DWORD WINAPI SpeechThreadProc(void* param) {
     std::shared_ptr<SpeechJob> job = *(std::shared_ptr<SpeechJob>*)param;
     delete (std::shared_ptr<SpeechJob>*)param;
     const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-    const bool windows = job->config.ttsEngine == "windows";
-    // (Gemini's audio comes as base64 in JSON: its pieces stay well under the
-    // 4 MB answer limit.)
-    const std::vector<std::wstring> chunks = SpeechChunks(job->text, windows ? 1200 : 600);
+    const std::vector<std::wstring> chunks = SpeechChunks(job->text, 1200);
     std::wstring error;
     bool stopped = false;
     {
@@ -11835,9 +11561,7 @@ DWORD WINAPI SpeechThreadProc(void* param) {
                 break;
             }
             Pcm pcm;
-            const bool ok = windows ? SynthesizeWindows(chunk, job->config, &pcm, &error)
-                                    : SynthesizeCloud(chunk, job->config, &pcm, &error,
-                                                      &job->cancel);
+            const bool ok = SynthesizeWindows(chunk, job->config, &pcm, &error);
             if (!ok || !player.Queue(std::move(pcm), &error)) {
                 break;
             }
@@ -11939,8 +11663,7 @@ void ReadAloud(HWND target) {
     OverlayState state;
     state.phase = Phase::Refining;
     state.speaking = true;
-    state.provider = engine == "gemini" ? L"Gemini" : engine == "openai" ? L"OpenAI"
-                                                                          : L"Windows";
+    state.provider = L"Windows";
     PublishLocked(std::move(state));
     ReleaseSRWLockExclusive(&g_overlayLock);
     g_speaking = true;
@@ -13548,14 +13271,6 @@ const char* ProviderLogoBody(std::string_view id) {
                "stroke-width=\"2.3\"/><path d=\"M16.3 10.4v4.4a4.1 4.1 0 0 1-7.4 2.4\" "
                "fill=\"none\" stroke=\"#fff\" stroke-width=\"2.3\" stroke-linecap=\"round\"/>";
     }
-    if (id == "gemini") {
-        return "<rect width=\"24\" height=\"24\" rx=\"6\" fill=\"#1A73E8\"/>"
-               "<g transform=\"translate(5 5) scale(0.5833)\"><path fill=\"#fff\" d=\"M11.04 "
-               "19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 "
-               "12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 "
-               "12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 "
-               "0 4.68.96 2.19.93 3.81 2.55t2.55 3.81\"/></g>";
-    }
     if (id == "openai") {
         return "<rect width=\"24\" height=\"24\" rx=\"6\" fill=\"#ECECEC\"/>"
                "<g transform=\"translate(5 5) scale(0.5833)\"><path fill=\"#0B0B0C\" d=\"M22.2819 "
@@ -13746,7 +13461,14 @@ class FlagPainter {
 // through; the window never takes the focus.
 
 HMODULE g_module;
-const WCHAR kOverlayClass[] = L"AIVoiceTypingOverlay_" WH_MOD_ID;
+const WCHAR kOverlayClass[] = L"SeamlessToolOverlay_" WH_MOD_ID;
+#ifdef WINDFALL_STANDALONE
+constexpr PCWSTR kToolTitle = L"Windfall";
+constexpr PCWSTR kToolRailName = L"Windfall";
+#else
+constexpr PCWSTR kToolTitle = L"Seamless Dictate";
+constexpr PCWSTR kToolRailName = L"Dictate";
+#endif
 const WCHAR kTrayClass[] = L"AIVoiceTypingTray_" WH_MOD_ID;
 
 constexpr int kHotkeyDictate = 1;
@@ -14559,7 +14281,11 @@ class Overlay {
     };
     Shortcut m_shortcuts[kShortcutCount] = {{kHotkeyDictate}, {kHotkeyTranslate}, {kHotkeyCommand},
                                             {kHotkeyPasteLast}, {kHotkeyMicPrivacy}};
-    Shortcut m_extra[3] = {{kHotkeyPolish}, {kHotkeyReadAloud}, {kHotkeySkydive}};
+#ifdef WINDFALL_STANDALONE
+    Shortcut m_extra[1] = {{kHotkeySkydive}};
+#else
+    Shortcut m_extra[2] = {{kHotkeyPolish}, {kHotkeyReadAloud}};
+#endif
     bool m_hotkeysSet = false;
     bool m_holdMode = false;
     // Quiet that ends a press-once recording (ms; 0 = off), the last time the
@@ -14706,6 +14432,10 @@ class Overlay {
 };
 
 bool Overlay::Create() {
+#ifdef WINDFALL_STANDALONE
+    m_hwnd = CreateWindowEx(0, kOverlayClass, kToolTitle, 0, 0, 0, 0, 0,
+                            HWND_MESSAGE, nullptr, g_module, this);
+#else
     HRESULT hr = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED,
                                    m_factory.GetAddressOf());
     if (FAILED(hr)) {
@@ -14746,8 +14476,9 @@ bool Overlay::Create() {
 
     m_hwnd = CreateWindowEx(
         WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-        kOverlayClass, L"Seamless Dictate", WS_POPUP, 0, 0, 1, 1, nullptr,
+        kOverlayClass, kToolTitle, WS_POPUP, 0, 0, 1, 1, nullptr,
         nullptr, g_module, this);
+#endif
     if (!m_hwnd) {
         Log(L"CreateWindowEx failed: %u", GetLastError());
         return false;
@@ -14789,7 +14520,31 @@ LRESULT CALLBACK Overlay::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         self->m_hwnd = nullptr;
         return DefWindowProc(hwnd, msg, wp, lp);
     }
+#ifdef WINDFALL_STANDALONE
+    switch (msg) {
+        case WM_HOTKEY:
+            if (wp == kHotkeySkydive) DiveToggle();
+            return 0;
+        case WM_APP_RELOAD:
+            self->RegisterHotkeys();
+            return 0;
+        case WM_APP_HOTKEYS_OFF:
+            self->UnregisterHotkeys();
+            return 0;
+        case WM_APP_QUIT:
+            DestroyWindow(hwnd);
+            return 0;
+        case WM_DESTROY:
+            self->UnregisterHotkeys();
+            g_overlayWnd = nullptr;
+            PostQuitMessage(0);
+            return 0;
+        default:
+            return DefWindowProc(hwnd, msg, wp, lp);
+    }
+#else
     return self->Handle(msg, wp, lp);
+#endif
 }
 
 void Overlay::UnregisterHotkeys() {
@@ -14818,16 +14573,21 @@ void Overlay::RegisterHotkeys() {
     m_holdMode = s.holdMode;
     m_silenceStopMs = (ULONGLONG)s.autoStopSilence * 1000ull;
     m_top = s.overlayTop;
+#ifdef WINDFALL_STANDALONE
+    const std::wstring wanted[kShortcutCount]{};
+    const std::wstring wantedExtra[] = {s.skydiveHotkey};
+#else
     const std::wstring wanted[kShortcutCount] = {s.dictateHotkey, s.translateHotkey,
                                                  s.commandHotkey, s.pasteLastHotkey,
                                                  s.micPrivacyHotkey};
+    const std::wstring wantedExtra[] = {s.polishHotkey, s.readAloudHotkey};
+#endif
     // (Another option changed: the shortcuts stay as they are.)
     bool same = m_hotkeysSet;
     for (int i = 0; i < kShortcutCount; i++) {
         same = same && m_shortcuts[i].text == wanted[i];
     }
-    const std::wstring wantedExtra[3] = {s.polishHotkey, s.readAloudHotkey, s.skydiveHotkey};
-    for (int i = 0; i < 3; i++) {
+    for (size_t i = 0; i < std::size(m_extra); i++) {
         same = same && m_extra[i].text == wantedExtra[i];
     }
     if (same) {
@@ -14873,15 +14633,17 @@ void Overlay::RegisterHotkeys() {
         }
     }
     // (Ctrl+Win alone is the dictation keys' only: not offered here.)
-    for (int i = 0; i < 3; i++) {
+    for (size_t i = 0; i < std::size(m_extra); i++) {
         Shortcut& shortcut = m_extra[i];
         shortcut.text = wantedExtra[i];
         shortcut.registered = add(shortcut.id, shortcut.text, &shortcut.vk) && shortcut.vk;
     }
+#ifndef WINDFALL_STANDALONE
     if (!problems.empty()) {
         ShowError(problems + T(L" Choose another one in the settings (Shortcuts).",
                                L" Escolha outro nas configurações (Atalhos)."));
     }
+#endif
 }
 
 // Esc is taken only while recording, so it keeps working in other apps (the
@@ -16884,8 +16646,6 @@ LRESULT Overlay::Handle(UINT msg, WPARAM wp, LPARAM lp) {
                 PostCtl({CtlKind::Polish});
             } else if (wp == kHotkeyReadAloud) {
                 PostCtl({CtlKind::ReadAloud});
-            } else if (wp == kHotkeySkydive) {
-                DiveToggle();
             } else {
                 for (const Shortcut& shortcut : m_shortcuts) {
                     if ((int)wp != shortcut.id) {
@@ -17654,7 +17414,7 @@ class SettingsWindow {
     int m_wizardStep = 1;
     int m_wizardDir = 1;
     bool m_wizardOther = false;
-    std::string m_wizardProvider = "gemini";
+    std::string m_wizardProvider = "groq";
     bool m_celebrated = false;
     ULONGLONG m_celebratedAt = 0;
     // Animations: a toggle or a choice that just changed slides from where
@@ -18858,21 +18618,6 @@ ProviderTexts TextsOf(std::string_view id) {
                    L"Cole aqui e salve: ela é testada na hora.")},
                 {}};
     }
-    if (id == "gemini") {
-        return {T(L"Google's AI with a generous free tier. Also transcribes audio.",
-                  L"IA do Google com plano grátis generoso. Também transcreve áudio."),
-                {{T(L"Free", L"Grátis"), 1}},
-                {T(L"Open Google AI Studio and sign in with your Google account.",
-                   L"Abra o Google AI Studio e entre com sua conta Google."),
-                 T(L"Click “Create API key”.", L"Clique em “Create API key”."),
-                 T(L"Pick an existing project or create a new one.",
-                   L"Escolha um projeto existente ou crie um novo."),
-                 T(L"Copy the key (starts with AIza) and paste it here.",
-                   L"Copie a chave (começa com AIza) e cole aqui.")},
-                T(L"On the free tier Google may use the data you send to improve its products.",
-                  L"No plano grátis o Google pode usar os dados enviados para melhorar os produtos "
-                  L"dele.")};
-    }
     if (id == "openrouter") {
         return {T(L"Access to dozens of models; the ones ending in :free cost nothing.",
                   L"Acesso a dezenas de modelos; os que terminam em :free não custam nada."),
@@ -19378,72 +19123,9 @@ void SettingsWindow::BuildWizard(float x, float w, float& y) {
             break;
         }
         case 2: {
-            title(name.empty() ? std::wstring(T(L"How do you want to transcribe?",
-                                                L"Como você quer transcrever?"))
-                               : Printf(T(L"%s, how do you want to transcribe?",
-                                          L"%s, como você quer transcrever?"),
-                                        name.c_str()),
-                  T(L"You can change this any time.", L"Dá para mudar depois a qualquer momento."));
-            for (int i = 0; i < 2; i++) {
-                const bool other = i == 1;
-                const float top = y;
-                Widget card;
-                card.kind = W::Card;
-                card.act = ActWizardPath;
-                card.arg = i;
-                card.on = m_wizardOther == other;
-                m_widgets.push_back(card);
-                const size_t cardIndex = m_widgets.size() - 1;
-                AddText(x + 18, y + 20, 24, other ? L"02" : L"01", 12, DWRITE_FONT_WEIGHT_NORMAL, 2,
-                        true);
-                Widget logo;
-                logo.kind = W::Logo;
-                logo.sarg = other ? "key" : "groq";
-                logo.r = D2D1::RectF(x + 52, y + 18, x + 90, y + 56);
-                m_widgets.push_back(std::move(logo));
-                const float tx = x + 108;
-                const float tw = w - 108 - 60;
-                const std::wstring heading = other ? T(L"I already have another key",
-                                                       L"Já tenho outra chave")
-                                                   : T(L"Free in the cloud with Groq",
-                                                       L"Grátis na nuvem com Groq");
-                AddText(tx, y + 16, tw, heading, 15.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
-                if (!other) {
-                    const float hw = TextWidth(heading, Format(15.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, false));
-                    Widget badge;
-                    badge.kind = W::Badge;
-                    badge.on = true;
-                    badge.primary = true;
-                    badge.text = T(L"Recommended", L"Recomendado");
-                    const float bw = TextWidth(badge.text, Format(11, DWRITE_FONT_WEIGHT_MEDIUM, true)) + 14;
-                    badge.r = D2D1::RectF(tx + hw + 10, y + 19, tx + hw + 10 + bw, y + 37);
-                    m_widgets.push_back(std::move(badge));
-                }
-                float ty = y + 44;
-                ty += AddText(tx, ty, tw,
-                              other ? T(L"Gemini, OpenRouter, Mistral or OpenAI.",
-                                        L"Gemini, OpenRouter, Mistral ou OpenAI.")
-                                    : T(L"The most accurate and fastest. Creating the key takes a "
-                                        L"minute.",
-                                        L"O mais preciso e rápido. Criar a chave leva um minuto."),
-                              13.5f, DWRITE_FONT_WEIGHT_NORMAL, 1) +
-                      6;
-                ty += AddText(tx, ty, tw,
-                              other ? T(L"use the key you already have", L"use a chave que já tem")
-                                    : T(L"~1 min · free", L"~1 min · grátis"),
-                              12, DWRITE_FONT_WEIGHT_NORMAL, 2, true);
-                const float bottom = std::max(ty, y + 56) + 18;
-                Widget radio;
-                radio.kind = W::Radio;
-                radio.act = ActWizardPath;
-                radio.arg = i;
-                radio.on = m_wizardOther == other;
-                const float middle = (top + bottom) / 2;
-                radio.r = D2D1::RectF(x + w - 42, middle - 11, x + w - 20, middle + 11);
-                m_widgets.push_back(std::move(radio));
-                m_widgets[cardIndex].r = D2D1::RectF(x, top, x + w, bottom);
-                y = bottom + 12;
-            }
+            title(T(L"Connect Groq", L"Conecte a Groq"),
+                  T(L"A free Groq key enables transcription and rewriting.",
+                    L"Uma chave grátis da Groq permite transcrever e reescrever."));
             break;
         }
         case 3: {
@@ -19462,22 +19144,6 @@ void SettingsWindow::BuildWizard(float x, float w, float& y) {
                            L"Siga os passos. A chave fica guardada só neste computador."),
                          14.5f, DWRITE_FONT_WEIGHT_NORMAL, 1) +
                  18;
-            if (m_wizardOther) {
-                float cx = x;
-                for (const char* id : {"gemini", "openrouter", "mistral", "openai"}) {
-                    Widget chip;
-                    chip.kind = W::ProviderChip;
-                    chip.act = ActWizardProvider;
-                    chip.sarg = id;
-                    chip.on = provider == id;
-                    chip.text = ProviderName(id);
-                    const float cw = TextWidth(chip.text, Format(13, DWRITE_FONT_WEIGHT_MEDIUM, false)) + 50;
-                    chip.r = D2D1::RectF(cx, y, cx + cw, y + 36);
-                    m_widgets.push_back(std::move(chip));
-                    cx += cw + 8;
-                }
-                y += 36 + 20;
-            }
             const ProviderTexts texts = TextsOf(provider);
             for (size_t i = 0; i < texts.steps.size(); i++) {
                 Widget number;
@@ -20186,7 +19852,7 @@ std::wstring LogExcerpt(size_t maxChars) {
     AcquireSRWLockShared(&g_logLock);
     const std::deque<std::wstring> lines = g_logLines;
     ReleaseSRWLockShared(&g_logLock);
-    static const std::wregex kKeys(L"(gsk_|sk-|AIza|Bearer )[A-Za-z0-9_\\-]{6,}");
+    static const std::wregex kKeys(L"(gsk_|sk-|Bearer )[A-Za-z0-9_\\-]{6,}");
     WCHAR profile[MAX_PATH] = L"";
     GetEnvironmentVariable(L"USERPROFILE", profile, MAX_PATH);
     WCHAR user[256] = L"";
@@ -22637,7 +22303,11 @@ namespace dictset {
 // stay in step. Writing a mod's settings takes admin rights, so the save runs
 // the CLI elevated (silently where UAC prompts are off).
 
+#ifdef WINDFALL_STANDALONE
+constexpr WCHAR kSettingsClass[] = L"WindhawkWindfallSettingsWindow";
+#else
 constexpr WCHAR kSettingsClass[] = L"WindhawkSeamlessDictateSettingsWindow";
+#endif
 constexpr UINT WM_APP_SETTINGS_RELOAD = WM_APP + 1, WM_APP_SETTINGS_ACTIVATE = WM_APP + 2;
 HANDLE g_settingsThread = nullptr;
 std::atomic<HWND> g_settingsWnd;
@@ -22864,10 +22534,9 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"microphone", L"Microphone", L"Which microphone to listen to.", L"", {}, 0, 100, 1, L"Voice"},
 {K::Check, L"micPrivacy", L"Keep the microphone private", L"While you dictate, other apps hear silence. An app on Dictate's own microphone can't be muted without muting Dictate, so pick a microphone your call apps don't use. Audio routers are left alone.", L"0", {}, 0, 100, 1, L"Privacy"},
 {K::Number, L"outputIsolation", L"Other apps' volume", L"0 to 100 (Suggested: 100). Volume of other apps while you dictate. 0 mutes them, 100 leaves them alone. Your old volume returns when you stop.", L"100", {}, 0, 100, 1, L"Privacy"},
-{K::Choice, L"ttsEngine", L"Voice engine", L"Windows' own voices work offline and cost nothing. Gemini and OpenAI sound more natural and use your saved keys.", L"windows", {{L"windows", L"Windows voices (offline)"}, {L"gemini", L"Gemini"}, {L"openai", L"OpenAI"}}, 0, 100, 1, L"Read aloud"},
-{K::Choice, L"ttsVoice", L"Voice", L"A voice from the engine above. One from another engine uses that engine's default.", L"", {}, 0, 100, 1, L"Read aloud"},
+{K::Choice, L"ttsVoice", L"Voice", L"Choose a Windows voice for offline reading.", L"", {}, 0, 100, 1, L"Read aloud"},
 {K::Number, L"autoStopSilence", L"Stop when I go quiet", L"0 to 60 seconds (Suggested: 0, which is off). A press-once recording stops by itself after this many seconds of quiet that follow your speech. Hold mode ignores it.", L"0", {}, 0, 60, 2, L"Dictating"},
-{K::Number, L"ttsSpeed", L"Speed", L"50 to 200 (Suggested: 100). How fast the voice reads. Gemini keeps its own pace.", L"100", {}, 50, 200, 1, L"Read aloud"},
+{K::Number, L"ttsSpeed", L"Speed", L"50 to 200 (Suggested: 100). How fast the voice reads.", L"100", {}, 50, 200, 1, L"Read aloud"},
 {K::Hotkey, L"dictateHotkey", L"Dictate", L"Transcribes and pastes where the cursor is, in the active style.", L"Ctrl+Shift+Space", {}, 0, 100, 2, L"Dictating"},
 {K::Hotkey, L"translateHotkey", L"Dictate and translate", L"You speak, it pastes in your target language.", L"Ctrl+Shift+Y", {}, 0, 100, 2, L"Dictating"},
 {K::Choice, L"holdMode", L"Mode", L"How the dictate keys work. Esc while recording cancels without pasting anything.", L"0", {{L"0", L"Press once to start, again to stop"}, {L"1", L"Hold while you speak"}}, 0, 100, 2, L"Dictating"},
@@ -22875,7 +22544,6 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Hotkey, L"pasteLastHotkey", L"Paste again", L"Pastes the last dictation into the app in focus now. Without a shortcut it stays in the tray icon's menu.", L"", {}, 0, 100, 2, L"Editing and pasting"},
 {K::Hotkey, L"polishHotkey", L"Polish the selection", L"Select text you typed in any app and press it: the AI fixes it in the Polish style and puts it back.", L"Ctrl+Alt+P", {}, 0, 100, 2, L"Polish and read aloud"},
 {K::Hotkey, L"readAloudHotkey", L"Read the selection aloud", L"Reads the selected text aloud. Press it again, or Esc, to stop.", L"Ctrl+Alt+R", {}, 0, 100, 2, L"Polish and read aloud"},
-{K::Hotkey, L"skydiveHotkey", L"Turn Windfall on or off", L"While it is on, just say what you want and it does it. Its settings are on the Windfall page.", L"Ctrl+Alt+H", {}, 0, 100, 2, L"Windfall"},
 {K::Hotkey, L"micPrivacyHotkey", L"Mic privacy key", L"Turns \"Keep the microphone private\" on or off from any app.", L"", {}, 0, 100, 2, L"Privacy"},
 {K::Choice, L"uiLanguage", L"Language", L"Of these settings and the bar. Automatic follows Windows.", L"auto", {}, 0, 100, 4, L"Appearance"},
 {K::Choice, L"fontFamily", L"Font", L"Used in the bar and the older editor windows.", L"FiraCode Nerd Font", {}, 0, 100, 4, L"Appearance"},
@@ -22916,6 +22584,9 @@ struct SetPageInfo {
     WCHAR glyph;
 };
 static const SetPageInfo kSetPages[] = {
+#ifdef WINDFALL_STANDALONE
+{L"Windfall", L"", 0xE99A},
+#else
 {L"Dictation", L"", 0xE70F},
 {L"Speech", L"", 0xE720},
 {L"Shortcuts", L"Keys that work in any app.", 0xE765},
@@ -22924,13 +22595,18 @@ static const SetPageInfo kSetPages[] = {
 {L"Setup", L"Connect a provider, pick your shortcut and try it.", 0xE7C1},
 {L"Lists", L"", 0xE8A5},
 {L"History", L"", 0xE81C},
-{L"Windfall", L"Press Ctrl+Alt+H to turn it on and say what you want. It reads your voice on this PC and works through the agent you pick.", 0xE99A},
 {L"About", L"", 0xE946},
+#endif
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
 // About sits apart at the end of the sidebar, as in Seamless Dictate.
+#ifdef WINDFALL_STANDALONE
+constexpr int kSetAboutPage = -1;
+constexpr int kSetSkydivePage = 0;
+#else
 constexpr int kSetAboutPage = kSetPageCount - 1;
-constexpr int kSetSkydivePage = kSetAboutPage - 1;  // Windfall, just above About.
+constexpr int kSetSkydivePage = -1;
+#endif
 constexpr float kSetAboutGap = 17;
 constexpr int kSetDropMax = 9;  // A dropdown with more options than this scrolls.
 
@@ -22963,7 +22639,7 @@ constexpr PCWSTR kSetFlowUrl = L"https://flowvoice.caliberda.com.br";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
     L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Dictate%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Dictate";
+constexpr PCWSTR kSetTitle = kToolTitle;
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -23016,6 +22692,8 @@ struct SetWindow {
     UINT64 editTick = 0, editClickAt = 0;
     bool editDrag = false;
     std::vector<SetField> fields = Dict_Fields();
+    bool diveTypeModel = false;
+    std::wstring diveRoute;
     std::vector<SetItem> items;
     UINT dpi = 96;
     float cw = 980, ch = 700;  // Content size in DIPs: the client area below the title bar.
@@ -24010,7 +23688,7 @@ static void Set_MakeFormats(SetWindow& w) {
     const float railW = kSetRailMin - 90 - 10;
     for (float size = 18; size >= 15.5f; size -= 0.5f) {
         w.fRailName = Set_Fmt(w.family, size, bold, false, L_, true);
-        if (w.fRailName && Set_TextW(w.fRailName.get(), L"Dictate") <= railW) break;
+        if (w.fRailName && Set_TextW(w.fRailName.get(), kToolRailName) <= railW) break;
     }
 }
 
@@ -24408,6 +24086,7 @@ static void Set_BuildPage(SetWindow& w) {
     w.contentX = space + std::max(kSetPadX, (avail - w.contentW) / 2);
     float introH = Set_TextH(w.fIntro.get(), kSetPages[w.page].intro, w.contentW);
     float y = 36 + 36 + 4 + introH + 24;
+#ifndef WINDFALL_STANDALONE
     if (w.page == 0) {
         std::wstring status = Set_KeyStatusText();
         if (!status.empty()) {
@@ -24420,6 +24099,7 @@ static void Set_BuildPage(SetWindow& w) {
             w.items.push_back(it);
         }
     }
+#endif
     Dict_BuildPage(w, y);  // Providers and Setup: built by Dictate, not from the field table.
     PCWSTR lastGroup = nullptr;
     for (size_t k = 0; k < w.fields.size(); k++) {
@@ -25334,6 +25014,12 @@ static void Set_AddUpdateItems(SetWindow& w) {
     w.contentH += y - start;
 }
 
+static bool Set_PlainCaret(const SetWindow& w) {
+    for (const auto& f : w.fields)
+        if (Set_KeyEnds(f.key, L"typingCaret")) return f.cur.empty() || f.cur == L"0";
+    return true;
+}
+
 static float Set_CaretAlpha(const SetWindow& w) {
     if (!Set_Anim(w)) return 1;
     float t = std::fmod((float)(GetTickCount64() - w.editTick), kSetCaretBlink) / kSetCaretBlink;
@@ -25974,7 +25660,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
     p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
-    p.Text(w.fRailName.get(), L"Dictate", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
+    p.Text(w.fRailName.get(), kToolRailName, {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
         if (i == kSetAboutPage) {
@@ -26545,7 +26231,7 @@ static void Set_StopRecording(SetWindow& w) {
     w.recording = -1;
     if (w.status.rfind(L"Press the keys", 0) == 0) Set_SetStatus(w, L"");
     Dict_RecordingStopped();
-    
+
     Set_Invalidate(w);
 }
 
@@ -27396,7 +27082,9 @@ static void Set_AutoApplyStep(SetWindow& w) {
         return;
     }
     if (w.editing >= 0 || w.recording >= 0 || w.openSel >= 0 || w.dragSlider >= 0) return;
+#ifdef WINDFALL_STANDALONE
     if (Dict_DiveApply(w, true) > 0) Set_SetStatus(w, L"Applied");
+#endif
     w.applyAuto = true;
     int changed = 0;
     std::wstring sig = Set_ChangedParams(w, changed);
@@ -27813,7 +27501,9 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             return 0;
         case ::WM_APP_TEST: Dict_TestDone(*w); return 0;
         case WM_APP_DICT_REFRESH: Dict_Refresh(*w); return 0;
+#ifdef WINDFALL_STANDALONE
         case ::WM_APP_DIVE: Dict_DiveChanged(*w); return 0;
+#endif
         case WM_NCCALCSIZE:
             // No system title bar: keep the side and bottom frames, the client starts at the top edge.
             if (wParam && !w->render && !w->nativeTitle) {
@@ -28304,7 +27994,8 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Dictate settings", style,
+    const std::wstring title = std::wstring(kToolTitle) + L" settings";
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, title.c_str(), style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {
@@ -28509,11 +28200,6 @@ static void Dict_AddProviderFields(std::vector<SetField>& fields) {
     }
     add(L"order:llm", L"Text order", L"", Dict_JoinIds(defaults.llmOrder));
     add(L"order:stt", L"Voice order", L"", Dict_JoinIds(defaults.sttOrder));
-    SetField failover{SetField::Check, Dict_Str(L"providerFailover"), L"Try the next provider when one fails"};
-    failover.desc = Dict_Str(L"If the first provider can't answer (blocked network, wrong key, limit reached), the next connected one in the order below is asked. The card says which one answered. Off, only the first is ever asked.");
-    failover.def = Dict_Str(L"1");
-    failover.page = -1;
-    fields.push_back(std::move(failover));
 }
 
 static bool Dict_IsKeyField(const std::wstring& k) { return k.starts_with(L"key:") || k.starts_with(L"keys:"); }
@@ -28540,7 +28226,6 @@ static bool Dict_Read(const ::Config& c, const std::wstring& k, std::wstring& ou
     DICT_STR(ttsEngine) DICT_STR(ttsVoice)
     DICT_BOOL(removeFillers) DICT_BOOL(livePreview) DICT_BOOL(micPrivacy) DICT_BOOL(appStylesEnabled)
     DICT_BOOL(autoPaste) DICT_BOOL(historyEnabled) DICT_BOOL(sounds) DICT_BOOL(glassLight) DICT_BOOL(waveGradient) DICT_BOOL(windowGlass)
-    DICT_BOOL(providerFailover)
     if (k == L"ttsSpeed") { out = std::to_wstring(c.ttsSpeed); return true; }
     if (k == L"autoStopSilence") { out = std::to_wstring(c.autoStopSilence); return true; }
     if (k == L"overlayTop") { out = c.overlayTop ? L"1" : L"0"; return true; }
@@ -28583,7 +28268,6 @@ static void Dict_Write(::Config& c, const std::wstring& k, const std::wstring& v
     if (k == L"skydiveSpeed") { c.skydiveSpeed = std::clamp(_wtoi(v.c_str()), 50, 200); return; }
     DICT_BOOL(removeFillers) DICT_BOOL(livePreview) DICT_BOOL(micPrivacy) DICT_BOOL(appStylesEnabled)
     DICT_BOOL(autoPaste) DICT_BOOL(historyEnabled) DICT_BOOL(sounds) DICT_BOOL(glassLight) DICT_BOOL(waveGradient) DICT_BOOL(windowGlass)
-    DICT_BOOL(providerFailover)
     if (k == L"ttsSpeed") { c.ttsSpeed = std::clamp(_wtoi(v.c_str()), 50, 200); return; }
     if (k == L"autoStopSilence") { c.autoStopSilence = std::clamp(_wtoi(v.c_str()), 0, 60); return; }
     if (k == L"overlayTop") { c.overlayTop = v == L"1"; return; }
@@ -28679,8 +28363,6 @@ static void Dict_FillOptions(std::vector<SetField>& fields) {
         } else if (k == L"ttsVoice") {
             Dict_AddOption(f, L"", L"The engine's default");
             for (const std::wstring& name : ::WindowsVoices()) Dict_AddOption(f, name, L"Windows: " + name);
-            for (const char* v : ::kGeminiVoices) Dict_AddOption(f, ::Utf8ToWide(v), L"Gemini: " + ::Utf8ToWide(v));
-            for (const char* v : ::kOpenAiVoices) Dict_AddOption(f, ::Utf8ToWide(v), L"OpenAI: " + ::Utf8ToWide(v));
             const std::wstring saved = ::Utf8ToWide(c.ttsVoice);
             if (!saved.empty() && !Dict_HasOption(f, saved)) Dict_AddOption(f, saved, saved + L" (not installed)");
         } else if (k == L"translateTo") {
@@ -28834,6 +28516,9 @@ static void Dict_DiveModelOptions(SetField& f, const std::wstring& agent) {
             const std::wstring name = Dict_JsonText(m, "name");
             Dict_AddOption(f, id, name.empty() ? id : name);
         }
+    if (agent == L"codex" && !Dict_HasOption(f, L"gpt-6.1-terra")) {
+        Dict_AddOption(f, L"gpt-6.1-terra", L"GPT-6.1 Terra");
+    }
 }
 
 // Microphones and speakers are names; voices are {"id", "name"}.
@@ -28854,17 +28539,39 @@ static void Dict_DiveListOptions(SetField& f, const char* list) {
 
 // Fills one of the pickers from agents.json. What is saved, or picked and not
 // saved yet, stays a choice even when the helper doesn't list it now.
-static void Dict_DiveFill(SetField& f, const std::wstring& agent) {
+static void Dict_DiveFill(SetField& f, const std::wstring& agent, bool typeModel, bool loading = false) {
     const std::wstring k = f.key;
     const bool device = k == L"dive:mic" || k == L"dive:speaker";
-    if (!device && k != L"dive:agent" && k != L"dive:backup_agent" && k != L"dive:model" && k != L"dive:voice") return;
+    if (!device && k != L"dive:agent" && k != L"dive:backup_agent" && k != L"dive:model" &&
+        k != L"dive:effort" && k != L"dive:voice") return;
+    if (k == L"dive:model") {
+        f.kind = typeModel ? SetField::Text : SetField::Choice;
+        f.desc = typeModel ? L"Enter the exact model ID. Leave blank to use the agent's default." : nullptr;
+    }
     f.options.clear();
     if (k == L"dive:agent") {
         Dict_DiveAgentOptions(f, false);
     } else if (k == L"dive:backup_agent") {
         Dict_DiveAgentOptions(f, true);
     } else if (k == L"dive:model") {
-        Dict_DiveModelOptions(f, agent);
+        if (!typeModel) Dict_DiveModelOptions(f, agent);
+    } else if (k == L"dive:effort") {
+        Dict_AddOption(f, L"auto", L"Automatic");
+        if (agent == L"codex" || agent == L"claude" || agent == L"claude-pool" ||
+            agent == L"opencode" || agent == L"opencode-free") {
+            Dict_AddOption(f, L"low", L"Low");
+            Dict_AddOption(f, L"medium", L"Medium");
+            Dict_AddOption(f, L"high", L"High");
+        }
+        if (agent == L"codex" || agent == L"opencode" || agent == L"opencode-free") {
+            Dict_AddOption(f, L"xhigh", L"Extra high");
+        }
+        if (agent == L"codex" || agent == L"claude" || agent == L"claude-pool" ||
+            agent == L"opencode" || agent == L"opencode-free") {
+            Dict_AddOption(f, L"max", L"Maximum");
+        }
+        if (agent == L"codex") Dict_AddOption(f, L"ultra", L"Ultra");
+        if (!Dict_HasOption(f, f.cur)) f.cur = L"auto";
     } else if (device) {
         Dict_AddOption(f, L"", L"Windows default");
         Dict_DiveListOptions(f, k == L"dive:mic" ? "mics" : "speakers");
@@ -28875,17 +28582,17 @@ static void Dict_DiveFill(SetField& f, const std::wstring& agent) {
             if (!Dict_HasOption(f, id)) Dict_AddOption(f, id, L"Natural " + std::to_wstring(i + 1));
         }
     }
-    const std::wstring suffix = device ? L" (not connected)" : L" (not found)";
-    const std::wstring saved = Dict_DiveValue(f);
-    // A model belongs to its agent: another agent's model is not kept.
-    const bool keepSaved = k != L"dive:model" || agent == Dict_JsonText(Dict_DiveSaved(), "agent") ||
-                           (agent == L"opencode-free" && !Dict_DiveSaved().Get("agent"));
-    if (keepSaved && !saved.empty() && !Dict_HasOption(f, saved)) Dict_AddOption(f, saved, saved + suffix);
-    if (!f.cur.empty() && !Dict_HasOption(f, f.cur)) {
-        if (k == L"dive:model") f.cur.clear();
-        else Dict_AddOption(f, f.cur, f.cur + suffix);
+    if (k != L"dive:effort" && f.kind == SetField::Choice) {
+        const std::wstring suffix = device ? L" (not connected)" : L" (not found)";
+        const std::wstring saved = loading ? Dict_DiveValue(f) : std::wstring();
+        if (!saved.empty() && !Dict_HasOption(f, saved)) {
+            Dict_AddOption(f, saved, k == L"dive:model" ? saved : saved + suffix);
+        }
+        if (!f.cur.empty() && !Dict_HasOption(f, f.cur)) {
+            Dict_AddOption(f, f.cur, k == L"dive:model" ? f.cur : f.cur + suffix);
+        }
+        if (f.def && !Dict_HasOption(f, f.def)) Dict_AddOption(f, f.def, std::wstring(f.def) + suffix);
     }
-    if (f.def && !Dict_HasOption(f, f.def)) Dict_AddOption(f, f.def, std::wstring(f.def) + suffix);
     f.fitFor.clear();
     f.fitText = -1;
 }
@@ -28908,6 +28615,8 @@ static void Dict_AddSkydiveFields(std::vector<SetField>& fields) {
     };
     using K = SetField;
     // The mod's own.
+    add(K::Hotkey, L"skydiveHotkey", L"Turn Windfall on or off",
+        L"This shortcut works in any app.", L"Ctrl+Alt+H");
     add(K::Check, L"skydiveAutoStart", L"Turn Windfall on with the mod",
         L"When Windows starts and whenever the mod loads.", L"0");
     add(K::Text, L"skydiveExe", L"Helper program",
@@ -28944,11 +28653,18 @@ static void Dict_AddSkydiveFields(std::vector<SetField>& fields) {
         L"Without its name, it skips what sounds like talk with other people, calls or thinking aloud.", L"1");
     add(K::Check, L"dive:hands_free_queue", L"Line up requests while busy",
         L"Off: while it works, only requests that start with its name wait their turn.", L"0");
+    add(K::Choice, L"dive:provider", L"Provider", L"Use an agent's own account or connect OpenCode to a model server.", L"", 0, 0,
+        {{L"", L"Agent account"}, {L"ollama", L"Ollama"}, {L"local", L"Local model server"},
+         {L"custom", L"Custom API"}});
+    add(K::Text, L"dive:endpoint", L"API endpoint",
+        L"Enter the OpenAI-compatible base URL. Ollama defaults to 127.0.0.1:11434/v1 and local to 127.0.0.1:8091/v1.", L"");
+    add(K::Text, L"dive:api_key_env", L"API key variable",
+        L"Optional. Enter the variable name only. Use an explicit HTTPS or loopback URL.", L"");
     add(K::Choice, L"dive:agent", L"Agent", L"The program that carries out your requests.", L"opencode-free");
     add(K::Choice, L"dive:model", L"Model", nullptr, L"");
     add(K::Choice, L"dive:backup_agent", L"Backup agent", L"Used if the main agent fails.", L"");
-    add(K::Choice, L"dive:effort", L"Effort", L"How long the agent thinks, where supported.", L"low", 0, 0,
-        {{L"low", L"Low (quickest)"}, {L"medium", L"Medium"}, {L"high", L"High (slowest)"}});
+    add(K::Choice, L"dive:effort", L"Reasoning effort",
+        L"Options depend on the agent. OpenCode models may support only some variants.", L"auto");
     add(K::Text, L"dive:custom_command", L"Your own command",
         L"Runs for each request. {prompt} is replaced with what you asked.", L"");
     add(K::Text, L"dive:work_folder", L"Work folder",
@@ -28998,9 +28714,13 @@ static void Dict_AddSkydiveFields(std::vector<SetField>& fields) {
     add(K::Number, L"dive:phone_port", L"Port", nullptr, L"8447", 1024, 65535);
     add(K::Check, L"dive:keep_history", L"Keep a history",
         L"The last 200 requests and replies, saved on this PC.", L"1");
+    std::wstring provider;
     std::wstring agent = L"opencode-free";
-    for (size_t i = start; i < fields.size(); i++)
+    for (size_t i = start; i < fields.size(); i++) {
+        if (wcscmp(fields[i].key, L"dive:provider") == 0) provider = Dict_DiveValue(fields[i]);
         if (wcscmp(fields[i].key, L"dive:agent") == 0) agent = Dict_DiveValue(fields[i]);
+    }
+    if (!provider.empty()) agent = L"opencode";
     for (size_t i = start; i < fields.size(); i++) {
         SetField& f = fields[i];
         if (wcscmp(f.key, L"skydiveDisplay") == 0) {
@@ -29008,17 +28728,21 @@ static void Dict_AddSkydiveFields(std::vector<SetField>& fields) {
             const std::wstring saved = ::Utf8ToWide(::CurrentConfig().skydiveDisplay);
             if (!saved.empty() && !Dict_HasOption(f, saved)) Dict_AddOption(f, saved, saved + L" (not connected)");
         } else if (wcsncmp(f.key, L"dive:", 5) == 0) {
-            Dict_DiveFill(f, agent);
+            Dict_DiveFill(f, agent, !provider.empty(), true);
         }
     }
-    g_dictDiveFill = std::to_wstring(g_dictDiveUpdated) + L"|" + agent;
+    g_dictDiveFill.clear();
 }
 
 static std::vector<SetField> Dict_Fields() {
+#ifdef WINDFALL_STANDALONE
+    std::vector<SetField> fields;
+    Dict_AddSkydiveFields(fields);
+#else
     std::vector<SetField> fields = Set_MakeFields();
     Dict_FillOptions(fields);
     Dict_AddProviderFields(fields);
-    Dict_AddSkydiveFields(fields);
+#endif
     return fields;
 }
 
@@ -29130,7 +28854,11 @@ static int Dict_ApplyKeys(SetWindow& w) {
 
 // Saves the configuration fields that changed. Returns how many.
 static int Dict_ApplyConfig(SetWindow& w) {
+#ifdef WINDFALL_STANDALONE
     const int dive = Dict_DiveApply(w);
+#else
+    const int dive = 0;
+#endif
     std::vector<std::pair<std::wstring, std::wstring>> changes;
     bool language = false;
     for (auto& f : w.fields) {
@@ -29222,7 +28950,6 @@ static bool Dict_AnyReady(const SetWindow& w) {
 
 static std::wstring Dict_Blurb(const std::string& id) {
     if (id == "groq") return L"Free and fast. Recommended.";
-    if (id == "gemini") return L"Free tier. Also transcribes.";
     if (id == "openrouter") return L"Free models. Text only.";
     if (id == "mistral") return L"Free tier, no card needed.";
     if (id == "openai") return L"Paid.";
@@ -29519,12 +29246,11 @@ static void Dict_BuildHistoryPage(SetWindow& w, float& y) {
 }
 
 static void Dict_BuildPage(SetWindow& w, float& y) {
+#ifdef WINDFALL_STANDALONE
+    Dict_BuildSkydivePage(w, y);
+#else
     if (w.page != kDictProvidersPage) g_dictProv.clear();
     g_dictSig = Dict_Signature(w);
-    if (w.page == kSetSkydivePage) {
-        Dict_BuildSkydivePage(w, y);
-        return;
-    }
     if (w.page == kDictListsPage) {
         Dict_BuildListsPage(w, y);
         return;
@@ -29604,8 +29330,6 @@ static void Dict_BuildPage(SetWindow& w, float& y) {
                  L"dictate:page:prov:groq");
         row(L"key:groq");
         keyLink(groq);
-        link(L"Use another provider", L"Google Gemini, OpenRouter, Mistral, OpenAI or your own server",
-             L"dictate:page:goto:3");
         group(L"2. About you");
         row(L"userName");
         row(L"uiLanguage");
@@ -29635,29 +29359,12 @@ static void Dict_BuildPage(SetWindow& w, float& y) {
         group(L"Providers");
         for (const ::ProviderSpec& p : ::kProviders)
             link(::ProviderName(p.id), Dict_Summary(w, p), L"dictate:page:prov:" + ::Utf8ToWide(p.id));
-        group(L"When a provider fails");
-        row(L"providerFailover");
-        for (int list = 0; list < 2; list++) {
-            const bool speech = list == 1;
-            group(speech ? L"Voice: tried in this order" : L"Text: tried in this order");
-            const std::vector<std::wstring> order = Dict_SplitList(Dict_Cur(w, speech ? L"order:stt" : L"order:llm"));
-            for (size_t i = 0; i < order.size(); i++) {
-                const std::string id = ::WideToUtf8(order[i]);
-                const bool ready = Dict_Ready(w, id, speech);
-                std::wstring sub = ready ? (i ? L"Ready. Used when the ones above fail." : L"Ready. Tried first.")
-                                         : L"Not connected, so it is skipped.";
-                if (i) sub += L" Click to move it up.";
-                link(std::to_wstring(i + 1) + L".  " + ::ProviderName(id), sub,
-                     i ? std::wstring(speech ? L"dictate:page:up:stt:" : L"dictate:page:up:llm:") + order[i]
-                       : std::wstring(L"dictate:page:first"));
-            }
-        }
         return;
     }
 
     const std::string id = s->id;
     const std::wstring wid = ::Utf8ToWide(id);
-    link(L"All providers", L"Back to the list and the order they are tried in", L"dictate:page:back");
+    link(L"Back", L"Return to Providers", L"dictate:page:back");
     group(::ProviderName(id));
     const std::vector<std::wstring> masks = Dict_SplitList(Dict_Cur(w, L"keys:" + wid));
     for (size_t i = 0; i < masks.size(); i++)
@@ -29684,6 +29391,7 @@ static void Dict_BuildPage(SetWindow& w, float& y) {
     if (s->sttModel[0])
         link(L"Test voice", Dict_TestSub("voice:" + id, L"Sends a second of quiet audio to the voice model."),
              L"dictate:page:test:voice:" + wid);
+#endif
 }
 
 static WCHAR Dict_LinkGlyph(const std::wstring& url) {
@@ -29701,6 +29409,7 @@ static WCHAR Dict_LinkGlyph(const std::wstring& url) {
     if (rest == L"dive:log") return 0xE8E5;
     if (rest == L"dive:reset") return 0xE777;
     if (rest == L"dive:recentre") return 0xE81D;
+    if (rest == L"dive:model-entry") return 0xE70F;
     if (rest == L"first" || rest == L"none") return 0;
     return 0xE8A7;
 }
@@ -29769,7 +29478,33 @@ static std::wstring Dict_DiveNames(const std::wstring& text) {
 // Writes the Windfall page's changed "dive:" fields to settings.json (a value
 // back at its default takes the key out). The skydive* ones are configuration
 // keys: Dict_ApplyConfig saves them with the rest.
+static void Dict_DiveUpdateRoute(SetWindow& w) {
+    const std::wstring provider = Dict_Cur(w, L"dive:provider");
+    const std::wstring agent = provider.empty() ? Dict_Cur(w, L"dive:agent") : L"opencode";
+    const std::wstring route = provider + L"|" + agent;
+    if (!w.diveRoute.empty() && route != w.diveRoute) {
+        for (SetField& f : w.fields) {
+            const std::wstring_view key = f.key;
+            if (key == L"dive:model" || key == L"dive:endpoint" || key == L"dive:api_key_env") {
+                f.cur.clear();
+            } else if (key == L"dive:effort") {
+                f.cur = L"auto";
+            }
+        }
+    }
+    w.diveRoute = route;
+    const bool typeModel = !provider.empty() || w.diveTypeModel;
+    const std::wstring fill = std::to_wstring(g_dictDiveUpdated) + L"|" + route + (typeModel ? L"|typed" : L"|listed");
+    if (w.openSel < 0 && g_dictDiveFill != fill) {
+        for (SetField& f : w.fields) {
+            if (wcsncmp(f.key, L"dive:", 5) == 0) Dict_DiveFill(f, agent, typeModel);
+        }
+        g_dictDiveFill = fill;
+    }
+}
+
 static int Dict_DiveApply(SetWindow& w, bool automatic) {
+    Dict_DiveUpdateRoute(w);
     if (automatic && g_dictDiveFailAt && GetTickCount64() - g_dictDiveFailAt < 5000) return 0;
     g_dictDiveError = false;
     std::vector<::DiveChange> changes;
@@ -29838,19 +29573,17 @@ static int Dict_DiveStage(const ::DiveState& s, bool on) {
 static std::wstring Dict_DiveLayoutSig(const SetWindow& w) {
     const ::DiveState s = ::DiveCurrent();
     return std::to_wstring(Dict_DiveStage(s, ::g_dive.On())) + L"|" + std::to_wstring((int)::DiveInstalled()) + L"|" +
-           s.problem + L"|" + Dict_Cur(w, L"dive:agent") + L"|" + Dict_Cur(w, L"dive:phone") + L"|" +
+           s.problem + L"|" + Dict_Cur(w, L"dive:agent") + L"|" + Dict_Cur(w, L"dive:provider") + L"|" +
+           Dict_Cur(w, L"dive:phone") + L"|" +
            Dict_Cur(w, L"dive:name_needed") + L"|" + Dict_Cur(w, L"skydiveMotion") + L"|" +
            std::to_wstring(g_dictDiveUpdated) + L"|" + std::to_wstring(w.page);
 }
 
 static void Dict_BuildSkydivePage(SetWindow& w, float& y) {
     if (!g_dictDiveReadAt || GetTickCount64() - g_dictDiveReadAt > 1000) Dict_DiveLoadAgents();
-    const std::wstring agent = Dict_Cur(w, L"dive:agent");
-    if (w.openSel < 0 && g_dictDiveFill != std::to_wstring(g_dictDiveUpdated) + L"|" + agent) {
-        for (SetField& f : w.fields)
-            if (wcsncmp(f.key, L"dive:", 5) == 0) Dict_DiveFill(f, agent);
-        g_dictDiveFill = std::to_wstring(g_dictDiveUpdated) + L"|" + agent;
-    }
+    Dict_DiveUpdateRoute(w);
+    const std::wstring provider = Dict_Cur(w, L"dive:provider");
+    const std::wstring agent = provider.empty() ? Dict_Cur(w, L"dive:agent") : L"opencode";
     g_dictDiveSig = Dict_DiveLayoutSig(w);
     const ::DiveState s = ::DiveCurrent();
     const bool on = ::g_dive.On();
@@ -29954,12 +29687,25 @@ static void Dict_BuildSkydivePage(SetWindow& w, float& y) {
             banner(Dict_DiveAgentName(agent) + L" is not ready" + (note.empty() ? std::wstring(L".") : L": " + note));
         }
     }
-    row(L"dive:agent");
+    row(L"dive:provider");
+    if (provider.empty()) {
+        row(L"dive:agent");
+    } else {
+        row(L"dive:endpoint");
+        row(L"dive:api_key_env");
+    }
     if (agent == L"custom") {
         row(L"dive:custom_command");
     } else {
         row(L"dive:model");
-        row(L"dive:effort");
+        if (provider.empty()) {
+            link(w.diveTypeModel ? L"Choose from the model list" : L"Enter a model ID",
+                 L"", L"dictate:page:dive:model-entry");
+        }
+        if (agent == L"codex" || agent == L"claude" || agent == L"claude-pool" ||
+            agent == L"opencode" || agent == L"opencode-free") {
+            row(L"dive:effort");
+        }
     }
     row(L"dive:backup_agent");
     row(L"dive:work_folder");
@@ -30082,6 +29828,9 @@ static void Dict_DiveAction(SetWindow& w, const std::wstring& what) {
     if (what == L"toggle") {
         Set_SetStatus(w, ::g_dive.On() ? L"Turning Windfall off" : L"Turning Windfall on");
         ::DiveToggle();
+    } else if (what == L"model-entry") {
+        w.diveTypeModel = !w.diveTypeModel;
+        Set_BuildAndClamp(w);
     } else if (what == L"refresh") {
         if (!::g_dive.On()) {
             Dict_DiveLoadAgents();
@@ -30140,9 +29889,12 @@ static void Dict_DiveAction(SetWindow& w, const std::wstring& what) {
 
 // After a click or a key: if a provider field changed (a reset, a typed key), build the page again.
 static void Dict_Refresh(SetWindow& w) {
+#ifdef WINDFALL_STANDALONE
+    Dict_DiveChanged(w);
+#else
     if ((w.page == kDictProvidersPage || w.page == kDictSetupPage) && Dict_Signature(w) != g_dictSig)
         Set_BuildAndClamp(w);
-    Dict_DiveChanged(w);  // (Only on the Windfall page.)
+#endif
 }
 
 // The redo of one dictation: the same background job the history card starts.
@@ -30218,8 +29970,10 @@ static void Dict_PageAction(PCWSTR url) {
     } else if (rest.starts_with(L"test:")) {
         const bool voice = rest.starts_with(L"test:voice:");
         Dict_StartTest(w, after(voice ? L"test:voice:" : L"test:text:"), voice, {});
+#ifdef WINDFALL_STANDALONE
     } else if (rest.starts_with(L"dive:")) {
         Dict_DiveAction(w, rest.substr(5));
+#endif
     } else if (rest == L"none") {
         // A link that only explains something (no action behind it).
     } else if (rest.starts_with(L"style:")) {
@@ -30494,7 +30248,7 @@ class TrayIcon {
 
 bool TrayIcon::Create() {
     m_taskbarCreated = RegisterWindowMessage(L"TaskbarCreated");
-    m_hwnd = CreateWindowEx(WS_EX_TOOLWINDOW, kTrayClass, L"Seamless Dictate",
+    m_hwnd = CreateWindowEx(WS_EX_TOOLWINDOW, kTrayClass, kToolTitle,
                             WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, g_module,
                             this);
     if (!m_hwnd) {
@@ -30519,7 +30273,7 @@ void TrayIcon::Add() {
     data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     data.uCallbackMessage = WM_APP_TRAY;
     data.hIcon = m_icon;
-    wcscpy_s(data.szTip, T(L"Seamless Dictate", L"Seamless Dictate"));
+    wcscpy_s(data.szTip, kToolTitle);
     // Already there (a restarted Explorer may be slow): updated instead.
     m_added = Shell_NotifyIcon(NIM_ADD, &data) ||
               Shell_NotifyIcon(NIM_MODIFY, &data);
@@ -30549,6 +30303,12 @@ void TrayIcon::Destroy() {
 
 // The tray menu runs on the engine's renderer, the same menu every mod's tray uses.
 void TrayIcon::ShowMenu() {
+    std::vector<dictset::SetMenuItem> items;
+#ifdef WINDFALL_STANDALONE
+    items.push_back(dictset::Set_MenuRow(kCmdSkydive, nullptr,
+        g_dive.On() ? L"Turn Windfall off" : L"Turn Windfall on"));
+    items.push_back(dictset::Set_MenuRow(kCmdSettings, nullptr, L"Windfall settings"));
+#else
     const Config c = CurrentConfig();
     bool recording = false;
     {
@@ -30583,7 +30343,6 @@ void TrayIcon::ShowMenu() {
         themes.push_back(dictset::Set_MenuRow(kCmdTheme + (int)i, nullptr, themeNames[i],
                                               c.theme == kThemes[i]));
     }
-    std::vector<dictset::SetMenuItem> items;
     items.push_back(dictset::Set_MenuRow(kCmdSettings, nullptr,
                                          T(L"Settings\u2026", L"Configurações\u2026")));
     items.push_back(dictset::Set_MenuRow(kCmdDictate, nullptr,
@@ -30592,8 +30351,6 @@ void TrayIcon::ShowMenu() {
     items.push_back(dictset::Set_MenuRow(kCmdPasteLast, nullptr,
                                          T(L"Paste last dictation", L"Colar último ditado"), false,
                                          recording));
-    items.push_back(dictset::Set_MenuRow(kCmdSkydive, nullptr, T(L"Windfall", L"Windfall"),
-                                         g_dive.On()));
     dictset::SetMenuItem sep;
     sep.separator = true;
     items.push_back(sep);
@@ -30617,6 +30374,7 @@ void TrayIcon::ShowMenu() {
                                          T(L"Providers\u2026", L"Provedores\u2026")));
     items.push_back(dictset::Set_MenuRow(kCmdReport, nullptr,
                                          T(L"Report a problem\u2026", L"Reportar um problema\u2026")));
+#endif
     POINT cursor;
     GetCursorPos(&cursor);
     // The menu closes when clicked outside only if its window is in front.
@@ -30628,6 +30386,13 @@ void TrayIcon::ShowMenu() {
 }
 
 void TrayIcon::Run(UINT command) {
+#ifdef WINDFALL_STANDALONE
+    if (command == kCmdSkydive) {
+        DiveToggle();
+    } else if (command == kCmdSettings) {
+        dictset::OpenSettingsWindow();
+    }
+#else
     const std::vector<StyleView> all = AllStyles(CurrentConfig());
     if (command >= kCmdStyle && command < kCmdStyle + all.size()) {
         const std::string id = all[command - kCmdStyle].id;
@@ -30648,8 +30413,6 @@ void TrayIcon::Run(UINT command) {
         PostCtl({CtlKind::DictateNow});
     } else if (command == kCmdPasteLast) {
         PostCtl({CtlKind::PasteLast, Mode::Dictate, "", "", true});
-    } else if (command == kCmdSkydive) {
-        DiveToggle();
     } else if (command == kCmdSettings) {
         dictset::OpenSettingsWindow();
     } else if (command == kCmdKey) {
@@ -30657,6 +30420,7 @@ void TrayIcon::Run(UINT command) {
     } else if (command == kCmdReport) {
         ShellExecute(m_hwnd, L"open", kIssueUrl, nullptr, nullptr, SW_SHOWNORMAL);
     }
+#endif
 }
 
 LRESULT CALLBACK TrayIcon::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -30697,6 +30461,7 @@ LRESULT CALLBACK TrayIcon::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 // Glass blur under it). It never takes focus, except while he types into its
 // box, and the mouse goes through it outside its shape.
 
+#ifdef WINDFALL_STANDALONE
 const WCHAR kIslandClass[] = L"SeamlessSkydiveIsland_" WH_MOD_ID;
 const WCHAR kIslandTypeClass[] = L"SeamlessSkydiveType_" WH_MOD_ID;
 const WCHAR kIslandMarkClass[] = L"SeamlessSkydiveMark_" WH_MOD_ID;
@@ -31237,7 +31002,7 @@ bool Island::Create() {
         nullptr, 0, m_round.GetAddressOf());
 
     m_hwnd = CreateWindowEx(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-                            kIslandClass, L"Seamless Dictate Windfall", WS_POPUP, 0, 0, 1, 1,
+                            kIslandClass, L"Windfall", WS_POPUP, 0, 0, 1, 1,
                             nullptr, nullptr, g_module, this);
     if (!m_hwnd) {
         Log(L"Windfall pop-up: CreateWindowEx failed: %u", GetLastError());
@@ -33614,6 +33379,7 @@ LRESULT CALLBACK Island::EditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UIN
     }
     return DefSubclassProc(hwnd, msg, wp, lp);
 }
+#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -33640,11 +33406,13 @@ DWORD WINAPI UiSessionProc(void* restarted) {
         // WhTool_ModUninit may have looked for g_overlayWnd before it was set.
         PostMessage(overlay.Hwnd(), WM_APP_QUIT, 0, 0);
     }
+#ifdef WINDFALL_STANDALONE
     Island island;
     if (!island.Create()) {
         Log(L"Windfall pop-up: not shown this session");
         island.Destroy();
     }
+#endif
     TrayIcon tray;
     bool trayShown = false;
     auto syncTray = [&] {
@@ -33670,6 +33438,7 @@ DWORD WINAPI UiSessionProc(void* restarted) {
     };
     syncTray();
     watchTray();
+#ifndef WINDFALL_STANDALONE
     if (restarted) {
         // Shows a dictation that was already running.
         PostMessage(overlay.Hwnd(), WM_APP_OVERLAY, 0, 0);
@@ -33688,12 +33457,17 @@ DWORD WINAPI UiSessionProc(void* restarted) {
         SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr,
                         ForegroundChanged, 0, 0,
                         WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS);
+#else
+    (void)restarted;
+#endif
     MSG msg;
     while (GetMessage(&msg, nullptr, 0, 0) > 0) {
         if (msg.hwnd == overlay.Hwnd() && msg.message == WM_APP_RELOAD) {
             syncTray();
             watchTray();
+#ifdef WINDFALL_STANDALONE
             island.Reload();
+#endif
         }
         if (trayTimer && !msg.hwnd && msg.message == WM_TIMER && msg.wParam == trayTimer) {
             if (trayShown) {
@@ -33704,10 +33478,12 @@ DWORD WINAPI UiSessionProc(void* restarted) {
             watchTray();
             continue;
         }
+#ifndef WINDFALL_STANDALONE
         if (msg.hwnd == overlay.Hwnd() && msg.message == WM_APP_KEY_WINDOW) {
             dictset::OpenSettingsWindowAt(3);
             continue;
         }
+#endif
         TranslateMessage(&msg);
         DispatchMessage(&msg);
     }
@@ -33720,10 +33496,13 @@ DWORD WINAPI UiSessionProc(void* restarted) {
         tray.Destroy();
         trayShown = false;
     }
+#ifdef WINDFALL_STANDALONE
+    island.Destroy();
+#else
     if (foregroundHook) {
         UnhookWinEvent(foregroundHook);
     }
-    island.Destroy();
+#endif
     overlay.Destroy();
 
     if (SUCCEEDED(com)) {
@@ -33802,6 +33581,7 @@ bool RegisterClasses() {
         UnregisterClass(kTrayClass, g_module);
         return false;
     }
+#ifdef WINDFALL_STANDALONE
     // The Windfall pop-up, its typing box and its click marker (a failure
     // here only leaves the pop-up out).
     WNDCLASSEX islandClass{sizeof(islandClass)};
@@ -33823,6 +33603,7 @@ bool RegisterClasses() {
         !RegisterClassEx(&markClass)) {
         Log(L"RegisterClassEx (Windfall pop-up) failed: %u", GetLastError());
     }
+#endif
     return true;
 }
 
@@ -35034,17 +34815,22 @@ BOOL WhTool_ModInit() {
     if (!g_stopEvent || !RegisterClasses()) {
         return FALSE;
     }
+#ifndef WINDFALL_STANDALONE
     g_ctlThread = CreateThread(nullptr, 0, ControlThreadProc, nullptr, 0, nullptr);
-    g_uiThread = CreateThread(nullptr, 0, UiThreadProc, nullptr, 0, nullptr);
     StartPill();
-    if (!g_ctlThread || !g_uiThread) {
+    if (!g_ctlThread) return FALSE;
+#endif
+    g_uiThread = CreateThread(nullptr, 0, UiThreadProc, nullptr, 0, nullptr);
+    if (!g_uiThread) {
         // (The process exits: nothing to stop.)
         Log(L"CreateThread failed");
         return FALSE;
     }
+#ifdef WINDFALL_STANDALONE
     if (CurrentConfig().skydiveAutoStart) {
         g_dive.Turn(true, true);
     }
+#endif
     return TRUE;
 }
 
@@ -35062,8 +34848,11 @@ void WhTool_ModUninit() {
     SeamlessMenuSkin::Uninit();
     dictset::CloseSettingsWindow();
     g_stopping = true;
+#ifdef WINDFALL_STANDALONE
     g_dive.BeginClose();
+#endif
     SetEvent(g_stopEvent);
+#ifndef WINDFALL_STANDALONE
     if (g_ctlThread) {
         {
             std::lock_guard guard(g_ctlLock);
@@ -35081,7 +34870,11 @@ void WhTool_ModUninit() {
     StopJobs();
     StopSpeaking();
     StopPill();
+    g_dive.Busy(kDiveBusyMic, false);
+    g_dive.Busy(kDiveBusySpeech, false);
+#else
     g_dive.Close();
+#endif
     if (g_uiThread) {
         if (HWND hwnd = g_overlayWnd) {
             PostMessage(hwnd, WM_APP_QUIT, 0, 0);
@@ -35094,9 +34887,11 @@ void WhTool_ModUninit() {
     UnregisterClass(kSettingsClass, g_module);
     UnregisterClass(kTrayClass, g_module);
     UnregisterClass(kGlassClass, g_module);
+#ifdef WINDFALL_STANDALONE
     UnregisterClass(kIslandClass, g_module);
     UnregisterClass(kIslandTypeClass, g_module);
     UnregisterClass(kIslandMarkClass, g_module);
+#endif
     CloseHandle(g_stopEvent);
     g_stopEvent = nullptr;
 }
@@ -35182,26 +34977,6 @@ constexpr UiText kUiTexts[] = {
       L"Также пробовал: ",
       L"यह भी आज़माया: ",
       L"এটিও চেষ্টা করেছি: "}},
-    {{L"Try the next provider when one fails",
-      L"Probar el siguiente proveedor si uno falla",
-      L"Tentar o próximo provedor quando um falhar",
-      L"Essayer le fournisseur suivant en cas d'échec",
-      L"Nächsten Anbieter versuchen, wenn einer ausfällt",
-      L"1 つが失敗したら次のプロバイダーを試す",
-      L"某个提供商失败时尝试下一个",
-      L"Пробовать следующего провайдера при сбое",
-      L"एक के विफल होने पर अगला प्रदाता आज़माएँ",
-      L"একটি ব্যর্থ হলে পরের প্রদানকারী চেষ্টা করুন"}},
-    {{L"If the first provider can't answer (blocked network, wrong key, limit reached), the next connected one in the order below is asked. The card says which one answered. Off, only the first is ever asked.",
-      L"Si el primer proveedor no puede responder (red bloqueada, clave incorrecta, límite alcanzado), se consulta al siguiente conectado en el orden de abajo. La tarjeta indica cuál respondió. Desactivado, solo se consulta al primero.",
-      L"Se o primeiro provedor não conseguir responder (rede bloqueada, chave errada, limite atingido), o próximo conectado na ordem abaixo é consultado. O cartão mostra qual respondeu. Desligado, só o primeiro é consultado.",
-      L"Si le premier fournisseur ne peut pas répondre (réseau bloqué, mauvaise clé, limite atteinte), le suivant connecté dans l'ordre ci-dessous est sollicité. La carte indique lequel a répondu. Désactivé, seul le premier est sollicité.",
-      L"Kann der erste Anbieter nicht antworten (Netzwerk blockiert, falscher Schlüssel, Limit erreicht), wird der nächste verbundene in der Reihenfolge unten gefragt. Die Karte zeigt, wer geantwortet hat. Aus: Es wird nur der erste gefragt.",
-      L"最初のプロバイダーが応答できない場合 (ネットワークのブロック、キーの誤り、上限到達など)、下の順番で次の接続済みプロバイダーに問い合わせます。カードに応答したプロバイダーが表示されます。オフの場合は最初の 1 つだけに問い合わせます。",
-      L"如果第一个提供商无法响应（网络被屏蔽、密钥错误、达到上限），会按下面的顺序询问下一个已连接的提供商。卡片会显示由谁响应。关闭后只询问第一个。",
-      L"Если первый провайдер не может ответить (сеть заблокирована, неверный ключ, достигнут лимит), спрашивается следующий подключённый в порядке ниже. Карточка показывает, кто ответил. Выключено: спрашивается только первый.",
-      L"अगर पहला प्रदाता जवाब नहीं दे पाता (नेटवर्क ब्लॉक, गलत कुंजी, सीमा पूरी), तो नीचे के क्रम में अगले जुड़े प्रदाता से पूछा जाता है। कार्ड बताता है किसने जवाब दिया। बंद होने पर केवल पहले से पूछा जाता है।",
-      L"প্রথম প্রদানকারী উত্তর দিতে না পারলে (নেটওয়ার্ক ব্লক, ভুল কী, সীমা শেষ), নিচের ক্রমে পরের সংযুক্ত প্রদানকারীকে জিজ্ঞাসা করা হয়। কার্ড জানায় কে উত্তর দিয়েছে। বন্ধ থাকলে শুধু প্রথমটিকে জিজ্ঞাসা করা হয়।"}},
     {{L"Stop when I go quiet",
       L"Parar cuando me callo",
       L"Parar quando eu ficar em silêncio",
@@ -38132,26 +37907,6 @@ constexpr UiText kUiTexts[] = {
       L"Вставьте его сюда и сохраните: он сразу будет проверен.",
       L"इसे यहाँ पेस्ट करें और सहेजें: इसकी तुरंत जाँच होती है।",
       L"এখানে পেস্ট করে সংরক্ষণ করুন: সঙ্গে সঙ্গে এটি পরীক্ষা করা হয়।"}},
-    {{L"Google's AI with a generous free tier. Also transcribes audio.",
-      L"La IA de Google con un plan gratis generoso. También transcribe audio.",
-      L"IA do Google com plano grátis generoso. Também transcreve áudio.",
-      L"L'IA de Google avec une offre gratuite généreuse. Transcrit aussi l'audio.",
-      L"Die KI von Google mit großzügigem kostenlosem Kontingent. Transkribiert auch Audio.",
-      L"無料枠が充実した Google の AI。音声の文字起こしもできます。",
-      L"Google 的 AI，免费额度很充足。也能转写音频。",
-      L"ИИ от Google с щедрым бесплатным тарифом. Также распознаёт аудио.",
-      L"उदार निःशुल्क स्तर वाला Google का एआई। ऑडियो भी ट्रांसक्राइब करता है।",
-      L"উদার বিনামূল্যের স্তরসহ Google-এর এআই। অডিওও ট্রান্সক্রাইব করে।"}},
-    {{L"Open Google AI Studio and sign in with your Google account.",
-      L"Abre Google AI Studio e inicia sesión con tu cuenta de Google.",
-      L"Abra o Google AI Studio e entre com sua conta Google.",
-      L"Ouvrez Google AI Studio et connectez-vous avec votre compte Google.",
-      L"Öffnen Sie Google AI Studio und melden Sie sich mit Ihrem Google-Konto an.",
-      L"Google AI Studio を開き、Google アカウントでサインインします。",
-      L"打开 Google AI Studio，使用你的 Google 账户登录。",
-      L"Откройте Google AI Studio и войдите с помощью аккаунта Google.",
-      L"Google AI Studio खोलें और अपने Google खाते से साइन इन करें।",
-      L"Google AI Studio খুলুন এবং আপনার Google অ্যাকাউন্ট দিয়ে সাইন ইন করুন।"}},
     {{L"Click “Create API key”.",
       L"Haz clic en “Create API key”.",
       L"Clique em “Create API key”.",
@@ -38172,26 +37927,6 @@ constexpr UiText kUiTexts[] = {
       L"Выберите существующий проект или создайте новый.",
       L"कोई मौजूदा प्रोजेक्ट चुनें या नया बनाएँ।",
       L"একটি বিদ্যমান প্রকল্প বেছে নিন বা নতুন একটি তৈরি করুন।"}},
-    {{L"Copy the key (starts with AIza) and paste it here.",
-      L"Copia la clave (empieza con AIza) y pégala aquí.",
-      L"Copie a chave (começa com AIza) e cole aqui.",
-      L"Copiez la clé (elle commence par AIza) et collez-la ici.",
-      L"Kopieren Sie den Schlüssel (beginnt mit AIza) und fügen Sie ihn hier ein.",
-      L"キー (AIza で始まります) をコピーして、ここに貼り付けます。",
-      L"复制密钥（以 AIza 开头）并粘贴到这里。",
-      L"Скопируйте ключ (начинается с AIza) и вставьте его сюда.",
-      L"कुंजी कॉपी करें (AIza से शुरू होती है) और यहाँ पेस्ट करें।",
-      L"কী কপি করুন (AIza দিয়ে শুরু হয়) এবং এখানে পেস্ট করুন।"}},
-    {{L"On the free tier Google may use the data you send to improve its products.",
-      L"En el plan gratis Google puede usar los datos enviados para mejorar sus productos.",
-      L"No plano grátis o Google pode usar os dados enviados para melhorar os produtos dele.",
-      L"Avec l'offre gratuite, Google peut utiliser les données que vous envoyez pour améliorer ses produits.",
-      L"Im kostenlosen Kontingent kann Google die gesendeten Daten zur Verbesserung seiner Produkte verwenden.",
-      L"無料枠では、送信したデータが Google の製品改善に使われる場合があります。",
-      L"在免费层级下，Google 可能会使用你发送的数据来改进其产品。",
-      L"На бесплатном тарифе Google может использовать отправляемые данные для улучшения своих продуктов.",
-      L"निःशुल्क स्तर पर Google आपके भेजे गए डेटा का उपयोग अपने उत्पादों को बेहतर बनाने के लिए कर सकता है।",
-      L"বিনামূল্যের স্তরে Google আপনার পাঠানো ডেটা তাদের পণ্য উন্নত করতে ব্যবহার করতে পারে।"}},
     {{L"Access to dozens of models; the ones ending in :free cost nothing.",
       L"Acceso a decenas de modelos; los que terminan en :free no cuestan nada.",
       L"Acesso a dezenas de modelos; os que terminam em :free não custam nada.",
@@ -38772,16 +38507,6 @@ constexpr UiText kUiTexts[] = {
       L"Бесплатно в облаке с Groq",
       L"Groq के साथ क्लाउड में निःशुल्क",
       L"Groq দিয়ে ক্লাউডে বিনামূল্যে"}},
-    {{L"Gemini, OpenRouter, Mistral or OpenAI.",
-      L"Gemini, OpenRouter, Mistral u OpenAI.",
-      L"Gemini, OpenRouter, Mistral ou OpenAI.",
-      L"Gemini, OpenRouter, Mistral ou OpenAI.",
-      L"Gemini, OpenRouter, Mistral oder OpenAI.",
-      L"Gemini、OpenRouter、Mistral、または OpenAI。",
-      L"Gemini、OpenRouter、Mistral 或 OpenAI。",
-      L"Gemini, OpenRouter, Mistral или OpenAI.",
-      L"Gemini, OpenRouter, Mistral या OpenAI।",
-      L"Gemini, OpenRouter, Mistral বা OpenAI।"}},
     {{L"The most accurate and fastest. Creating the key takes a minute.",
       L"Lo más preciso y rápido. Crear la clave toma un minuto.",
       L"O mais preciso e rápido. Criar a chave leva um minuto.",
@@ -39508,7 +39233,7 @@ void Wh_ModAfterInit() {
     };
     PROCESS_INFORMATION pi;
     if (!pCreateProcessInternalW(nullptr, currentProcessPath, commandLine,
-                                 nullptr, nullptr, FALSE, NORMAL_PRIORITY_CLASS,
+                                 nullptr, nullptr, FALSE, NORMAL_PRIORITY_CLASS | CREATE_NO_WINDOW,
                                  nullptr, nullptr, &si, &pi, nullptr)) {
         Wh_Log(L"CreateProcess failed");
         return;
