@@ -2,7 +2,7 @@
 // @id              seamless-snipper
 // @name            Seamless Snipper
 // @description     Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it
-// @version         0.9.9
+// @version         0.9.12
 // @author          DavidHiFi, Jaex, ShareX contributors, Rono
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -34,6 +34,17 @@ read later, like "Discord 4.05 pm.png".
 - A short message on the card when a snip fails, instead of nothing at all.
 - The card and the pills use the same font as the rest of Snipper.
 - A fresh install saves to Pictures\Screenshots instead of a drive that may not exist.
+
+## What's new in 0.9.12
+
+- Magic Pointer's glass stops at the card's rounded edge, so no dark corner shows outside it.
+- Magic Pointer's tray icon and the History page icon now show real symbols instead of an empty box and a triangle.
+- History in Magic Pointer's tray menu opens the History page.
+- The chat count reads "1 chat" when there is one.
+
+## What's new in 0.9.10
+
+- Snipper's glass windows now have the same dark blue-grey tint as the other Seamless windows. They were slightly brown before.
 
 ## What's new in 0.9.9
 
@@ -1081,6 +1092,7 @@ void OpenSettingsWindow();
 void CloseSettingsWindow();
 void OpenSettingsAt(int page);
 constexpr int kSetPointerPage = 6;  // The Magic Pointer page in the sidebar; keep in step with kSetPages.
+constexpr int kSetHistoryPage = 7;  // The History page after it.
 extern std::atomic<HWND> g_settingsWnd;
 HWND RecordingKeyWindow();
 // One tray menu row, handed to the engine's shared menu (Set_TrayMenu in settings-block.cpp).
@@ -9210,7 +9222,7 @@ static void ApplyMaterial(HWND h) {
             AccentPolicy policy{0, 0, 0, 0};
             CompositionData data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
             set(h, &data);
-            const int tint = (int)0x8C11111B;
+            const int tint = (int)0x8C1B1111;  // crust #11111B at 0.55, stored AABBGGRR
             policy = {4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 2, tint, 0};
             set(h, &data);
         }
@@ -10046,7 +10058,7 @@ static void UpdatePointerTray(bool add) {
         g_pointerTrayAdded = false;
         return;
     }
-    HICON icon = MakeTrayIcon(0xEC10);  // The sparkle that marks Magic Pointer.
+    HICON icon = MakeTrayIcon(0xE7C9);  // The pointer symbol of its settings page (Segoe Fluent Icons has no 0xEC10).
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_SNP_TRAY;
     nid.hIcon = icon ? icon : LoadIconW(nullptr, IDI_APPLICATION);
@@ -14305,7 +14317,7 @@ bool g_layersChanged;
 
 int g_styleVersion = 1;
 
-void ConfigurePixelWindow(HWND hwnd, const Color* glass = nullptr);
+void ConfigurePixelWindow(HWND hwnd);
 
 class LayeredWindow {
   public:
@@ -14495,7 +14507,7 @@ void SetDwmAttribute(HWND hwnd, DWORD attribute, const void* value, DWORD size) 
     }
 }
 
-void ConfigurePixelWindow(HWND hwnd, const Color* glass) {
+void ConfigurePixelWindow(HWND hwnd) {
     // A real caption is a normal window: DWM draws the title bar, so its non-client area
     // stays on. Everything else is a layer that draws its own shape.
     const bool caption = (GetWindowLongPtrW(hwnd, GWL_STYLE) & WS_CAPTION) != 0;
@@ -14512,15 +14524,10 @@ void ConfigurePixelWindow(HWND hwnd, const Color* glass) {
         SetDwmAttribute(hwnd, 38 /* DWMWA_SYSTEMBACKDROP_TYPE */, &backdrop, sizeof(backdrop));
     }
     if (auto setAttribute = GetSetWindowCompositionAttribute()) {
-        auto channel = [](float v) { return static_cast<DWORD>(v * 255.0f + 0.5f); };
         // A caption window takes the house tint in the accent itself (crust at 0.55) and
         // the body paints none, so caption and body are one sheet of glass.
-        AccentPolicy policy{caption || glass ? 4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */ : 0, 0,
-                            caption ? static_cast<DWORD>(0x8C11111B)
-                            : glass ? 0x01000000 | channel(glass->b) << 16 |
-                                          channel(glass->g) << 8 | channel(glass->r)
-                                    : 0,
-                            0};
+        AccentPolicy policy{caption ? 4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */ : 0, 0,
+                            caption ? static_cast<DWORD>(0x8C1B1111) : 0, 0};
         WindowCompositionAttributeData data{19 /* WCA_ACCENT_POLICY */, &policy,
                                             sizeof(policy)};
         setAttribute(hwnd, &data);
@@ -14627,6 +14634,86 @@ Color GlassTint(bool dark) {
     return dark ? Rgb(30, 30, 46, g_glassAlpha) : Rgb(249, 249, 252, g_glassAlpha + 0.04f);
 }
 
+// The blur behind a panel that draws its own shape. DWM never rounds a per-pixel layered
+// window, so an accent on the panel itself fills its square corners. This window has one
+// alpha for all of it, which DWM does round, and sits just inside the panel's edge.
+class GlassSheet {
+  public:
+    bool Create() {
+        if (hwnd_) return true;
+        hwnd_ = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE |
+                                    WS_EX_TRANSPARENT,
+                                kLayerWindowClass, L"Magic Pointer", WS_POPUP, 0, 0, 1, 1, nullptr,
+                                nullptr, g_instance, nullptr);
+        if (!hwnd_) return false;
+        rect_ = {0, 0, 1, 1};
+        alpha_ = 0;
+        SetLayeredWindowAttributes(hwnd_, 0, 0, LWA_ALPHA);
+        const BOOL noTransitions = TRUE;
+        SetDwmAttribute(hwnd_, 3 /* DWMWA_TRANSITIONS_FORCEDISABLED */, &noTransitions, sizeof(noTransitions));
+        const DWORD corners = 2;  // DWMWCP_ROUND
+        SetDwmAttribute(hwnd_, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &corners, sizeof(corners));
+        const COLORREF border = 0xFFFFFFFE;  // DWMWA_COLOR_NONE
+        SetDwmAttribute(hwnd_, 34 /* DWMWA_BORDER_COLOR */, &border, sizeof(border));
+        DWM_BLURBEHIND blur{};
+        blur.dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION;
+        blur.fEnable = TRUE;
+        blur.hRgnBlur = CreateRectRgn(0, 0, -1, -1);
+        DwmEnableBlurBehindWindow(hwnd_, &blur);
+        if (blur.hRgnBlur) DeleteObject(blur.hRgnBlur);
+        return true;
+    }
+
+    void Destroy() {
+        if (hwnd_) DestroyWindow(hwnd_);
+        hwnd_ = nullptr;
+    }
+
+    void SetTint(Color tint) {
+        auto setAttribute = GetSetWindowCompositionAttribute();
+        if (!hwnd_ || !setAttribute) return;
+        auto channel = [](float v) { return static_cast<DWORD>(v * 255.0f + 0.5f); };
+        AccentPolicy policy{4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */, 0,
+                            0x01000000 | channel(tint.b) << 16 | channel(tint.g) << 8 | channel(tint.r), 0};
+        WindowCompositionAttributeData data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
+        setAttribute(hwnd_, &data);
+    }
+
+    void Place(int x, int y, int width, int height) {
+        const RECT rect{x, y, x + width, y + height};
+        if (!hwnd_ || EqualRect(&rect, &rect_)) return;
+        rect_ = rect;
+        SetWindowPos(hwnd_, nullptr, x, y, width, height,
+                     SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    }
+
+    void Move(int x, int y) { Place(x, y, rect_.right - rect_.left, rect_.bottom - rect_.top); }
+
+    void SetAlpha(BYTE alpha) {
+        if (!hwnd_ || alpha == alpha_) return;
+        alpha_ = alpha;
+        SetLayeredWindowAttributes(hwnd_, 0, alpha, LWA_ALPHA);
+    }
+
+    void ShowBelow(HWND panel) {
+        if (!hwnd_) return;
+        SetWindowPos(hwnd_, panel, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW);
+        g_layersChanged = true;
+    }
+
+    void Hide() {
+        if (hwnd_ && IsWindowVisible(hwnd_)) ShowWindow(hwnd_, SW_HIDE);
+    }
+
+    HWND Hwnd() const { return hwnd_; }
+
+  private:
+    HWND hwnd_ = nullptr;
+    RECT rect_{};
+    BYTE alpha_ = 0;
+};
+
 class GlassPanel {
   public:
     bool Create(bool activatable, bool clickThrough, PCWSTR className, void* param) {
@@ -14635,6 +14722,9 @@ class GlassPanel {
         }
         if (!underlay_.Hwnd() &&
             !underlay_.Create(true, false, kLayerWindowClass, nullptr)) {
+            return false;
+        }
+        if (!glass_.Create()) {
             return false;
         }
         if (!panel_.Create(clickThrough, activatable, className, param)) {
@@ -14646,6 +14736,7 @@ class GlassPanel {
 
     void Destroy() {
         panel_.Destroy();
+        glass_.Destroy();
         underlay_.Destroy();
     }
 
@@ -14663,10 +14754,15 @@ class GlassPanel {
     float Radius(float scale) const { return g_cornerRadius * scale; }
     BYTE Alpha() const { return panel_.Alpha(); }
 
-    void Present(Surface& content, int x, int y, BYTE alpha = 255) {
+    void Present(Surface& content, int x, int y, float scale, BYTE alpha) {
         x_ = x;
         y_ = y;
         panel_.Present(content, x, y, alpha);
+        // Half the drawn edge in, so the opaque edge hides the glass's own rounding.
+        inset_ = std::max(2, static_cast<int>(lroundf(2 * scale)));  // Two pixels: DWM's rounding is not smoothed, so one left dark dots on the tips.
+        glass_.Place(x + inset_, y + inset_, std::max(1, content.Width() - 2 * inset_),
+                     std::max(1, content.Height() - 2 * inset_));
+        glass_.SetAlpha(alpha);
         underlay_.Move(x - margin_, y - margin_);
     }
 
@@ -14675,7 +14771,10 @@ class GlassPanel {
         underlay_.Present(underlay, x_ - margin, y_ - margin, alpha);
     }
 
-    void SetAlpha(BYTE alpha) { panel_.SetAlpha(alpha); }
+    void SetAlpha(BYTE alpha) {
+        panel_.SetAlpha(alpha);
+        glass_.SetAlpha(alpha);
+    }
     void SetUnderlayAlpha(BYTE alpha) { underlay_.SetAlpha(alpha); }
 
     void Move(int x, int y) {
@@ -14696,6 +14795,7 @@ class GlassPanel {
         if (defer) {
             EndDeferWindowPos(defer);
         }
+        glass_.Move(x + inset_, y + inset_);
         panel_.SetPosition(x, y);
         underlay_.SetPosition(x - margin_, y - margin_);
     }
@@ -14704,14 +14804,16 @@ class GlassPanel {
         x_ = x;
         y_ = y;
         panel_.SetPosition(x, y);
+        glass_.Move(x + inset_, y + inset_);
         underlay_.Move(x - margin_, y - margin_);
     }
 
     void Show(bool activate) {
         panel_.Show(activate);
+        if (OwnSheet()) glass_.ShowBelow(panel_.Hwnd());
         if (underlayEnabled_) {
             underlay_.Show();
-            SetWindowPos(underlay_.Hwnd(), panel_.Hwnd(), 0, 0, 0, 0,
+            SetWindowPos(underlay_.Hwnd(), OwnSheet() ? glass_.Hwnd() : panel_.Hwnd(), 0, 0, 0, 0,
                          SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
     }
@@ -14727,22 +14829,35 @@ class GlassPanel {
 
     void Hide() {
         panel_.Hide();
+        glass_.Hide();
         underlay_.Hide();
     }
 
     bool Visible() const { return panel_.Visible(); }
     HWND Hwnd() const { return panel_.Hwnd(); }
     HWND UnderlayHwnd() const { return underlay_.Hwnd(); }
+    HWND GlassHwnd() const { return glass_.Hwnd(); }
     int X() const { return x_; }
     int Y() const { return y_; }
 
   private:
     void StyleWindow() {
-        const Color tint = GlassTint(dark_);
-        ConfigurePixelWindow(panel_.Hwnd(), backdrop_ == Backdrop::Blur ? &tint : nullptr);
+        ConfigurePixelWindow(panel_.Hwnd());
+        glass_.SetTint(GlassTint(dark_));
+        if (!OwnSheet()) {
+            glass_.Hide();
+        } else if (panel_.Visible()) {
+            glass_.ShowBelow(panel_.Hwnd());
+        }
+    }
+
+    // A panel with a real caption carries the blur itself, so caption and body are one sheet.
+    bool OwnSheet() const {
+        return backdrop_ == Backdrop::Blur && !(GetWindowLongPtrW(panel_.Hwnd(), GWL_STYLE) & WS_CAPTION);
     }
 
     LayeredWindow panel_;
+    GlassSheet glass_;
     LayeredWindow underlay_;
     Backdrop backdrop_ = Backdrop::None;
     bool dark_ = false;
@@ -14750,6 +14865,7 @@ class GlassPanel {
     int x_ = 0;
     int y_ = 0;
     int margin_ = 0;
+    int inset_ = 1;
 };
 
 
@@ -15970,7 +16086,7 @@ class HintPill {
         shownAt_ = now;
         state_ = State::In;
         const POINT pos = Placement(cursor);
-        panel_.Present(content_, pos.x, pos.y, 0);
+        panel_.Present(content_, pos.x, pos.y, scale_, 0);
         panel_.PresentUnderlay(underlay_, margin_, 0);
         panel_.Show(false);
     }
@@ -16038,6 +16154,7 @@ class HintPill {
     double ShownAt() const { return shownAt_; }
     HWND Hwnd() const { return panel_.Hwnd(); }
     HWND UnderlayHwnd() const { return panel_.UnderlayHwnd(); }
+    HWND GlassHwnd() const { return panel_.GlassHwnd(); }
     void Destroy() { panel_.Destroy(); }
 
   private:
@@ -23089,6 +23206,7 @@ class AskCard {
     }
     HWND Hwnd() const { return panel_.Hwnd(); }
     HWND UnderlayHwnd() const { return panel_.UnderlayHwnd(); }
+    HWND GlassHwnd() const { return panel_.GlassHwnd(); }
 
     void OnSettingsChanged(double now) {
         if (!open_) {
@@ -25479,7 +25597,7 @@ class AskCard {
             PresentCaptioned(eased);
             return;
         }
-        panel_.Present(surface_, windowPos_.x, windowPos_.y + rise,
+        panel_.Present(surface_, windowPos_.x, windowPos_.y + rise, scale_,
                        static_cast<BYTE>(eased * 255.0 + 0.5));
 
         const float glow = static_cast<float>(eased) * GlowBreath(now);
@@ -26152,8 +26270,8 @@ void ArrangeLayers() {
     g_layersChanged = false;
     const HWND order[] = {
         g_overlay.Hwnd(),     g_overlay.DimHwnd(), g_ripple.Hwnd(), g_frame.Hwnd(),
-        g_pill.UnderlayHwnd(), g_pill.Hwnd(),       g_card.UnderlayHwnd(),
-        g_card.Hwnd(),
+        g_pill.UnderlayHwnd(), g_pill.GlassHwnd(), g_pill.Hwnd(),
+        g_card.UnderlayHwnd(), g_card.GlassHwnd(), g_card.Hwnd(),
     };
     for (HWND hwnd : order) {
         if (hwnd && IsWindowVisible(hwnd)) {
@@ -27045,6 +27163,7 @@ bool RegisterWindowClasses() {
 
     wc.lpfnWndProc = LayerWndProc;
     wc.lpszClassName = kLayerWindowClass;
+    wc.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));  // Clear glass on the sheet.
     if (!RegisterClassExW(&wc)) {
         return false;
     }
@@ -27228,9 +27347,9 @@ void Dismiss() {
     if (g_messageWindow) PostMessageW(g_messageWindow, WM_APP_DISMISS, 0, 0);
 }
 
-// From Magic Pointer's tray menu. The history work replaces the body with its own view.
+// From Magic Pointer's tray menu.
 void OpenHistory() {
-    snpset::OpenSettingsAt(snpset::kSetPointerPage);  // Where the history settings live.
+    snpset::OpenSettingsAt(snpset::kSetHistoryPage);
 }
 
 bool ShortcutsPaused() { return g_shortcutsPaused.load(); }
@@ -30288,13 +30407,13 @@ static const SetPageInfo kSetPages[] = {
 {L"Drawing", L"The drawing bar, where it sits, and how each tool looks.", 0xE70F},
 {L"Look", L"Selection colors and this window.", 0xE771},
 {L"Magic Pointer", L"Point at anything on screen and ask AI about it, search it or copy its text.", 0xE7C9},
-{L"History", L"Every chat you asked Magic Pointer, kept on this PC.", 0xEA82},
+{L"History", L"Every chat you asked Magic Pointer, kept on this PC.", 0xE81C},
 {L"About", L"Version, credits, support and links.", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
 // About sits apart at the end of the sidebar, as in Seamless Dictate.
 constexpr int kSetAboutPage = kSetPageCount - 1;
-constexpr int kSetHistoryPage = kSetAboutPage - 1;
+static_assert(kSetHistoryPage == kSetAboutPage - 1);
 constexpr float kSetAboutGap = 17;
 
 // All sizes are DIPs; the render target does the scaling.
@@ -31785,6 +31904,7 @@ static void Set_BuildHistoryPage(SetWindow& w, float& y) {
         w.items.push_back(it);
     };
     group(chats.empty() ? L"Chats"
+                        : chats.size() == 1 ? std::wstring(L"1 chat")
                         : (std::to_wstring(chats.size()) + L" chats, newest first"));
     for (const magicptr::HistorySummary& entry : chats) {
         link(entry.title.empty() ? L"(no question)" : entry.title,
