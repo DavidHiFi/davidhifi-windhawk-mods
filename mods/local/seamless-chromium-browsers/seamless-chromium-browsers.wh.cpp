@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.11
+// @version         1.4.14
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,11 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.4.14
+
+- The title strip is glass again. Helium was painting a solid dark title colour over the glass; the mod now keeps that colour off on Helium's main window, so the strip, toolbar and side panel read as one sheet.
+- Helium's window keeps its glass even when the title bar mod is off: the mod opens the main window in the normal drawn mode itself.
 
 ## What's new in 1.4.11
 - Helium's glass is back to the original look: one even sheet of dark
@@ -3021,12 +3026,62 @@ static HRESULT WINAPI DwmExtendFrame_Hook(HWND hwnd, const MARGINS* m) {
     }
     return g_dwmExtendOrig(hwnd, m);
 }
+// 1.4.12: Chromium creates its main frame with WS_EX_NOREDIRECTIONBITMAP.
+// Such a window paints flat and opaque, and the glass sheet never reaches
+// the title strip. Seamless Title Bars used to strip the flag for us; when it
+// is off the strip went black. Strip it here for main frames only (caption,
+// not a child, Chrome_WidgetWin_ class). Pop-ups and their D3D surfaces keep
+// the flag, because they need it for their see-through shadow margin.
+static decltype(&CreateWindowExW) g_heliumOrigCreateWindowExW = nullptr;
+static bool HeliumIsMainFrameCreate(LPCWSTR cls, DWORD style) {
+    if ((style & WS_CHILD) || (style & WS_CAPTION) != WS_CAPTION) return false;
+    wchar_t name[64] = {};
+    if (IS_INTRESOURCE(cls)) {
+        if (!GetClipboardFormatNameW((UINT)(ULONG_PTR)cls, name, 64)) return false;
+        cls = name;
+    }
+    return cls && wcsncmp(cls, L"Chrome_WidgetWin_", 17) == 0;
+}
+static HWND WINAPI HeliumCreateWindowExW_Hook(DWORD exStyle, LPCWSTR cls, LPCWSTR title,
+                                              DWORD style, int x, int y, int w, int h,
+                                              HWND parent, HMENU menu, HINSTANCE inst,
+                                              LPVOID param) {
+    if ((exStyle & WS_EX_NOREDIRECTIONBITMAP) && g_set.acrylic &&
+        HeliumIsMainFrameCreate(cls, style)) {
+        exStyle &= ~WS_EX_NOREDIRECTIONBITMAP;
+        MTRACE_EARLY("glass: main frame made with a drawn surface");
+    }
+    return g_heliumOrigCreateWindowExW(exStyle, cls, title, style, x, y, w, h, parent, menu,
+                                       inst, param);
+}
+
+// 1.4.14: Helium sets its native title strip to the theme's frame colour
+// (Mocha crust) through DWMWA_CAPTION_COLOR, which paints a solid band over
+// the glass sheet. Keep the caption colour at "none" on main glass windows.
+typedef HRESULT(WINAPI* HeliumDwmSetAttr_t)(HWND, DWORD, LPCVOID, DWORD);
+static HeliumDwmSetAttr_t g_heliumDwmSetAttrOrig = nullptr;
+static HRESULT WINAPI HeliumDwmSetAttr_Hook(HWND hwnd, DWORD attr, LPCVOID value, DWORD size) {
+    if (attr == 35 /* DWMWA_CAPTION_COLOR */ && value && size == sizeof(COLORREF) &&
+        g_set.acrylic && !g_set.systemBackdrop && IsHeliumMainGlassWindow(hwnd)) {
+        static const COLORREF none = 0xFFFFFFFEu;
+        if (*(const COLORREF*)value != none) MTRACE_EARLY("glass: title colour kept clear");
+        return g_heliumDwmSetAttrOrig(hwnd, attr, &none, sizeof(none));
+    }
+    return g_heliumDwmSetAttrOrig(hwnd, attr, value, size);
+}
 static void InstallDwmExtendHook() {
     HMODULE dwm = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
     void* f = dwm ? (void*)GetProcAddress(dwm, "DwmExtendFrameIntoClientArea") : nullptr;
     if (f && Wh_SetFunctionHook(f, (void*)DwmExtendFrame_Hook, (void**)&g_dwmExtendOrig)) {
         if (!g_heliumInInit) Wh_ApplyHookOperations();
         MTRACE_EARLY("glass: whole-window frame hook in");
+        void* sa = (void*)GetProcAddress(dwm, "DwmSetWindowAttribute");
+        if (sa && Wh_SetFunctionHook(sa, (void*)HeliumDwmSetAttr_Hook,
+                                     (void**)&g_heliumDwmSetAttrOrig)) {
+            if (!g_heliumInInit) Wh_ApplyHookOperations();
+        } else {
+            MTRACE_EARLY("glass: title colour hook refused");
+        }
     } else {
         MTRACE_EARLY("glass: whole-window frame hook refused");
     }
@@ -3132,6 +3187,11 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
                 : ACCENTPOLICY{ 0, 0, 0, 0 };
             WINDOWCOMPOSITIONATTRDATA data = { 19, &policy, sizeof(policy) };
             wca(hwnd, &data);
+            // 1.4.13: no caption colour, so the native title strip shows the
+            // same sheet. Seamless Title Bars used to do this; without it
+            // Windows painted the strip solid dark over the glass.
+            COLORREF caption = g_set.acrylic ? 0xFFFFFFFEu : 0xFFFFFFFFu;
+            DwmSetWindowAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof(caption));
             MTRACE_EARLY("glass: original accent sheet set");
         } else if (mainWin) {
             ACCENTPOLICY off = { 0, 0, 0, 0 };  // ACCENT_DISABLED
@@ -5926,6 +5986,10 @@ BOOL ModInit() {
     g_dark = ReadDarkTheme() ? 1 : 0;
     g_stopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     if (IsBrowserProcess()) InstallDwmExtendHook();
+    if (IsBrowserProcess() &&
+        !Wh_SetFunctionHook((void*)CreateWindowExW, (void*)HeliumCreateWindowExW_Hook,
+                            (void**)&g_heliumOrigCreateWindowExW))
+        Wh_Log(L"glass: could not hook window creation");
     StartModThread(BackdropThread);
     StartModThread(IconThread);
     if (IsBrowserProcess()) {
