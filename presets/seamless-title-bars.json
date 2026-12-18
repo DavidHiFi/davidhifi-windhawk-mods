@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-title-bars",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "SettingsChangeTime": 1797587235,
         "basicFrames.enabled": 0,

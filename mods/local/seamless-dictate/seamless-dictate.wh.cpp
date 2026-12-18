@@ -3529,8 +3529,10 @@ struct Config {
     std::string skydiveHotkey = "Ctrl+Alt+H";
     bool skydiveAutoStart = false;
     std::string skydiveExe = "%LOCALAPPDATA%\\SeamlessSkydive\\bin\\seamless-skydive.exe";
-    // always, busy (hidden while it only listens) or never.
-    std::string skydiveShow = "always";
+    // always, busy (hidden while it only listens) or never. Busy by default:
+    // he asked for fewer pop-ups, and the pill still shows whenever it hears
+    // him or works (and stays while the open view is open).
+    std::string skydiveShow = "busy";
     // top-left, top, top-right or bottom.
     std::string skydivePlace = "top";
     // Same choices as overlayDisplay.
@@ -6801,6 +6803,24 @@ bool IsAudioRouter(DWORD pid) {
     return false;
 }
 
+// The owner's own Skydive helper (the program behind the pop-up): its
+// microphone use is not another app's. Its file name is fixed by the
+// contract (seamless-skydive.exe), wherever it was installed.
+bool IsSkydiveHelper(DWORD pid) {
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!process) return false;
+    WCHAR path[32768]; DWORD len = ARRAYSIZE(path);
+    bool found = QueryFullProcessImageNameW(process, 0, path, &len) != FALSE;
+    CloseHandle(process);
+    if (!found) return false;
+    std::wstring name(path, len);
+    while (!name.empty() && name.back() == L'\0') name.pop_back();
+    name = Lower(name);
+    const size_t slash = name.find_last_of(L"\\/");
+    return name.compare(slash == std::wstring::npos ? 0 : slash + 1, std::wstring::npos,
+                        L"seamless-skydive.exe") == 0;
+}
+
 // Other apps recording from this same microphone right now ("Teams, Discord"). Privacy can't
 // mute them: their session is on Dictate's own microphone, so muting it would silence Dictate.
 std::wstring AppsSharingMic(IMMDevice* device) {
@@ -6820,7 +6840,8 @@ std::wstring AppsSharingMic(IMMDevice* device) {
         DWORD pid = 0;
         if (FAILED(sessions->GetSession(j, ctl.GetAddressOf())) || FAILED(ctl.As(&ctl2)) ||
             FAILED(ctl->GetState(&active)) || active != AudioSessionStateActive ||
-            FAILED(ctl2->GetProcessId(&pid)) || !pid || pid == GetCurrentProcessId() || IsAudioRouter(pid))
+            FAILED(ctl2->GetProcessId(&pid)) || !pid || pid == GetCurrentProcessId() || IsAudioRouter(pid) ||
+            IsSkydiveHelper(pid))
             continue;
         HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
         if (!process) continue;
@@ -11105,10 +11126,14 @@ void StopRecording() {
               L"padrão."));
     }
     if (const std::wstring apps = g_session->recorder->PrivacyGap(); !apps.empty()) {
+        // (The owner's own Skydive helper is left out of the list: it is not
+        // another app. See IsSkydiveHelper.)
         job->warnings.push_back(
-            T(L"Mic privacy couldn't mute ", L"A privacidade do microfone não silenciou ") + apps +
-            T(L": it records from the same microphone as Dictate. Pick another microphone under Speech.",
-              L": ele grava do mesmo microfone que o Dictate. Escolha outro microfone em Transcrição."));
+            T(L"These apps use Dictate's microphone, so they can't be muted while you dictate: ",
+              L"Estes apps usam o microfone do Dictate, então não podem ser silenciados "
+              L"enquanto você dita: ") +
+            apps + T(L". Pick a different microphone under Speech.",
+                     L". Escolha outro microfone em Transcrição."));
     }
     if (g_session->recorder->Failed()) {
         job->warnings.push_back(
@@ -15618,10 +15643,13 @@ void Overlay::Layout() {
             m_processingLabel = label;
         }
             // The label and cancel (Esc is the other apps' while processing).
-            target.w = kPadLeft + kWaveW + 12 +
-                       TextWidth(m_processingLabel,
-                                 Format(13, false, DWRITE_FONT_WEIGHT_MEDIUM)) +
-                       12 + 30 + 9;
+            // (A long provider name never makes the row wider than the screen:
+            // the label is cut with an ellipsis instead.)
+            target.w = std::min(kPadLeft + kWaveW + 12 +
+                                    TextWidth(m_processingLabel,
+                                              Format(13, false, DWRITE_FONT_WEIGHT_MEDIUM)) +
+                                    12 + 30 + 9,
+                                kWindowW - 2 * kMargin);
             target.h = kRowH;
             target.radius = kRowH / 2 + 1;
             m_hits.push_back({D2D1::RectF(target.w - 9 - 30, 12, target.w - 9, 42), Hit::Cancel});
@@ -15679,13 +15707,15 @@ void Overlay::LayoutDone() {
     m_warnH = 0;
     if (!warning.empty()) {
         m_warnY = y;
+        // (Four lines: a warning with the app list in it is long, and two
+        // lines cut it at the end.)
         m_warnText = MakeLayout(
             warning, Format(12, false, DWRITE_FONT_WEIGHT_NORMAL, false, true),
-            right - left, 17 * 2);
+            right - left, 17 * 4);
         if (m_warnText) {
             DWRITE_TEXT_METRICS metrics{};
             m_warnText->GetMetrics(&metrics);
-            m_warnH = std::min(metrics.height, 34.0f);
+            m_warnH = std::min(metrics.height, 68.0f);
         }
         y += m_warnH + 8;
     }
@@ -15729,8 +15759,12 @@ void Overlay::LayoutDone() {
     float x = left;
     for (size_t i = 0; i < m_chips.size(); i++) {
         Chip& chip = m_chips[i];
-        const float w = TextWidth(chip.label, chipFont) + 24 +
-                        (chip.icon.empty() ? 0 : 19) + (chip.flag.empty() ? 0 : 23);
+        // (Never past the card's edge: a long style name's chip stops at it
+        // and its label gets the format's ellipsis.)
+        const float w = std::min(TextWidth(chip.label, chipFont) + 24 +
+                                     (chip.icon.empty() ? 0 : 19) +
+                                     (chip.flag.empty() ? 0 : 23),
+                                 right - left);
         if (x > left && x + w > right) {
             x = left;
             y += 28 + 6;
@@ -16563,27 +16597,50 @@ void Overlay::DrawDone() {
     DrawText(title, titleFont,
              D2D1::RectF(left + 28, headerMiddle - 10, left + 28 + titleW, headerMiddle + 10),
              p.text);
-    std::wstring meta;
+    // What was applied, the app and the provider, on one line beside the
+    // title. The line shares the header with the title and the close button,
+    // so it gets what is left; the app name matters most, so a line too long
+    // for it drops the provider first (it used to be sliced at the card's
+    // edge, "… · Go…").
+    std::wstring main;
     if (busy) {
-        meta = T(L"Rewriting…", L"Reescrevendo…");
+        main = T(L"Rewriting…", L"Reescrevendo…");
     } else if (m_showOriginal) {
-        meta = r.command ? T(L"Selected text", L"Texto selecionado")
+        main = r.command ? T(L"Selected text", L"Texto selecionado")
                          : T(L"Showing the original", L"Mostrando o original");
     } else if (!r.target.empty()) {
-        meta = Printf(T(L"Translated to %s", L"Traduzido para %s"),
+        main = Printf(T(L"Translated to %s", L"Traduzido para %s"),
                       LanguageName(r.target).c_str());
     } else {
-        meta = StyleLabel(CurrentConfig(), r.styleId);
+        main = StyleLabel(CurrentConfig(), r.styleId);
     }
-    if (!r.appName.empty() && !busy) {
-        meta += L" · " + r.appName;
+    const std::wstring app = busy ? std::wstring() : r.appName;
+    const std::wstring provider = !busy && !m_showOriginal ? r.provider : std::wstring();
+    auto join = [](std::initializer_list<std::wstring> parts) {
+        std::wstring out;
+        for (const std::wstring& part : parts) {
+            if (part.empty()) continue;
+            out += (out.empty() ? L"" : L" · ") + part;
+        }
+        return out;
+    };
+    IDWriteTextFormat* metaFont = Format(12);
+    const float metaX = left + 28 + titleW + 8;
+    const float metaW = std::max(24.0f, m_to.w - 44 - metaX);
+    auto fits = [&](const std::wstring& text) {
+        return TextWidth(text, metaFont) <= metaW;
+    };
+    std::wstring meta = join({main, app, provider});
+    if (!fits(meta)) {
+        meta = join({main, app});
+        if (!fits(meta) && !app.empty()) {
+            // The app name alone: the last thing to go (cut by the format's
+            // ellipsis only if even it is too long).
+            meta = app;
+        }
     }
-    if (!r.provider.empty() && !m_showOriginal && !busy) {
-        meta += L" · " + r.provider;
-    }
-    DrawText(meta, Format(12),
-             D2D1::RectF(left + 28 + titleW + 8, headerMiddle - 9, m_to.w - 44,
-                         headerMiddle + 9),
+    DrawText(meta, metaFont,
+             D2D1::RectF(metaX, headerMiddle - 9, m_to.w - 44, headerMiddle + 9),
              busy ? p.text : p.text2);
     // The text (dimmed while a chip is applied).
     if (m_mainText) {
@@ -22867,7 +22924,7 @@ static const SetPageInfo kSetPages[] = {
 {L"Setup", L"Connect a provider, pick your shortcut and try it.", 0xE7C1},
 {L"Lists", L"", 0xE8A5},
 {L"History", L"", 0xE81C},
-{L"Skydive", L"Turn it on and say what you want. It reads your voice on this PC and works through the agent you pick.", 0xE99A},
+{L"Skydive", L"Press Ctrl+Alt+H to turn it on and say what you want. It reads your voice on this PC and works through the agent you pick.", 0xE99A},
 {L"About", L"", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
@@ -26189,8 +26246,16 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         place(0, rise);
         cp.Text(w.fTitle.get(), kSetPages[w.page].name, {w.contentX, 36, w.contentX + w.contentW, 72}, mocha::text);
         place(1, rise);
-        if (kSetPages[w.page].intro && *kSetPages[w.page].intro)
-            cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
+        if (kSetPages[w.page].intro && *kSetPages[w.page].intro) {
+            // (Its own height, not a fixed 40: a long intro wraps instead of
+            // being cut below its box.)
+            const float introW = std::min(w.contentW, kSetMaxW);
+            const float introH =
+                std::ceil(Set_TextH(w.fIntro.get(), kSetPages[w.page].intro, introW));
+            cp.Text(w.fIntro.get(), kSetPages[w.page].intro,
+                    {w.contentX, 76, w.contentX + introW, 76 + std::max(40.0f, introH)},
+                    mocha::subtext0);
+        }
         for (size_t i = 0; i < w.items.size(); i++) {
             const SetItem& it = w.items[i];
             if (it.y + it.h < w.scrollY - 20 || it.y > w.scrollY + viewH + 20) continue;
@@ -28848,8 +28913,11 @@ static void Dict_AddSkydiveFields(std::vector<SetField>& fields) {
     add(K::Text, L"skydiveExe", L"Helper program",
         L"Where seamless-skydive.exe is. Keep the default unless you moved it.",
         L"%LOCALAPPDATA%\\SeamlessSkydive\\bin\\seamless-skydive.exe");
-    add(K::Choice, L"skydiveShow", L"Show the pop-up", L"The small pill at the top of the screen.", L"always", 0, 0,
-        {{L"always", L"Whenever Skydive is on"}, {L"busy", L"Only when it hears you or works"},
+    add(K::Choice, L"skydiveShow", L"Show the pop-up",
+        L"The small pill at the top of the screen. Only while busy keeps it out of the way at rest; "
+        L"the open view stays while it is open.",
+        L"busy", 0, 0,
+        {{L"always", L"Whenever Skydive is on"}, {L"busy", L"Only while it hears you or works"},
          {L"never", L"Never (problems still show)"}});
     add(K::Choice, L"skydivePlace", L"Where", L"You can also drag it.", L"top", 0, 0,
         {{L"top", L"Top centre"}, {L"top-left", L"Top left"}, {L"top-right", L"Top right"},
@@ -28906,7 +28974,7 @@ static void Dict_AddSkydiveFields(std::vector<SetField>& fields) {
     add(K::Check, L"dive:sounds", L"Sounds", L"A short chime when it hears you and when it finishes.", L"1");
     add(K::Check, L"dive:pause_media", L"Lower other sound",
         L"While it listens to you and while it speaks.", L"1");
-    add(K::Check, L"dive:speak_replies", L"Say replies out loud", L"Off: replies only show in the pop-up.", L"1");
+    add(K::Check, L"dive:speak_replies", L"Say replies out loud", L"Off: replies only show in the pop-up.", L"0");
     add(K::Number, L"dive:end_silence_ms", L"Pause that ends a request", L"Milliseconds of quiet after you stop speaking.",
         L"1000", 400, 3000);
     add(K::Number, L"dive:follow_up_seconds", L"Follow-up listening",
@@ -29817,7 +29885,13 @@ static void Dict_BuildSkydivePage(SetWindow& w, float& y) {
         it.sub = sub;
         it.url = url;
         it.y = y;
-        it.h = std::max(56.0f, 30 + Set_TextH(w.fHint.get(), sub, w.contentW - kSetRowPad - 50) + 10);
+        // (The drawing starts the words after the link's icon and puts the sub
+        // line under the label: the height fits both at the widths they are
+        // really given, so neither is cut at the bottom.)
+        const float textW = w.contentW - Set_LinkTextX(it) - 50;
+        const float labelH = std::max(21.0f, std::ceil(Set_TextH(w.fLabel.get(), text, textW)));
+        const float subH = Set_TextH(w.fHint.get(), sub, textW);
+        it.h = std::max(56.0f, 9 + labelH + subH + 8);
         y += it.h + kSetRowGap;
         firstGroup = false;
         w.items.push_back(it);
@@ -30880,12 +30954,26 @@ std::string IslandWithOffset(const std::string& all, const std::string& device, 
     return out;
 }
 
-// A game, a film or a presentation fills the screen.
+// A game, a film or a presentation fills the screen: the app in front has a
+// window over its whole monitor.
+// (Windows' own "busy" state is not used: it also says busy when nothing fills
+// the screen - a stuck setting or a background full-screen window - and that
+// hid the pop-up for good. See Island::Want.)
 bool IslandFullScreen() {
-    QUERY_USER_NOTIFICATION_STATE state{};
-    return SUCCEEDED(SHQueryUserNotificationState(&state)) &&
-           (state == QUNS_BUSY || state == QUNS_RUNNING_D3D_FULL_SCREEN ||
-            state == QUNS_PRESENTATION_MODE);
+    const HWND window = GetForegroundWindow();
+    if (!IsAppWindow(window) || !IsWindowVisible(window) || IsIconic(window) ||
+        IsZoomed(window)) {
+        // (A maximised window is not full screen, even with the taskbar
+        // hidden, which lets it reach the monitor's edge.)
+        return false;
+    }
+    RECT rect{};
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    return GetWindowRect(window, &rect) &&
+           GetMonitorInfo(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &info) &&
+           rect.left <= info.rcMonitor.left && rect.top <= info.rcMonitor.top &&
+           rect.right >= info.rcMonitor.right && rect.bottom >= info.rcMonitor.bottom;
 }
 
 // Heard to done: he is using it.

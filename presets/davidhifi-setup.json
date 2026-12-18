@@ -210,6 +210,37 @@
       }
     },
     {
+      "id": "local@reaper",
+      "enabled": true,
+      "settings": {
+        "accentColor": "#EBA0AC",
+        "animationSpeed": "global",
+        "candidate_count": 8,
+        "disable_alt": 0,
+        "disable_confirmation": 0,
+        "disable_ctrl": 0,
+        "disable_dark_ui": 0,
+        "flyoutAnimation": 1,
+        "fontScale": 100,
+        "glassStrength": 55,
+        "kill_key": "F4",
+        "kill_mode": "foreground",
+        "live_poll_ms": 2000,
+        "live_update_default": 1,
+        "protected_apps": "explorer.exe, windhawk.exe, taskmgr.exe, conhost.exe, lsass.exe, csrss.exe, wininit.exe, services.exe, winlogon.exe, dwm.exe",
+        "rememberSort": 1,
+        "require_shift": 0,
+        "require_win": 0,
+        "rowHeight": 34,
+        "sample_ms": 1000,
+        "show_result_summary": 1,
+        "super_cpu_weight": 45,
+        "super_disk_weight": 25,
+        "super_memory_weight": 10,
+        "super_pagefault_weight": 20
+      }
+    },
+    {
       "id": "local@seamless-apps",
       "enabled": true,
       "settings": {
@@ -1093,7 +1124,7 @@
     },
     {
       "id": "local@seamless-dictate",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "caretBlink": 1,
         "caretBottom": "#CDD6F4",
@@ -2111,7 +2142,7 @@
     },
     {
       "id": "local@seamless-file-indexer",
-      "enabled": true,
+      "enabled": false,
       "settings": {
         "allow_literal_operators": 0,
         "allow_round_brackets": 1,
@@ -5361,7 +5392,7 @@
     },
     {
       "id": "local@seamless-title-bars",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "SettingsChangeTime": 1797587235,
         "basicFrames.enabled": 0,

@@ -1,12 +1,12 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-18T19:21:34+08:00",
+  "generatedAt": "2026-12-18T19:34:05+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
-    "mods": 48,
+    "mods": 49,
     "enabled": 44,
-    "local": 42
+    "local": 43
   },
   "mods": [
     {
@@ -216,7 +216,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-dictate/seamless-dictate.wh.cpp",
-      "enabled": true,
+      "enabled": false,
       "category": "Tools"
     },
     {
@@ -267,7 +267,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-file-indexer/seamless-file-indexer.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@seamless-file-unlocker",
@@ -367,7 +367,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-title-bars/seamless-title-bars.wh.cpp",
-      "enabled": false,
+      "enabled": true,
       "category": "Windows and menus"
     },
     {
@@ -448,7 +448,7 @@
       "name": "Seamless Wobbly Windows",
       "author": "DavidHiFi, HeyJeay, HaVeN80, lalimatyus",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.2.31",
+      "version": "1.2.32",
       "license": "GPL-3.0-or-later",
       "origin": "local",
       "upstream": "",
@@ -603,6 +603,18 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-scrawling/seamless-scrawling.wh.cpp",
+      "enabled": true
+    },
+    {
+      "id": "local@reaper",
+      "name": "Reaper",
+      "author": "DavidHiFi, Math Shamenson",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.0.0",
+      "license": "MIT",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/reaper/reaper.wh.cpp",
       "enabled": true
     }
   ]
