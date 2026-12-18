@@ -1424,7 +1424,7 @@
         "statusMetadata.cacheEvictCount": 10,
         "statusMetadata.enabled": 1,
         "styler.backgroundTranslucentEffect": "acrylic",
-        "styler.backgroundTranslucentEffectRegion": "explorerFrame",
+        "styler.backgroundTranslucentEffectRegion": "",
         "styler.columnHeaderHover": "#313244",
         "styler.columnHeaderPressed": "#45475A",
         "styler.controlStyles[0].styles[0]": "Visibility=Collapsed",
