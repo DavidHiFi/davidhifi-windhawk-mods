@@ -1,21 +1,21 @@
-# Contributing to Seamless Workshop
+# Contributing to DavidHiFi's Windhawk mods
 
 Thanks for helping. Bug reports, ideas and pull requests are all welcome.
 
 ## Reporting a bug
 
-[Open an issue](https://github.com/DavidHiFi/seamless-workshop/issues/new) and include:
+[Open an issue](https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new) and include:
 
 - what you did, what you expected and what happened instead
 - the mod's name and version, your Windhawk version and your Windows build (`winver`)
 - a screenshot, and any error Windhawk shows when it compiles or loads the mod
-- for the install scripts, the full text PowerShell printed
+- for `Update-Windhawk.ps1`, the full text PowerShell printed
 
 Mods that break after a Windows or Windhawk update are the most useful reports.
 
 ## Suggesting a feature
 
-Open an issue that says what you want the mod or the Workshop to do and why. A screenshot or mock-up helps.
+Open an issue that says what you want the mod to do and why. A screenshot or mock-up helps.
 
 ## Sending a pull request
 
@@ -25,7 +25,7 @@ Open an issue that says what you want the mod or the Workshop to do and why. A s
 4. Test it on your own PC, bump `@version` and update the mod's readme if behaviour changed.
 5. Keep each pull request to one mod and one change, and say how you tested it.
 
-The two root scripts must keep working in Windows PowerShell 5.1. Run `Update-Windhawk.ps1 -SelfTest` and `Install-SeamlessWorkshop.ps1 -Check` before you push. Never add a way to skip their download checks.
+`Update-Windhawk.ps1` must keep working in Windows PowerShell 5.1. Run `Update-Windhawk.ps1 -SelfTest` before you push. Never add a way to skip its download checks.
 
 Leave `mods/catalog/`, `settings/`, `presets/`, `manifest.json` and `feed.json` alone. The publisher writes them.
 

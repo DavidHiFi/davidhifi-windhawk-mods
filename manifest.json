@@ -1,12 +1,12 @@
 {
-  "name": "seamless-workshop",
+  "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
   "generatedAt": "2026-12-18T10:06:32+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
-    "mods": 48,
-    "enabled": 45,
-    "local": 42
+    "mods": 47,
+    "enabled": 44,
+    "local": 41
   },
   "mods": [
     {
@@ -455,19 +455,6 @@
       "source": "mods/local/seamless-wobbly-windows/seamless-wobbly-windows.wh.cpp",
       "enabled": true,
       "category": "Windows and menus"
-    },
-    {
-      "id": "local@seamless-workshop",
-      "name": "Seamless Workshop",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.7.6",
-      "license": "MIT",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-workshop/seamless-workshop.wh.cpp",
-      "enabled": true,
-      "category": "Tools"
     },
     {
       "id": "local@simple-window-switcher-plus",

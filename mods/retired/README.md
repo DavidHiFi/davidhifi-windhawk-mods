@@ -33,6 +33,7 @@ library. Their last sources stay here so old links and forks keep working.
 | [Seamless Taskbar Utilities](seamless-taskbar-utilities) | [Seamless Taskbar](../local/seamless-taskbar), its Utilities module |
 | [Seamless Tray Drawer](seamless-tray-drawer) | [Seamless Taskbar](../local/seamless-taskbar), its Tray drawer module |
 | [Seamless UniGetUI](seamless-unigetui) | Seamless Apps |
+| [Seamless Workshop](seamless-workshop) | [Windhawk Enhanced Styler](../local/windhawk-enhanced-styler), its Extra tab. The old changelog and release notes stay in this folder |
 | [Settings Styler Plus](settings-styler-plus) | [Seamless Settings Styler](../local/seamless-settings-styler), the same themes and more |
 | [Shell Font Changer Plus](shell-font-changer-plus) | Seamless Look |
 | [Taskbar AI Usage Plus](taskbar-ai-usage-plus) | [Seamless Taskbar](../local/seamless-taskbar), its AI usage module |

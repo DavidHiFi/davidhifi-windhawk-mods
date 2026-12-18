@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="media/social-preview.png" alt="Seamless Workshop: install, update and set up DavidHiFi's Windhawk mods" width="100%">
+<img src="media/previews/seamless-taskbar.png" alt="The DavidHiFi taskbar: system readouts on the left, pinned apps in the middle, tray and clock on the right" width="100%">
 
-# Seamless Workshop
+# DavidHiFi's Windhawk mods
 
-**Every DavidHiFi Windhawk mod for Windows 11, in one window that installs, updates and removes them.**
+**Windhawk mods for Windows 11 that give the taskbar, Explorer, windows and apps one Catppuccin Mocha look.**
 
 <h6>
   <a href="#install">Install</a>
@@ -13,61 +13,56 @@
   ·
   <a href="https://discord.gg/PETWgTfS9x">Discord</a>
   ·
-  <a href="https://github.com/DavidHiFi/seamless-workshop/releases">Releases</a>
+  <a href="https://github.com/DavidHiFi/davidhifi-windhawk-mods/releases">Releases</a>
 </h6>
 
 <img src="https://raw.githubusercontent.com/DavidHiFi/.github/main/assets/mocha-bar.svg" width="100%" height="6" alt="">
 
 <br><br>
 
-<a href="https://github.com/DavidHiFi/seamless-workshop/stargazers"><img src="https://img.shields.io/github/stars/DavidHiFi/seamless-workshop?style=for-the-badge&label=stars&colorA=313244&colorB=b4befe&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij48cGF0aCBkPSJNMjM1LjI0LDg0LjM4bC0yOC4wNiwyMy42OCw4LjU2LDM1LjM5YTEzLjM0LDEzLjM0LDAsMCwxLTUuMDksMTMuOTEsMTMuNTQwLDEzLjU0MCwwLDAsMS0xNSwuNjlMMTY0LDEzOWwtMzEuNjUsMTkuMDZhMTMuNTEsMTMuNTEsMCwwLDEtMTUtLjY5LDEzLjMyLDEzLjMyMCwwLDAsMS01LjEtMTMuOTFsOC41Ni0zNS4zOUw5Mi43Niw4NC4zOGExMy4zOSwxMy4zOSwwLDAsMSw3LjY2LTIzLjU4bDM2Ljk0LTIuOTIwLDE0LjIxLTMzLjY2YTEzLjUxLDEzLjUxLDAsMCwxLDI0Ljg2LDBsMTQuMjEsMzMuNjYsMzYuOTQsMi45MmExMy4zOSwxMy4zOSwwLDAsMSw3LjY2LDIzLjU4Wk04OC4xMSwxMTEuODlhOCw4LDAsMCwwLTExLjMyLDBMMTguMzQsMTcwLjM0YTgsOCwwLDAsMCwxMS4zMiwxMS4zMmw1OC40NS01OC40NUE4LDgsMCwwLDAsODguMTEsMTExLjg5Wm0tLjUsNjEuMTlMMzQuMzQsMjI2LjM0YTgsOCwwLDAsMCwxMS4zMiwxMS4zMmw1My4yNi01My4yN2E4LDgsMCwwLDAtMTEuMzEtMTEuMzFabTczLTEtNTQuMjksNTQuMjhhOCw4LDAsMCwwLDExLjMyLDExLjMyMGw1NC4yOC01NC4yOGE4LDgsMCwwLDAtMTEuMzEtMTEuMzJaIiBzdHlsZT0iZmlsbDojQ0RENkY0OyIvPjwvc3ZnPg==" alt="GitHub stars"></a>
-<a href="https://github.com/DavidHiFi/seamless-workshop/releases/latest"><img src="https://img.shields.io/github/v/release/DavidHiFi/seamless-workshop?style=for-the-badge&label=release&colorA=313244&colorB=a6e3a1&logo=github&logoColor=cdd6f4" alt="Latest release"></a>
-<a href="https://github.com/DavidHiFi/seamless-workshop/releases"><img src="https://img.shields.io/github/downloads/DavidHiFi/seamless-workshop/total?style=for-the-badge&label=downloads&colorA=313244&colorB=89b4fa&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij48cGF0aCBkPSJNMjI0LDE0NHY2NGE4LDgsMCwwLDEtOCw4SDQwYTgsOCwwLDAsMS04LThWMTQ0YTgsOCwwLDAsMSwxNiwwdjU2SDIwOFYxNDRhOCw4LDAsMCwxLDE2LDBabS0xMDEuNjYsNS42NmE4LDgsMCwwLDAsMTEuMzIsMGw0MC00MGE4LDgsMCwwLDAtMTEuMzItMTEuMzJMMTM2LDEyNC42OVYzMmE4LDgsMCwwLDAtMTYsMHY5Mi42OUw5My42Niw5OC4zNGE4LDgsMCwwLDAtMTEuMzIsMTEuMzJaIiBzdHlsZT0iZmlsbDojQ0RENkY0OyIvPjwvc3ZnPg==" alt="Total downloads"></a>
+<a href="https://github.com/DavidHiFi/davidhifi-windhawk-mods/stargazers"><img src="https://img.shields.io/github/stars/DavidHiFi/davidhifi-windhawk-mods?style=for-the-badge&label=stars&colorA=313244&colorB=b4befe&logo=github&logoColor=cdd6f4" alt="GitHub stars"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/DavidHiFi/davidhifi-windhawk-mods?style=for-the-badge&label=license&colorA=313244&colorB=a6e3a1&logo=github&logoColor=cdd6f4" alt="License"></a>
+<a href="https://github.com/DavidHiFi/davidhifi-windhawk-mods/releases"><img src="https://img.shields.io/github/downloads/DavidHiFi/davidhifi-windhawk-mods/total?style=for-the-badge&label=downloads&colorA=313244&colorB=89b4fa&logo=github&logoColor=cdd6f4" alt="Total downloads"></a>
 <br>
 <a href="https://discord.gg/PETWgTfS9x"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Fv10%2Finvites%2FPETWgTfS9x%3Fwith_counts%3Dtrue&query=%24.approximate_presence_count&suffix=%20online&label=chat&style=for-the-badge&colorA=313244&color=cba6f7&logo=discord&logoColor=cdd6f4" alt="People online in the Discord server"></a>
 <img src="https://img.shields.io/badge/platform-Windows%2011-fab387?style=for-the-badge&colorA=313244&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iI0NERDZGNCIgZD0iTTMgM2g4LjV2OC41SDN6TTEyLjUgM0gyMXY4LjVoLTguNXpNMyAxMi41aDguNVYyMUgzek0xMi41IDEyLjVIMjFWMjFoLTguNXoiLz48L3N2Zz4=" alt="Platform: Windows 11">
-<a href="https://github.com/DavidHiFi/seamless-workshop/releases/latest"><img src="https://img.shields.io/badge/scanned-VirusTotal-94e2d5?style=for-the-badge&colorA=313244&logo=virustotal&logoColor=cdd6f4" alt="Every release file is scanned on VirusTotal and listed with its SHA-256 checksum"></a>
+<a href="https://github.com/DavidHiFi/davidhifi-windhawk-mods/releases"><img src="https://img.shields.io/badge/scanned-VirusTotal-94e2d5?style=for-the-badge&colorA=313244&logo=virustotal&logoColor=cdd6f4" alt="Every release file is scanned on VirusTotal and listed with its SHA-256 checksum"></a>
 
 <br><br>
 
-<p>One setup program sets it up. After that it keeps itself, your mods and their settings up to date.</p>
+<p>Every mod's source, my settings for it and the feed that keeps them updated live here. Windhawk Enhanced Styler's Extra tab installs and updates them for you.</p>
 
-<a href="https://github.com/DavidHiFi/seamless-workshop/releases/latest"><img src="https://img.shields.io/badge/download-latest%20release-a6e3a1?style=for-the-badge&colorA=313244&logo=github&logoColor=cdd6f4" alt="Download the latest release" height="40"></a>
+<a href="#install"><img src="https://img.shields.io/badge/install-the%20mods-a6e3a1?style=for-the-badge&colorA=313244&logo=github&logoColor=cdd6f4" alt="Install the mods" height="40"></a>
 <a href="https://discord.gg/PETWgTfS9x"><img src="https://img.shields.io/badge/join%20the%20discord-Davey%20Jones'%20Locker-b4befe?style=for-the-badge&colorA=313244&logo=discord&logoColor=cdd6f4" alt="Join the Discord server" height="40"></a>
 
 <br><br>
 
-<img src="media/previews/seamless-workshop.png" alt="The Mods page: a grid of DavidHiFi's mods, each with an on and off switch, Details and Settings buttons" width="100%">
+<img src="media/previews/windhawk-enhanced-styler.png" alt="Windhawk themed by Windhawk Enhanced Styler: rounded Mocha cards for installed and featured mods" width="100%">
 
 </div>
 
 ## Install
 
-1. Download `SeamlessWorkshop-Setup.exe` from the [latest release](https://github.com/DavidHiFi/seamless-workshop/releases/latest) and run it. Press **Install** and allow the Windows admin prompt once. The program is not signed, so Windows may warn about it: choose **More info**, then **Run anyway**.
-2. Click the Seamless Workshop icon in the tray.
-3. Pick mods one at a time on the **Mods** page, or copy the whole setup from the **Updates** page.
-
-The setup program installs Windhawk or moves it to the 2.0 preview, keeps your mods and settings, and checks every download before it installs. Running it again is safe.
-
-Prefer a script? One PowerShell line does the same thing:
-
-```powershell
-irm https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/Install-SeamlessWorkshop.ps1 | iex
-```
+1. Install [Windhawk](https://windhawk.net).
+2. Copy [windhawk-enhanced-styler.wh.cpp](mods/local/windhawk-enhanced-styler/windhawk-enhanced-styler.wh.cpp) into a new mod in Windhawk and compile it.
+3. Open the **Extra** tab, right of Explore in Windhawk's top bar.
+4. Install, update, turn on or remove any mod from there.
 
 ## Features
 
-- Every DavidHiFi mod in one list, with a switch to turn each on or off.
-- Finds and installs any mod from Windhawk's own library too.
-- Copies DavidHiFi's whole setup, with his settings or with each mod's defaults.
-- Checks once a day for updates and tells you what changed first.
-- Updates one mod or all of them with one backup and one admin prompt.
-- Saves your settings as a preset before anything changes, so you can go back.
-- Checks every download against its checksum before it installs.
-- Removes all of DavidHiFi's mods in one go when you want out.
+- Every DavidHiFi mod in one place, with its source and readme.
+- My own settings for each mod, ready to copy, with personal data taken out.
+- A feed with each mod's version and checksum, so updates are checked before they install.
+- Retired mods keep their last source, with a note on what replaced them.
+
+> [!NOTE]
+> The Extra tab is new. If your Styler does not show it yet, update the Styler or install a mod by hand: copy its `.wh.cpp` into a new mod in Windhawk and compile.
+
+> [!IMPORTANT]
+> Turn off the original library mod before you turn on its "Plus" version.
 
 <details>
-<summary><b>All 39 mods</b></summary>
+<summary><b>All the mods</b></summary>
 
 <br>
 
@@ -138,25 +133,13 @@ Retired mods and what replaced them are in [mods/retired](mods/retired).
 
 </details>
 
-> [!WARNING]
-> Seamless Workshop needs the Windhawk 2.0 preview, which is a test build. The setup program gets it for you.
-
-> [!NOTE]
-> Copying the whole setup builds about 180 mods on your PC, so it can take 15 to 30 minutes.
-
-> [!IMPORTANT]
-> Turn off the original catalog mod before you turn on its "Plus" version.
-
 <details>
 <summary><b>Other ways to install</b></summary>
 
 <br>
 
-- **Setup program source:** the [installer](installer) folder (Rust). Build it with `installer\build-installer.ps1`; new releases attach the built exe automatically.
-- **How releases work:** [RELEASING.md](RELEASING.md) explains who cuts each release and how the installer joins it.
-- **Only update Windhawk:** run [Update-Windhawk.ps1](Update-Windhawk.ps1). Add `-Check` to see versions without changing anything.
-- **Workshop by hand:** get `seamless-workshop.wh.cpp` from the [latest release](https://github.com/DavidHiFi/seamless-workshop/releases/latest), paste it into a new mod in Windhawk and compile.
 - **One mod on its own:** copy the `.wh.cpp` from its folder into a new mod in Windhawk and compile.
+- **Only update Windhawk:** run [Update-Windhawk.ps1](Update-Windhawk.ps1). Add `-Check` to see versions without changing anything.
 - **The whole setup by script:** follow [AGENTS.md](AGENTS.md).
 
 </details>
@@ -168,7 +151,8 @@ Retired mods and what replaced them are in [mods/retired](mods/retired).
 
 - `mods/local/`: my mods, each with its source and readme. A `Build.ps1` in a folder builds it offline.
 - `mods/catalog/`: the Windhawk library mods in this setup, as installed, with their authors and licenses.
-- `presets/` and `feed.json`: my settings and the list the Workshop reads, written by the publisher.
+- `mods/retired/`: the last source of mods that now live somewhere else, Seamless Workshop included.
+- `presets/` and `feed.json`: my settings and the update feed, written by the publisher.
 - `tools\Build-Repo.ps1`: refreshes the snapshot from a live Windhawk install.
 
 My own work is MIT. Mods based on GPL code keep the GPL; each mod's header says which.
@@ -185,11 +169,11 @@ Mods that break after a Windows or Windhawk update are the most useful reports.
 
 Thanks to everyone running these mods and telling me what breaks.
 
-<a href="https://www.star-history.com/?repos=DavidHiFi%2Fseamless-workshop&amp;type=date">
+<a href="https://www.star-history.com/?repos=DavidHiFi%2Fdavidhifi-windhawk-mods&amp;type=date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=DavidHiFi/seamless-workshop&amp;type=date&amp;theme=dark&amp;legend=top-left" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=DavidHiFi/seamless-workshop&amp;type=date" />
-    <img alt="DavidHiFi/seamless-workshop GitHub star history" src="https://api.star-history.com/chart?repos=DavidHiFi/seamless-workshop&amp;type=date" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=DavidHiFi/davidhifi-windhawk-mods&amp;type=date&amp;theme=dark&amp;legend=top-left" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=DavidHiFi/davidhifi-windhawk-mods&amp;type=date" />
+    <img alt="DavidHiFi/davidhifi-windhawk-mods GitHub star history" src="https://api.star-history.com/chart?repos=DavidHiFi/davidhifi-windhawk-mods&amp;type=date" />
   </picture>
 </a>
 
@@ -217,7 +201,7 @@ Most of my mods build on someone else's mod. Each mod's source names its sources
 
 | Who | What |
 | --- | --- |
-| **Michael Maltsev** and **Ramen Software** ([Windhawk](https://github.com/ramensoftware/windhawk)) | The mod platform, its tool-mod support and the command-line tool the installer uses. `Update-Windhawk.ps1` only downloads, checks and runs their official installer. |
+| **Michael Maltsev** and **Ramen Software** ([Windhawk](https://github.com/ramensoftware/windhawk)) | The mod platform and its tool-mod support. `Update-Windhawk.ps1` only downloads, checks and runs their official installer. |
 | **m417z** ([GitHub](https://github.com/m417z)) | AltDrag, the base of Seamless Window Manager. His [Multirow taskbar](https://windhawk.net/mods/taskbar-multirow) and [Taskbar Clock Customization](https://windhawk.net/mods/taskbar-clock-customization) code lives on in Taskbar System Info Plus. Windows 11 Notification Center Styler, Windows 11 File Explorer Styler, Windows 11 Settings Styler and [Keyboard Shortcut Actions](https://windhawk.net/mods/keyboard-shortcut-actions) are the bases of their Plus versions. |
 | **RamonUnch** ([AltSnap](https://github.com/RamonUnch/AltSnap)) | The shortcuts and gestures in Seamless Window Manager. |
 | **Stefan Sundin** ([AltDrag](https://stefansundin.github.io/altdrag/)) | The original AltDrag that Seamless Window Manager traces back to. |
@@ -283,7 +267,7 @@ Most of my mods build on someone else's mod. Each mod's source names its sources
 
 Built on [Windhawk](https://github.com/ramensoftware/windhawk), with its bundled [LLVM clang](https://llvm.org/) and [PowerShell](https://github.com/PowerShell/PowerShell).
 
-> Missing or wrong credit? [Open an issue](https://github.com/DavidHiFi/seamless-workshop/issues/new) and I'll fix it.
+> Missing or wrong credit? [Open an issue](https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new) and I'll fix it.
 
 ## Disclaimers
 
