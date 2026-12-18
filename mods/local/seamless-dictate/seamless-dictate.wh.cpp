@@ -3,10 +3,10 @@
 // @name            Seamless Dictate
 // @name:pt-BR      Seamless Dictate
 // @name:es         Seamless Dictate
-// @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed, reads selected text aloud, and with Skydive does what you ask out loud, hands-free
-// @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou, lê em voz alta o texto selecionado e, com o Skydive, faz o que você pede em voz alta, sem as mãos
-// @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste, lee en voz alta el texto seleccionado y, con Skydive, hace lo que pides en voz alta, sin manos
-// @version         1.4.0
+// @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed, reads selected text aloud, and with Windfall does what you ask out loud, hands-free
+// @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou, lê em voz alta o texto selecionado e, com o Windfall, faz o que você pede em voz alta, sem as mãos
+// @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste, lee en voz alta el texto seleccionado y, con Windfall, hace lo que pides en voz alta, sin manos
+// @version         1.4.1
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -68,13 +68,13 @@ your own key: **Groq** is recommended (very fast, and its key is free).
 - **Read aloud.** Select text and press Ctrl+Alt+R to hear it. Windows' own
   voices work offline; Gemini and OpenAI voices sound more natural and use
   your saved keys. Press it again, or Esc, to stop.
-- **Skydive.** Press Ctrl+Alt+H to turn it on, then just say what you want,
+- **Windfall.** Press Ctrl+Alt+H to turn it on, then just say what you want,
   hands off the keyboard. It hands the request to an agent on your PC (a free
   OpenCode model by default, Claude Code, Codex or your own command), speaks the answer, and
   shows what it's doing in a small pop-up at the top of the screen. It asks
   before anything risky. It needs its free helper program,
-  [seamless-skydive](https://github.com/DavidHiFi/seamless-skydive/releases/latest),
-  and its settings are on the Skydive page. It stays off until you turn it on.
+  [Windfall](https://github.com/DavidHiFi/seamless-skydive/releases/latest),
+  and its settings are on the Windfall page. It stays off until you turn it on.
 - **About 100 languages** to speak in, detected by itself or chosen. The
   settings and the bar are in English, Spanish, Portuguese, French, German,
   Japanese, Chinese, Russian, Hindi and Bengali.
@@ -105,7 +105,7 @@ your own key: **Groq** is recommended (very fast, and its key is free).
 | **Ctrl+Alt+K** | Command on the selected text (while you speak, the card also offers the styles, to apply one without speaking) |
 | **Ctrl+Alt+P** | Polish the selected text you typed |
 | **Ctrl+Alt+R** | Read the selected text aloud (again to stop) |
-| **Ctrl+Alt+H** | Turn Skydive on or off (while on, it acts on what you say) |
+| **Ctrl+Alt+H** | Turn Windfall on or off (while on, it acts on what you say) |
 | **Esc** | Cancel while recording (while it's being processed, the bar's ✕ cancels) |
 
 Every shortcut can be changed in the settings. "Paste again" (the last
@@ -123,7 +123,9 @@ history) still open in the older window from links on its pages.
 setup are pages of the settings window; the older window no longer has them. Mic privacy
 now warns when an app records from the same microphone as Dictate, which it cannot mute.
 
-**1.4.0:** Skydive: turn it on and ask for anything out loud, without touching the keyboard. It
+**1.4.1:** Windfall keeps a compact status bubble on screen. Click it to open the full view.
+
+**1.4.0:** Windfall: turn it on and ask for anything out loud, without touching the keyboard. It
 has its own page in the settings, its own shortcut (Ctrl+Alt+H), a tick in the icon's
 menu, and a pop-up at the top of the screen that shows what it's doing. It stays off until
 you turn it on.
@@ -165,10 +167,10 @@ be turned off.
   was.
 - Your keys are stored encrypted for your Windows account (DPAPI), in the
   mod's own storage, and are removed with the mod.
-- Skydive, once you turn it on, listens and turns what you say into text on
+- Windfall, once you turn it on, listens and turns what you say into text on
   this PC (or with Groq, if you tick that). Only your request goes out, to the
   agent you picked (and that agent's own provider). Tick "Wait for its name"
-  if it should only act after "Hey Skydive". Its settings, record and history stay in
+  if it should only act after "Hey Windfall". Its settings, record and history stay in
   `%LOCALAPPDATA%\SeamlessSkydive`.
 
 ## Known limitations
@@ -180,12 +182,12 @@ be turned off.
   program there).
 - Ctrl+Alt is AltGr on many keyboards: where AltGr+K types a character (for
   example Hungarian or Czech), Command starts without a shortcut; choose one
-  in the settings. The same goes for Polish (P), Read aloud (R) and Skydive (H).
+  in the settings. The same goes for Polish (P), Read aloud (R) and Windfall (H).
 - The glass look needs Windows' transparency effects (with them off, or with
   the energy saver on, the bar stays solid).
 - Dictation, Command, Polish and the Gemini and OpenAI voices use cloud
   providers over https, so they need an internet connection. The
-  OpenAI-compatible server is used for the text, not for speech. Skydive
+  OpenAI-compatible server is used for the text, not for speech. Windfall
   reads what you say on the PC itself (or with Groq, if you tick that); only
   your request goes to the agent you picked.
 - A recording stops by itself after 12 minutes and is transcribed (the
@@ -244,13 +246,13 @@ e a chave é grátis).
 - **Ler em voz alta.** Selecione um texto e aperte Ctrl+Alt+R para ouvir. As
   vozes do Windows funcionam offline; as do Gemini e da OpenAI soam mais
   naturais e usam suas chaves salvas. Aperte de novo, ou Esc, para parar.
-- **Skydive.** Aperte Ctrl+Alt+H para ligar e é só dizer o que você quer,
+- **Windfall.** Aperte Ctrl+Alt+H para ligar e é só dizer o que você quer,
   sem tocar no teclado. Ele passa o pedido para um agente no seu PC (um
   modelo grátis do OpenCode por padrão, Claude Code, Codex ou um comando seu), fala a resposta e
   mostra o que está fazendo num pop-up pequeno no topo da tela. Pergunta
   antes de qualquer coisa arriscada. Precisa do programa auxiliar grátis
-  [seamless-skydive](https://github.com/DavidHiFi/seamless-skydive/releases/latest);
-  as opções ficam na página Skydive. Fica desligado até você ligar.
+  [Windfall](https://github.com/DavidHiFi/seamless-skydive/releases/latest);
+  as opções ficam na página Windfall. Fica desligado até você ligar.
 - **Botão flutuante** (desligado por padrão). Selecione um texto em qualquer
   app e um botão pequeno de Polir e Ler em voz alta aparece acima dele.
 - **Cerca de 100 idiomas** para falar, detectados sozinhos ou escolhidos. As
@@ -279,7 +281,7 @@ e a chave é grátis).
 | **Ctrl+Alt+K** | Comando no texto selecionado (enquanto você fala, o card também oferece os estilos, para aplicar um sem falar) |
 | **Ctrl+Alt+P** | Polir o texto selecionado que você digitou |
 | **Ctrl+Alt+R** | Ler em voz alta o texto selecionado (de novo para parar) |
-| **Ctrl+Alt+H** | Liga ou desliga o Skydive (ligado, ele faz o que você diz) |
+| **Ctrl+Alt+H** | Liga ou desliga o Windfall (ligado, ele faz o que você diz) |
 | **Esc** | Cancela durante a gravação (enquanto processa, o ✕ da barra cancela) |
 
 Todos os atalhos podem ser trocados nas configurações. "Colar de novo" (o
@@ -324,10 +326,10 @@ para desligar.
   transferência como estava.
 - As chaves são guardadas criptografadas para a sua conta do Windows
   (DPAPI), no armazenamento do próprio mod, e são apagadas junto com ele.
-- O Skydive, quando ligado, ouve e transforma o que você fala em texto no
+- O Windfall, quando ligado, ouve e transforma o que você fala em texto no
   próprio PC (ou na Groq, se você marcar essa opção). Só o pedido sai, para o
   agente que você escolheu (e o provedor desse agente). Marque "Esperar o
-  nome" se ele só deve agir depois de "Hey Skydive". As configurações, o registro e o histórico dele
+  nome" se ele só deve agir depois de "Hey Windfall". As configurações, o registro e o histórico dele
   ficam em `%LOCALAPPDATA%\SeamlessSkydive`.
 
 ### Limitações conhecidas
@@ -344,7 +346,7 @@ para desligar.
   com a economia de energia, a barra fica sólida).
 - O ditado, o Comando, o Polir e as vozes do Gemini e da OpenAI usam
   provedores na nuvem, por https, então precisam de internet. O servidor
-  compatível com a OpenAI é usado para o texto, não para a voz. O Skydive
+  compatível com a OpenAI é usado para o texto, não para a voz. O Windfall
   lê o que você fala no próprio PC (ou na Groq, se marcar); só o pedido vai para o
   agente que você escolheu.
 - Uma gravação para sozinha depois de 12 minutos e é transcrita (os
@@ -388,10 +390,10 @@ es gratis).
   y lo deja en su lugar.
 - **Leer en voz alta** (Ctrl+Alt+R): con las voces de Windows, sin conexión,
   o con las de Gemini y OpenAI. Púlsalo otra vez, o Esc, para parar.
-- **Skydive** (Ctrl+Alt+H, apagado por defecto): enciéndelo y pide lo que
+- **Windfall** (Ctrl+Alt+H, apagado por defecto): enciéndelo y pide lo que
   quieras en voz alta, sin manos; un agente en tu PC lo hace y te responde en
   voz alta. Necesita el programa auxiliar gratis
-  [seamless-skydive](https://github.com/DavidHiFi/seamless-skydive/releases/latest).
+  [Windfall](https://github.com/DavidHiFi/seamless-skydive/releases/latest).
 - **Botón flotante** (apagado por defecto) sobre el texto seleccionado.
 - **Unos 100 idiomas** para hablar; la configuración y la barra están en
   español, inglés, portugués, francés, alemán, japonés, chino, ruso, hindi y
@@ -417,10 +419,10 @@ mod pide su lista de modelos y prueba hasta 4 con una prueba corta. Rige la
 política de privacidad de cada proveedor. No se
 guarda nada en disco: si una transcripción falla, la grabación queda solo en
 memoria (las 3 últimas). Las claves se guardan cifradas para tu cuenta de
-Windows. Skydive, encendido, pasa tu voz a texto en el propio PC (o en Groq si lo marcas); solo
+Windows. Windfall, encendido, pasa tu voz a texto en el propio PC (o en Groq si lo marcas); solo
 tu pedido va al agente que elegiste. Limitaciones: no escribe en apps abiertas como administrador (el
 texto queda copiado), el Comando, Pulir y Leer en voz alta no funcionan en terminales, el dictado usa
-proveedores en la nube y necesita internet (Skydive lee tu voz en el
+proveedores en la nube y necesita internet (Windfall lee tu voz en el
 propio PC), y una grabación se detiene sola a
 los 12 minutos.
 */
@@ -1041,11 +1043,11 @@ constexpr UINT WM_APP_TEST = WM_APP + 8;
 constexpr UINT WM_APP_EDIT_ENTER = WM_APP + 9;
 constexpr UINT WM_APP_HOTKEYS_OFF = WM_APP + 10;
 constexpr UINT WM_APP_LEGACY_PAGE = WM_APP + 11;
-// Skydive's state changed (to the settings window).
+// Windfall's state changed (to the settings window).
 constexpr UINT WM_APP_DIVE = WM_APP + 12;
-// The Skydive pop-up moved: the bar places itself again (to the bar).
+// The Windfall pop-up moved: the bar places itself again (to the bar).
 constexpr UINT WM_APP_PLACE = WM_APP + 13;
-// Skydive's state or turns changed, and where it points (to the pop-up).
+// Windfall's state or turns changed, and where it points (to the pop-up).
 constexpr UINT WM_APP_ISLAND = WM_APP + 14;
 constexpr UINT WM_APP_ISLAND_POINT = WM_APP + 15;
 
@@ -3523,16 +3525,14 @@ struct Config {
     std::string polishHotkey = "Ctrl+Alt+P";
     std::string polishStyle = "fix";
     std::string readAloudHotkey = "Ctrl+Alt+R";
-    // Skydive: the seamless-skydive helper this mod starts, stops and shows
+    // Windfall: the seamless-skydive helper this mod starts, stops and shows
     // (its own settings live in its settings.json, see DiveLink), and its
     // pop-up at the top of the screen (Island).
     std::string skydiveHotkey = "Ctrl+Alt+H";
     bool skydiveAutoStart = false;
     std::string skydiveExe = "%LOCALAPPDATA%\\SeamlessSkydive\\bin\\seamless-skydive.exe";
-    // always, busy (hidden while it only listens) or never. Busy by default:
-    // he asked for fewer pop-ups, and the pill still shows whenever it hears
-    // him or works (and stays while the open view is open).
-    std::string skydiveShow = "busy";
+    // Controls automatic expansion. The compact bubble stays visible while enabled.
+    std::string skydiveShow = "never";
     // top-left, top, top-right or bottom.
     std::string skydivePlace = "top";
     // Same choices as overlayDisplay.
@@ -3541,7 +3541,7 @@ struct Config {
     // glass or solid.
     std::string skydiveGlass = "glass";
     // How bright the resting pill stays, in percent.
-    int skydiveRest = 45;
+    int skydiveRest = 85;
     bool skydiveMotion = true;
     // spring, smooth or fade.
     std::string skydiveMotionStyle = "spring";
@@ -6803,7 +6803,7 @@ bool IsAudioRouter(DWORD pid) {
     return false;
 }
 
-// The owner's own Skydive helper (the program behind the pop-up): its
+// The owner's own Windfall helper (the program behind the pop-up): its
 // microphone use is not another app's. Its file name is fixed by the
 // contract (seamless-skydive.exe), wherever it was installed.
 bool IsSkydiveHelper(DWORD pid) {
@@ -9741,7 +9741,7 @@ DWORD WINAPI PreviewThreadProc(void* param) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Skydive (Seamless Dictate Skydive): the seamless-skydive.exe helper listens
+// Windfall (Seamless Dictate Windfall): the seamless-skydive.exe helper listens
 // for its name on this PC, asks the chosen agent and talks back. This mod
 // only starts and stops it, shows it in its own pop-up at the top of the
 // screen (Island, with the UI thread) and writes its settings.json; the two
@@ -9781,8 +9781,8 @@ bool DiveInstalled() {
 }
 
 std::wstring DiveMissingText() {
-    return T(L"The Skydive helper is not installed. Click here to get it.",
-             L"O assistente do Skydive não está instalado. Clique aqui para obtê-lo.");
+    return T(L"The Windfall helper is not installed. Click here to get it.",
+             L"O assistente do Windfall não está instalado. Clique aqui para obtê-lo.");
 }
 
 // A whole small file, or nothing.
@@ -9876,7 +9876,7 @@ Json DiveReadSettings() {
     return DiveReadJson(L"settings.json");
 }
 
-// "Hey Skydive, Hey Dive": the first name, for texts like "Say Hey Skydive".
+// "Hey Windfall, Hey Dive": the first name, for texts like "Say Hey Windfall".
 std::wstring DiveFirstName(const Json& settings) {
     const Json* value = settings.Get("name");
     const std::string* names = value ? value->String() : nullptr;
@@ -9888,7 +9888,7 @@ std::wstring DiveFirstName(const Json& settings) {
     while (!first.empty() && iswspace(first.front())) {
         first.erase(0, 1);
     }
-    return first.empty() ? std::wstring(L"Hey Skydive") : first;
+    return first.empty() ? std::wstring(L"Hey Windfall") : first;
 }
 
 // One change to settings.json: a new value, or none for the key's default
@@ -9922,12 +9922,12 @@ bool DiveWriteSettings(const std::vector<DiveChange>& changes) {
         LocalFree(descriptor);
     }
     if (!mutex) {
-        Log(L"Skydive: settings mutex not available: %u", mutexError);
+        Log(L"Windfall: settings mutex not available: %u", mutexError);
         return false;
     }
     const DWORD wait = WaitForSingleObject(mutex, 1000);
     if (wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED) {
-        Log(L"Skydive: the settings file is busy");
+        Log(L"Windfall: the settings file is busy");
         CloseHandle(mutex);
         return false;
     }
@@ -9972,7 +9972,7 @@ bool DiveWriteSettings(const std::vector<DiveChange>& changes) {
                             MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
     }
     if (!moved) {
-        Log(L"Skydive: settings.json not saved: %u", GetLastError());
+        Log(L"Windfall: settings.json not saved: %u", GetLastError());
         DeleteFileW(part.c_str());
     }
     ReleaseMutex(mutex);
@@ -10003,7 +10003,7 @@ struct DiveState {
     std::wstring agent;
     // The last thing that went wrong (the settings page shows it).
     std::wstring problem;
-    // Skydive went off because of `problem`: the pop-up shows it a while.
+    // Windfall went off because of `problem`: the pop-up shows it a while.
     bool ended = false;
     // The helper isn't installed (a click on the message opens the page).
     bool missing = false;
@@ -10017,7 +10017,7 @@ struct DiveState {
     ULONGLONG busySince = 0;
     ULONGLONG askSince = 0;
     int confirmSeconds = 30;
-    // "Hey Skydive": the first of its names (kept from state to state).
+    // "Hey Windfall": the first of its names (kept from state to state).
     std::wstring name;
     // The open question's id: Yes and No name it, so a late press can't
     // answer a newer question.
@@ -10141,7 +10141,7 @@ class DiveLink {
         job.quiet = quiet;
         Add(std::move(job));
     }
-    // A command for the running helper (dropped while Skydive is off).
+    // A command for the running helper (dropped while Windfall is off).
     void Send(std::string json) {
         if (m_on) {
             DiveJob job;
@@ -10214,7 +10214,7 @@ class DiveLink {
             }
             m_thread = m_wake ? CreateThread(nullptr, 0, ThreadProc, this, 0, nullptr) : nullptr;
             if (!m_thread) {
-                Log(L"Skydive: the worker didn't start: %u", GetLastError());
+                Log(L"Windfall: the worker didn't start: %u", GetLastError());
                 return;
             }
         }
@@ -10325,7 +10325,7 @@ void DiveLink::Run() {
         // (The helper runs with normal rights, this process may not.)
         ChangeWindowMessageFilterEx(m_hwnd, WM_COPYDATA, MSGFLT_ALLOW, nullptr);
     } else {
-        Log(L"Skydive: no window: %u", GetLastError());
+        Log(L"Windfall: no window: %u", GetLastError());
     }
     while (!m_quit) {
         HANDLE handles[2] = {m_wake, m_process};
@@ -10470,7 +10470,7 @@ void DiveLink::TurnOn(bool quiet) {
         return;
     }
     if (!DiveInstalled()) {
-        Log(L"Skydive: the helper is not installed");
+        Log(L"Windfall: the helper is not installed");
         DiveState state;
         state.problem = DiveMissingText();
         state.missing = true;
@@ -10484,12 +10484,12 @@ void DiveLink::TurnOn(bool quiet) {
         return;
     }
     if (!m_hwnd) {
-        Failed(T(L"Skydive could not start. Turn the mod off and on again.",
-                 L"O Skydive não iniciou. Desative e ative o mod de novo."),
+        Failed(T(L"Windfall could not start. Turn the mod off and on again.",
+                 L"O Windfall não iniciou. Desative e ative o mod de novo."),
                false);
         return;
     }
-    Log(L"Skydive on");
+    Log(L"Windfall on");
     m_on = true;
     m_muted = false;
     m_phase = DivePhase::Starting;
@@ -10508,7 +10508,7 @@ void DiveLink::TurnOff() {
     if (!m_on) {
         return;
     }
-    Log(L"Skydive off");
+    Log(L"Windfall off");
     m_on = false;
     m_startAt = 0;
     m_phase = DivePhase::Off;
@@ -10516,9 +10516,9 @@ void DiveLink::TurnOff() {
     EndHelper(3000);
 }
 
-// Skydive goes off with a message (the pop-up shows it a while).
+// Windfall goes off with a message (the pop-up shows it a while).
 void DiveLink::Failed(const std::wstring& text, bool missing) {
-    Log(L"Skydive: %s", text.c_str());
+    Log(L"Windfall: %s", text.c_str());
     m_on = false;
     m_startAt = 0;
     m_phase = DivePhase::Off;
@@ -10558,8 +10558,8 @@ void DiveLink::Launch() {
                 m_startAt = GetTickCount64() + 2000;
                 return;
             }
-            Failed(T(L"Skydive could not start because the Windows desktop isn't running.",
-                     L"O Skydive não iniciou porque a área de trabalho do Windows não está em "
+            Failed(T(L"Windfall could not start because the Windows desktop isn't running.",
+                     L"O Windfall não iniciou porque a área de trabalho do Windows não está em "
                      L"execução."),
                    false);
             return;
@@ -10578,7 +10578,7 @@ void DiveLink::Launch() {
                 DeleteProcThreadAttributeList(start.lpAttributeList);
             }
             CloseHandle(parent);
-            Failed(T(L"Skydive could not start.", L"O Skydive não iniciou."), false);
+            Failed(T(L"Windfall could not start.", L"O Windfall não iniciou."), false);
             return;
         }
         start.StartupInfo.cb = sizeof(STARTUPINFOEXW);
@@ -10599,12 +10599,12 @@ void DiveLink::Launch() {
         CloseHandle(parent);
     }
     if (!ok) {
-        Log(L"Skydive: the helper didn't start: %u", error);
+        Log(L"Windfall: the helper didn't start: %u", error);
         if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) {
             Failed(DiveMissingText(), true);
         } else {
-            Failed(Printf(T(L"Windows could not start the Skydive helper (error %u).",
-                            L"O Windows não iniciou o assistente do Skydive (erro %u)."),
+            Failed(Printf(T(L"Windows could not start the Windfall helper (error %u).",
+                            L"O Windows não iniciou o assistente do Windfall (erro %u)."),
                           error),
                    false);
         }
@@ -10613,7 +10613,7 @@ void DiveLink::Launch() {
     CloseHandle(info.hThread);
     m_process = info.hProcess;
     m_startedAt = GetTickCount64();
-    Log(L"Skydive: helper started (%u)", info.dwProcessId);
+    Log(L"Windfall: helper started (%u)", info.dwProcessId);
 }
 
 // One was already running, and the second start handed this window over to
@@ -10631,7 +10631,7 @@ bool DiveLink::Adopt() {
                           : nullptr;
     m_watchWindow = !m_process;
     m_hello = false;
-    Log(L"Skydive: the running helper is used (%u)", processId);
+    Log(L"Windfall: the running helper is used (%u)", processId);
     return true;
 }
 
@@ -10649,14 +10649,14 @@ void DiveLink::ProcessEnded() {
         if (m_stateSeen) {
             // It was told to stop (by voice, the phone page, or its own
             // "turn off after").
-            Log(L"Skydive: the helper ended by itself");
+            Log(L"Windfall: the helper ended by itself");
             m_on = false;
             m_phase = DivePhase::Off;
             DivePublish(DiveState{});
             return;
         }
     }
-    Log(L"Skydive: the helper ended with code 0x%08X after %u s", code,
+    Log(L"Windfall: the helper ended with code 0x%08X after %u s", code,
         (unsigned)((GetTickCount64() - m_startedAt) / 1000));
     Crashed();
 }
@@ -10666,10 +10666,10 @@ void DiveLink::Crashed() {
     const ULONGLONG now = GetTickCount64();
     std::erase_if(m_restarts, [&](ULONGLONG t) { return now - t > 5 * 60 * 1000; });
     if (m_restarts.size() >= 3) {
-        Failed(T(L"The Skydive helper keeps stopping, so Skydive is now off. Open the record "
-                 L"on the Skydive settings page to see why.",
-                 L"O assistente do Skydive continua parando, então o Skydive foi desligado. "
-                 L"Abra o registro na página Skydive das configurações para ver o motivo."),
+        Failed(T(L"The Windfall helper keeps stopping, so Windfall is now off. Open the record "
+                 L"on the Windfall settings page to see why.",
+                 L"O assistente do Windfall continua parando, então o Windfall foi desligado. "
+                 L"Abra o registro na página Windfall das configurações para ver o motivo."),
                false);
         return;
     }
@@ -10678,8 +10678,8 @@ void DiveLink::Crashed() {
     m_phase = DivePhase::Starting;
     DiveState state;
     state.phase = DivePhase::Starting;
-    state.text = T(L"Skydive stopped unexpectedly. Starting it again.",
-                   L"O Skydive parou de repente. Iniciando de novo.");
+    state.text = T(L"Windfall stopped unexpectedly. Starting it again.",
+                   L"O Windfall parou de repente. Iniciando de novo.");
     state.problem = state.text;
     DivePublish(std::move(state));
 }
@@ -10715,7 +10715,7 @@ void DiveLink::EndHelper(DWORD patience) {
         }
     }
     if (!ended) {
-        Log(L"Skydive: the helper didn't quit in time, ended");
+        Log(L"Windfall: the helper didn't quit in time, ended");
         TerminateProcess(m_process, 1);
         WaitForSingleObject(m_process, 1000);
     }
@@ -10730,7 +10730,7 @@ void DiveLink::Take(const std::string& text) {
     }
     Json json;
     if (!ParseJson(text, &json) || json.type != Json::Type::Object) {
-        Log(L"Skydive: unreadable message");
+        Log(L"Windfall: unreadable message");
         return;
     }
     const Json* type = json.Get("type");
@@ -10816,7 +10816,7 @@ void DiveLink::TakeState(const Json& json) {
         m_seal = std::move(seal);
     }
     if (found->second == DivePhase::Off) {
-        Log(L"Skydive: the helper turned itself off");
+        Log(L"Windfall: the helper turned itself off");
         m_on = false;
         m_phase = DivePhase::Off;
         DivePublish(DiveState{});
@@ -10845,7 +10845,7 @@ void DiveLink::TakeState(const Json& json) {
     state.ask = DiveId(json, "ask");
     if (state.phase == DivePhase::Error) {
         state.problem = state.text;
-        Log(L"Skydive: %s", state.text.c_str());
+        Log(L"Windfall: %s", state.text.c_str());
     }
     DivePublish(std::move(state));
 }
@@ -11126,7 +11126,7 @@ void StopRecording() {
               L"padrão."));
     }
     if (const std::wstring apps = g_session->recorder->PrivacyGap(); !apps.empty()) {
-        // (The owner's own Skydive helper is left out of the list: it is not
+        // (The owner's own Windfall helper is left out of the list: it is not
         // another app. See IsSkydiveHelper.)
         job->warnings.push_back(
             T(L"These apps use Dictate's microphone, so they can't be muted while you dictate: ",
@@ -14306,7 +14306,7 @@ class Glass {
     POINT m_position{};
     SIZE m_size{};
     // One queue for the thread, shared by every Glass on it (the dictation
-    // bar's and the Skydive pop-up's); the last one to go ends it.
+    // bar's and the Windfall pop-up's); the last one to go ends it.
     static inline winrt::Windows::System::DispatcherQueueController s_queue{nullptr};
     static inline int s_users = 0;
     bool m_hasQueue = false;
@@ -15001,7 +15001,7 @@ void Overlay::Place() {
     m_position.x = (work.left + work.right - m_size.cx) / 2;
     m_position.y = m_top ? work.top + gap : work.bottom - gap - m_size.cy;
     if (g_islandBox.shown && g_islandBox.top == m_top) {
-        // The Skydive pop-up is on the same edge: the bar goes past it.
+        // The Windfall pop-up is on the same edge: the bar goes past it.
         const RECT& box = g_islandBox.rect;
         const LONG space = (LONG)std::lround(8 * scale);
         const LONG margin = (LONG)std::lround(kMargin * scale);
@@ -17025,7 +17025,7 @@ LRESULT Overlay::Handle(UINT msg, WPARAM wp, LPARAM lp) {
             OnPreview();
             return 0;
         case WM_APP_PLACE:
-            // The Skydive pop-up came, went or changed size.
+            // The Windfall pop-up came, went or changed size.
             if (m_visible && !m_hiding) {
                 Place();
                 StartFrames();
@@ -22784,7 +22784,7 @@ struct SetMenuSession {
     float motionScale = 1.0f;
     bool closing = false;
     int pendingLevel = -1, pendingItem = -1;  // Hover timer: open (item >= 0) or close a submenu after a delay.
-    bool quiet = false;  // Never takes focus (the Skydive pop-up's menus): Escape is read by the poll timer.
+    bool quiet = false;  // Never takes focus (the Windfall pop-up's menus): Escape is read by the poll timer.
 };
 
 // The typing caret every engine edit box draws (gradient bar, calm blink, gap to the text).
@@ -22875,7 +22875,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Hotkey, L"pasteLastHotkey", L"Paste again", L"Pastes the last dictation into the app in focus now. Without a shortcut it stays in the tray icon's menu.", L"", {}, 0, 100, 2, L"Editing and pasting"},
 {K::Hotkey, L"polishHotkey", L"Polish the selection", L"Select text you typed in any app and press it: the AI fixes it in the Polish style and puts it back.", L"Ctrl+Alt+P", {}, 0, 100, 2, L"Polish and read aloud"},
 {K::Hotkey, L"readAloudHotkey", L"Read the selection aloud", L"Reads the selected text aloud. Press it again, or Esc, to stop.", L"Ctrl+Alt+R", {}, 0, 100, 2, L"Polish and read aloud"},
-{K::Hotkey, L"skydiveHotkey", L"Turn Skydive on or off", L"While it is on, just say what you want and it does it. Its settings are on the Skydive page.", L"Ctrl+Alt+H", {}, 0, 100, 2, L"Skydive"},
+{K::Hotkey, L"skydiveHotkey", L"Turn Windfall on or off", L"While it is on, just say what you want and it does it. Its settings are on the Windfall page.", L"Ctrl+Alt+H", {}, 0, 100, 2, L"Windfall"},
 {K::Hotkey, L"micPrivacyHotkey", L"Mic privacy key", L"Turns \"Keep the microphone private\" on or off from any app.", L"", {}, 0, 100, 2, L"Privacy"},
 {K::Choice, L"uiLanguage", L"Language", L"Of these settings and the bar. Automatic follows Windows.", L"auto", {}, 0, 100, 4, L"Appearance"},
 {K::Choice, L"fontFamily", L"Font", L"Used in the bar and the older editor windows.", L"FiraCode Nerd Font", {}, 0, 100, 4, L"Appearance"},
@@ -22924,13 +22924,13 @@ static const SetPageInfo kSetPages[] = {
 {L"Setup", L"Connect a provider, pick your shortcut and try it.", 0xE7C1},
 {L"Lists", L"", 0xE8A5},
 {L"History", L"", 0xE81C},
-{L"Skydive", L"Press Ctrl+Alt+H to turn it on and say what you want. It reads your voice on this PC and works through the agent you pick.", 0xE99A},
+{L"Windfall", L"Press Ctrl+Alt+H to turn it on and say what you want. It reads your voice on this PC and works through the agent you pick.", 0xE99A},
 {L"About", L"", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
 // About sits apart at the end of the sidebar, as in Seamless Dictate.
 constexpr int kSetAboutPage = kSetPageCount - 1;
-constexpr int kSetSkydivePage = kSetAboutPage - 1;  // Skydive, just above About.
+constexpr int kSetSkydivePage = kSetAboutPage - 1;  // Windfall, just above About.
 constexpr float kSetAboutGap = 17;
 constexpr int kSetDropMax = 9;  // A dropdown with more options than this scrolls.
 
@@ -23005,7 +23005,7 @@ static void Dict_Refresh(struct SetWindow& w);
 static int Dict_DiveApply(struct SetWindow& w, bool automatic = false);
 static void Dict_DiveChanged(struct SetWindow& w);
 static void Dict_BuildSkydivePage(struct SetWindow& w, float& y);
-static bool g_dictDiveError = false;  // The last Skydive save failed (its message stays).
+static bool g_dictDiveError = false;  // The last Windfall save failed (its message stays).
 
 struct SetWindow {
     HWND hwnd = nullptr, edit = nullptr, owner = nullptr;
@@ -23927,7 +23927,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         }
     }
     if (session.quiet) {
-        // (The Skydive pop-up: focus stays where he is working.)
+        // (The Windfall pop-up: focus stays where he is working.)
         ShowWindow(root->hwnd, SW_SHOWNOACTIVATE);
     } else {
         if (owner && IsWindow(owner)) SetForegroundWindow(owner);  // Windows' tray rule; lets the menu take the foreground.
@@ -28709,7 +28709,7 @@ static void Dict_FillOptions(std::vector<SetField>& fields) {
     }
 }
 
-// The Skydive page. The helper's own settings live in its settings.json and
+// The Windfall page. The helper's own settings live in its settings.json and
 // show here as "dive:<key>" fields; the mod's (the shortcut, the helper's
 // place, the pop-up) are ordinary configuration keys named skydive*. All of
 // them are page -1, so the engine's field loop never lays them out: the page
@@ -28719,7 +28719,7 @@ static double g_dictDiveUpdated = -1;      // Its "updated", to notice a new one
 static ULONGLONG g_dictDiveReadAt = 0;     // When it was read.
 static ::Json g_dictDiveSaved;             // settings.json, as last read.
 static ULONGLONG g_dictDiveSavedAt = 0;    // When (0: read it again).
-static std::wstring g_dictDiveSig;         // What the Skydive page was built from.
+static std::wstring g_dictDiveSig;         // What the Windfall page was built from.
 static std::wstring g_dictDiveFill;        // What its pickers were filled from.
 static int g_dictDiveWait = 0;             // Seconds left to wait for a new agents.json.
 static ULONGLONG g_dictDiveFailAt = 0;     // The last save that failed (auto-apply waits a bit).
@@ -28903,29 +28903,28 @@ static void Dict_AddSkydiveFields(std::vector<SetField>& fields) {
         f.max = max;
         f.options = std::move(options);
         f.page = -1;
-        f.group = L"Skydive";
+        f.group = L"Windfall";
         fields.push_back(std::move(f));
     };
     using K = SetField;
     // The mod's own.
-    add(K::Check, L"skydiveAutoStart", L"Turn Skydive on with the mod",
+    add(K::Check, L"skydiveAutoStart", L"Turn Windfall on with the mod",
         L"When Windows starts and whenever the mod loads.", L"0");
     add(K::Text, L"skydiveExe", L"Helper program",
         L"Where seamless-skydive.exe is. Keep the default unless you moved it.",
         L"%LOCALAPPDATA%\\SeamlessSkydive\\bin\\seamless-skydive.exe");
-    add(K::Choice, L"skydiveShow", L"Show the pop-up",
-        L"The small pill at the top of the screen. Only while busy keeps it out of the way at rest; "
-        L"the open view stays while it is open.",
-        L"busy", 0, 0,
-        {{L"always", L"Whenever Skydive is on"}, {L"busy", L"Only while it hears you or works"},
-         {L"never", L"Never (problems still show)"}});
+    add(K::Choice, L"skydiveShow", L"Expand the status bubble",
+        L"The compact bubble stays visible while Windfall is on. Click it to open the full view.",
+        L"never", 0, 0,
+        {{L"always", L"Whenever Windfall is on"}, {L"busy", L"Only while it hears you or works"},
+         {L"never", L"Never automatically"}});
     add(K::Choice, L"skydivePlace", L"Where", L"You can also drag it.", L"top", 0, 0,
         {{L"top", L"Top centre"}, {L"top-left", L"Top left"}, {L"top-right", L"Top right"},
          {L"bottom", L"Bottom centre"}});
     add(K::Choice, L"skydiveDisplay", L"Screen", nullptr, L"focused");
     add(K::Number, L"skydiveSize", L"Size", L"Percent.", L"100", 80, 140);
     add(K::Choice, L"skydiveGlass", L"Look", nullptr, L"glass", 0, 0, {{L"glass", L"Glass"}, {L"solid", L"Solid"}});
-    add(K::Number, L"skydiveRest", L"Resting pill brightness", L"Percent, while it waits for you to speak.", L"45",
+    add(K::Number, L"skydiveRest", L"Resting pill brightness", L"Percent, while it waits for you to speak.", L"85",
         20, 100);
     add(K::Check, L"skydiveWords", L"Show the words", L"Show what you asked and what it says in the pop-up.",
         L"1");
@@ -28935,7 +28934,7 @@ static void Dict_AddSkydiveFields(std::vector<SetField>& fields) {
     add(K::Number, L"skydiveSpeed", L"Animation speed", L"Percent.", L"100", 50, 200);
     // The helper's (settings.json).
     add(K::Text, L"dive:name", L"Wake names",
-        L"Up to three, separated by commas. Used when \"Wait for its name\" is on.", L"Hey Skydive, Hey Dive");
+        L"Up to three, separated by commas. Used when \"Wait for its name\" is on.", L"Hey Windfall");
     add(K::Number, L"dive:sensitivity", L"Wake sensitivity",
         L"5 wakes on a faint hint of its name; 1 needs it said clearly.", L"3", 1, 5);
     add(K::Check, L"dive:name_needed", L"Wait for its name",
@@ -28947,13 +28946,13 @@ static void Dict_AddSkydiveFields(std::vector<SetField>& fields) {
         L"Off: while it works, only requests that start with its name wait their turn.", L"0");
     add(K::Choice, L"dive:agent", L"Agent", L"The program that carries out your requests.", L"opencode-free");
     add(K::Choice, L"dive:model", L"Model", nullptr, L"");
-    add(K::Choice, L"dive:backup_agent", L"Backup agent", L"Used if the main agent fails.", L"claude");
+    add(K::Choice, L"dive:backup_agent", L"Backup agent", L"Used if the main agent fails.", L"");
     add(K::Choice, L"dive:effort", L"Effort", L"How long the agent thinks, where supported.", L"low", 0, 0,
         {{L"low", L"Low (quickest)"}, {L"medium", L"Medium"}, {L"high", L"High (slowest)"}});
     add(K::Text, L"dive:custom_command", L"Your own command",
         L"Runs for each request. {prompt} is replaced with what you asked.", L"");
     add(K::Text, L"dive:work_folder", L"Work folder",
-        L"Where the agent starts. Empty uses Skydive's own workspace folder.", L"");
+        L"Where the agent starts. Empty uses Windfall's own workspace folder.", L"");
     add(K::Text, L"dive:instructions", L"Extra instructions",
         L"Sent with every request, like \"answer in one sentence\".", L"");
     add(K::Choice, L"dive:freedom", L"What it may do without asking",
@@ -28971,7 +28970,7 @@ static void Dict_AddSkydiveFields(std::vector<SetField>& fields) {
     add(K::Choice, L"dive:voice", L"Voice", nullptr, L"natural:6");
     add(K::Number, L"dive:voice_speed", L"Speed", L"Percent.", L"115", 50, 200);
     add(K::Number, L"dive:voice_volume", L"Volume", L"Percent.", L"80", 0, 100);
-    add(K::Check, L"dive:sounds", L"Sounds", L"A short chime when it hears you and when it finishes.", L"1");
+    add(K::Check, L"dive:sounds", L"Sounds", L"A short chime when it hears you and when it finishes.", L"0");
     add(K::Check, L"dive:pause_media", L"Lower other sound",
         L"While it listens to you and while it speaks.", L"1");
     add(K::Check, L"dive:speak_replies", L"Say replies out loud", L"Off: replies only show in the pop-up.", L"0");
@@ -28984,7 +28983,7 @@ static void Dict_AddSkydiveFields(std::vector<SetField>& fields) {
     add(K::Number, L"dive:new_chat_minutes", L"Fresh conversation after",
         L"Minutes of quiet. 0: never.", L"30", 0, 1440);
     add(K::Number, L"dive:task_minutes", L"Stop long tasks after", L"Minutes.", L"30", 1, 240);
-    add(K::Number, L"dive:auto_off_minutes", L"Turn Skydive off after",
+    add(K::Number, L"dive:auto_off_minutes", L"Turn Windfall off after",
         L"Minutes with nothing said. 0: never.", L"0", 0, 1440);
     add(K::Choice, L"dive:speech_model", L"Speech recognition",
         L"Downloaded once, the first time it's needed.", L"accurate", 0, 0,
@@ -28995,7 +28994,7 @@ static void Dict_AddSkydiveFields(std::vector<SetField>& fields) {
     add(K::Number, L"dive:free_memory_minutes", L"Free its memory after",
         L"Minutes without use. 0: keep it loaded.", L"5", 0, 120);
     add(K::Check, L"dive:phone", L"Phone page",
-        L"Talk to Skydive from your phone over Tailscale.", L"1");
+        L"Talk to Windfall from your phone over Tailscale.", L"1");
     add(K::Number, L"dive:phone_port", L"Port", nullptr, L"8447", 1024, 65535);
     add(K::Check, L"dive:keep_history", L"Keep a history",
         L"The last 200 requests and replies, saved on this PC.", L"1");
@@ -29760,14 +29759,14 @@ static void Dict_TestDone(SetWindow& w) {
     Set_BuildAndClamp(w);
 }
 
-// "Hey Skydive,, Hey Dive , a, b" -> "Hey Skydive, Hey Dive, a": three names at most.
+// "Hey Windfall,, Hey Dive , a, b" -> "Hey Windfall, Hey Dive, a": three names at most.
 static std::wstring Dict_DiveNames(const std::wstring& text) {
     std::vector<std::wstring> names = Dict_SplitList(text);
     if (names.size() > 3) names.resize(3);
     return Dict_JoinList(names);
 }
 
-// Writes the Skydive page's changed "dive:" fields to settings.json (a value
+// Writes the Windfall page's changed "dive:" fields to settings.json (a value
 // back at its default takes the key out). The skydive* ones are configuration
 // keys: Dict_ApplyConfig saves them with the rest.
 static int Dict_DiveApply(SetWindow& w, bool automatic) {
@@ -29804,7 +29803,7 @@ static int Dict_DiveApply(SetWindow& w, bool automatic) {
     if (!::DiveWriteSettings(changes)) {
         g_dictDiveError = true;
         g_dictDiveFailAt = GetTickCount64();
-        Set_SetStatus(w, L"Couldn't save the Skydive settings. Its settings file is busy or can't be written.", true);
+        Set_SetStatus(w, L"Couldn't save the Windfall settings. Its settings file is busy or can't be written.", true);
         return 0;
     }
     g_dictDiveFailAt = 0;
@@ -29814,7 +29813,7 @@ static int Dict_DiveApply(SetWindow& w, bool automatic) {
         Set_PutValue(f, Dict_DiveValue(f));
         f.value = Set_FieldValue(f);
     }
-    ::Log(L"Skydive: %d setting(s) saved", (int)changes.size());
+    ::Log(L"Windfall: %d setting(s) saved", (int)changes.size());
     Set_Invalidate(w);
     return (int)changes.size();
 }
@@ -29914,15 +29913,15 @@ static void Dict_BuildSkydivePage(SetWindow& w, float& y) {
     };
 
     if (!::DiveInstalled()) {
-        link(L"The Skydive helper is not installed",
-             L"Skydive needs its free helper program. Click to open its download page, then place it in the Helper "
+        link(L"The Windfall helper is not installed",
+             L"Windfall needs its free helper program. Click to open its download page, then place it in the Helper "
              L"program path below.",
              ::kDiveDownloadUrl);
     }
     if (!s.problem.empty()) banner(L"Last problem: " + s.problem);
 
     const bool nameNeeded = Dict_Cur(w, L"dive:name_needed") == L"1";
-    group(L"Skydive");
+    group(L"Windfall");
     std::wstring hotkey = Dict_Cur(w, L"skydiveHotkey");
     if (hotkey.empty()) hotkey = L"its shortcut";
     std::wstring status;
@@ -29933,7 +29932,7 @@ static void Dict_BuildSkydivePage(SetWindow& w, float& y) {
         case 4: status = L"Off because of the problem above. Click here to try again."; break;
         default: status = nameNeeded ? L"On. Say \"" + first + L"\" and ask for anything." : std::wstring(L"On. Just say what you want, no name needed."); break;
     }
-    link(on ? L"Turn Skydive off" : L"Turn Skydive on", status, L"dictate:page:dive:toggle");
+    link(on ? L"Turn Windfall off" : L"Turn Windfall on", status, L"dictate:page:dive:toggle");
     row(L"skydiveHotkey");
     row(L"skydiveAutoStart");
 
@@ -29967,7 +29966,7 @@ static void Dict_BuildSkydivePage(SetWindow& w, float& y) {
     row(L"dive:instructions");
     link(L"Look for agents again",
          Dict_DiveList("agents") ? L"Checks which agents, microphones and voices this PC has."
-                                 : L"The lists fill in once Skydive has run. Click to check now.",
+                                 : L"The lists fill in once Windfall has run. Click to check now.",
          L"dictate:page:dive:refresh");
 
     group(L"Safety");
@@ -29984,7 +29983,7 @@ static void Dict_BuildSkydivePage(SetWindow& w, float& y) {
     row(L"dive:voice");
     row(L"dive:voice_speed");
     row(L"dive:voice_volume");
-    link(L"Try the voice", L"Saves Skydive settings and speaks a short line.", L"dictate:page:dive:try");
+    link(L"Try the voice", L"Saves Windfall settings and speaks a short line.", L"dictate:page:dive:try");
     row(L"dive:speak_replies");
     row(L"dive:sounds");
     row(L"dive:pause_media");
@@ -30011,7 +30010,7 @@ static void Dict_BuildSkydivePage(SetWindow& w, float& y) {
             link(L"Copy the address", url, L"dictate:page:dive:copy");
             link(L"Open the phone page", url, url);
         } else {
-            link(L"The address shows here once Skydive is on",
+            link(L"The address shows here once Windfall is on",
                  L"Needs Tailscale on this PC and on your phone.", L"dictate:page:none");
         }
     }
@@ -30036,8 +30035,8 @@ static void Dict_BuildSkydivePage(SetWindow& w, float& y) {
 
     group(L"Helper");
     row(L"skydiveExe");
-    link(L"Open the record", L"Skydive's log, for when something goes wrong.", L"dictate:page:dive:log");
-    link(L"Reset this page", L"Puts every Skydive setting back to its suggested value.", L"dictate:page:dive:reset");
+    link(L"Open the record", L"Windfall's log, for when something goes wrong.", L"dictate:page:dive:log");
+    link(L"Reset this page", L"Puts every Windfall setting back to its suggested value.", L"dictate:page:dive:reset");
 }
 
 // The helper's state changed (WM_APP_DIVE), or a click or a key on the page.
@@ -30063,8 +30062,8 @@ static VOID CALLBACK Dict_DiveTimerProc(HWND hwnd, UINT, UINT_PTR id, DWORD) {
         const ::Json* needed = saved.Get("name_needed");
         const bool nameNeeded = needed && needed->type == ::Json::Type::Bool && needed->boolean;
         const std::wstring line =
-            nameNeeded ? L"Hi, this is Skydive. Say " + ::DiveFirstName(saved) + L" when you need me."
-                       : std::wstring(L"Hi, this is Skydive. Just speak when you need me.");
+            nameNeeded ? L"Hi, this is Windfall. Say " + ::DiveFirstName(saved) + L" when you need me."
+                       : std::wstring(L"Hi, this is Windfall. Just speak when you need me.");
         ::g_dive.Send("{\"cmd\":\"say\",\"text\":" + ::JsonQuote(::WideToUtf8(line)) + "}");
         return;
     }
@@ -30078,15 +30077,15 @@ static VOID CALLBACK Dict_DiveTimerProc(HWND hwnd, UINT, UINT_PTR id, DWORD) {
     if (w.page == kSetSkydivePage) Set_BuildAndClamp(w);
 }
 
-// The Skydive page's links ("dictate:page:dive:<what>").
+// The Windfall page's links ("dictate:page:dive:<what>").
 static void Dict_DiveAction(SetWindow& w, const std::wstring& what) {
     if (what == L"toggle") {
-        Set_SetStatus(w, ::g_dive.On() ? L"Turning Skydive off" : L"Turning Skydive on");
+        Set_SetStatus(w, ::g_dive.On() ? L"Turning Windfall off" : L"Turning Windfall on");
         ::DiveToggle();
     } else if (what == L"refresh") {
         if (!::g_dive.On()) {
             Dict_DiveLoadAgents();
-            Set_SetStatus(w, L"Skydive is off, so the lists are what it found last time. Turn it on to check again.");
+            Set_SetStatus(w, L"Windfall is off, so the lists are what it found last time. Turn it on to check again.");
             Set_BuildAndClamp(w);
             return;
         }
@@ -30096,7 +30095,7 @@ static void Dict_DiveAction(SetWindow& w, const std::wstring& what) {
         Set_SetStatus(w, L"Looking for agents, microphones and voices");
     } else if (what == L"try") {
         if (!::g_dive.On()) {
-            Set_SetStatus(w, L"Turn Skydive on first, then try the voice.", true);
+            Set_SetStatus(w, L"Turn Windfall on first, then try the voice.", true);
             return;
         }
         Dict_DiveApply(w);
@@ -30114,7 +30113,7 @@ static void Dict_DiveAction(SetWindow& w, const std::wstring& what) {
     } else if (what == L"log") {
         const std::wstring path = ::DiveFolder() + L"\\skydive.log";
         if (::DiveFolder().empty() || GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES) {
-            Set_SetStatus(w, L"There's no record yet. Skydive writes one once it has run.");
+            Set_SetStatus(w, L"There's no record yet. Windfall writes one once it has run.");
         } else if ((INT_PTR)ShellExecuteW(w.hwnd, L"open", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL) <= 32) {
             Set_SetStatus(w, L"Couldn't open the record", true);
         }
@@ -30127,7 +30126,7 @@ static void Dict_DiveAction(SetWindow& w, const std::wstring& what) {
         const ULONGLONG now = GetTickCount64();
         if (Set_AutoApplyOn(w) && (!armed || now - armed > kSetResetArmMs)) {
             armed = now;
-            Set_SetStatus(w, L"Click \"Reset this page\" again to put every Skydive setting back.");
+            Set_SetStatus(w, L"Click \"Reset this page\" again to put every Windfall setting back.");
             return;
         }
         armed = 0;
@@ -30143,7 +30142,7 @@ static void Dict_DiveAction(SetWindow& w, const std::wstring& what) {
 static void Dict_Refresh(SetWindow& w) {
     if ((w.page == kDictProvidersPage || w.page == kDictSetupPage) && Dict_Signature(w) != g_dictSig)
         Set_BuildAndClamp(w);
-    Dict_DiveChanged(w);  // (Only on the Skydive page.)
+    Dict_DiveChanged(w);  // (Only on the Windfall page.)
 }
 
 // The redo of one dictation: the same background job the history card starts.
@@ -30593,7 +30592,7 @@ void TrayIcon::ShowMenu() {
     items.push_back(dictset::Set_MenuRow(kCmdPasteLast, nullptr,
                                          T(L"Paste last dictation", L"Colar último ditado"), false,
                                          recording));
-    items.push_back(dictset::Set_MenuRow(kCmdSkydive, nullptr, T(L"Skydive", L"Skydive"),
+    items.push_back(dictset::Set_MenuRow(kCmdSkydive, nullptr, T(L"Windfall", L"Windfall"),
                                          g_dive.On()));
     dictset::SetMenuItem sep;
     sep.separator = true;
@@ -30690,7 +30689,7 @@ LRESULT CALLBACK TrayIcon::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Skydive pop-up ("the island")
+// Windfall pop-up ("the island")
 //
 // Its own window on the UI thread, hanging just under the top edge of the
 // screen: an orb, a line or two of text and small round buttons on dark
@@ -30701,7 +30700,7 @@ LRESULT CALLBACK TrayIcon::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 const WCHAR kIslandClass[] = L"SeamlessSkydiveIsland_" WH_MOD_ID;
 const WCHAR kIslandTypeClass[] = L"SeamlessSkydiveType_" WH_MOD_ID;
 const WCHAR kIslandMarkClass[] = L"SeamlessSkydiveMark_" WH_MOD_ID;
-// The settings window's Skydive page.
+// The settings window's Windfall page.
 constexpr int kSkydiveSettingsPage = dictset::kSetSkydivePage;
 
 namespace {
@@ -31117,7 +31116,7 @@ class Island {
     Config m_cfg;
     bool m_systemMotion = true;
 
-    // What Skydive is doing.
+    // What Windfall is doing.
     DiveState m_state;
     bool m_haveState = false;
     std::vector<DiveTurn> m_turns;
@@ -31203,13 +31202,13 @@ class Island {
 bool Island::Create() {
     HRESULT hr = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, m_factory.GetAddressOf());
     if (FAILED(hr)) {
-        Log(L"Skydive pop-up: Direct2D not available: 0x%08X", (unsigned)hr);
+        Log(L"Windfall pop-up: Direct2D not available: 0x%08X", (unsigned)hr);
         return false;
     }
     hr = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
                              (IUnknown**)m_dwrite.GetAddressOf());
     if (FAILED(hr)) {
-        Log(L"Skydive pop-up: DirectWrite not available: 0x%08X", (unsigned)hr);
+        Log(L"Windfall pop-up: DirectWrite not available: 0x%08X", (unsigned)hr);
         return false;
     }
     m_cfg = CurrentConfig();
@@ -31238,10 +31237,10 @@ bool Island::Create() {
         nullptr, 0, m_round.GetAddressOf());
 
     m_hwnd = CreateWindowEx(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-                            kIslandClass, L"Seamless Dictate Skydive", WS_POPUP, 0, 0, 1, 1,
+                            kIslandClass, L"Seamless Dictate Windfall", WS_POPUP, 0, 0, 1, 1,
                             nullptr, nullptr, g_module, this);
     if (!m_hwnd) {
-        Log(L"Skydive pop-up: CreateWindowEx failed: %u", GetLastError());
+        Log(L"Windfall pop-up: CreateWindowEx failed: %u", GetLastError());
         return false;
     }
     // The click marker: the mouse always goes through it.
@@ -31251,7 +31250,7 @@ bool Island::Create() {
                             g_module, nullptr);
     g_islandWnd = m_hwnd;
     RefreshAgent();
-    // (Skydive may be on already: it starts with the mod.)
+    // (Windfall may be on already: it starts with the mod.)
     OnState();
     return true;
 }
@@ -31481,7 +31480,6 @@ void Island::OnState() {
         if (s.phase == DivePhase::Error) {
             m_shakeStart = now;
             m_errorShut = false;
-            m_open = false;
         }
         if (s.phase == DivePhase::Done) {
             m_tickStart = now;
@@ -31512,7 +31510,8 @@ void Island::OnState() {
         RefreshAgent();
     }
     if (same && !turnsChanged) {
-        if (m_visible) {
+        if (m_visible && m_look.view != IslandView::Rest &&
+            (m_state.phase == DivePhase::Heard || m_state.phase == DivePhase::Speaking)) {
             StartFrames();
         }
         return;
@@ -31549,34 +31548,25 @@ void Island::OnPoint() {
 
 IslandView Island::Want(ULONGLONG now) const {
     const DiveState& s = m_state;
+    if (s.phase == DivePhase::Off) {
+        return IslandView::Hidden;
+    }
+    if (m_open) {
+        return IslandView::Open;
+    }
     const std::string& show = m_cfg.skydiveShow;
+    if (show == "never" || m_dismissed || m_errorShut || m_fullScreen) {
+        return IslandView::Rest;
+    }
     switch (s.phase) {
-        case DivePhase::Off:
-            return IslandView::Hidden;
         case DivePhase::Error:
-            // (Errors show whatever the setting: he has to know.)
-            if (m_errorShut || (s.ended && now - m_phaseSince > 9000 && !m_hover)) {
-                return IslandView::Hidden;
-            }
-            return IslandView::Bar;
-        case DivePhase::Starting:
-        case DivePhase::Downloading:
-            return show == "never" || m_fullScreen ? IslandView::Hidden : IslandView::Bar;
+            return s.ended && now - m_phaseSince > 9000 && !m_hover
+                       ? IslandView::Rest : IslandView::Bar;
         case DivePhase::Listening:
         case DivePhase::Paused:
-            if (m_open && show != "never") {
-                return IslandView::Open;
-            }
-            if (show != "always" || m_dismissed || m_fullScreen) {
-                return IslandView::Hidden;
-            }
-            return s.phase == DivePhase::Listening ? IslandView::Rest : IslandView::Bar;
+            return show == "always" ? IslandView::Bar : IslandView::Rest;
         default:
-            // Heard to done: shown over full-screen apps too.
-            if (show == "never") {
-                return IslandView::Hidden;
-            }
-            return m_open ? IslandView::Open : IslandView::Bar;
+            return IslandView::Bar;
     }
 }
 
@@ -31671,7 +31661,7 @@ std::wstring Island::Name() const {
     if (!m_state.name.empty()) {
         return m_state.name;
     }
-    return m_name.empty() ? std::wstring(L"Hey Skydive") : m_name;
+    return m_name.empty() ? std::wstring(L"Hey Windfall") : m_name;
 }
 
 std::wstring Island::AgentLabel() const {
@@ -31704,7 +31694,7 @@ std::wstring Island::Line1() const {
     const DiveState& s = m_state;
     switch (s.phase) {
         case DivePhase::Starting:
-            return s.text.empty() ? T(L"Starting Skydive", L"Iniciando o Skydive") : s.text;
+            return s.text.empty() ? T(L"Starting Windfall", L"Iniciando o Windfall") : s.text;
         case DivePhase::Downloading:
             return s.text.empty() ? T(L"Getting the speech files", L"Baixando os arquivos de fala")
                                   : s.text;
@@ -31745,7 +31735,7 @@ IslandLook Island::MakeRest() {
     IslandLook k;
     k.view = IslandView::Rest;
     k.phase = m_state.phase;
-    if (!m_hover) {
+    if (!m_hover || m_cfg.skydiveShow == "never") {
         // The tiny pill: the orb and a dot for the microphone.
         k.w = 54;
         k.h = 32;
@@ -31753,7 +31743,7 @@ IslandLook Island::MakeRest() {
         k.orbR = 9;
         k.micDot = true;
         k.micAt = {39, 16};
-        k.sig = L"rest";
+        k.sig = L"rest-" + std::to_wstring(static_cast<int>(k.phase));
     } else {
         k.h = 40;
         k.orb = {20, 20};
@@ -32272,7 +32262,8 @@ void Island::Frame() {
             Rebuild();
         }
     }
-    const bool level = m_state.phase == DivePhase::Heard || m_state.phase == DivePhase::Speaking;
+    const bool level = m_look.view != IslandView::Rest &&
+                       (m_state.phase == DivePhase::Heard || m_state.phase == DivePhase::Speaking);
     const float target = level ? std::clamp(m_state.level, 0.0f, 1.0f) : 0.0f;
     m_level += (target - m_level) * (1 - std::exp(-dt / 0.08f));
     if (m_hiding && (!Animate() || now - m_hideStart >= (ULONGLONG)(160 / Speed()))) {
@@ -32323,6 +32314,9 @@ UINT Island::NextInterval(ULONGLONG now) const {
     if (moving) {
         return 16;
     }
+    if (m_look.view == IslandView::Rest) {
+        return 0;
+    }
     if (!animate) {
         if (m_state.phase == DivePhase::Asking) {
             return 250;
@@ -32342,9 +32336,6 @@ UINT Island::NextInterval(ULONGLONG now) const {
             return 16;
         case DivePhase::Asking:
             return 33;
-        case DivePhase::Listening:
-            // Slow breathing (and the dimming after 4 s).
-            return m_look.view == IslandView::Rest ? 66 : 0;
         default:
             return 0;
     }
@@ -32868,10 +32859,6 @@ void Island::DrawOrb(float w, float h, ULONGLONG now) {
     const float R = std::max(2.0f, m_or.x);
     const float t = (float)(now % 600000) / 1000.0f;
     float scale = 1;
-    if (m_look.view == IslandView::Rest && animate && !m_hover) {
-        // Slow breathing.
-        scale = 1 + 0.05f * std::sin(2 * kIslandPi * t / 3.2f);
-    }
     if (phase == DivePhase::Heard) {
         scale = 1 + 0.06f * m_level;
     } else if (phase == DivePhase::Speaking) {
@@ -32999,7 +32986,7 @@ void Island::DrawOrb(float w, float h, ULONGLONG now) {
     }
 }
 
-// The marker where Skydive clicks ("act": a ring closing in) or points
+// The marker where Windfall clicks ("act": a ring closing in) or points
 // ("show": a ring pulsing), on its own window that the mouse goes through.
 void Island::RenderMark(ULONGLONG now) {
     if (!m_pointOn || !m_mark) {
@@ -33202,10 +33189,8 @@ void Island::EndDrag() {
 void Island::Act(IslandHit hit) {
     switch (hit) {
         case IslandHit::Body:
-            if (m_state.phase == DivePhase::Error && m_state.missing) {
-                dictset::OpenSettingsWindowAt(kSkydiveSettingsPage);
-            } else {
-                g_dive.Send("{\"cmd\":\"listen\"}");
+            if (!m_open) {
+                OpenView();
             }
             break;
         case IslandHit::Text:
@@ -33321,10 +33306,10 @@ void Island::ShowMenu(POINT screen, bool agentsOnly) {
                                             false, !on));
         menu.push_back(dictset::Set_MenuSep());
         menu.push_back(dictset::Set_MenuRow(
-            4, nullptr, T(L"Open Skydive settings", L"Abrir as configurações do Skydive")));
+            4, nullptr, T(L"Open Windfall settings", L"Abrir as configurações do Windfall")));
         menu.push_back(dictset::Set_MenuRow(
-            5, nullptr, on ? T(L"Turn off Skydive", L"Desligar o Skydive")
-                           : T(L"Turn on Skydive", L"Ligar o Skydive")));
+            5, nullptr, on ? T(L"Turn off Windfall", L"Desligar o Windfall")
+                           : T(L"Turn on Windfall", L"Ligar o Windfall")));
     }
     if (menu.empty()) {
         return;
@@ -33340,7 +33325,7 @@ void Island::ShowMenu(POINT screen, bool agentsOnly) {
         value.type = Json::Type::String;
         value.text = ids[command - 100];
         if (!DiveWriteSettings({DiveChange{"agent", value}})) {
-            Log(L"Skydive: the agent wasn't saved");
+            Log(L"Windfall: the agent wasn't saved");
         }
         RefreshAgent();
         Rebuild();
@@ -33419,8 +33404,7 @@ void Island::Watch() {
     if (full != m_fullScreen) {
         m_fullScreen = full;
         Rebuild();
-    } else if (m_visible && m_state.phase == DivePhase::Error && m_state.ended) {
-        // (Its time may be up.)
+    } else if (m_visible && m_look.view == IslandView::Bar && Want(GetTickCount64()) == IslandView::Rest) {
         Rebuild();
     }
     if (m_visible && !m_hiding) {
@@ -33429,7 +33413,11 @@ void Island::Watch() {
             SetWindowPos(m_hwnd, HWND_TOPMOST, 0, 0, 0, 0,
                          SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
-        StartFrames();
+        if (m_look.view == IslandView::Rest && !m_hover &&
+            GetTickCount64() - m_restSince > 4000 &&
+            m_dim != std::clamp(m_cfg.skydiveRest, 20, 100) / 100.0f) {
+            StartFrames();
+        }
     }
     if (m_state.phase == DivePhase::Off && !m_visible) {
         KillTimer(m_hwnd, kIslandWatchTimer);
@@ -33469,10 +33457,10 @@ void Island::OpenTypeBox() {
     }
     m_before = GetForegroundWindow();
     m_typeRect = {};
-    m_type = CreateWindowEx(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, kIslandTypeClass, L"Skydive",
+    m_type = CreateWindowEx(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, kIslandTypeClass, L"Windfall",
                             WS_POPUP, 0, 0, 1, 1, m_hwnd, nullptr, g_module, this);
     if (!m_type) {
-        Log(L"Skydive pop-up: the typing box failed: %u", GetLastError());
+        Log(L"Windfall pop-up: the typing box failed: %u", GetLastError());
         return;
     }
     m_editFont = CreateFontW(-(int)std::lround(14 * m_u), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
@@ -33654,7 +33642,7 @@ DWORD WINAPI UiSessionProc(void* restarted) {
     }
     Island island;
     if (!island.Create()) {
-        Log(L"Skydive pop-up: not shown this session");
+        Log(L"Windfall pop-up: not shown this session");
         island.Destroy();
     }
     TrayIcon tray;
@@ -33814,7 +33802,7 @@ bool RegisterClasses() {
         UnregisterClass(kTrayClass, g_module);
         return false;
     }
-    // The Skydive pop-up, its typing box and its click marker (a failure
+    // The Windfall pop-up, its typing box and its click marker (a failure
     // here only leaves the pop-up out).
     WNDCLASSEX islandClass{sizeof(islandClass)};
     islandClass.style = CS_DBLCLKS;
@@ -33833,7 +33821,7 @@ bool RegisterClasses() {
     markClass.lpszClassName = kIslandMarkClass;
     if (!RegisterClassEx(&islandClass) || !RegisterClassEx(&typeClass) ||
         !RegisterClassEx(&markClass)) {
-        Log(L"RegisterClassEx (Skydive pop-up) failed: %u", GetLastError());
+        Log(L"RegisterClassEx (Windfall pop-up) failed: %u", GetLastError());
     }
     return true;
 }

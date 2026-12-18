@@ -2,7 +2,7 @@
 // @id              seamless-clipper
 // @name            Seamless Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
-// @version         1.2.20
+// @version         1.2.21
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -234,18 +234,18 @@ MIT. The settings window uses the shared Seamless Launchpad engine, which is MIT
 - toastSeconds: 3
   $name: Note time (seconds)
   $description: "1 to 10."
-- caretGradient: true
+- caretGradient: false
   $name: Gradient caret
-  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone."
-- caretTop: "#89B4FA"
+  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the ordinary Windows cursor."
+- caretTop: "#CDD6F4"
   $name: Caret top color
   $description: "In hexadecimal, like #89B4FA (Catppuccin blue)."
-- caretBottom: "#CBA6F7"
+- caretBottom: "#CDD6F4"
   $name: Caret bottom color
   $description: "In hexadecimal, like #CBA6F7 (Catppuccin mauve)."
-- caretWidth: 2
+- caretWidth: 1
   $name: Caret width
-  $description: "1 to 4 pixels (Suggested: 2)."
+  $description: "1 to 4 pixels (Suggested: 1)."
 - caretGap: 3
   $name: Caret gap
   $description: "2 to 4 pixels (Suggested: 3). The space between the caret and the text, so it never touches a letter."
@@ -270,7 +270,7 @@ MIT. The settings window uses the shared Seamless Launchpad engine, which is MIT
 - settingsGlass: true
   $name: Blurred settings window
   $description: "Off gives this window a solid background."
-- typingCaret: true
+- typingCaret: false
   $name: Gradient typing cursor
   $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
 - typingCaretGradient: true
@@ -2459,10 +2459,10 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"toasts", L"Show notes", L"A small glass note when a clip is saved or a recording starts or stops.", L"1", {}, 0, 100, 3, L"Notes"},
 {K::Choice, L"toastPosition", L"Note position", L"", L"topRight", {{L"topLeft", L"Top left"}, {L"top", L"Top"}, {L"topRight", L"Top right"}, {L"bottomLeft", L"Bottom left"}, {L"bottom", L"Bottom"}, {L"bottomRight", L"Bottom right"}}, 0, 100, 3, L"Notes"},
 {K::Number, L"toastSeconds", L"Note time (seconds)", L"1 to 10.", L"3", {}, 1, 10, 3, L"Notes"},
-{K::Check, L"caretGradient", L"Gradient caret", L"The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone.", L"1", {}, 0, 100, 3, L"Typing caret"},
-{K::Color, L"caretTop", L"Caret top color", L"In hexadecimal, like #89B4FA (Catppuccin blue).", L"#89B4FA", {}, 0, 100, 3, L"Typing caret"},
-{K::Color, L"caretBottom", L"Caret bottom color", L"In hexadecimal, like #CBA6F7 (Catppuccin mauve).", L"#CBA6F7", {}, 0, 100, 3, L"Typing caret"},
-{K::Number, L"caretWidth", L"Caret width", L"1 to 4 pixels (Suggested: 2).", L"2", {}, 1, 4, 3, L"Typing caret"},
+{K::Check, L"caretGradient", L"Gradient caret", L"The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the ordinary Windows cursor.", L"0", {}, 0, 100, 3, L"Typing caret"},
+{K::Color, L"caretTop", L"Caret top color", L"In hexadecimal, like #89B4FA (Catppuccin blue).", L"#CDD6F4", {}, 0, 100, 3, L"Typing caret"},
+{K::Color, L"caretBottom", L"Caret bottom color", L"In hexadecimal, like #CBA6F7 (Catppuccin mauve).", L"#CDD6F4", {}, 0, 100, 3, L"Typing caret"},
+{K::Number, L"caretWidth", L"Caret width", L"1 to 4 pixels (Suggested: 1).", L"1", {}, 1, 4, 3, L"Typing caret"},
 {K::Number, L"caretGap", L"Caret gap", L"2 to 4 pixels (Suggested: 3). The space between the caret and the text, so it never touches a letter.", L"3", {}, 2, 4, 3, L"Typing caret"},
 {K::Check, L"caretBlink", L"Blinking caret", L"Off, the caret stays on.", L"1", {}, 0, 100, 3, L"Typing caret"},
 {K::Hotkey, L"overlayHotkey", L"Open the overlay", L"Press the keys in the box. Backspace clears it.", L"Alt+Z", {}, 0, 100, 4, L"Keys"},
@@ -3658,7 +3658,7 @@ static void Set_AddCaretFields(SetWindow& w) {
         if (w.fields[i].page == page) at = i + 1;
     struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
     static const Row rows[] = {
-        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"1", 0, 100},
+        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"0", 0, 100},
         {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"1", 0, 100},
         {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
         {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
@@ -4902,7 +4902,18 @@ static void Set_AddUpdateItems(SetWindow& w) {
     w.contentH += y - start;
 }
 
+// True unless "Gradient typing cursor" is on: the box then draws the ordinary Windows cursor.
+static bool Set_PlainCaret(const SetWindow& w) {
+    for (const auto& f : w.fields)
+        if (Set_KeyEnds(f.key, L"typingCaret")) return f.cur.empty() || f.cur == L"0";
+    return true;
+}
+
 static float Set_CaretAlpha(const SetWindow& w) {
+    if (Set_PlainCaret(w)) {  // On, off, at the speed set in Windows; solid when blinking is off there.
+        const UINT ms = GetCaretBlinkTime();
+        return !ms || ms == INFINITE || (GetTickCount64() - w.editTick) / ms % 2 == 0 ? 1.0f : 0.0f;
+    }
     if (!Set_Anim(w)) return 1;
     float t = std::fmod((float)(GetTickCount64() - w.editTick), kSetCaretBlink) / kSetCaretBlink;
     auto ease = [](float x) { return x * x * (3 - 2 * x); };
@@ -4977,6 +4988,14 @@ static void Set_DrawEditText(SetPaint& p, SetWindow& w, const D2D1_RECT_F& area,
         if (w.editCaret == 0) x = x0 - kSetCaretGap - kSetCaretW;  // The gap before the first letter.
         else if (w.editCaret >= s.size()) x = x0 + cx + kSetCaretGap;  // And after the last.
         float mid = (area.top + area.bottom) / 2, ch = std::min(h - 4, 13 * 1.3f);
+        if (Set_PlainCaret(w)) {  // One whole pixel wide, square, in the colour of the words.
+            float dx = 96, dy = 96;
+            p.rt->GetDpi(&dx, &dy);
+            const float px = 96 / std::max(dx, 1.0f), left = std::round((x0 + cx) / px) * px;
+            p.Fill({left, mid - ch / 2, left + px, mid + ch / 2}, mocha::text, ca);
+            p.rt->PopAxisAlignedClip();
+            return;
+        }
         D2D1_RECT_F bar{x, mid - ch / 2, x + kSetCaretW, mid + ch / 2};
         SetCom<ID2D1GradientStopCollection> stops;
         D2D1_GRADIENT_STOP gs[2] = {{0, D2DColor(mocha::blue, ca * p.fade)}, {1, D2DColor(mocha::mauve, ca * p.fade)}};
@@ -6465,7 +6484,7 @@ static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
     s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
     if (!SetWindowSubclass(h, Set_CaretProc, kSetCaretSub, (DWORD_PTR)s)) { delete s; return false; }
     Set_CaretUpdate(h, &s->o);
-    if (GetFocus() == h) {  // Attached while the box already has focus.
+    if (s->o.on && GetFocus() == h) {  // Attached while the box already has focus.
         HideCaret(h);
         Set_CaretFocus(h, s, true);
     }
@@ -6507,7 +6526,7 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
         if (!f || !Set_ParseHex(f->cur, rgb)) return def;
         return RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
     };
-    o.on = on(L"typingCaret", true);
+    o.on = on(L"typingCaret", false);
     o.gradient = on(L"typingCaretGradient", true);
     o.top = col(L"typingCaretTop", o.top);
     o.bottom = col(L"typingCaretBottom", o.bottom);
@@ -7423,9 +7442,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_TIMER:
             if (wParam == kSetTimerId) {
                 Set_StepWindowAnim(*w);
-                // The close animation's last step destroys the window, which frees w.
-                if (g_setWin.get() != w) return 0;
-                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
+                // Ending the close animation destroys the window and frees w (WM_NCDESTROY resets g_setWin).
+                if (g_setWin && g_setWin.get() == w && !w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;
@@ -8499,6 +8517,7 @@ static void RiceCaret_Load() {
     c.grad = Wh_GetIntSetting(L"caretGradient") != 0;
     c.blink = Wh_GetIntSetting(L"caretBlink") != 0;
     c.width = Wh_GetIntSetting(L"caretWidth");
+    if (!c.grad) c.width = 1;  // The ordinary Windows cursor.
     c.gap = Wh_GetIntSetting(L"caretGap");
     if (c.width < 1) c.width = 1;
     if (c.width > 4) c.width = 4;
@@ -8553,7 +8572,7 @@ static void RiceCaret_Draw(ID2D1RenderTarget* rt, float x, float top, float bott
     }
     if (br) {
         br->SetOpacity(opacity);
-        float rad = w / 2;
+        float rad = g_rcCfg.grad ? w / 2 : 0;  // Square ends, like the Windows cursor.
         rt->FillRoundedRectangle(D2D1::RoundedRect(r, rad, rad), br);
     }
     if (grad) grad->Release();
@@ -8566,7 +8585,7 @@ static void RiceCaret_DrawSolid(ID2D1RenderTarget* rt, float x, float top, float
     float w = RiceCaret_W(scale);
     ID2D1SolidColorBrush* br = nullptr;
     if (SUCCEEDED(rt->CreateSolidColorBrush(D2D1::ColorF(rgb, opacity), &br)) && br) {
-        float rad = w / 2;
+        float rad = g_rcCfg.grad ? w / 2 : 0;  // Square ends, like the Windows cursor.
         rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x, top, x + w, bottom), rad, rad), br);
         br->Release();
     }

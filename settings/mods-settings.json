@@ -9187,7 +9187,7 @@
     "fontScale": 100,
     "glassStrength": 55,
     "kill_key": "F4",
-    "kill_mode": "foreground",
+    "kill_mode": "aggregate_super_score",
     "live_poll_ms": 2000,
     "live_update_default": 1,
     "protected_apps": "explorer.exe, windhawk.exe, taskmgr.exe, conhost.exe, lsass.exe, csrss.exe, wininit.exe, services.exe, winlogon.exe, dwm.exe",
