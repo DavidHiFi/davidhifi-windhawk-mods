@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.9
+// @version         1.4.10
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,10 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.4.10
+- The toolbar shows the same dark frosted glass as the side panel instead
+  of a flat dark band.
 
 ## What's new in 1.4.9
 - Real frosted glass over the whole window again: the toolbar and the tab
@@ -1381,7 +1385,9 @@ static void LoadSettings() {
     c.push_back({321,  clearBase});
     c.push_back({326,  clearBase});
     // 1.4.0: a fully clear toolbar paints black; the faintest alpha keeps it glass.
-    c.push_back({1597, clearBase});
+    // 1.4.10: the toolbar sits on the frame fill, so a second tint stacked to
+    // flat dark. Keep it the faintest alpha so the frame's frosted tint shows.
+    c.push_back({1597, s.acrylic ? (0x01000000u | (base & 0x00FFFFFFu)) : base});
     c.push_back({1602, colorOf(L"colorToolbarIcon", 0xFFA6ADC8u, 0xFF)});
     c.push_back({1605, colorOf(L"colorToolbarIconHover", 0xFFCDD6F4u, 0xFF)});
     c.push_back({801,  colorOf(L"colorLocationBar", 0xFF313244u, aLoc)});
