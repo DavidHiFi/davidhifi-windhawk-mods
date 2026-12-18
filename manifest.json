@@ -1,7 +1,7 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-18T22:03:45+08:00",
+  "generatedAt": "2026-12-18T22:08:07+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 48,
@@ -474,7 +474,7 @@
       "name": "Startup Control",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.1.21",
+      "version": "0.1.22",
       "license": "",
       "origin": "local",
       "upstream": "",

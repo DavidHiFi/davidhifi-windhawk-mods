@@ -816,7 +816,7 @@
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "",
-    "version": "0.1.21"
+    "version": "0.1.22"
   },
   "local@seamless-controls": {
     "disabled": true,
