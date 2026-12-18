@@ -2,7 +2,7 @@
 // @id              seamless-explorer-search
 // @name            Seamless Explorer Search
 // @description     File Explorer's search box searches the Seamless File Indexer, plus a quick search pop-up for any folder or Open and Save window
-// @version         2.3.10
+// @version         2.3.11
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -53,6 +53,11 @@ on your drives.
 - Files open as you, without admin rights, even though Windhawk runs elevated.
 - Catppuccin Mocha look with frosted glass and a blue to mauve gradient on the
   selected row. Every option is in the settings window: click the tray icon.
+
+## What's new in 2.3.11
+
+- Uses less CPU when it checks whether Listary is running (one quick system
+  call instead of a full program list).
 
 ## What's new in 2.3.10
 
@@ -800,15 +805,61 @@ static void LoadSettings() {
     g_settings = s;
 }
 
+// One walk over the running programs: fn(pid, parentPid, name) -> true stops it. A single system
+// call into a kept buffer; a Toolhelp snapshot maps and copies every entry and costs many times more.
+// Newer Windows has a list without the per-thread part (252), older ones get the full list (5).
+template <class F>
+static bool WalkProcesses(F&& fn) {
+    struct Basic { ULONG next; ULONG_PTR pid, parent; ULONG64 seq; USHORT bytes, cap; wchar_t* name; };
+    struct Full { ULONG next, threads; BYTE gap[48]; USHORT bytes, cap; wchar_t* name; LONG prio; ULONG_PTR pid, parent; };
+    using Query = LONG(NTAPI*)(ULONG, void*, ULONG, ULONG*);
+    static const Query query = (Query)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQuerySystemInformation");
+    static SRWLOCK lock = SRWLOCK_INIT;
+    static std::vector<BYTE> kept;
+    static bool basicOk = true;
+    if (!query) return false;
+    std::vector<BYTE> buf;  // Taken out of the lock, so fn may call back in or take its time.
+    AcquireSRWLockExclusive(&lock);
+    buf.swap(kept);
+    bool basic = basicOk;
+    ReleaseSRWLockExclusive(&lock);
+    LONG st = -1;
+    for (int tries = 0; tries < 8; tries++) {
+        if (buf.size() < 0x10000) buf.resize(0x10000);
+        ULONG need = 0;
+        st = query(basic ? 252 : 5, buf.data(), (ULONG)buf.size(), &need);
+        if (st == (LONG)0xC0000004) buf.resize((need > buf.size() ? need : buf.size()) + 0x10000);
+        else if (st < 0 && basic) basic = false;
+        else break;
+    }
+    if (st >= 0) {
+        for (BYTE* p = buf.data();;) {
+            ULONG next = *(ULONG*)p;
+            auto visit = [&](auto* e) {
+                wchar_t name[260];
+                size_t n = e->name ? e->bytes / sizeof(wchar_t) : 0;
+                if (n > 259) n = 259;
+                if (n) memcpy(name, e->name, n * sizeof(wchar_t));
+                name[n] = 0;
+                return fn((DWORD)e->pid, (DWORD)e->parent, (const wchar_t*)name);
+            };
+            if (basic ? visit((Basic*)p) : visit((Full*)p)) break;
+            if (!next) break;
+            p += next;
+        }
+    }
+    AcquireSRWLockExclusive(&lock);
+    basicOk = basic;
+    if (buf.size() > kept.size()) kept.swap(buf);
+    ReleaseSRWLockExclusive(&lock);
+    return st >= 0;
+}
+
 static bool ListaryRunning() {
-    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snap == INVALID_HANDLE_VALUE) return false;
-    PROCESSENTRY32W pe{};
-    pe.dwSize = sizeof(pe);
     bool found = false;
-    for (BOOL ok = Process32FirstW(snap, &pe); ok && !found; ok = Process32NextW(snap, &pe))
-        found = _wcsicmp(pe.szExeFile, L"Listary.exe") == 0;
-    CloseHandle(snap);
+    WalkProcesses([&](DWORD, DWORD, const wchar_t* exe) {
+        return found = _wcsicmp(exe, L"Listary.exe") == 0;
+    });
     return found;
 }
 
