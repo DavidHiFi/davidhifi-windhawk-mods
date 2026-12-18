@@ -1,7 +1,7 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-19T00:21:51+08:00",
+  "generatedAt": "2026-12-19T00:59:28+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 48,
@@ -375,7 +375,7 @@
       "name": "Seamless Tools",
       "author": "DavidHiFi, DoYouNatureQ, Jaex, ShareX contributors, Dev-StudioCode, communism420, Asteski, LyricsPortal, nikitor32, Nerdworld, Ashix, d-p4d-67, hermanzamula, Narayan, m417z, meteoni",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.5.6",
+      "version": "1.5.7",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",

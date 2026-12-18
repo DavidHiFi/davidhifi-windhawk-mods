@@ -907,7 +907,7 @@
     "include": "windhawk.exe|windhawk-mod.exe|explorer.exe|RuntimeBroker.exe|CredentialUIBroker.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.5.6"
+    "version": "1.5.7"
   },
   "local@seamless-bulk-rename": {
     "disabled": false,

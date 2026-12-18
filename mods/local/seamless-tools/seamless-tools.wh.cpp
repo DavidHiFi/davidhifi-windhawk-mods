@@ -2,7 +2,7 @@
 // @id              seamless-tools
 // @name            Seamless Tools
 // @description     Small tray tools, window borders, auto clean, a power action countdown and Windows fixes in one mod, each with its own switch
-// @version         1.5.8
+// @version         1.5.7
 // @author          DavidHiFi, DoYouNatureQ, Jaex, ShareX contributors, Dev-StudioCode, communism420, Asteski, LyricsPortal, nikitor32, Nerdworld, Ashix, d-p4d-67, hermanzamula, Narayan, m417z, meteoni
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -26474,9 +26474,7 @@ bool GetToastRectIfBanner(HWND hwnd, RECT* out) {
 
 HWND FindToastBanner(RECT* out) {
     HWND hwnd = nullptr;
-    // Ask for the class by name: the system filters in one pass, instead of this
-    // thread asking over a thousand windows for their class four times a second.
-    while ((hwnd = FindWindowExW(HWND_DESKTOP, hwnd, L"Windows.UI.Core.CoreWindow", nullptr)) != nullptr) {
+    while ((hwnd = FindWindowExW(HWND_DESKTOP, hwnd, nullptr, nullptr)) != nullptr) {
         if (GetToastRectIfBanner(hwnd, out)) {
             return hwnd;
         }
@@ -33496,7 +33494,6 @@ struct Overlay {
     bool dirty = true;
     bool fading = false;
     bool menu = false;
-    DWORD seenPass = 0;  // last full pass that met this window
     DWORD fadeStart = 0;
     int fadeMs = 0;
     Ring cur1, cur2, from1, from2, to1, to2;
@@ -33512,15 +33509,8 @@ HANDLE g_ready = nullptr;
 HWND g_main = nullptr;
 COLORREF g_accent = 0;
 std::unordered_map<HWND, Overlay> g_overlays;
-// What the ring rules need to know about a process. Looked up once a minute
-// at most: opening a process and reading its path is the costliest step here.
-struct PidInfo {
-    bool excluded = false;
-    bool chromium = false;
-    DWORD checked = 0;
-};
-std::unordered_map<DWORD, PidInfo> g_pids;
-DWORD g_pass = 0;  // counts the full passes
+std::unordered_map<DWORD, bool> g_pidExcluded;
+std::unordered_map<DWORD, bool> g_pidChromium;
 HANDLE g_pacerWake = nullptr;
 std::atomic<bool> g_fadingAny{false};
 std::atomic<bool> g_fadePending{false};
@@ -33529,7 +33519,6 @@ std::atomic<bool> g_resyncPending{false};
 HANDLE g_toastThread = nullptr;         // dedicated process only
 std::atomic<bool> g_toastStop{false};   // set once, on uninit
 std::atomic<bool> g_toastReload{false};
-HANDLE g_toastWake = nullptr;            // auto-reset: settings changed or stopping
 // The ring and toast threads. In the shared helper, their windows are the only ones that are ours.
 std::atomic<DWORD> g_ringTid{0};
 std::atomic<DWORD> g_toastTid{0};
@@ -33992,23 +33981,26 @@ void FadeAll() {
 // Which windows get a ring
 // ---------------------------------------------------------------------------
 
-// The process facts behind a window, read from the path once and kept for a
-// minute (pids of exited processes get reused).
-constexpr DWORD kPidFreshMs = 60000;
-
-const PidInfo& ProcessInfo(DWORD pid) {
-    DWORD now = GetTickCount();
-    auto it = g_pids.find(pid);
-    if (it != g_pids.end() && now - it->second.checked < kPidFreshMs) {
+// Our own windows and the excluded programs get no ring. Cached per process.
+bool ProcessExcluded(HWND hwnd) {
+    DWORD pid = 0;
+    DWORD tid = GetWindowThreadProcessId(hwnd, &pid);
+    if (!pid) {
+        return true;
+    }
+    // Shared helper: only the ring and toast threads' windows are ours. The other tools'
+    // windows get a ring, as they did when Borders ran in a process of its own.
+    if (pid == GetCurrentProcessId()) {
+        return tid == g_ringTid || tid == g_toastTid;
+    }
+    auto it = g_pidExcluded.find(pid);
+    if (it != g_pidExcluded.end()) {
         return it->second;
     }
-    if (g_pids.size() > 512) {
-        for (auto p = g_pids.begin(); p != g_pids.end();) {
-            p = now - p->second.checked >= kPidFreshMs ? g_pids.erase(p) : std::next(p);
-        }
+    if (g_pidExcluded.size() > 256) {
+        g_pidExcluded.clear();  // pids of exited processes get reused
     }
-    PidInfo info;
-    info.checked = now;
+    bool excluded = false;
     HANDLE proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
     if (proc) {
         wchar_t path[MAX_PATH];
@@ -34018,26 +34010,14 @@ const PidInfo& ProcessInfo(DWORD pid) {
             name = name ? name + 1 : path;
             for (const std::wstring& ex : g_cfg.exclude) {
                 if (_wcsicmp(name, ex.c_str()) == 0) {
-                    info.excluded = true;
+                    excluded = true;
                 }
             }
-            info.chromium = _wcsicmp(name, L"chrome.exe") == 0 ||
-                            _wcsicmp(name, L"msedge.exe") == 0 ||
-                            _wcsicmp(name, L"brave.exe") == 0;
         }
         CloseHandle(proc);
     }
-    return g_pids[pid] = info;
-}
-
-// Our own windows and the excluded programs get no ring.
-bool ProcessExcluded(HWND hwnd) {
-    DWORD pid = 0;
-    GetWindowThreadProcessId(hwnd, &pid);
-    if (!pid || pid == GetCurrentProcessId()) {
-        return true;
-    }
-    return ProcessInfo(pid).excluded;
+    g_pidExcluded[pid] = excluded;
+    return excluded;
 }
 
 // Chromium draws its bubbles ("Restore pages?", bookmark and profile pop-ups)
@@ -34059,7 +34039,29 @@ bool IsChromiumPopupHost(HWND hwnd, DWORD style, DWORD ex) {
     if (!pid || pid == GetCurrentProcessId()) {
         return false;
     }
-    return ProcessInfo(pid).chromium;
+    auto it = g_pidChromium.find(pid);
+    if (it != g_pidChromium.end()) {
+        return it->second;
+    }
+    if (g_pidChromium.size() > 256) {
+        g_pidChromium.clear();  // pids of exited processes get reused
+    }
+    bool chromium = false;
+    HANDLE proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (proc) {
+        wchar_t path[MAX_PATH];
+        DWORD len = MAX_PATH;
+        if (QueryFullProcessImageNameW(proc, 0, path, &len)) {
+            const wchar_t* name = wcsrchr(path, L'\\');
+            name = name ? name + 1 : path;
+            chromium = _wcsicmp(name, L"chrome.exe") == 0 ||
+                       _wcsicmp(name, L"msedge.exe") == 0 ||
+                       _wcsicmp(name, L"brave.exe") == 0;
+        }
+        CloseHandle(proc);
+    }
+    g_pidChromium[pid] = chromium;
+    return chromium;
 }
 
 // Window: a caption or sizing frame, or a frameless app window that would show
@@ -34104,23 +34106,17 @@ Kind ClassifyWindow(DWORD style, DWORD ex, bool owned, const wchar_t* cls, bool 
 
 // END CLASSIFIER
 
-// The window's own shape. The process rules come later, in ProcessAllows: they
-// are the slow part, and most windows never get that far.
 Kind Classify(HWND hwnd) {
     wchar_t cls[64] = {};
     GetClassNameW(hwnd, cls, 64);
     DWORD style = (DWORD)GetWindowLongPtrW(hwnd, GWL_STYLE);
     DWORD ex = (DWORD)GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-    return ClassifyWindow(style, ex, GetWindow(hwnd, GW_OWNER) != nullptr, cls, g_cfg.menus);
-}
-
-bool ProcessAllows(HWND hwnd, Kind kind) {
-    if (kind == Kind::Window &&
-        IsChromiumPopupHost(hwnd, (DWORD)GetWindowLongPtrW(hwnd, GWL_STYLE),
-                            (DWORD)GetWindowLongPtrW(hwnd, GWL_EXSTYLE))) {
-        return false;
+    Kind kind = ClassifyWindow(style, ex, GetWindow(hwnd, GW_OWNER) != nullptr,
+                               cls, g_cfg.menus);
+    if (kind == Kind::Window && IsChromiumPopupHost(hwnd, style, ex)) {
+        return Kind::None;
     }
-    return !ProcessExcluded(hwnd);
+    return kind != Kind::None && ProcessExcluded(hwnd) ? Kind::None : kind;
 }
 
 // False when the window is hidden, minimized, cloaked on another desktop,
@@ -34169,12 +34165,6 @@ bool GetDrawFrame(HWND target, RECT* frame, bool menu) {
 
 // Brings one window's ring in line with the window. Runs on the ring thread only.
 void SyncTarget(HWND target) {
-    auto it = g_overlays.find(target);
-    // Nearly every top-level window is a hidden helper with no ring. Nothing
-    // to draw and nothing to take down, so stop at the cheapest question.
-    if (it == g_overlays.end() && !IsWindowVisible(target)) {
-        return;
-    }
     Kind kind = Classify(target);
     if (kind == Kind::None) {
         DestroyOverlay(target);
@@ -34182,6 +34172,7 @@ void SyncTarget(HWND target) {
     }
     bool menu = kind == Kind::Menu;
     RECT frame = {};
+    auto it = g_overlays.find(target);
     if (!GetDrawFrame(target, &frame, menu)) {
         // A closed menu is gone for good; its next opening fades in fresh.
         if (menu) {
@@ -34189,10 +34180,6 @@ void SyncTarget(HWND target) {
         } else if (it != g_overlays.end()) {
             HideStrips(it->second);
         }
-        return;
-    }
-    if (!ProcessAllows(target, kind)) {
-        DestroyOverlay(target);
         return;
     }
 
@@ -34247,12 +34234,9 @@ void SyncTarget(HWND target) {
     ShowStrips(ov);
 }
 
-BOOL CALLBACK SyncWindow(HWND hwnd, LPARAM) {
+BOOL CALLBACK SyncWindow(HWND hwnd, LPARAM seen) {
+    ((std::vector<HWND>*)seen)->push_back(hwnd);
     SyncTarget(hwnd);
-    auto it = g_overlays.find(hwnd);
-    if (it != g_overlays.end()) {
-        it->second.seenPass = g_pass;
-    }
     return TRUE;
 }
 
@@ -34270,11 +34254,11 @@ void ResyncAll() {
     }
     // A ring whose window is no longer top-level (destroyed, or re-parented into
     // another window) would otherwise float on screen with nothing under it.
-    g_pass++;
-    EnumWindows(SyncWindow, 0);
+    std::vector<HWND> seen;
+    EnumWindows(SyncWindow, (LPARAM)&seen);
     std::vector<HWND> gone;
     for (auto& entry : g_overlays) {
-        if (entry.second.seenPass != g_pass) {
+        if (std::find(seen.begin(), seen.end(), entry.first) == seen.end()) {
             gone.push_back(entry.first);
         }
     }
@@ -34339,10 +34323,9 @@ LRESULT CALLBACK MainProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case kReloadMsg:
             // New settings: rebuild every ring with the new look and app list.
             DestroyAllOverlays();
-            g_pids.clear();
+            g_pidExcluded.clear();
             LoadConfig();
             g_toastReload = true;
-            if (g_toastWake) SetEvent(g_toastWake);
             ResyncAll();
             return 0;
         case WM_CLOSE:
@@ -34453,6 +34436,7 @@ constexpr int kToastHiddenAlpha = 12;    // card opacity below this hides the ri
 constexpr int kToastHeadroomPx = 10;     // slack beyond the ring band on each side
 constexpr DWORD kToastHotPaceMs = 9;     // pacing when the sample itself is cheap
 constexpr DWORD kToastIdleMs = 10;       // pacing while no toast is up
+constexpr DWORD kToastOffMs = 200;       // pacing while the setting is off
 
 // A DIB, top-down, kept selected into its own memory DC.
 struct ToastSurface {
@@ -34801,9 +34785,7 @@ DWORD WINAPI ToastThread(LPVOID) {
             HideToastRing(&t);
             DropToastSurfaces(&t);
             lastToast = nullptr;
-            // Nothing to sample: sleep until a settings change or the uninit.
-            MsgWaitForMultipleObjects(1, &g_toastWake, FALSE, INFINITE, QS_ALLINPUT);
-            if (ToastStopped(0)) {
+            if (ToastStopped(kToastOffMs)) {
                 break;
             }
             if (g_toastReload.exchange(false)) {
@@ -34892,7 +34874,8 @@ BOOL ModInit() {
     g_ringTid = 0;
     g_toastTid = 0;
     g_overlays.clear();
-    g_pids.clear();
+    g_pidExcluded.clear();
+    g_pidChromium.clear();
     if (g_ready) {
         CloseHandle(g_ready);
     }
@@ -34908,8 +34891,7 @@ BOOL ModInit() {
         return FALSE;
     }
 
-    g_toastWake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
-    g_toastThread = !g_toastWake ? nullptr : CreateThread(nullptr, 0, ToastThread, nullptr, 0, nullptr);
+    g_toastThread = CreateThread(nullptr, 0, ToastThread, nullptr, 0, nullptr);
     if (!g_toastThread) {
         Wh_Log(L"borders: CreateThread (toast) failed: %u", GetLastError());
         ModUninit();
@@ -34926,7 +34908,6 @@ void ModSettingsChanged() {
 
 void ModUninit() {
     g_toastStop = true;
-    if (g_toastWake) SetEvent(g_toastWake);
     if (g_toastThread) {
         if (WaitForSingleObject(g_toastThread, 10000) == WAIT_TIMEOUT) {
             Wh_Log(L"borders: toast thread didn't stop in time");
@@ -34943,10 +34924,6 @@ void ModUninit() {
         g_thread = nullptr;
     }
     g_main = nullptr;
-    if (g_toastWake) {
-        CloseHandle(g_toastWake);
-        g_toastWake = nullptr;
-    }
     if (g_ready) {
         CloseHandle(g_ready);
         g_ready = nullptr;
