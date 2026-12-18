@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.4.8
+// @version         1.4.9
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -10,8 +10,6 @@
 // @include         *
 // @include         dwm.exe
 // @include         windhawk.exe
-// @include         windhawk-mod.exe
-// @include         windhawk-mod-elevated.exe
 // @architecture    x86-64
 // @compilerOptions -lcomctl32 -luxtheme -lgdi32 -lshlwapi -ldwmapi -luser32 -lole32 -lshell32 -loleaut32 -lruntimeobject -lversion -ld2d1 -ldwrite -lwindowscodecs -luuid -lcomdlg32 -limm32 -ladvapi32 -Wl,--delayload=d2d1.dll -Wl,--delayload=dwrite.dll -Wl,--delayload=windowscodecs.dll -Wl,--delayload=comdlg32.dll -Wl,--delayload=imm32.dll -ldelayimp
 // ==/WindhawkMod==
@@ -80,45 +78,9 @@ switch, so you only turn on what you want.
 - Spotify options marked with * need a Spotify restart.
 - Changing the native frames app list needs those apps restarted.
 
-## What's new in 1.4.8
-- The right-click menu now stays hidden until all its rows are drawn, then shows in
-  one go. The empty glass box that flashed for a split second before the rows came
-  in is gone, and the same goes for its side menus.
-
-## What's new in 1.4.7
-- The right-click menu opens at once with its rows already in it. Before, an empty
-  glass box showed for a split second while the rows faded in. Turn on "Fade the
-  menu in" to get the old fade back.
-
-## What's new in 1.4.6
-- The full right-click menu now opens on every title bar. Windows that run as
-  administrator used to show the short plain Windows menu instead.
-- New "Title bubble" row in that menu and in the tray menu. It takes the rounded box
-  and its edge off every title at once, or puts them back, and remembers it. File Explorer's title pill follows the same switch.
-- The menu also stays on every title bar while the dock is off, so the box can always
-  be turned back on from the same place.
-- The menu is far smaller: thin rows, short names, and only the rows the window can
-  use. The rest sit in four side menus: Move and size, Copy, This app and More. Change
-  "Row spacing" for taller rows, or turn off "Short menu" for the long list.
-
-## What's new in 1.4.5
-- The divider lines in the title bar menu all reach the menu's edge now. Before, the lower
-  ones could stop a few pixels short when Windows slid the menu open.
-
-## What's new in 1.4.4
-- A centered title is placed again when its window ends up wider or narrower than
-  Windows reported while opening, such as a console that opens maximised.
-
-## What's new in 1.4.3
-- New "Show the dock bubble" switch under Title dock. Off hides the rounded
-  box (fill and edge) around the icon and title, but leaves the icon, title
-  and uptime clock in place. The dock switch above it still turns the whole
-  dock, its padding and its right-click menu off and on as before.
-- Fixed the right-click menu missing on File Explorer's title pill when
-  the dock was off: the menu hook followed the dock switch, so turning
-  the dock off took the Explorer menu with it and the plain Windows menu
-  showed instead. The Explorer strip menu now follows its own switch
-  ("Same menu in File Explorer") either way.
+## What's new in 1.4.9
+- Back to the 1.4.1 code. The screen went black once on 18 December while 1.4.8 was
+  running, so the newer menu changes are paused until they pass a fresh test.
 
 ## What's new in 1.4.1
 - Fixed the title dock pill sitting to the right of the icon and title: a
@@ -383,9 +345,6 @@ This mod merges and keeps every option of:
   - enabled: true
     $name: Dock behind the icon and title
     $description: A rounded box around the window icon and title, styled like the taskbar docks.
-  - showBubble: true
-    $name: Show the dock bubble
-    $description: "Off = no rounded box around the icon and title: just the icon, title and uptime, with no fill or edge. File Explorer's title pill follows the same switch. The title bar's right-click menu has the same switch. Turning the dock off above also removes the dock padding."
   - paddingX: 8
     $name: Side padding (px)
     $description: "Space between the dock edge and the icon or text. 0 to 30 (Suggested: 8)."
@@ -617,15 +576,6 @@ This mod merges and keeps every option of:
     $description: 'Extra apps to leave alone, written the same way.'
   $name: Game guard
 - dockMenu:
-  - compact: true
-    $name: Short menu
-    $description: Keeps the everyday rows in the menu and puts the rest in side menus. Turn off for one long list with every row in view.
-  - rowSpacing: 2
-    $name: Row spacing (px)
-    $description: "Space above and below each row of the right-click menu. 2 to 8 (Suggested: 2)."
-  - fade: false
-    $name: Fade the menu in
-    $description: "Off, the menu waits until its rows are drawn and then shows in one go. On, Windows fades it in, which can show an empty box for a split second. Suggested: off."
   - nativeItems: true
     $name: Include the window's own items
     $description: "Adds what this window itself offers to the right-click menu: pin to Start, app commands and so on. Each window gets its own list."
@@ -809,38 +759,6 @@ struct Block {
 static HANDLE g_map;
 static Block* volatile g_blk;
 
-// The title look (dock and bubble) every process follows at once. The tool writes it the
-// moment a switch is clicked; dwm.exe here and File Explorer's pill (Seamless Explorer)
-// read it, so nobody waits for the settings to be saved. Its place in the block is fixed.
-constexpr size_t kBlockBytes = 4096;
-constexpr size_t kLookOffset = 2048;
-constexpr LONG kLookMark = 0x53540000;   // "ST": the value has been written. 0 = not known.
-constexpr LONG kLookDock = 1, kLookBubble = 2;
-static_assert(sizeof(Block) <= kLookOffset);
-
-static bool LookValid(LONG v) { return (v & 0xFFFF0000) == kLookMark; }
-
-static LONG LookBits(bool dock, bool bubble) {
-    return kLookMark | (dock ? kLookDock : 0) | (bubble ? kLookBubble : 0);
-}
-
-static LONG Look() {
-    Block* b = g_blk;
-    return b ? *(volatile LONG*)((BYTE*)b + kLookOffset) : 0;
-}
-
-static void SetLook(LONG v) {
-    if (Block* b = g_blk) InterlockedExchange((volatile LONG*)((BYTE*)b + kLookOffset), v);
-}
-
-// A tool that ended without cleaning up leaves its last value behind.
-static bool ToolRunning() {
-    HANDLE m = OpenMutexW(SYNCHRONIZE, FALSE, L"Local\\SeamlessTitleBarsToolRunning");
-    if (!m) return GetLastError() != ERROR_FILE_NOT_FOUND;
-    CloseHandle(m);
-    return true;
-}
-
 static bool Open() {
     if (g_blk) return true;
     SECURITY_ATTRIBUTES sa = {sizeof(sa)};
@@ -849,11 +767,11 @@ static bool Open() {
     if (ConvertStringSecurityDescriptorToSecurityDescriptorW(L"D:(A;;GA;;;WD)(A;;GA;;;SY)S:(ML;;NW;;;LW)",
                                                              SDDL_REVISION_1, &sd, nullptr))
         sa.lpSecurityDescriptor = sd;
-    HANDLE m = CreateFileMappingW(INVALID_HANDLE_VALUE, &sa, PAGE_READWRITE, 0, (DWORD)kBlockBytes,
+    HANDLE m = CreateFileMappingW(INVALID_HANDLE_VALUE, &sa, PAGE_READWRITE, 0, 4096,
                                   L"Local\\SeamlessTitleBarsHotDock");
     if (sd) LocalFree(sd);
     if (!m) return false;
-    void* v = MapViewOfFile(m, FILE_MAP_READ | FILE_MAP_WRITE, 0, 0, kBlockBytes);
+    void* v = MapViewOfFile(m, FILE_MAP_READ | FILE_MAP_WRITE, 0, 0, sizeof(Block));
     if (!v) {
         CloseHandle(m);
         return false;
@@ -988,7 +906,7 @@ static struct {
     bool iconClickable;
     int dialogAlign;
     // Title dock
-    bool dockOn, dockBubble, dockHover, dockHoverFill, dockShine, dockMenu, dockGlass;
+    bool dockOn, dockHover, dockHoverFill, dockShine, dockMenu, dockGlass;
     int dockPadX, dockPadY, dockRadius, dockEdge, dockFillA, dockGlassA;
     DWORD dockFill, dockEdgeC, dockHov1, dockHov2;   // 0xRRGGBB
     // Window uptime
@@ -1121,12 +1039,6 @@ static void LoadSettings() {
     g_settings.debugLog = Wh_GetIntSetting(L"debugLog") != 0;
 
     g_settings.dockOn = Wh_GetIntSetting(L"titleDock.enabled") != 0;
-    g_settings.dockBubble = Wh_GetIntSetting(L"titleDock.showBubble") != 0;
-    // A switch clicked a moment ago may not be saved yet: the live value wins.
-    if (LONG look = stbshared::Look(); stbshared::LookValid(look) && stbshared::ToolRunning()) {
-        g_settings.dockOn = (look & stbshared::kLookDock) != 0;
-        g_settings.dockBubble = (look & stbshared::kLookBubble) != 0;
-    }
     g_settings.dockHover = Wh_GetIntSetting(L"titleDock.hover") != 0;
     g_settings.dockShine = Wh_GetIntSetting(L"titleDock.glassShine") != 0;
     g_settings.dockMenu = Wh_GetIntSetting(L"titleDock.rightClickMenu") != 0;
@@ -2077,9 +1989,6 @@ struct TitleInfo {
     int outTicks;        // hover ticks in a row with the pointer off the dock
     int dwellTicks;      // hover ticks the pointer has rested on the dock before the glow starts
     DockGeo geo;         // last good render
-    int laidW;           // window width the title was placed for (0 = unknown)
-    int seenW;           // different width seen on the last check
-    int triedW;          // width already laid out again once, so a refusal never loops
 };
 static std::unordered_map<void*, TitleInfo> g_titles;   // CTopLevelWindow* -> info
 
@@ -2418,7 +2327,6 @@ static void StoreTitleInfo(void* text, bool dock, bool rightFromVisual, int E, i
     ti.rightFromVisual = rightFromVisual;
     ti.E = E; ti.R = R; ti.textMax = textMax;
     ti.visL = visL; ti.visW = visW;
-    ti.laidW = t_seq.hwnd ? t_seq.winW : 0;
     ti.dpi = dpi;
     if (band > 0 || !dock) ti.band = band;   // mid re-layout the band is unknown: keep the last one
     {   // per-app rules for this window (cached resolve): dock off and uptime override
@@ -2460,9 +2368,7 @@ static bool RepositionTitle(VisEntry* title) {
     bool showTitle = !g_settings.hideTitle && !noRoom;
 
     // Title dock: keep its padding inside the free area. A per-app rule can turn it off.
-    // Show the dock bubble off draws no box and reserves no padding, but the
-    // title and its uptime suffix are laid out and painted as usual.
-    bool dock = g_settings.dockOn && g_settings.dockBubble && g_textHooksOk && !g_dockBroken && showTitle && !g_unloading;
+    bool dock = g_settings.dockOn && g_textHooksOk && !g_dockBroken && showTitle && !g_unloading;
     if (dock && paDock == 0) dock = false;
     int padX = dock ? MulDiv(g_settings.dockPadX, dpi, 96) : 0;
     if (dock) {
@@ -3691,32 +3597,6 @@ static void HoverStart(void* win) {
     }
 }
 
-// DWM can lay a title out while its window still has the old size (a console that opens
-// maximised) and not again afterwards, which leaves a centered title off center. Place it again
-// once the new width has held for two checks, so a resize or an animation is left alone.
-static void WidthTick() {
-    static int s_n = 0;
-    if (++s_n % 4 != 0) return;   // the 40 ms pointer timer: about six checks a second
-    if (g_unloading || g_crossThread || !g_settings.moveTitle || !g_hasPosHook) return;
-    if (t_posDepth != 0 || t_relayout) return;
-    std::vector<void*> todo;
-    AcquireSRWLockExclusive(&g_titleLock);
-    for (auto& [win, ti] : g_titles) {
-        if (!ti.hwnd || ti.laidW <= 0 || !IsWindowVisible(ti.hwnd) || IsIconic(ti.hwnd)) continue;
-        RECT wr;
-        if (!GetWindowRect(ti.hwnd, &wr)) continue;
-        int w = wr.right - wr.left;
-        if (w == ti.laidW) { ti.seenW = ti.triedW = 0; continue; }
-        if (w < 100 || w == ti.triedW) continue;
-        if (w != ti.seenW) { ti.seenW = w; continue; }
-        ti.triedW = w;
-        todo.push_back(win);
-    }
-    ReleaseSRWLockExclusive(&g_titleLock);
-    // Window objects stay valid here: the DWM lock is held and freed windows leave g_titles first.
-    for (void* win : todo) DoRelayout(win, L"Width");
-}
-
 // Windows that answer their own frame hit test (File Explorer) never reach DWM's hit test, so the
 // dock never hears the pointer. Every 40 ms, while the pointer moves, check the window under it.
 static void PointerTick() {
@@ -3768,21 +3648,6 @@ struct DwmLockHold {
     ~DwmLockHold() { if (ok) LeaveCriticalSection(g_dwmCs); }
 };
 
-// The dock or bubble switch was clicked: every title follows on this tick.
-static void LookTick() {
-    static LONG seen = 0;
-    LONG look = stbshared::Look();
-    if (look == seen) return;
-    seen = look;
-    if (!stbshared::LookValid(look)) return;
-    bool dock = (look & stbshared::kLookDock) != 0, bubble = (look & stbshared::kLookBubble) != 0;
-    if (g_settings.dockOn == dock && g_settings.dockBubble == bubble) return;
-    g_settings.dockOn = dock;
-    g_settings.dockBubble = bubble;
-    RefreshAllTitles();
-    RequestDwmRefresh();
-}
-
 static LRESULT CALLBACK TitleMsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
         case WM_TIMER: {
@@ -3790,7 +3655,7 @@ static LRESULT CALLBACK TitleMsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (!hold.ok) return 0;
             if (wp == kTimerUptime) { if (tfont::PollSeq()) { RefreshAllTitles(); RequestDwmRefresh(); } UptimeTick(); }
             else if (wp == kTimerHover) HoverTick();
-            else if (wp == kTimerPointer) { LookTick(); PointerTick(); WidthTick(); }
+            else if (wp == kTimerPointer) PointerTick();
             return 0;
         }
         case kMsgUptime: {
@@ -6009,7 +5874,6 @@ static unsigned long long LayoutSignature() {
     h = Fnv(h, (unsigned long long)(long long)g_settings.hideTitle);
     // The dock padding and the uptime text change where the icon and title go
     h = Fnv(h, (unsigned long long)(long long)g_settings.dockOn);
-    h = Fnv(h, (unsigned long long)(long long)g_settings.dockBubble);
     h = Fnv(h, (unsigned long long)(long long)g_settings.dockPadX);
     h = Fnv(h, (unsigned long long)(long long)g_settings.upOn);
     h = Fnv(h, (unsigned long long)(long long)g_settings.upD);
@@ -12540,12 +12404,6 @@ using GetThemeClass_t = HRESULT(WINAPI*)(HTHEME, LPWSTR, INT);
 static ID2D1Factory* g_factory = nullptr;
 static HDC g_hoverDC = nullptr, g_sepDC = nullptr;
 static UINT g_edgesMsg = 0;
-// Set while a menu opened without the fade is tracking: its windows stay cloaked until their
-// first paint is done, so the empty glass never shows on its own.
-static BOOL g_cloakUntilDrawn = FALSE;
-static const WCHAR* const kCloakProp = L"SeamlessMenuCloaked";
-constexpr UINT_PTR kUncloakTimer = 0x6D55;
-constexpr UINT kUncloakFallbackMs = 150;
 
 static decltype(&DrawThemeBackground) DrawThemeBackground_orig = nullptr;
 static decltype(&DrawThemeBackgroundEx) DrawThemeBackgroundEx_orig = nullptr;
@@ -12662,40 +12520,34 @@ static BOOL IsSeparatorPixel(COLORREF c)
 {
     return abs(GetRValue(c) - 69) <= 8 && abs(GetGValue(c) - 71) <= 8 && abs(GetBValue(c) - 90) <= 8;
 }
-// TRUE once every separator was on screen and reaches the border.
-static BOOL PaintSeparatorEdges(HWND hWnd)
+static VOID PaintSeparatorEdges(HWND hWnd)
 {
-    if (!g_sepDC || !IsWindowVisible(hWnd)) return FALSE;
+    if (!g_sepDC || !IsWindowVisible(hWnd)) return;
     HMENU hMenu = (HMENU)SendMessageW(hWnd, MN_GETHMENU, 0, 0);
-    if (!hMenu) return FALSE;
+    if (!hMenu) return;
     RECT wr, cr;
     GetWindowRect(hWnd, &wr);
     GetClientRect(hWnd, &cr);
     POINT org = {0, 0};
     ClientToScreen(hWnd, &org);
     INT cl = org.x - wr.left, cw = cr.right, winW = wr.right - wr.left;
-    if (cl <= 0 || cw <= 0) return FALSE;
+    if (cl <= 0 || cw <= 0) return;
     HDC wdc = GetWindowDC(hWnd);
-    if (!wdc) return FALSE;
-    BOOL all = TRUE;
+    if (!wdc) return;
     INT count = GetMenuItemCount(hMenu);
     for (INT i = 0; i < count; i++) {
         MENUITEMINFOW mii = {sizeof(mii), MIIM_FTYPE};
         if (!GetMenuItemInfoW(hMenu, i, TRUE, &mii) || !(mii.fType & MFT_SEPARATOR)) continue;
         RECT ir;
         if (!GetMenuItemRect(hWnd, hMenu, i, &ir)) continue;
-        BOOL found = FALSE;
         for (INT y = ir.top - wr.top; y < ir.bottom - wr.top; y++) {
             if (!IsSeparatorPixel(GetPixel(wdc, cl, y)) || !IsSeparatorPixel(GetPixel(wdc, cl + cw - 1, y))) continue;
-            found = TRUE;
             RECT left = {0, y - 2, cl, y + 3}, right = {cl + cw, y - 2, winW, y + 3};
             NineGrid(wdc, g_sepDC, &left, 0, 5, 0, 0);
             NineGrid(wdc, g_sepDC, &right, 0, 5, 0, 0);
         }
-        all = all && found;
     }
     ReleaseDC(hWnd, wdc);
-    return all;
 }
 
 struct ParentSearch { HWND self; RECT r; HWND parent; RECT pr; BOOL right; };
@@ -12734,44 +12586,16 @@ static VOID PlaceSubmenu(HWND hWnd, WINDOWPOS* wp)
         wp->x = (toLeft >= mi.rcWork.left) ? toLeft : (toRight + w <= mi.rcWork.right ? toRight : wp->x);
 }
 
-static VOID CloakMenu(HWND hWnd)
-{
-    if (!g_cloakUntilDrawn || GetPropW(hWnd, kCloakProp)) return;
-    BOOL on = TRUE;
-    if (SUCCEEDED(DwmSetWindowAttribute(hWnd, DWMWA_CLOAK, &on, sizeof(on))))
-        SetPropW(hWnd, kCloakProp, (HANDLE)1);
-}
-static VOID UncloakMenu(HWND hWnd)
-{
-    KillTimer(hWnd, kUncloakTimer);
-    if (!RemovePropW(hWnd, kCloakProp)) return;
-    GdiFlush();
-    BOOL off = FALSE;
-    DwmSetWindowAttribute(hWnd, DWMWA_CLOAK, &off, sizeof(off));
-}
-
-static const WCHAR* const kEdgeTicksProp = L"SeamlessMenuEdgeTicks";
-constexpr UINT kEdgeTickMs = 50;
-constexpr INT kEdgeTicksMin = 12, kEdgeTicksMax = 40;   // 0.6 s, or 2 s while a line is missing
-
 static LRESULT CALLBACK MenuProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
 {
     if (msg == g_edgesMsg && g_edgesMsg) { PaintSeparatorEdges(hWnd); return 0; }
     if (msg == WM_TIMER && wParam == kSubclassId) {
-        // Windows can slide a menu open: lines further down are not on screen yet, and the
-        // slide sends no paint message when it ends. Keep going until it has settled.
-        INT ticks = (INT)(INT_PTR)GetPropW(hWnd, kEdgeTicksProp) + 1;
-        BOOL all = PaintSeparatorEdges(hWnd);
-        if ((all && ticks >= kEdgeTicksMin) || ticks >= kEdgeTicksMax) KillTimer(hWnd, kSubclassId);
-        else SetPropW(hWnd, kEdgeTicksProp, (HANDLE)(INT_PTR)ticks);
+        KillTimer(hWnd, kSubclassId);
+        PaintSeparatorEdges(hWnd);
         return 0;
     }
-    if (msg == WM_TIMER && wParam == kUncloakTimer) { UncloakMenu(hWnd); return 0; }
     if (msg == WM_NCDESTROY) {
         KillTimer(hWnd, kSubclassId);
-        KillTimer(hWnd, kUncloakTimer);
-        RemovePropW(hWnd, kCloakProp);
-        RemovePropW(hWnd, kEdgeTicksProp);
         RemoveWindowSubclass(hWnd, MenuProc, kSubclassId);
         return DefSubclassProc(hWnd, msg, wParam, lParam);
     }
@@ -12780,20 +12604,13 @@ static LRESULT CALLBACK MenuProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
     if (msg == WM_NCPAINT)
         ApplyEffects(hWnd);
     LRESULT result = DefSubclassProc(hWnd, msg, wParam, lParam);
-    if (msg == WM_CREATE) {
+    if (msg == WM_CREATE)
         ApplyEffects(hWnd);
-        CloakMenu(hWnd);
-    }
-    if (msg == WM_PAINT && GetPropW(hWnd, kCloakProp))
-        UncloakMenu(hWnd);   // the rows are drawn now: show the whole menu in one frame
     if (msg == WM_NCPAINT || msg == WM_PAINT)
         PostMessageW(hWnd, g_edgesMsg, 0, 0);
     if (msg == WM_WINDOWPOSCHANGED && lParam && (reinterpret_cast<WINDOWPOS*>(lParam)->flags & SWP_SHOWWINDOW)) {
-        // Never leave a menu hidden if Windows skips the paint.
-        if (GetPropW(hWnd, kCloakProp)) SetTimer(hWnd, kUncloakTimer, kUncloakFallbackMs, nullptr);
         PostMessageW(hWnd, g_edgesMsg, 0, 0);
-        RemovePropW(hWnd, kEdgeTicksProp);
-        SetTimer(hWnd, kSubclassId, kEdgeTickMs, nullptr);
+        SetTimer(hWnd, kSubclassId, 150, nullptr);
     }
     return result;
 }
@@ -12808,7 +12625,6 @@ static VOID OnMenuCreated(HWND hWnd)
     SetPropW(hWnd, kSkinProp, (HANDLE)1);
     SetWindowSubclass(hWnd, MenuProc, kSubclassId, 0);
     ApplyEffects(hWnd);
-    CloakMenu(hWnd);
 }
 
 // Delivered synchronously on this thread during the menu window's creation, before
@@ -12832,24 +12648,18 @@ static HHOOK InstallMenuCbtHook()
 static BOOL WINAPI TrackPopupMenu_hook(HMENU m, UINT f, INT x, INT y, INT r, HWND h, const RECT* rc)
 {
     SeamlessMenuRoom::BeginTrack();
-    BOOL prevCloak = g_cloakUntilDrawn;
-    g_cloakUntilDrawn = (f & TPM_NOANIMATION) != 0;
     HHOOK cbt = InstallMenuCbtHook();
     BOOL ret = TrackPopupMenu_orig(m, f, x, y, r, h, rc);
     if (cbt) UnhookWindowsHookEx(cbt);
-    g_cloakUntilDrawn = prevCloak;
     SeamlessMenuRoom::EndTrack();
     return ret;
 }
 static BOOL WINAPI TrackPopupMenuEx_hook(HMENU m, UINT f, INT x, INT y, HWND h, LPTPMPARAMS p)
 {
     SeamlessMenuRoom::BeginTrack();
-    BOOL prevCloak = g_cloakUntilDrawn;
-    g_cloakUntilDrawn = (f & TPM_NOANIMATION) != 0;
     HHOOK cbt = InstallMenuCbtHook();
     BOOL ret = TrackPopupMenuEx_orig(m, f, x, y, h, p);
     if (cbt) UnhookWindowsHookEx(cbt);
-    g_cloakUntilDrawn = prevCloak;
     SeamlessMenuRoom::EndTrack();
     return ret;
 }
@@ -13216,7 +13026,6 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"titleFont.family", L"Font", L"Font name for title text, as Windows lists it. Empty = the Windows title font. Suggested: FiraCode Nerd Font.", L"FiraCode Nerd Font", {}, 0, 100, 0, L"Title font"},
 {K::Choice, L"titleFont.weight", L"Font weight", L"Suggested: Medium.", L"500", {{L"default", L"Windows default"}, {L"300", L"Light"}, {L"400", L"Regular"}, {L"500", L"Medium"}, {L"600", L"Semibold"}, {L"700", L"Bold"}}, 0, 100, 0, L"Title font"},
 {K::Check, L"titleDock.enabled", L"Dock behind the icon and title", L"A rounded box around the window icon and title, styled like the taskbar docks.", L"1", {}, 0, 100, 0, L"Title dock"},
-{K::Check, L"titleDock.showBubble", L"Show the dock bubble", L"Off = no rounded box around the icon and title: just the icon, title and uptime, with no fill or edge. File Explorer's title pill follows the same switch. The title bar's right-click menu has the same switch. Turning the dock off above also removes the dock padding.", L"1", {}, 0, 100, 0, L"Title dock"},
 {K::Number, L"titleDock.paddingX", L"Side padding (px)", L"Space between the dock edge and the icon or text. 0 to 30 (Suggested: 8).", L"8", {}, 0, 30, 0, L"Title dock"},
 {K::Number, L"titleDock.paddingY", L"Top and bottom padding (px)", L"Gets smaller by itself in low title bars. 0 to 12 (Suggested: 4).", L"4", {}, 0, 12, 0, L"Title dock"},
 {K::Number, L"titleDock.radius", L"Corner radius (px)", L"0 to 20 (Suggested: 8).", L"8", {}, 0, 20, 0, L"Title dock"},
@@ -13305,9 +13114,6 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"gameGuard.enabled", L"Stay out of games", L"On, this mod does not load into games or their anti-cheat, so it cannot cause stutter or a ban. Launchers such as Steam keep the look. Applies the next time an app starts (Suggested: on).", L"1", {}, 0, 100, 3, L"Game guard"},
 {K::Text, L"gameGuard.allow", L"Always allow these apps", L"Apps to style even when they look like a game. Process names separated by commas, for example MyTool.exe, Editor*.exe. The * works as a wildcard.", L"", {}, 0, 100, 3, L"Game guard"},
 {K::Text, L"gameGuard.skip", L"Also skip these apps", L"Extra apps to leave alone, written the same way.", L"", {}, 0, 100, 3, L"Game guard"},
-{K::Check, L"dockMenu.compact", L"Short menu", L"Keeps the everyday rows in the menu and puts the rest in side menus. Turn off for one long list with every row in view.", L"1", {}, 0, 100, 0, L"Title bar menu"},
-{K::Number, L"dockMenu.rowSpacing", L"Row spacing (px)", L"Space above and below each row of the right-click menu. 2 to 8 (Suggested: 2).", L"2", {}, 2, 8, 0, L"Title bar menu"},
-{K::Check, L"dockMenu.fade", L"Fade the menu in", L"Off, the menu waits until its rows are drawn and then shows in one go. On, Windows fades it in, which can show an empty box for a split second. Suggested: off.", L"0", {}, 0, 100, 0, L"Title bar menu"},
 {K::Check, L"dockMenu.nativeItems", L"Include the window's own items", L"Adds what this window itself offers to the right-click menu: pin to Start, app commands and so on. Each window gets its own list.", L"1", {}, 0, 100, 0, L"Title bar menu"},
 {K::Check, L"dockMenu.trayRows", L"Tray and window rows", L"Minimize to tray, always minimize this app to tray, open this app in the tray, and the title dock switch for this window. The choices are remembered per app and window type.", L"1", {}, 0, 100, 0, L"Title bar menu"},
 {K::Check, L"dockMenu.sizeRows", L"Size rows", L"Size presets and the original size.", L"1", {}, 0, 100, 0, L"Title bar menu"},
@@ -13321,9 +13127,6 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"dockMenu.detailsRow", L"Window details", L"App, class, size, position and path of the window.", L"1", {}, 0, 100, 0, L"Title bar menu"},
 {K::Check, L"dockMenu.otherWindowsRow", L"Other windows", L"Minimize or close every other window.", L"1", {}, 0, 100, 0, L"Title bar menu"},
 {K::Check, L"trayMinimize.enabled", L"Minimize to tray", L"Windows you send to the tray get their own tray icon, and a click brings them back. Turn off to leave the tray to another app.", L"1", {}, 0, 100, 0, L"Tray"},
-{K::Check, L"dockMenu.compact", L"Short menu", L"Keeps the everyday rows in the menu and puts the rest in side menus. Turn off for one long list with every row in view.", L"1", {}, 0, 100, 3, L"Title bar menu"},
-{K::Number, L"dockMenu.rowSpacing", L"Row spacing (px)", L"Space above and below each row of the right-click menu. 2 to 8 (Suggested: 2).", L"2", {}, 2, 8, 3, L"Title bar menu"},
-{K::Check, L"dockMenu.fade", L"Fade the menu in", L"Off, the menu waits until its rows are drawn and then shows in one go. On, Windows fades it in, which can show an empty box for a split second. Suggested: off.", L"0", {}, 0, 100, 3, L"Title bar menu"},
 {K::Check, L"dockMenu.nativeItems", L"Include the window's own items", L"Adds what this window itself offers to the right-click menu: pin to Start, app commands and so on. Each window gets its own list.", L"1", {}, 0, 100, 3, L"Title bar menu"},
 {K::Check, L"dockMenu.trayRows", L"Tray and window rows", L"Minimize to tray, always minimize this app to tray, open this app in the tray, and the title dock switch for this window. The choices are remembered per app and window type.", L"1", {}, 0, 100, 3, L"Title bar menu"},
 {K::Check, L"dockMenu.sizeRows", L"Size rows", L"Size presets and the original size.", L"1", {}, 0, 100, 3, L"Title bar menu"},
@@ -17933,15 +17736,11 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             else Set_MoveFocus(w, shift ? -1 : 1);
             return true;
         case VK_SPACE:
-        case VK_RETURN: {
-            // Footer buttons answer only after Tab reached them: focus -1 is both "nothing yet"
-            // and Reset, so a first Enter used to reset every setting.
-            bool wasKbd = w.kbd;
+        case VK_RETURN:
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (wasKbd && w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
             return true;
-        }
         case VK_LEFT:
         case VK_RIGHT:
             w.kbd = true;
@@ -18227,8 +18026,7 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_TIMER:
             if (wParam == kSetTimerId) {
                 Set_StepWindowAnim(*w);
-                // Ending the close animation destroys the window and frees w (WM_NCDESTROY resets g_setWin).
-                if (g_setWin && g_setWin.get() == w && !w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
+                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;
@@ -18853,17 +18651,14 @@ constexpr UINT WM_STB_DOCKCLOSE = WM_APP + 14;  // wParam = window: close it (mi
 constexpr UINT WM_STB_TESTCLOSE = WM_APP + 15;  // wParam = window: close it (for checks)
 constexpr UINT WM_STB_TESTCOPY = WM_APP + 16;   // wParam = window: copy title + uptime (for checks)
 constexpr UINT WM_STB_AUTOHIDE = WM_APP + 17;   // wParam = window: hide it into the tray
-constexpr UINT WM_STB_LOOKSAVED = WM_APP + 18;  // the dock and bubble switches are saved
 constexpr UINT kTrayId = 1;
 constexpr UINT_PTR kTimerEndMenu = 3;
-constexpr UINT_PTR kTimerLook = 4;
 
 struct ToolSettings {
-    bool tray = true, dock = true, bubble = true, dockMenu = true, explorerMenu = true, midClose = true, buttons = true, uptime = true;
-    bool menuCompact = true, menuNative = true, menuTray = true, menuSize = true, menuAlign = true, menuMonitor = true;
+    bool tray = true, dock = true, dockMenu = true, explorerMenu = true, midClose = true, buttons = true, uptime = true;
+    bool menuNative = true, menuTray = true, menuSize = true, menuAlign = true, menuMonitor = true;
     bool menuRoll = true, menuHide = true, menuBottom = true, menuShot = true, menuCopy = true;
-    bool menuDetails = true, menuOther = true, trayMin = true, menuFade = false;
-    int menuRowSpacing = 2;
+    bool menuDetails = true, menuOther = true, trayMin = true;
 };
 static ToolSettings g_ts;
 static HWND g_wnd;
@@ -18880,27 +18675,17 @@ static HWND g_downWnd;
 static bool g_midDown;
 static HWND g_midWnd;
 static std::atomic<int> g_saveThreads{0};
-static std::atomic<LONG> g_lookWant{0};      // dock and bubble clicked but maybe not saved yet, 0 = as saved
-static std::atomic<bool> g_lookSaving{false};
 static HANDLE g_singleInstance;
 
 static void LoadToolSettings() {
     ToolSettings s;
     s.tray = Wh_GetIntSetting(L"settingsTrayIcon") != 0;
     s.dock = Wh_GetIntSetting(L"titleDock.enabled") != 0;
-    s.bubble = Wh_GetIntSetting(L"titleDock.showBubble") != 0;
-    if (LONG want = g_lookWant) {
-        s.dock = (want & stbshared::kLookDock) != 0;
-        s.bubble = (want & stbshared::kLookBubble) != 0;
-    }
     s.dockMenu = Wh_GetIntSetting(L"titleDock.rightClickMenu") != 0;
     s.explorerMenu = Wh_GetIntSetting(L"titleDock.explorerMenu") != 0;
     s.midClose = Wh_GetIntSetting(L"titleDock.middleClickClose") != 0;
     s.buttons = Wh_GetIntSetting(L"buttons.enabled") != 0;
     s.uptime = Wh_GetIntSetting(L"uptime.enabled") != 0;
-    s.menuCompact = Wh_GetIntSetting(L"dockMenu.compact") != 0;
-    s.menuFade = Wh_GetIntSetting(L"dockMenu.fade") != 0;
-    s.menuRowSpacing = std::clamp((int)Wh_GetIntSetting(L"dockMenu.rowSpacing"), 2, 8);
     s.menuNative = Wh_GetIntSetting(L"dockMenu.nativeItems") != 0;
     s.menuTray = Wh_GetIntSetting(L"dockMenu.trayRows") != 0;
     s.menuSize = Wh_GetIntSetting(L"dockMenu.sizeRows") != 0;
@@ -18915,7 +18700,6 @@ static void LoadToolSettings() {
     s.menuOther = Wh_GetIntSetting(L"dockMenu.otherWindowsRow") != 0;
     s.trayMin = Wh_GetIntSetting(L"trayMinimize.enabled") != 0;
     g_ts = s;
-    stbshared::SetLook(stbshared::LookBits(s.dock, s.bubble));
     caption::LoadPerApp();   // the remembered window rules use the same list
 }
 
@@ -18934,7 +18718,8 @@ struct SaveJob {
     std::wstring params;
 };
 
-static void RunCli(const std::wstring& params) {
+static DWORD WINAPI SaveThread(LPVOID param) {
+    std::unique_ptr<SaveJob> job((SaveJob*)param);
     std::wstring cli = stbset::Set_CliPath();
     if (cli.empty()) {
         Wh_Log(L"windhawk-cli.exe not found, setting not saved");
@@ -18943,7 +18728,7 @@ static void RunCli(const std::wstring& params) {
         sei.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
         sei.lpVerb = L"runas";
         sei.lpFile = cli.c_str();
-        sei.lpParameters = params.c_str();
+        sei.lpParameters = job->params.c_str();
         sei.nShow = SW_HIDE;
         if (ShellExecuteExW(&sei) && sei.hProcess) {
             if (WaitForSingleObject(sei.hProcess, 15000) == WAIT_TIMEOUT) {
@@ -18955,18 +18740,6 @@ static void RunCli(const std::wstring& params) {
             Wh_Log(L"Couldn't start windhawk-cli (error %lu)", GetLastError());
         }
     }
-}
-
-static std::wstring SaveParams(const std::vector<std::pair<std::wstring, std::wstring>>& kv,
-                               const std::wstring& modId) {
-    std::wstring params = L"--quiet mod settings set " + stbset::Set_QuoteArg(modId);
-    for (auto& [k, v] : kv) params += L" " + stbset::Set_QuoteArg(k + L"=" + v);
-    return params;
-}
-
-static DWORD WINAPI SaveThread(LPVOID param) {
-    std::unique_ptr<SaveJob> job((SaveJob*)param);
-    RunCli(job->params);
     g_saveThreads--;
     return 0;
 }
@@ -18974,7 +18747,8 @@ static DWORD WINAPI SaveThread(LPVOID param) {
 static void SaveSettingsAsync(const std::vector<std::pair<std::wstring, std::wstring>>& kv,
                               const std::wstring& modId = WH_MOD_ID) {
     auto* job = new SaveJob;
-    job->params = SaveParams(kv, modId);
+    job->params = L"--quiet mod settings set " + stbset::Set_QuoteArg(modId);
+    for (auto& [k, v] : kv) job->params += L" " + stbset::Set_QuoteArg(k + L"=" + v);
     g_saveThreads++;
     HANDLE t = CreateThread(nullptr, 0, SaveThread, job, 0, nullptr);
     if (t) CloseHandle(t);
@@ -18982,55 +18756,6 @@ static void SaveSettingsAsync(const std::vector<std::pair<std::wstring, std::wst
         g_saveThreads--;
         delete job;
     }
-}
-
-// Saves the dock and bubble switches. One thread at a time, and it goes again while they
-// have moved, so quick clicks always end on the last one.
-static DWORD WINAPI LookSaveThread(LPVOID) {
-    for (;;) {
-        LONG want = g_lookWant;
-        RunCli(SaveParams({{L"titleDock.enabled", (want & stbshared::kLookDock) ? L"1" : L"0"},
-                           {L"titleDock.showBubble", (want & stbshared::kLookBubble) ? L"1" : L"0"}},
-                          WH_MOD_ID));
-        if (g_lookWant != want) continue;
-        g_lookSaving = false;
-        if (g_lookWant == want || g_lookSaving.exchange(true)) break;
-    }
-    if (HWND w = g_wnd) PostMessageW(w, WM_STB_LOOKSAVED, 0, 0);
-    g_saveThreads--;
-    return 0;
-}
-
-static void UpdateMouseHook();
-
-// The dock and bubble switches of both menus. Every title changes now, the saving follows.
-// Runs on the tool's window thread.
-static void ChangeLook(bool dock, bool bubble) {
-    LONG want = stbshared::LookBits(dock, bubble);
-    g_ts.dock = dock;
-    g_ts.bubble = bubble;
-    g_lookWant = want;
-    stbshared::SetLook(want);
-    UpdateMouseHook();
-    KillTimer(g_wnd, kTimerLook);
-    if (g_lookSaving.exchange(true)) return;
-    g_saveThreads++;
-    HANDLE t = CreateThread(nullptr, 0, LookSaveThread, nullptr, 0, nullptr);
-    if (t) {
-        CloseHandle(t);
-    } else {
-        g_saveThreads--;
-        g_lookSaving = false;
-        SetTimer(g_wnd, kTimerLook, 3000, nullptr);
-    }
-}
-
-static bool BubbleShown() { return g_ts.dock && g_ts.bubble; }
-
-// Turning the bubble on needs the dock it belongs to.
-static void ToggleBubble() {
-    bool on = !BubbleShown();
-    ChangeLook(g_ts.dock || on, on);
 }
 
 // ---- Tray icon: the title bar glyph on the blue to mauve rounded square ----
@@ -19130,13 +18855,12 @@ static void UpdateTray(bool add) {
     g_trayIcon = icon;
 }
 
-enum : UINT { IDM_DOCK = 100, IDM_UPTIME, IDM_BUTTONS, IDM_SETTINGS, IDM_TRAYMIN, IDM_TRAYBUBBLE };
+enum : UINT { IDM_DOCK = 100, IDM_UPTIME, IDM_BUTTONS, IDM_SETTINGS, IDM_TRAYMIN };
 
 static void ShowTrayMenu(POINT pt) {
     // The engine's own menu (Set_TrayMenu), rows in the order they always had.
     std::vector<stbset::SetMenuItem> rows;
     rows.push_back(stbset::Set_MenuRow(IDM_DOCK, L"\uE922", L"Title dock", g_ts.dock));
-    rows.push_back(stbset::Set_MenuRow(IDM_TRAYBUBBLE, L"\uE7C3", L"Title bubble", BubbleShown()));
     rows.push_back(stbset::Set_MenuRow(IDM_UPTIME, L"\uE916", L"Window uptime", g_ts.uptime));
     rows.push_back(stbset::Set_MenuRow(IDM_BUTTONS, L"\uE771", L"Caption buttons", g_ts.buttons));
     rows.push_back(stbset::Set_MenuRow(IDM_TRAYMIN, L"\uE922", L"Keep windows in the tray", g_ts.trayMin));
@@ -19146,9 +18870,8 @@ static void ShowTrayMenu(POINT pt) {
     UINT cmd = (UINT)stbset::Set_TrayMenu(g_wnd, rows, &pt);
     InterlockedExchange(&g_menuOpen, 0);
     if (cmd == IDM_DOCK) {
-        ChangeLook(!g_ts.dock, g_ts.bubble);
-    } else if (cmd == IDM_TRAYBUBBLE) {
-        ToggleBubble();
+        g_ts.dock = !g_ts.dock;
+        SaveSettingsAsync({{L"titleDock.enabled", g_ts.dock ? L"1" : L"0"}});
     } else if (cmd == IDM_UPTIME) {
         g_ts.uptime = !g_ts.uptime;
         SaveSettingsAsync({{L"uptime.enabled", g_ts.uptime ? L"1" : L"0"}});
@@ -19184,7 +18907,7 @@ static BOOL CALLBACK ExplorerStripProc(HWND child, LPARAM lp) {
     if (!IsWindowVisible(child) || !GetWindowRect(child, &r) || !PtInRect(&r, s->pt)) return TRUE;
     DWORD_PTR hit = HTNOWHERE;
     if (SendMessageTimeoutW(child, WM_NCHITTEST, 0, MAKELPARAM(s->pt.x, s->pt.y),
-                            SMTO_ABORTIFHUNG | SMTO_BLOCK, 150, &hit) &&
+                            SMTO_ABORTIFHUNG | SMTO_BLOCK, 50, &hit) &&
         IsTitleHit((LRESULT)hit)) {
         s->hit = true;
         return FALSE;
@@ -19205,13 +18928,6 @@ static HWND HitTitleBarPt(POINT pt) {
     HWND under = WindowFromPoint(pt);
     HWND target = under ? GetAncestor(under, GA_ROOT) : nullptr;
     if (!target || !IsWindow(target) || !IsWindowVisible(target) || IsHungAppWindow(target)) return nullptr;
-    // The menu stays on every title bar with the dock off, so the dock and the
-    // bubble can be turned back on from it. File Explorer has its own switch.
-    {
-        wchar_t cls[32] = L"";
-        bool isExplorer = GetClassNameW(target, cls, 32) && wcscmp(cls, L"CabinetWClass") == 0;
-        if (isExplorer && !g_ts.explorerMenu) return nullptr;
-    }
 
     DWORD_PTR hit = HTNOWHERE;
     SetLastError(0);
@@ -19284,7 +19000,7 @@ static LRESULT CALLBACK MouseHook(int code, WPARAM wp, LPARAM lp) {
         if (!(m->flags & LLMHF_INJECTED)) {
             if (wp == WM_RBUTTONDOWN) {
                 HWND h = HitDock(m->pt);
-                if (!h && g_ts.dockMenu && !g_menuOpen)
+                if (!h && g_ts.dock && g_ts.dockMenu && !g_menuOpen)
                     h = HitTitleBarPt(m->pt);
                 if (h) {
                     g_swallowUp = true;
@@ -19314,8 +19030,7 @@ static LRESULT CALLBACK MouseHook(int code, WPARAM wp, LPARAM lp) {
 }
 
 static void UpdateMouseHook() {
-    // The menu works with the dock off too; only middle-click needs the dock.
-    bool want = g_ts.dockMenu || (g_ts.dock && g_ts.midClose);
+    bool want = g_ts.dock && (g_ts.dockMenu || g_ts.midClose);
     if (want && !g_mouseHook) {
         g_mouseHook = SetWindowsHookExW(WH_MOUSE_LL, MouseHook, (HINSTANCE)&__ImageBase, 0);
         if (!g_mouseHook) Wh_Log(L"[Menu] mouse hook failed (%lu)", GetLastError());
@@ -19338,7 +19053,7 @@ enum : UINT {
     IDM_COPY_PATH,
     IDM_MIN_TRAY, IDM_ALWAYS_TRAY, IDM_OPEN_TRAY, IDM_DOCK_THIS, IDM_FORGET_RULES,
     IDM_SHOT,
-    IDM_MIN_OTHERS, IDM_CLOSE_OTHERS, IDM_BUBBLE,
+    IDM_MIN_OTHERS, IDM_CLOSE_OTHERS,
     IDM_NATIVE_BASE = 0x7000,              // the window's own menu items are remapped here
 };
 
@@ -19907,7 +19622,7 @@ static void ShowTrayWinMenu(TrayWin& t, POINT pt) {
     AppendMenuW(m, MF_STRING, 3, L"Never keep this app in the tray");
     InterlockedExchange(&g_menuOpen, 1);
     SetForegroundWindow(g_wnd);
-    UINT cmd = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON | (g_ts.menuFade ? 0 : TPM_NOANIMATION), pt.x, pt.y, g_wnd, nullptr);
+    UINT cmd = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, pt.x, pt.y, g_wnd, nullptr);
     PostMessageW(g_wnd, WM_NULL, 0, 0);
     InterlockedExchange(&g_menuOpen, 0);
     DestroyMenu(m);
@@ -20028,27 +19743,11 @@ static UINT ConfirmMenu(POINT pt, PCWSTR text, PCWSTR yes) {
     AppendMenuW(m, MF_STRING, 2, L"Cancel");
     stbset::ForceForeground(g_wnd);
     InterlockedExchange(&g_menuOpen, 1);
-    UINT c = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON | (g_ts.menuFade ? 0 : TPM_NOANIMATION), pt.x, pt.y, g_wnd, nullptr);
+    UINT c = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, pt.x, pt.y, g_wnd, nullptr);
     InterlockedExchange(&g_menuOpen, 0);
     PostMessageW(g_wnd, WM_NULL, 0, 0);
     DestroyMenu(m);
     return c;
-}
-
-// A divider, unless the menu is empty or already ends with one.
-static void MenuSep(HMENU m) {
-    int n = GetMenuItemCount(m);
-    if (n > 0 && !(GetMenuState(m, n - 1, MF_BYPOSITION) & MF_SEPARATOR)) AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-}
-
-// Hangs a side menu on its parent. The long menu passes itself, so there is nothing to
-// hang; a side menu with no rows is thrown away.
-static void MenuGroup(HMENU menu, HMENU group, PCWSTR text) {
-    if (group == menu) return;
-    int n = GetMenuItemCount(group);
-    if (n > 0 && (GetMenuState(group, n - 1, MF_BYPOSITION) & MF_SEPARATOR)) DeleteMenu(group, n - 1, MF_BYPOSITION);
-    if (GetMenuItemCount(group) > 0) AppendMenuW(menu, MF_POPUP, (UINT_PTR)group, text);
-    else DestroyMenu(group);
 }
 
 static void ShowDockMenu(HWND target, POINT pt, bool test) {
@@ -20100,31 +19799,20 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
     }
     bool resizable = (style & WS_THICKFRAME) != 0;
 
-    // Short menu: the everyday rows stay here and the rest sit in side menus. Long menu:
-    // every group is the menu itself.
     HMENU menu = CreatePopupMenu();
-    bool compact = g_ts.menuCompact;
-    HMENU mv = compact ? CreatePopupMenu() : menu, cp = compact ? CreatePopupMenu() : menu;
-    HMENU app = compact ? CreatePopupMenu() : menu, more = compact ? CreatePopupMenu() : menu;
-    if (compact) {   // only the rows this window can use right now
-        if (canMin) AppendMenuW(menu, MF_STRING, IDM_MINIMIZE, L"Minimize");
-        if (iconic || zoomed) AppendMenuW(menu, MF_STRING, IDM_RESTORE, L"Restore");
-        else if (canMax) AppendMenuW(menu, MF_STRING, IDM_MAXIMIZE, L"Maximize");
-    } else {
-        AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, header[0] ? header : L"Window");
-        MenuSep(menu);
-        AppendMenuW(menu, MF_STRING | ((iconic || zoomed) ? 0 : MF_GRAYED), IDM_RESTORE, L"Restore");
-        AppendMenuW(menu, MF_STRING | (canMin ? 0 : MF_GRAYED), IDM_MINIMIZE, L"Minimize");
-        AppendMenuW(menu, MF_STRING | (canMax ? 0 : MF_GRAYED), IDM_MAXIMIZE, L"Maximize");
-        MenuSep(menu);
-    }
+    AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, header[0] ? header : L"Window");
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING | ((iconic || zoomed) ? 0 : MF_GRAYED), IDM_RESTORE, L"Restore");
+    AppendMenuW(menu, MF_STRING | (canMin ? 0 : MF_GRAYED), IDM_MINIMIZE, L"Minimize");
+    AppendMenuW(menu, MF_STRING | (canMax ? 0 : MF_GRAYED), IDM_MAXIMIZE, L"Maximize");
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (topmost ? MF_CHECKED : 0), IDM_TOPMOST, L"Always on top");
-    if (g_ts.menuBottom) AppendMenuW(mv, MF_STRING, IDM_SEND_BOTTOM, L"Send to bottom");
+    if (g_ts.menuBottom) AppendMenuW(menu, MF_STRING, IDM_SEND_BOTTOM, L"Send to bottom");
     if (g_ts.menuRoll)
-        AppendMenuW(mv, MF_STRING, IDM_ROLLUP, rolled ? L"Unroll the window" : L"Roll up the window");
-    if (g_ts.menuHide) AppendMenuW(mv, MF_STRING, IDM_HIDE, L"Hide the window");
+        AppendMenuW(menu, MF_STRING, IDM_ROLLUP, rolled ? L"Unroll the window" : L"Roll up the window");
+    if (g_ts.menuHide) AppendMenuW(menu, MF_STRING, IDM_HIDE, L"Hide the window");
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 
-    MenuSep(mv);
     if (g_ts.menuSize && !iconic) {
         HMENU sz = CreatePopupMenu();
         AppendMenuW(sz, MF_STRING, IDM_SIZE_100, L"Full screen");
@@ -20134,7 +19822,7 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
             AppendMenuW(sz, MF_SEPARATOR, 0, nullptr);
             AppendMenuW(sz, MF_STRING, IDM_SIZE_ORIG, L"Original size");
         }
-        AppendMenuW(mv, MF_POPUP, (UINT_PTR)sz, L"Size");
+        AppendMenuW(menu, MF_POPUP, (UINT_PTR)sz, L"Size");
     }
     if (g_ts.menuAlign && !iconic && resizable) {
         HMENU al = CreatePopupMenu();
@@ -20142,49 +19830,46 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
                                         L"Middle",       L"Right",  L"Bottom left", L"Bottom",
                                         L"Bottom right"};
         for (int i = 0; i < 9; i++) AppendMenuW(al, MF_STRING, IDM_ALIGN_BASE + i, kSpots[i]);
-        AppendMenuW(mv, MF_POPUP, (UINT_PTR)al, L"Move on screen");
+        AppendMenuW(menu, MF_POPUP, (UINT_PTR)al, L"Move on screen");
     }
     if (g_ts.menuMonitor && g_menuMons.size() > 1) {
         HMENU mo = CreatePopupMenu();
         for (int i = 0; i < (int)g_menuMons.size(); i++)
             AppendMenuW(mo, MF_STRING, IDM_MON_BASE + i, g_menuMons[i].label.c_str());
-        AppendMenuW(mv, MF_POPUP, (UINT_PTR)mo, L"Move to screen");
+        AppendMenuW(menu, MF_POPUP, (UINT_PTR)mo, L"Move to screen");
     }
-    MenuGroup(menu, mv, L"Move and size");
-    if (!compact) MenuSep(menu);
-    AppendMenuW(cp, MF_STRING | (title[0] ? 0 : MF_GRAYED), IDM_COPYTITLE, L"Copy title");
-    AppendMenuW(cp, MF_STRING | (canCopyAll ? 0 : MF_GRAYED), IDM_COPYALL, L"Copy all");
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING | (title[0] ? 0 : MF_GRAYED), IDM_COPYTITLE, L"Copy title");
+    AppendMenuW(menu, MF_STRING | (canCopyAll ? 0 : MF_GRAYED), IDM_COPYALL, L"Copy all");
     if (g_ts.menuCopy) {
-        AppendMenuW(cp, MF_STRING | (title[0] ? 0 : MF_GRAYED), IDM_COPY_TEXT, L"Copy window text");
-        AppendMenuW(cp, MF_STRING, IDM_COPY_PATH, L"Copy app path");
-    }
-    MenuGroup(menu, cp, L"Copy");
-    if (!compact) MenuSep(menu);
-    if (g_ts.menuTray && g_ts.trayMin) {
-        AppendMenuW(app, MF_STRING | (TrayWinFor(target) ? MF_GRAYED : 0), IDM_MIN_TRAY, L"Minimize to tray");
-        AppendMenuW(app, MF_STRING | (trayAlways ? MF_CHECKED : 0), IDM_ALWAYS_TRAY,
-                    L"Always keep this app in the tray");
-        AppendMenuW(app, MF_STRING | (openHidden ? MF_CHECKED : 0), IDM_OPEN_TRAY, L"Open this app in the tray");
-    }
-    if (g_ts.menuTray)
-        AppendMenuW(app, MF_STRING | (dockHere ? MF_CHECKED : 0), IDM_DOCK_THIS, L"Title dock on this window");
-    if (swmTiling) AppendMenuW(app, MF_STRING | (appTiles ? MF_CHECKED : 0), IDM_AUTOTILE, L"Auto-tile this app");
-    if (HasExactRule(target)) AppendMenuW(app, MF_STRING, IDM_FORGET_RULES, L"Forget this window's rules");
-    MenuGroup(menu, app, L"This app");
-    if (!compact) MenuSep(menu);
-    if (g_ts.menuShot) AppendMenuW(more, MF_STRING, IDM_SHOT, L"Save a screenshot");
-    if (g_ts.menuOther) {
-        HMENU ow = CreatePopupMenu();
-        AppendMenuW(ow, MF_STRING, IDM_MIN_OTHERS, L"Minimize other windows");
-        AppendMenuW(ow, MF_STRING, IDM_CLOSE_OTHERS, L"Close other windows...");
-        AppendMenuW(more, MF_POPUP, (UINT_PTR)ow, L"Other windows");
+        AppendMenuW(menu, MF_STRING | (title[0] ? 0 : MF_GRAYED), IDM_COPY_TEXT, L"Copy window text");
+        AppendMenuW(menu, MF_STRING, IDM_COPY_PATH, L"Copy app path");
     }
     if (g_ts.menuDetails) {
         HMENU de = CreatePopupMenu();
         AddDetailsRows(de, target);
-        AppendMenuW(more, MF_POPUP, (UINT_PTR)de, L"Window details");
+        AppendMenuW(menu, MF_POPUP, (UINT_PTR)de, L"Window details");
     }
-    MenuSep(more);
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+
+    if (g_ts.menuTray && g_ts.trayMin) {
+        AppendMenuW(menu, MF_STRING | (TrayWinFor(target) ? MF_GRAYED : 0), IDM_MIN_TRAY, L"Minimize to tray");
+        AppendMenuW(menu, MF_STRING | (trayAlways ? MF_CHECKED : 0), IDM_ALWAYS_TRAY,
+                    L"Always keep this app in the tray");
+        AppendMenuW(menu, MF_STRING | (openHidden ? MF_CHECKED : 0), IDM_OPEN_TRAY, L"Open this app in the tray");
+    }
+    if (g_ts.menuTray)
+        AppendMenuW(menu, MF_STRING | (dockHere ? MF_CHECKED : 0), IDM_DOCK_THIS, L"Title dock on this window");
+    if (swmTiling) AppendMenuW(menu, MF_STRING | (appTiles ? MF_CHECKED : 0), IDM_AUTOTILE, L"Auto-tile this app");
+    if (HasExactRule(target)) AppendMenuW(menu, MF_STRING, IDM_FORGET_RULES, L"Forget this window's rules");
+    if (g_ts.menuShot) AppendMenuW(menu, MF_STRING, IDM_SHOT, L"Save a screenshot");
+    if (g_ts.menuOther) {
+        HMENU ow = CreatePopupMenu();
+        AppendMenuW(ow, MF_STRING, IDM_MIN_OTHERS, L"Minimize other windows");
+        AppendMenuW(ow, MF_STRING, IDM_CLOSE_OTHERS, L"Close other windows...");
+        AppendMenuW(menu, MF_POPUP, (UINT_PTR)ow, L"Other windows");
+    }
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 
     // The window's own menu: every item it offers, app-specific ones included.
     std::vector<UINT> nativeIds;
@@ -20194,34 +19879,19 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
         if (sys && GetMenuItemCount(sys) > 0) {
             nativeSub = CreatePopupMenu();
             CopySystemMenu(sys, nativeSub, nativeIds, 0);
-            if (GetMenuItemCount(nativeSub) > 0) AppendMenuW(more, MF_POPUP, (UINT_PTR)nativeSub, L"Window menu");
+            if (GetMenuItemCount(nativeSub) > 0) AppendMenuW(menu, MF_POPUP, (UINT_PTR)nativeSub, L"Window menu");
             else { DestroyMenu(nativeSub); nativeSub = nullptr; }
         }
     }
-    if (!nativeSub) AppendMenuW(more, MF_STRING, IDM_SYSMENU, L"Window menu");
-    if (compact) {
-        MenuSep(more);
-        AppendMenuW(more, MF_STRING, IDM_TBSETTINGS, L"Title bar settings");
-    }
-    MenuGroup(menu, more, L"More");
-    MenuSep(menu);
-
-    AppendMenuW(menu, MF_STRING | (BubbleShown() ? MF_CHECKED : 0), IDM_BUBBLE,
-                compact ? L"Title bubble" : L"Title bubble on every window");
-    if (!compact) AppendMenuW(menu, MF_STRING, IDM_TBSETTINGS, L"Title bar settings");
-    MenuSep(menu);
-    AppendMenuW(menu, MF_STRING, IDM_CLOSE, compact ? L"Close" : L"Close\tAlt+F4");
-
-    // Thin rows for this menu and its side menus. The menu code puts the roomy spacing
-    // back when the menu closes.
-    if (SeamlessMenuRoom::g_flush &&
-        SeamlessMenuRoom::g_rowMargin.exchange(g_ts.menuRowSpacing) != g_ts.menuRowSpacing)
-        SeamlessMenuRoom::g_flush();
+    if (!nativeSub) AppendMenuW(menu, MF_STRING, IDM_SYSMENU, L"Window menu");
+    AppendMenuW(menu, MF_STRING, IDM_TBSETTINGS, L"Title bar settings");
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING, IDM_CLOSE, L"Close\tAlt+F4");
 
     InterlockedExchange(&g_menuOpen, 1);
     stbset::ForceForeground(g_wnd);
     if (test) SetTimer(g_wnd, kTimerEndMenu, 6000, nullptr);
-    UINT cmd = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON | (g_ts.menuFade ? 0 : TPM_NOANIMATION) |
+    UINT cmd = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON |
                                           (GetSystemMetrics(SM_MENUDROPALIGNMENT) ? TPM_RIGHTALIGN : TPM_LEFTALIGN),
                                 pt.x, pt.y, g_wnd, nullptr);
     KillTimer(g_wnd, kTimerEndMenu);
@@ -20270,7 +19940,6 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
         case IDM_ALWAYS_TRAY: SetWindowRule(target, L"tray", trayAlways ? 0 : 1); break;
         case IDM_OPEN_TRAY: SetWindowRule(target, L"hidden", openHidden ? 0 : 1); break;
         case IDM_DOCK_THIS: SetWindowRule(target, L"dock", dockHere ? 0 : 1); break;
-        case IDM_BUBBLE: ToggleBubble(); break;
         case IDM_AUTOTILE: SwmSetAutoTile(exeName, !appTiles); break;
         case IDM_FORGET_RULES: ForgetWindowRules(target); break;
         case IDM_SHOT: SaveWindowShot(target); break;
@@ -20478,9 +20147,6 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_STB_TESTCLOSE:
             if (IsWindow((HWND)wp)) PostMessageW((HWND)wp, WM_SYSCOMMAND, SC_CLOSE, 0);
             return 0;
-        case WM_STB_LOOKSAVED:
-            if (!g_lookSaving) SetTimer(hwnd, kTimerLook, 3000, nullptr);
-            return 0;
         case WM_STB_TESTCOPY:
             CopyAllText((HWND)wp);
             return 0;
@@ -20488,13 +20154,6 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (wp == kTimerEndMenu) {
                 KillTimer(hwnd, kTimerEndMenu);
                 EndMenu();
-            } else if (wp == kTimerLook) {
-                // Saved and settled: follow the stored settings again, so a save that failed shows.
-                KillTimer(hwnd, kTimerLook);
-                if (g_lookSaving) return 0;
-                g_lookWant = 0;
-                LoadToolSettings();
-                UpdateMouseHook();
             }
             return 0;
     }
@@ -20516,9 +20175,10 @@ static DWORD WINAPI UiThread(LPVOID) {
     if (g_wnd) {
         g_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
         ChangeWindowMessageFilterEx(g_wnd, g_taskbarCreated, MSGFLT_ALLOW, nullptr);
-        // Explorer sends the tray clicks and runs below this process. Nothing else is let
-        // in: the other messages can close windows, administrator ones included.
-        ChangeWindowMessageFilterEx(g_wnd, WM_STB_TRAY, MSGFLT_ALLOW, nullptr);
+        ChangeWindowMessageFilterEx(g_wnd, WM_STB_TESTMENU, MSGFLT_ALLOW, nullptr);
+        ChangeWindowMessageFilterEx(g_wnd, WM_STB_DOCKCLOSE, MSGFLT_ALLOW, nullptr);
+        ChangeWindowMessageFilterEx(g_wnd, WM_STB_TESTCLOSE, MSGFLT_ALLOW, nullptr);
+        ChangeWindowMessageFilterEx(g_wnd, WM_STB_TESTCOPY, MSGFLT_ALLOW, nullptr);
         UpdateTray(true);
         UpdateMouseHook();
         darkall::Start();
@@ -20569,7 +20229,7 @@ static bool Start() {
     if (g_thread) WaitForSingleObject(g_ready, 10000);
     CloseHandle(g_ready);
     g_ready = nullptr;
-    Wh_Log(L"[Tool] started: tray %d, dock menu %d", g_ts.tray, g_ts.dockMenu);
+    Wh_Log(L"[Tool] started: tray %d, dock menu %d", g_ts.tray, g_ts.dock && g_ts.dockMenu);
     return g_thread != nullptr;
 }
 
@@ -20586,7 +20246,6 @@ static void Stop() {
         g_thread = nullptr;
     }
     for (int i = 0; i < 150 && g_saveThreads > 0; i++) Sleep(100);
-    stbshared::SetLook(0);
     stbshared::Close();
     if (g_singleInstance) CloseHandle(g_singleInstance);
     g_singleInstance = nullptr;

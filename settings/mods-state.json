@@ -295,10 +295,10 @@
   },
   "local@seamless-title-bars": {
     "disabled": true,
-    "include": "*|dwm.exe|windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
+    "include": "*|dwm.exe|windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.4.8"
+    "version": "1.4.9"
   },
   "local@seamless-tray-drawer": {
     "disabled": false,

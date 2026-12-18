@@ -5,6 +5,7 @@
       "id": "local@windhawk-enhanced-styler",
       "enabled": true,
       "settings": {
+        "SettingsChangeTime": 1797587235,
         "accentColor": "#89b4fa",
         "animationSpeed": "global",
         "backgroundColor": "#1e1e2e",
@@ -13,7 +14,7 @@
         "blur": "acrylic",
         "cardColor": "#181825",
         "cardOpacity": 40,
-        "centerTitle": 1,
+        "centerTitle": 0,
         "controlColor": "#313244",
         "cornerRadius": 16,
         "dialogAnimation": 1,

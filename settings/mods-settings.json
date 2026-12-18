@@ -1745,7 +1745,7 @@
     "look.matchTaskbar": 1
   },
   "local@seamless-title-bars": {
-    "SettingsChangeTime": 1797163251,
+    "SettingsChangeTime": 1797587235,
     "basicFrames.enabled": 0,
     "basicFrames.smallIcons": 1,
     "buttonStyle.closeColor": "#FF5F57",
@@ -2479,6 +2479,7 @@
     "updateLogonUI": 1
   },
   "local@windhawk-enhanced-styler": {
+    "SettingsChangeTime": 1797587235,
     "accentColor": "#89b4fa",
     "animationSpeed": "global",
     "backgroundColor": "#1e1e2e",
@@ -2487,7 +2488,7 @@
     "blur": "acrylic",
     "cardColor": "#181825",
     "cardOpacity": 40,
-    "centerTitle": 1,
+    "centerTitle": 0,
     "controlColor": "#313244",
     "cornerRadius": 16,
     "dialogAnimation": 1,
@@ -3662,6 +3663,17 @@
     "searchKeys": 0,
     "settingsGlass": 1,
     "settingsTrayIcon": 0,
+    "storageConfirmDelete": 1,
+    "storageEnabled": 1,
+    "storageHidden": 1,
+    "storageHotkey": "Ctrl+Shift+P",
+    "storageJunctions": 0,
+    "storageLargest": 50,
+    "storageRows": 12,
+    "storageStart": "here",
+    "storageUnits": "binary",
+    "storageUseIndex": 1,
+    "storageWidth": 860,
     "thisFolderFirst": 1,
     "typeToSearch": 0,
     "typingCaret": 0,
