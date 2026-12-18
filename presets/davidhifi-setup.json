@@ -2871,24 +2871,6 @@
       }
     },
     {
-      "id": "local@seamless-keyboard-scrolling",
-      "enabled": true,
-      "settings": {
-        "keyboardWheel.fastKey": "none",
-        "keyboardWheel.fastPercent": 300,
-        "keyboardWheel.glide": 94,
-        "keyboardWheel.horizontal": 1,
-        "keyboardWheel.invert": 0,
-        "keyboardWheel.modifier": "alt",
-        "keyboardWheel.momentum": 1,
-        "keyboardWheel.rampMs": 0,
-        "keyboardWheel.skipApps[0]": "",
-        "keyboardWheel.skipFullscreen": 1,
-        "keyboardWheel.speed": 120,
-        "keyboardWheel.tickMs": 16
-      }
-    },
-    {
       "id": "local@seamless-launchpad",
       "enabled": true,
       "settings": {
@@ -2946,6 +2928,41 @@
         "typingCaretWidth": 1,
         "wiggle": 1,
         "winKey": 1
+      }
+    },
+    {
+      "id": "local@seamless-scrawling",
+      "enabled": true,
+      "settings": {
+        "exclusions.examApps": "",
+        "exclusions.excludedApps": "",
+        "exclusions.pauseDuringAntiCheat": 1,
+        "exclusions.pauseDuringExams": 1,
+        "exclusions.toggleHotkey": "",
+        "feel": "magic-mouse",
+        "keyboardWheel.fastKey": "none",
+        "keyboardWheel.fastPercent": 300,
+        "keyboardWheel.glide": 94,
+        "keyboardWheel.horizontal": 1,
+        "keyboardWheel.invert": 0,
+        "keyboardWheel.modifier": "alt",
+        "keyboardWheel.momentum": 1,
+        "keyboardWheel.rampMs": 0,
+        "keyboardWheel.skipApps[0]": "",
+        "keyboardWheel.skipFullscreen": 1,
+        "keyboardWheel.speed": 120,
+        "keyboardWheel.tickMs": 16,
+        "momentum": "off",
+        "natural": 0,
+        "smoothHires": 0,
+        "tuning.accelerationPercent": -1,
+        "tuning.accelerationWindowMs": -1,
+        "tuning.coastMs": -1,
+        "tuning.distancePercent": -1,
+        "tuning.flickGapMs": -1,
+        "tuning.flickNotches": -1,
+        "tuning.glideMs": -1,
+        "tuning.maxSpeed": -1
       }
     },
     {

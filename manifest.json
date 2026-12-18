@@ -1,12 +1,12 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-18T18:51:35+08:00",
+  "generatedAt": "2026-12-18T19:06:23+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
-    "mods": 47,
-    "enabled": 43,
-    "local": 41
+    "mods": 48,
+    "enabled": 44,
+    "local": 42
   },
   "mods": [
     {
@@ -591,6 +591,18 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-keyboard-scrolling/seamless-keyboard-scrolling.wh.cpp",
+      "enabled": true
+    },
+    {
+      "id": "local@seamless-scrawling",
+      "name": "Seamless Scrawling",
+      "author": "DavidHiFi, Asteski, rockinggreninja-bot",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.0.0",
+      "license": "GPL-3.0",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/seamless-scrawling/seamless-scrawling.wh.cpp",
       "enabled": true
     }
   ]
