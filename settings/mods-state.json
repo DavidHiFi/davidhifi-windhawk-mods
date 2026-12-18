@@ -942,7 +942,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "2.0.3"
+    "version": "2.0.4"
   },
   "local@explorer-details-better-file-sizes-plus": {
     "disabled": false,
