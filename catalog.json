@@ -1003,11 +1003,11 @@
     {
       "id": "local@snipper",
       "name": "Snipper",
-      "tagline": "Snip a region, a window or the screen, pick a colour, or shake the mouse and ask about what you point at.",
+      "tagline": "Take a snip, record a GIF, copy text from an image, pick a colour or ask about what you point at.",
       "accent": "#FAB387",
       "glyph": "E7A8",
       "kind": "mod",
-      "settingsKit": "native",
+      "settingsKit": "studio",
       "members": [
         "local@seamless-snipper",
         "local@seamless-magic-pointer",

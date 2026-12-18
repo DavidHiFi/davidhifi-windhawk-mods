@@ -2,7 +2,7 @@
 // @id              seamless-snipper
 // @name            Seamless Snipper
 // @description     Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it
-// @version         0.9.12
+// @version         0.10.0
 // @author          DavidHiFi, Jaex, ShareX contributors, Rono
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -16,6 +16,12 @@
 // ==WindhawkModReadme==
 /*
 # Seamless Snipper
+
+## What's new in 0.10.0
+
+- Record an area of the screen as a looping GIF from the tray.
+- Read text from an image file or a region with Windows text recognition. Review the full result from the notification or the tray.
+- Settings have a peach accent and a new layout built around capture.
 
 The screenshot tool, built into Windhawk. Press Print Screen and the screen
 freezes: drag a region, or hover a window and click to take all of it. The snip
@@ -269,6 +275,18 @@ restyled to match the rest of Snipper.
 
 // ==WindhawkModSettings==
 /*
+- gifHotkey: ""
+  $name: "Start or stop a GIF"
+  $description: "Set a key to record a region or finish a recording. Leave it empty to use the tray."
+- gifFps: 10
+  $name: "GIF frames per second"
+  $description: "Use 4 to 15 frames per second. Higher values look smoother and make larger files."
+- gifSeconds: 15
+  $name: "GIF time limit"
+  $description: "Save the recording after 3 to 30 seconds. The tray can stop it sooner."
+- gifCursor: false
+  $name: "Show the pointer in GIFs"
+  $description: "Include your mouse pointer in recordings."
 - regionHotkey: "PrintScreen"
   $name: "Snip a region"
   $description: "Freezes the screen so you can drag a region or click a window. Click the box and press the keys. Leave it empty to turn it off."
@@ -973,6 +991,8 @@ restyled to match the rest of Snipper.
 // ==/WindhawkModSettings==
 
 #include <windows.h>
+#include <commdlg.h>
+#include <optional>
 #include <windowsx.h>
 #include <shellapi.h>
 #include <shlobj.h>
@@ -1120,7 +1140,8 @@ void AskAboutImage(int width, int height, const uint32_t* px, RECT anchor);
 std::wstring HotkeyLabel();
 bool Enabled();
 bool OcrAvailable();
-std::wstring ReadImageText(int width, int height, const uint32_t* px);  // Blocks up to 15 s: call from a worker thread.
+enum class OcrStatus { Failed, NoLanguage, Read };
+std::wstring ReadImageText(int width, int height, const uint32_t* px, OcrStatus* status = nullptr);  // Blocks up to 15 s: call from a worker thread.
 }  // namespace magicptr
 
 static bool g_pointerOk;
@@ -1331,9 +1352,9 @@ std::wstring Hotkey_Format(UINT mods, UINT vk) {
 // Settings
 // ---------------------------------------------------------------------------
 
-enum { HK_REGION, HK_FULL, HK_WINDOW, HK_MONITOR, HK_REPEAT, HK_HISTORY, HK_TEXT, HK_PIN, HK_COUNT };
+enum { HK_REGION, HK_FULL, HK_WINDOW, HK_MONITOR, HK_REPEAT, HK_HISTORY, HK_TEXT, HK_PIN, HK_GIF, HK_COUNT };
 static const PCWSTR kHotkeyKeys[HK_COUNT] = {L"regionHotkey", L"fullscreenHotkey", L"windowHotkey", L"monitorHotkey",
-                                             L"repeatHotkey", L"historyHotkey",    L"textHotkey",   L"pinHotkey"};
+                                             L"repeatHotkey", L"historyHotkey",    L"textHotkey",   L"pinHotkey", L"gifHotkey"};
 
 struct Config {
     std::wstring hotkeys[HK_COUNT];
@@ -1367,6 +1388,8 @@ struct Config {
     bool snipInSnip = true;
     std::wstring windowArea = L"frame";
     int snipDelay = 0;
+    int gifFps = 10, gifSeconds = 15;
+    bool gifCursor = false;
     // The drawing bar and its tools.
     std::wstring barPos = L"top", barHideKey = L"Space", animSpeed = L"global";
     int barSize = 100;
@@ -1588,6 +1611,11 @@ static void LoadSettings() {
     c.snipInSnip = Wh_GetIntSetting(L"snipInSnip") != 0;
     c.windowArea = OneOf(ReadStr(L"windowArea"), {L"frame", L"client"});
     c.snipDelay = Clamp(Wh_GetIntSetting(L"snipDelay"), 0, 10);
+    const int fps = Wh_GetIntSetting(L"gifFps");
+    const int seconds = Wh_GetIntSetting(L"gifSeconds");
+    c.gifFps = fps ? Clamp(fps, 4, 15) : 10;
+    c.gifSeconds = seconds ? Clamp(seconds, 3, 30) : 15;
+    c.gifCursor = Wh_GetIntSetting(L"gifCursor") != 0;
     {
         // Up to 8 hex colors split by spaces, commas or semicolons; missing ones keep the default.
         std::wstring pal = ReadStr(L"barColors");
@@ -1893,6 +1921,8 @@ enum : UINT {
     WM_SNP_HOOKKEY,  // The key guard caught a snip key: wParam is the WM_HOTKEY id.
     WM_SNP_NEST,     // Open the snip screen over the one parked a moment ago.
     WM_SNP_UNPARK,   // A snip screen closed: bring back the one it was opened over.
+    WM_SNP_GIF_DONE,
+    WM_SNP_CAPTURE_ACTION,
     WM_SNP_NOTE,     // A message card from a worker thread: lParam is a SaveJob (msgOnly), put its text on the clipboard first if it has some.
 };
 
@@ -1914,10 +1944,18 @@ static ULONGLONG g_hookFired[HK_COUNT + 2];  // When the key guard last fired ea
 static int g_deferredMode = -1;
 constexpr int kDeferredRepeat = 100;  // g_deferredMode: snip the last region again.
 constexpr int kDeferredPin = 101;     // g_deferredMode: a region screen that pins its pick.
+constexpr int kDeferredGif = 103;
 constexpr int kDeferredText = 102;    // g_deferredMode: a region screen that copies the words in its pick.
 // What the snip screen on show does with a pick that is finished the plain way: 0 as the settings say, 3 pin it,
 // 4 copy its text. Set by the pin and text keys, put back to 0 whenever the screen closes.
 static int g_ovHow = 0;
+static constexpr int kGifSelection = 5;
+namespace gifcapture { static bool Start(const RECT& region); }
+static void UpdateTray(bool add);
+enum class CaptureAction { Region, Record, Text };
+static void QueueCaptureAction(CaptureAction action) {
+    if (g_msgWnd) PostMessageW(g_msgWnd, WM_SNP_CAPTURE_ACTION, static_cast<WPARAM>(action), 0);
+}
 static std::atomic<int> g_saveThreads{0};
 static std::atomic<bool> g_uiOk{false};  // The UI thread started fully (window, D2D, DirectWrite).
 
@@ -6093,6 +6131,7 @@ static void OvRender() {
             std::wstring text = !drag && !o.hoverApp.empty() ? o.hoverApp + L"   " + size : std::wstring(size);
             if (g_ovHow == 3) text = L"Pin   " + text;  // The region will be pinned, or its text read, not saved.
             else if (g_ovHow == 4) text = L"Copy text   " + text;
+            else if (g_ovHow == kGifSelection) text = L"Record GIF   " + text;
             const MonInfo& hm = MonAt(POINT{h.left + 1, h.top + 1});
             float gapPx = 8 * ui;
             bool above = h.top - gapPx - 24 * ui > hm.r.top;
@@ -6197,6 +6236,16 @@ static void LoadLastRegion() {
 static void OvFinish(RECT r, int how = 0, bool whole = false) {
     Overlay& o = g_ov;
     if (how == 0 && g_ovHow) how = g_ovHow;
+    if (how == kGifSelection) {
+        r.left = std::clamp(r.left, 0L, static_cast<LONG>(o.shot.w));
+        r.right = std::clamp(r.right, r.left, static_cast<LONG>(o.shot.w));
+        r.top = std::clamp(r.top, 0L, static_cast<LONG>(o.shot.h));
+        r.bottom = std::clamp(r.bottom, r.top, static_cast<LONG>(o.shot.h));
+        OffsetRect(&r, o.shot.x, o.shot.y);
+        OvClose();
+        if (gifcapture::Start(r)) UpdateTray(false);
+        return;
+    }
     mk::CommitText();
     Shot out = Crop(o.shot, r);  // Blur and pixelate are already in these pixels.
     if (out.w < 1 || out.h < 1) return;
@@ -6746,11 +6795,14 @@ struct SaveJob {
     bool msgOnly = false, msgBad = false;
     std::wstring title, sub;
     std::wstring clip;  // Text to put on the clipboard when the card shows (the words read out of a snip).
+    bool ocrResult = false;
+    DWORD clipboardSequence = 0;
     SYSTEMTIME when{};
 };
 
 namespace hist {
 static bool IsOpen();
+static bool LoadPicture(const std::wstring& path, Shot& out, ULONGLONG maxPixels = 120000000ull);
 }
 
 static DWORD WINAPI SaveThread(LPVOID param) {
@@ -7274,7 +7326,7 @@ static void PlayClick() {
     if (!wav.empty()) PlaySoundW((LPCWSTR)wav.data(), nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
 }
 
-static bool PutClipboardText(const std::wstring& s) {
+static bool PutClipboardText(const std::wstring& s, std::optional<DWORD> expected = std::nullopt) {
     size_t bytes = (s.size() + 1) * sizeof(wchar_t);
     HGLOBAL g = GlobalAlloc(GMEM_MOVEABLE, bytes);
     if (!g) return false;
@@ -7288,6 +7340,11 @@ static bool PutClipboardText(const std::wstring& s) {
     bool open = false;
     for (int i = 0; i < 20 && !(open = OpenClipboard(g_msgWnd)); i++) Sleep(15);
     if (!open) {
+        GlobalFree(g);
+        return false;
+    }
+    if (expected && GetClipboardSequenceNumber() != *expected) {
+        CloseClipboard();
         GlobalFree(g);
         return false;
     }
@@ -7311,48 +7368,184 @@ static void ShowMessage(const std::wstring& title, const std::wstring& sub, bool
     ShowToast(job);
 }
 
-// Reading the words in a snip takes a moment, so it runs on its own thread and the answer comes back as a message card.
-static DWORD WINAPI TextThread(LPVOID param) {
-    std::unique_ptr<Shot> s((Shot*)param);
-    HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-    auto* job = new SaveJob;
-    job->msgOnly = true;
-    if (!magicptr::OcrAvailable()) {
-        job->msgBad = true;
-        job->title = L"Text reading isn't available";
-        job->sub = L"Windows needs a language with text recognition.";
+// One local result for the current session. The tray can reopen it after the toast expires.
+static std::wstring g_lastOcrText;
+static HWND g_ocrWindow;
+static std::wstring g_reviewedOcrText;
+static bool g_ocrBusy;
+static constexpr wchar_t kOcrWindowClass[] = L"SeamlessSnipperText";
+enum { OCR_EDIT = 100, OCR_COPY, OCR_STATUS };
+
+static std::wstring OcrClipboardText(const std::wstring& text) {
+    std::wstring result;
+    for (size_t i = 0; i < text.size(); ++i) {
+        if (text[i] == L'\n' && (i == 0 || text[i - 1] != L'\r')) result += L'\r';
+        result += text[i];
+    }
+    return result;
+}
+
+static LRESULT CALLBACK OcrWindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    const UINT dpi = GetDpiForWindow(hwnd);
+    auto px = [&](int dip) { return MulDiv(dip, dpi ? dpi : 96, 96); };
+    switch (msg) {
+        case WM_CREATE: {
+            auto control = [&](PCWSTR type, PCWSTR text, DWORD style, int id) {
+                HWND child = CreateWindowExW(0, type, text, WS_CHILD | WS_VISIBLE | style,
+                                             0, 0, 0, 0, hwnd, (HMENU)(INT_PTR)id, g_inst, nullptr);
+                if (child) SendMessageW(child, WM_SETFONT, (WPARAM)GetStockObject(DEFAULT_GUI_FONT), FALSE);
+                return child;
+            };
+            if (!control(L"EDIT", g_reviewedOcrText.c_str(),
+                         WS_TABSTOP | WS_BORDER | WS_VSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY, OCR_EDIT) ||
+                !control(L"BUTTON", L"&Copy all", WS_TABSTOP | BS_PUSHBUTTON, OCR_COPY) ||
+                !control(L"BUTTON", L"Close", WS_TABSTOP | BS_PUSHBUTTON, IDCANCEL) ||
+                !control(L"STATIC", L"", SS_LEFT, OCR_STATUS)) return -1;
+            return 0;
+        }
+        case WM_GETMINMAXINFO: {
+            auto* m = reinterpret_cast<MINMAXINFO*>(lp);
+            m->ptMinTrackSize = {px(330), px(230)};
+            return 0;
+        }
+        case WM_DPICHANGED: {
+            const auto& r = *reinterpret_cast<RECT*>(lp);
+            SetWindowPos(hwnd, nullptr, r.left, r.top, r.right - r.left, r.bottom - r.top,
+                         SWP_NOZORDER | SWP_NOACTIVATE);
+            return 0;
+        }
+        case WM_SIZE: {
+            RECT r{};
+            GetClientRect(hwnd, &r);
+            const int pad = px(14), button = px(95), row = px(30), gap = px(8);
+            const int y = r.bottom - pad - row;
+            MoveWindow(GetDlgItem(hwnd, OCR_EDIT), pad, pad, std::max<int>(0, r.right - 2 * pad), std::max(0, y - pad - gap), TRUE);
+            MoveWindow(GetDlgItem(hwnd, OCR_COPY), pad, y, button, row, TRUE);
+            MoveWindow(GetDlgItem(hwnd, IDCANCEL), r.right - pad - button, y, button, row, TRUE);
+            MoveWindow(GetDlgItem(hwnd, OCR_STATUS), pad + button + gap, y + px(7),
+                       std::max<int>(0, r.right - 2 * (pad + button + gap)), row, TRUE);
+            return 0;
+        }
+        case WM_COMMAND:
+            if (LOWORD(wp) == OCR_COPY) {
+                SetDlgItemTextW(hwnd, OCR_STATUS, PutClipboardText(g_reviewedOcrText) ? L"Copied" : L"Copy failed");
+                return 0;
+            }
+            if (LOWORD(wp) != IDCANCEL) break;
+            DestroyWindow(hwnd);
+            return 0;
+        case WM_DESTROY:
+            g_ocrWindow = nullptr;
+            g_reviewedOcrText.clear();
+            return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+static void ShowOcrText(const std::wstring& text) {
+    if (text.empty()) return;
+    g_reviewedOcrText = OcrClipboardText(text);
+    if (g_ocrWindow) {
+        SetDlgItemTextW(g_ocrWindow, OCR_EDIT, g_reviewedOcrText.c_str());
+        SetDlgItemTextW(g_ocrWindow, OCR_STATUS, L"");
     } else {
-        std::wstring text = magicptr::ReadImageText(s->w, s->h, s->px.data());
-        while (!text.empty() && iswspace(text.back())) text.pop_back();
-        if (text.empty()) {
-            job->title = L"No text found";
-            job->sub = L"Try a bigger region round the words.";
-        } else {
-            job->title = L"Text copied";
-            std::wstring first = text.substr(0, 80);
-            for (auto& ch : first)
-                if (ch == L'\r' || ch == L'\n' || ch == L'\t') ch = L' ';
-            job->sub = first;
-            job->clip = text;
+        WNDCLASSW cls{};
+        cls.lpfnWndProc = OcrWindowProc;
+        cls.hInstance = g_inst;
+        cls.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+        cls.hbrBackground = GetSysColorBrush(COLOR_WINDOW);
+        cls.lpszClassName = kOcrWindowClass;
+        if (!RegisterClassW(&cls) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return;
+        g_ocrWindow = CreateWindowExW(WS_EX_CONTROLPARENT, kOcrWindowClass, L"Text from your snip",
+                                     WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 600, 410,
+                                     nullptr, nullptr, g_inst, nullptr);
+        if (!g_ocrWindow) {
+            g_reviewedOcrText.clear();
+            ShowMessage(L"Couldn't open the text", L"Try again from the tray menu.", true);
+            return;
         }
     }
-    s.reset();
-    if (SUCCEEDED(com)) CoUninitialize();
-    HWND m = g_msgWnd;
-    if (!(m && PostMessageW(m, WM_SNP_NOTE, 0, (LPARAM)job))) delete job;
+    ShowWindow(g_ocrWindow, IsIconic(g_ocrWindow) ? SW_RESTORE : SW_SHOW);
+    SetForegroundWindow(g_ocrWindow);
+    SetFocus(GetDlgItem(g_ocrWindow, OCR_EDIT));
+}
+
+// Reading the words in a snip takes a moment, so it runs on its own thread and the answer comes back as a message card.
+struct TextReadJob {
+    Shot shot;
+    std::wstring path;
+    HWND notify;
+    DWORD clipboardSequence;
+};
+
+static DWORD WINAPI TextThread(LPVOID param) {
+    std::unique_ptr<TextReadJob> input(static_cast<TextReadJob*>(param));
+    HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    auto job = std::make_unique<SaveJob>();
+    job->msgOnly = true;
+    job->ocrResult = true;
+    job->clipboardSequence = input->clipboardSequence;
+    magicptr::OcrStatus status = magicptr::OcrStatus::Failed;
+    const Shot& shot = input->shot;
+    bool opened = input->path.empty();
+    if (SUCCEEDED(com)) {
+        if (!opened) opened = hist::LoadPicture(input->path, input->shot, 16000000);
+        if (opened) job->clip = magicptr::ReadImageText(shot.w, shot.h, shot.px.data(), &status);
+        CoUninitialize();
+    }
+    while (!job->clip.empty() && iswspace(job->clip.back())) job->clip.pop_back();
+    if (!opened) {
+        job->msgBad = true;
+        job->title = L"Couldn't read that image";
+        job->sub = L"Try a smaller PNG or JPEG.";
+    } else if (status == magicptr::OcrStatus::NoLanguage) {
+        job->msgBad = true;
+        job->title = L"No text recognition language";
+        job->sub = L"Add one in Windows language settings.";
+    } else if (status == magicptr::OcrStatus::Failed) {
+        job->msgBad = true;
+        job->title = L"Couldn't read the snip";
+        job->sub = L"Try a smaller region around the words.";
+    } else if (job->clip.empty()) {
+        job->title = L"No text found";
+        job->sub = L"Try a clearer region around the words.";
+    }
+    if (PostMessageW(input->notify, WM_SNP_NOTE, 0, (LPARAM)job.get())) job.release();
+    input.reset();
     g_saveThreads--;
     return 0;
 }
 
-static void StartTextRead(Shot&& shot) {
-    auto* copy = new Shot(std::move(shot));
-    g_saveThreads++;
-    HANDLE t = CreateThread(nullptr, 0, TextThread, copy, 0, nullptr);
-    if (t) CloseHandle(t);
-    else {
-        g_saveThreads--;
-        delete copy;
+static void StartTextRead(Shot&& shot, std::wstring path = {}) {
+    if (g_ocrBusy) {
+        ShowMessage(L"Still reading the last snip", L"Try again in a moment.", false);
+        return;
     }
+    auto* input = new TextReadJob{std::move(shot), std::move(path), g_msgWnd, GetClipboardSequenceNumber()};
+    g_saveThreads++;
+    HANDLE thread = CreateThread(nullptr, 0, TextThread, input, 0, nullptr);
+    if (thread) {
+        g_ocrBusy = true;
+        CloseHandle(thread);
+    } else {
+        g_saveThreads--;
+        delete input;
+        ShowMessage(L"Couldn't start text recognition", L"Try the snip again.", true);
+    }
+}
+
+static void ReadTextFromFile() {
+    std::vector<wchar_t> path(32768);
+    OPENFILENAMEW picker{};
+    picker.lStructSize = sizeof(picker);
+    picker.hwndOwner = g_msgWnd;
+    picker.lpstrTitle = L"Open an image to read its text";
+    picker.lpstrFilter = L"Images\0*.png;*.jpg;*.jpeg;*.bmp;*.tif;*.tiff;*.gif;*.webp\0All files\0*.*\0";
+    picker.lpstrFile = path.data();
+    picker.nMaxFile = static_cast<DWORD>(path.size());
+    picker.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+    if (GetOpenFileNameW(&picker)) StartTextRead(Shot{}, path.data());
+    else if (CommDlgExtendedError()) ShowMessage(L"Couldn't open the file picker", L"Try opening it again from the tray.", true);
 }
 
 // ---------------------------------------------------------------------------
@@ -8163,9 +8356,10 @@ static void ToastTick() {
 
 static void ToastAction(const std::wstring& what, const std::wstring& path, const Shot* kept);  // After the history code.
 
-static void ToastClick(const std::wstring& what) {
+static void ToastClick(const std::wstring& what, bool primary) {
     Toast& t = g_toast;
-    if (t.job && t.job->msgOnly) {  // A message card has nothing to open.
+    if (t.job && t.job->msgOnly) {
+        if (primary && !t.job->clip.empty()) ShowOcrText(t.job->clip);
         ToastDismiss();
         return;
     }
@@ -8215,7 +8409,7 @@ static LRESULT CALLBACK ToastProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_MBUTTONUP:
             // Any button on the close bubble just puts the card away.
             if (ToastOverClose(lp)) ToastDismiss();
-            else ToastClick(msg == WM_LBUTTONUP ? g_cfg.toastClick : msg == WM_RBUTTONUP ? g_cfg.toastRight : g_cfg.toastMiddle);
+            else ToastClick(msg == WM_LBUTTONUP ? g_cfg.toastClick : msg == WM_RBUTTONUP ? g_cfg.toastRight : g_cfg.toastMiddle, msg == WM_LBUTTONUP);
             return 0;
         case WM_CONTEXTMENU: return 0;
         case WM_TIMER:
@@ -8984,7 +9178,7 @@ static void TrimCache() {
 
 // --- Actions ----------------------------------------------------------------
 
-static bool LoadPicture(const std::wstring& path, Shot& out) {
+static bool LoadPicture(const std::wstring& path, Shot& out, ULONGLONG maxPixels) {
     Ptr<IWICImagingFactory> f;
     Ptr<IWICBitmapDecoder> d;
     Ptr<IWICBitmapFrameDecode> fr;
@@ -8999,7 +9193,7 @@ static bool LoadPicture(const std::wstring& path, Shot& out) {
         hr = c->Initialize(fr.p, GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom);
     UINT w = 0, h = 0;
     if (SUCCEEDED(hr)) hr = c->GetSize(&w, &h);
-    if (FAILED(hr) || !w || !h || (ULONGLONG)w * h > 120000000ull) return false;
+    if (FAILED(hr) || !w || !h || (ULONGLONG)w * h > maxPixels) return false;
     out.w = (int)w;
     out.h = (int)h;
     out.px.resize((size_t)w * h);
@@ -10018,21 +10212,264 @@ static HICON MakeTrayIcon_Big(WCHAR glyphChar) {
 // Drawn at 4x and shrunk, so the icon is smooth at the size it is shown.
 static HICON MakeTrayIcon(WCHAR glyph) { return Crisp_ShrinkIcon(MakeTrayIcon_Big(glyph), 4); }
 
+namespace gifcapture {
+
+static constexpr unsigned kMaxPixels = 1920 * 1080;
+static constexpr unsigned kMaxBytes = 64 * 1024 * 1024;
+static HANDLE g_stop;
+static std::atomic<bool> g_discard{false};
+static bool g_finishing;
+
+struct Recording {
+    RECT region;
+    HWND notify;
+    HANDLE stop;
+    int fps;
+    int seconds;
+    bool cursor;
+    bool fallback;
+    std::wstring folder;
+    std::wstring subfolder;
+    SYSTEMTIME when;
+};
+
+class Encoder {
+public:
+    bool Open() {
+        return SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
+                                          IID_PPV_ARGS(factory.put()))) &&
+               SUCCEEDED(CreateStreamOnHGlobal(nullptr, TRUE, stream.put())) &&
+               SUCCEEDED(factory->CreateEncoder(GUID_ContainerFormatGif, nullptr, encoder.put())) &&
+               SUCCEEDED(encoder->Initialize(stream.p, WICBitmapEncoderNoCache));
+    }
+
+    bool Add(const Shot& s, int milliseconds) {
+        Ptr<IWICBitmap> bitmap;
+        Ptr<IWICFormatConverter> indexed;
+        Ptr<IWICPalette> palette;
+        Ptr<IWICBitmapFrameEncode> frame;
+        Ptr<IPropertyBag2> options;
+        Ptr<IWICMetadataQueryWriter> metadata;
+        WICPixelFormatGUID format = GUID_WICPixelFormat8bppIndexed;
+        if (FAILED(factory->CreateBitmapFromMemory(s.w, s.h, GUID_WICPixelFormat32bppBGR, s.w * 4,
+                                                   static_cast<UINT>(s.px.size() * 4),
+                                                   reinterpret_cast<BYTE*>(const_cast<uint32_t*>(s.px.data())), bitmap.put())) ||
+            FAILED(factory->CreateFormatConverter(indexed.put())) ||
+            FAILED(indexed->Initialize(bitmap.p, format, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeMedianCut)) ||
+            FAILED(factory->CreatePalette(palette.put())) || FAILED(indexed->CopyPalette(palette.p)) ||
+            FAILED(encoder->CreateNewFrame(frame.put(), options.put())) || FAILED(frame->Initialize(options.p)) ||
+            FAILED(frame->SetSize(s.w, s.h)) || FAILED(frame->SetPixelFormat(&format)) ||
+            !IsEqualGUID(format, GUID_WICPixelFormat8bppIndexed) || FAILED(frame->SetPalette(palette.p)) ||
+            FAILED(frame->GetMetadataQueryWriter(metadata.put()))) return false;
+
+        PROPVARIANT delay{};
+        delay.vt = VT_UI2;
+        delay.uiVal = static_cast<USHORT>(std::clamp((milliseconds + 5) / 10, 2, 3000));
+        if (FAILED(metadata->SetMetadataByName(L"/grctlext/Delay", &delay)) ||
+            FAILED(frame->WriteSource(indexed.p, nullptr)) || FAILED(frame->Commit())) return false;
+        ++frames;
+        return true;
+    }
+
+    bool NearLimit() {
+        STATSTG info{};
+        return SUCCEEDED(stream->Stat(&info, STATFLAG_NONAME)) && info.cbSize.QuadPart >= kMaxBytes;
+    }
+
+    bool Finish() { return frames > 0 && SUCCEEDED(encoder->Commit()); }
+
+    bool WriteLooping(const std::wstring& path, bool& exists) {
+        HGLOBAL memory = nullptr;
+        STATSTG info{};
+        if (FAILED(GetHGlobalFromStream(stream.p, &memory)) || FAILED(stream->Stat(&info, STATFLAG_NONAME)) ||
+            info.cbSize.QuadPart < 14 || info.cbSize.QuadPart > kMaxBytes + 2 * kMaxPixels) return false;
+        auto* bytes = static_cast<const BYTE*>(GlobalLock(memory));
+        if (!bytes) return false;
+        const DWORD length = info.cbSize.LowPart;
+        // Place the standard infinite-loop extension immediately after the GIF header and global palette.
+        const DWORD offset = 13 + ((bytes[10] & 0x80) ? 3 * (2u << (bytes[10] & 7)) : 0);
+        constexpr BYTE loop[] = {0x21, 0xff, 11, 'N','E','T','S','C','A','P','E','2','.','0', 3, 1, 0, 0, 0};
+        bool ok = false;
+        if (offset < length && memcmp(bytes, "GIF8", 4) == 0) {
+            HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+            if (file == INVALID_HANDLE_VALUE) {
+                const DWORD error = GetLastError();
+                exists = error == ERROR_FILE_EXISTS || error == ERROR_ALREADY_EXISTS;
+            } else {
+                auto write = [&](const void* data, DWORD count) {
+                    DWORD written = 0;
+                    return WriteFile(file, data, count, &written, nullptr) && written == count;
+                };
+                ok = write("GIF89a", 6) && write(bytes + 6, offset - 6) &&
+                     write(loop, sizeof(loop)) && write(bytes + offset, length - offset);
+                CloseHandle(file);
+                if (!ok) DeleteFileW(path.c_str());
+            }
+        }
+        GlobalUnlock(memory);
+        return ok;
+    }
+
+private:
+    Ptr<IWICImagingFactory> factory;
+    Ptr<IStream> stream;
+    Ptr<IWICBitmapEncoder> encoder;
+    unsigned frames = 0;
+};
+
+static std::wstring Save(Encoder& encoder, const Recording& job, const std::wstring& root) {
+    std::wstring folder = ExpandPath(root);
+    if (job.subfolder == L"day") {
+        wchar_t day[16];
+        swprintf_s(day, L"%02d-%02d-%02d", job.when.wDay, job.when.wMonth, job.when.wYear % 100);
+        folder += L"\\" + std::wstring(day);
+    } else if (job.subfolder == L"app") {
+        folder += L"\\Screen recording";
+    }
+    const int created = SHCreateDirectoryExW(nullptr, folder.c_str(), nullptr);
+    if (created != ERROR_SUCCESS && created != ERROR_ALREADY_EXISTS && created != ERROR_FILE_EXISTS) return {};
+    const std::wstring stem = folder + L"\\Screen recording " + TimeStamp(job.when);
+    for (int i = 1; i < 100; ++i) {
+        std::wstring name = stem;
+        if (i > 1) name += L" (" + std::to_wstring(i) + L")";
+        name += L".gif";
+        bool exists = false;
+        if (encoder.WriteLooping(name, exists)) return name;
+        if (!exists) break;
+    }
+    return {};
+}
+
+static void Record(const Recording& job, SaveJob& result) {
+    if (WaitForSingleObject(job.stop, 250) != WAIT_TIMEOUT) return;
+    Encoder encoder;
+    if (!encoder.Open()) {
+        result.error = L"Couldn't start the GIF encoder";
+        return;
+    }
+    Shot previous, next;
+    const int period = 1000 / job.fps;
+    ULONGLONG prevTime = GetTickCount64();
+    const ULONGLONG end = prevTime + job.seconds * 1000ull;
+    if (!CaptureRect(job.region, job.cursor, previous)) {
+        result.error = L"Couldn't capture the selected region";
+        return;
+    }
+    result.thumb = Downscale(previous, 360, 200);
+    for (;;) {
+        const ULONGLONG current = GetTickCount64();
+        const ULONGLONG nextAt = std::min(end, prevTime + period);
+        const DWORD wait = nextAt > current ? static_cast<DWORD>(nextAt - current) : 0;
+        bool finished = WaitForSingleObject(job.stop, wait) != WAIT_TIMEOUT;
+        if (g_discard) return;
+        const ULONGLONG now = std::min(end, GetTickCount64());
+        finished = finished || now >= end || !CaptureRect(job.region, job.cursor, next);
+        if (!encoder.Add(previous, static_cast<int>(std::max<ULONGLONG>(1, now - prevTime)))) {
+            result.error = L"Couldn't encode the GIF";
+            return;
+        }
+        if (finished || encoder.NearLimit()) break;
+        prevTime = now;
+        std::swap(previous, next);
+    }
+    if (g_discard) return;
+    if (!encoder.Finish()) {
+        result.error = L"Couldn't finish the GIF";
+        return;
+    }
+    result.path = Save(encoder, job, job.folder);
+    if (result.path.empty() && job.fallback) {
+        result.path = Save(encoder, job, DefaultSnipFolder());
+        result.usedFallback = !result.path.empty();
+    }
+    if (result.path.empty()) result.error = L"Couldn't save the GIF";
+}
+
+static DWORD WINAPI Worker(void* argument) {
+    std::unique_ptr<Recording> job(static_cast<Recording*>(argument));
+    auto result = std::make_unique<SaveJob>();
+    SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    if (SUCCEEDED(com)) {
+        Record(*job, *result);
+        CoUninitialize();
+    } else {
+        result->error = L"Couldn't start the GIF encoder";
+    }
+    CloseHandle(job->stop);
+    if (PostMessageW(job->notify, WM_SNP_GIF_DONE, 0, (LPARAM)result.get())) result.release();
+    job.reset();
+    --g_saveThreads;
+    return 0;
+}
+
+static bool Active() { return g_stop != nullptr; }
+static bool Finishing() { return g_finishing; }
+
+static void Stop(bool discard) {
+    if (!Active() || g_finishing) return;
+    g_discard = discard;
+    g_finishing = true;
+    SetEvent(g_stop);
+}
+
+static void Reset() {
+    if (g_stop) CloseHandle(g_stop);
+    g_stop = nullptr;
+    g_finishing = false;
+}
+
+static bool Start(const RECT& region) {
+    if (Active()) return false;
+    const LONG width = region.right - region.left, height = region.bottom - region.top;
+    if (width <= 0 || height <= 0 || static_cast<uint64_t>(width) * height > kMaxPixels) {
+        ShowMessage(L"Choose a smaller GIF region", L"Use a region up to about 1920 by 1080 pixels.", true);
+        return false;
+    }
+    g_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    HANDLE workerStop = nullptr;
+    if (!g_stop || !DuplicateHandle(GetCurrentProcess(), g_stop, GetCurrentProcess(), &workerStop, 0, FALSE, DUPLICATE_SAME_ACCESS)) {
+        Reset();
+        ShowMessage(L"Couldn't start GIF recording", L"Try selecting the region again.", true);
+        return false;
+    }
+    SYSTEMTIME now{};
+    GetLocalTime(&now);
+    g_discard = false;
+    auto* job = new Recording{region, g_msgWnd, workerStop, g_cfg.gifFps, g_cfg.gifSeconds,
+                              g_cfg.gifCursor, g_cfg.saveFallback, g_cfg.folder, g_cfg.subfolder, now};
+    ++g_saveThreads;
+    HANDLE thread = CreateThread(nullptr, 0, Worker, job, 0, nullptr);
+    if (!thread) {
+        --g_saveThreads;
+        delete job;
+        CloseHandle(workerStop);
+        Reset();
+        ShowMessage(L"Couldn't start GIF recording", L"Try selecting the region again.", true);
+        return false;
+    }
+    CloseHandle(thread);
+    return true;
+}
+
+}  // namespace gifcapture
+
 static void UpdateTray(bool add) {
     const Config& c = g_cfg;
     NOTIFYICONDATAW nid{sizeof(nid)};
     nid.hWnd = g_msgWnd;
     nid.uID = kTrayId;
-    if (!c.trayIcon) {
+    if (!c.trayIcon && !gifcapture::Active()) {
         if (g_trayAdded) Shell_NotifyIconW(NIM_DELETE, &nid);
         g_trayAdded = false;
         return;
     }
-    HICON icon = MakeTrayIcon(0xF406);  // The snip glyph.
+    HICON icon = MakeTrayIcon(gifcapture::Active() ? 0xE7C8 : 0xF406);
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_SNP_TRAY;
     nid.hIcon = icon ? icon : LoadIconW(nullptr, IDI_APPLICATION);
-    wcsncpy_s(nid.szTip, L"Seamless Snipper", _TRUNCATE);
+    wcsncpy_s(nid.szTip, gifcapture::Finishing() ? L"Seamless Snipper - finishing GIF"
+                      : gifcapture::Active() ? L"Seamless Snipper - recording GIF" : L"Seamless Snipper", _TRUNCATE);
     if (!g_trayAdded || add) {
         if (g_trayAdded) Shell_NotifyIconW(NIM_DELETE, &nid);
         g_trayAdded = Shell_NotifyIconW(NIM_ADD, &nid) != FALSE;
@@ -10152,6 +10589,8 @@ enum : UINT {
     IDM_TIMER5,
     IDM_TIMER10,
     IDM_CANCELTIMER,
+    IDM_GIF,
+    IDM_DISCARD_GIF,
     IDM_PIN,
     IDM_TEXT,
     IDM_POINTER_ASK,
@@ -10160,11 +10599,23 @@ enum : UINT {
     IDM_POINTER_PAUSE,
     IDM_POINTER_QUIT,
     IDM_POINTER_SETTINGS,
+    IDM_LAST_OCR,
+    IDM_FILE_OCR,
 };
 
 static std::wstring KeyHint(int hk) { return hk >= 0 ? g_cfg.hotkeys[hk] : std::wstring(); }
 
 // The tray menu, drawn by the engine's shared renderer with the catalog's codicons.
+static void ToggleGif() {
+    if (gifcapture::Active()) {
+        gifcapture::Stop(false);
+        UpdateTray(false);
+    } else {
+        g_deferredMode = kDeferredGif;
+        SetTimer(g_msgWnd, kTimerDeferred, 250, nullptr);
+    }
+}
+
 static void ShowTrayMenu(POINT pt) {
     using snpset::TrayRow;
     auto row = [](int id, PCWSTR label, wchar_t glyph = 0, std::wstring hint = {}, bool enabled = true) {
@@ -10184,6 +10635,10 @@ static void ShowTrayMenu(POINT pt) {
     items.push_back(row(IDM_MONITOR, L"Snip the active screen", 0xEB4D, KeyHint(HK_MONITOR)));  // screen_normal
     items.push_back(row(IDM_FULL, L"Snip every screen", 0xEB23, KeyHint(HK_FULL)));           // multiple_windows
     items.push_back(row(IDM_REPEAT, L"Snip the last region again", 0xEB37, KeyHint(HK_REPEAT), g_haveLast));  // refresh
+    items.push_back(row(IDM_GIF, gifcapture::Finishing() ? L"Finishing GIF" :
+                        gifcapture::Active() ? L"Stop and save GIF" : L"Record a GIF",
+                        0xEA81, KeyHint(HK_GIF), !gifcapture::Finishing()));
+    if (gifcapture::Active() && !gifcapture::Finishing()) items.push_back(row(IDM_DISCARD_GIF, L"Discard recording", 0xEA76));
     items.push_back(row(IDM_PIN, L"Pin a region on the screen", 0xEB2B, KeyHint(HK_PIN)));                     // pin
     if (magicptr::OcrAvailable()) items.push_back(row(IDM_TEXT, L"Copy the text in a region", 0xEB7E, KeyHint(HK_TEXT)));  // whole_word
     if (cdown::Running()) {
@@ -10194,6 +10649,8 @@ static void ShowTrayMenu(POINT pt) {
         items.push_back(timer);
     }
     items.push_back(sep);
+    if (magicptr::OcrAvailable()) items.push_back(row(IDM_FILE_OCR, L"Read text from an image file", 0xEA7B));
+    if (!g_lastOcrText.empty()) items.push_back(row(IDM_LAST_OCR, L"Review last recognised text", 0xEA7B));
     items.push_back(row(IDM_HISTORY, L"History", 0xEA82, KeyHint(HK_HISTORY)));  // history
     if (magicptr::Enabled()) {
         items.push_back(sep);
@@ -10223,9 +10680,18 @@ static void ShowTrayMenu(POINT pt) {
     } else if (cmd == IDM_REPEAT) {
         g_deferredMode = kDeferredRepeat;
         SetTimer(g_msgWnd, kTimerDeferred, 250, nullptr);
+    } else if (cmd == IDM_GIF) {
+        ToggleGif();
+    } else if (cmd == IDM_DISCARD_GIF) {
+        gifcapture::Stop(true);
+        UpdateTray(false);
     } else if (cmd == IDM_PIN || cmd == IDM_TEXT) {
         g_deferredMode = cmd == IDM_PIN ? kDeferredPin : kDeferredText;
         SetTimer(g_msgWnd, kTimerDeferred, 250, nullptr);
+    } else if (cmd == IDM_FILE_OCR) {
+        ReadTextFromFile();
+    } else if (cmd == IDM_LAST_OCR) {
+        ShowOcrText(g_lastOcrText);
     } else if (cmd == IDM_HISTORY) {
         hist::Open();
     } else if (cmd == IDM_TIMER3 || cmd == IDM_TIMER5 || cmd == IDM_TIMER10) {
@@ -10308,6 +10774,7 @@ static void OnHotkey(int which) {
         case HK_HISTORY: hist::Toggle(); break;
         case HK_TEXT: SnipHow(4); break;
         case HK_PIN: SnipHow(3); break;
+        case HK_GIF: ToggleGif(); break;
     }
 }
 
@@ -10347,6 +10814,7 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 if (mode == kDeferredRepeat) SnipLastRegion();
                 else if (mode == kDeferredPin) SnipHow(3);
                 else if (mode == kDeferredText) SnipHow(4);
+                else if (mode == kDeferredGif) SnipHow(kGifSelection);
                 else if (mode >= 0) Snip(mode);
             } else if (wp == cdown::kTimer) {
                 cdown::Tick();
@@ -10363,7 +10831,10 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             switch (LOWORD(lp)) {
                 case NIN_SELECT:
-                case NIN_KEYSELECT: OpenSettings(); break;
+                case NIN_KEYSELECT:
+                    if (gifcapture::Active()) ToggleGif();
+                    else OpenSettings();
+                    break;
                 case WM_CONTEXTMENU: ShowTrayMenu(POINT{GET_X_LPARAM(wp), GET_Y_LPARAM(wp)}); break;
             }
             return 0;
@@ -10372,6 +10843,25 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             ApplyConfig();
             if (HWND s = snpset::g_settingsWnd) PostMessageW(s, WM_APP + 1 /* WM_APP_SETTINGS_RELOAD */, 0, 0);
             return 0;
+        case WM_SNP_CAPTURE_ACTION:
+            if (static_cast<CaptureAction>(wp) == CaptureAction::Record) ToggleGif();
+            else {
+                g_deferredMode = static_cast<CaptureAction>(wp) == CaptureAction::Text ? kDeferredText : MODE_REGION;
+                SetTimer(g_msgWnd, kTimerDeferred, 250, nullptr);
+            }
+            return 0;
+        case WM_SNP_GIF_DONE: {
+            gifcapture::Reset();
+            UpdateTray(false);
+            std::unique_ptr<SaveJob> result(reinterpret_cast<SaveJob*>(lp));
+            if (!result->path.empty()) {
+                hist::NotifySaved();
+                if (g_cfg.toast) ShowToast(result.release());
+            } else if (!result->error.empty()) {
+                ShowMessage(result->error, L"Check the region and save folder, then try again.", true);
+            }
+            return 0;
+        }
         case WM_SNP_SAVED: {
             auto* job = (SaveJob*)lp;
             hist::NotifySaved();
@@ -10381,8 +10871,14 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_SNP_NOTE: {  // A card with words only, from a worker thread (text reading).
             std::unique_ptr<SaveJob> job((SaveJob*)lp);
-            if (!job->clip.empty()) PutClipboardText(job->clip);
-            if (g_cfg.snipMessages) ShowToast(job.release());  // Card off: the words still reached the clipboard.
+            if (job->ocrResult) g_ocrBusy = false;
+            if (!job->clip.empty()) {
+                g_lastOcrText = job->clip;
+                const bool copied = PutClipboardText(OcrClipboardText(job->clip), job->clipboardSequence);
+                job->title = copied ? L"Text copied" : L"Text recognised";
+                job->sub = L"Click to review the text.";
+            }
+            if (g_cfg.snipMessages) ShowToast(job.release());
             return 0;
         }
     }
@@ -10435,13 +10931,31 @@ static DWORD WINAPI UiThread(LPVOID) {
     SetEvent(g_uiReady);
     if (g_uiOk)
         while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+            if (g_ocrWindow && (msg.hwnd == g_ocrWindow || IsChild(g_ocrWindow, msg.hwnd))) {
+                if (msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE) {
+                    DestroyWindow(g_ocrWindow);
+                    continue;
+                }
+                HWND edit = GetDlgItem(g_ocrWindow, OCR_EDIT);
+                if (msg.hwnd == edit && msg.message == WM_KEYDOWN && msg.wParam == 'A' &&
+                    (GetKeyState(VK_CONTROL) & 0x8000)) {
+                    SendMessageW(edit, EM_SETSEL, 0, -1);
+                    continue;
+                }
+                if (IsDialogMessageW(g_ocrWindow, &msg)) continue;
+            }
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
+    gifcapture::Stop(true);
+    gifcapture::Reset();
     OvClose();
     DropParked();
     wss::Shutdown();
     mk::Shutdown();
+    if (g_ocrWindow) DestroyWindow(g_ocrWindow);
+    g_lastOcrText.clear();
+    UnregisterClassW(kOcrWindowClass, g_inst);
     if (g_toast.hwnd) DestroyWindow(g_toast.hwnd);
     cdown::Shutdown();
     hist::Shutdown();
@@ -10476,6 +10990,7 @@ static DWORD WINAPI UiThread(LPVOID) {
     g_msgWnd = nullptr;  // Save threads finishing now drop their card.
     while (PeekMessageW(&msg, nullptr, WM_SNP_SAVED, WM_SNP_SAVED, PM_REMOVE)) delete (SaveJob*)msg.lParam;
     while (PeekMessageW(&msg, nullptr, WM_SNP_NOTE, WM_SNP_NOTE, PM_REMOVE)) delete (SaveJob*)msg.lParam;
+    while (PeekMessageW(&msg, nullptr, WM_SNP_GIF_DONE, WM_SNP_GIF_DONE, PM_REMOVE)) delete (SaveJob*)msg.lParam;
     if (m) DestroyWindow(m);
     UnregisterClassW(wc.lpszClassName, g_inst);
     UnregisterClassW(oc.lpszClassName, g_inst);
@@ -21134,7 +21649,7 @@ Image UpscaleImage2x(const Image& src) {
 
 std::atomic<bool> g_stopping{false};
 
-std::wstring RecognizeText(const Image& source) {
+std::wstring RecognizeText(const Image& source, OcrStatus* outcome = nullptr) {
     const WinRt& winrt = WinRt::Get();
     ComPtr<abi::IOcrEngineStatics> ocrStatics;
     ComPtr<abi::ISoftwareBitmapStatics> bitmapStatics;
@@ -21151,6 +21666,7 @@ std::wstring RecognizeText(const Image& source) {
     ComPtr<abi::IOcrEngine> engine;
     if (FAILED(ocrStatics->TryCreateFromUserProfileLanguages(engine.Put())) ||
         !engine) {
+        if (outcome) *outcome = OcrStatus::NoLanguage;
         Wh_Log(L"No OCR language is installed");
         return {};
     }
@@ -21221,6 +21737,7 @@ std::wstring RecognizeText(const Image& source) {
         FAILED(lines->get_Size(&count))) {
         return {};
     }
+    if (outcome) *outcome = OcrStatus::Read;
     std::wstring text;
     for (UINT32 i = 0; i < count; i++) {
         ComPtr<abi::IOcrLine> line;
@@ -21244,14 +21761,14 @@ bool OcrAvailable() {
 }
 
 // The words in a picture (Snipper's "Copy the text"). Opaque BGRA, top-down; lines joined with a newline.
-std::wstring ReadImageText(int width, int height, const uint32_t* px) {
+std::wstring ReadImageText(int width, int height, const uint32_t* px, OcrStatus* status) {
     if (!px || width <= 0 || height <= 0 || !OcrAvailable()) return {};
     Image image;
     image.width = width;
     image.height = height;
     image.pixels.assign(px, px + (size_t)width * height);
     for (uint32_t& p : image.pixels) p |= 0xFF000000u;
-    return RecognizeText(image);
+    return RecognizeText(image, status);
 }
 
 struct OcrJob {
@@ -30239,6 +30756,10 @@ static std::vector<SetField> Set_NeedsConfirm(std::vector<SetField> fields, std:
 static std::vector<SetField> Set_MakeFields() {
     using K = SetField;
     return {
+{K::Hotkey, L"gifHotkey", L"Start or stop a GIF", L"Set a key to record a region or finish a recording. Leave it empty to use the tray.", L"", {}, 0, 100, 0, L"GIF recording"},
+{K::Number, L"gifFps", L"GIF frames per second", L"Use 4 to 15 frames per second. Higher values look smoother and make larger files.", L"10", {}, 4, 15, 0, L"GIF recording"},
+{K::Number, L"gifSeconds", L"GIF time limit", L"Save the recording after 3 to 30 seconds. The tray can stop it sooner.", L"15", {}, 3, 30, 0, L"GIF recording"},
+{K::Check, L"gifCursor", L"Show the pointer in GIFs", L"Include your mouse pointer in recordings.", L"0", {}, 0, 100, 0, L"GIF recording"},
 {K::Hotkey, L"regionHotkey", L"Snip a region", L"Freezes the screen so you can drag a region or click a window. Click the box and press the keys. Leave it empty to turn it off.", L"PrintScreen", {}, 0, 100, 0, L"Snip keys"},
 {K::Hotkey, L"fullscreenHotkey", L"Snip every screen", L"All your screens in one picture. Click the box and press the keys. Leave it empty to turn it off.", L"Shift+PrintScreen", {}, 0, 100, 0, L"Snip keys"},
 {K::Hotkey, L"windowHotkey", L"Snip the active window", L"The window you are using, without the desktop around it. Click the box and press the keys. Leave it empty to turn it off.", L"Alt+PrintScreen", {}, 0, 100, 0, L"Snip keys"},
@@ -30400,10 +30921,10 @@ struct SetPageInfo {
     WCHAR glyph;
 };
 static const SetPageInfo kSetPages[] = {
-{L"Keys", L"The keys that take a snip, and how they reach Snipper.", 0xE765},
+{L"Capture", L"Set your shortcuts and choose how GIFs record.", 0xEF20},
 {L"Saving", L"What a snip takes, where it goes and how files are named.", 0xE74E},
-{L"Preview card", L"The small card that shows each snip in the corner.", 0xE8B9},
-{L"Region snip", L"The frozen screen you drag a region on.", 0xEF20},
+{L"Previews", L"The small card that shows each snip in the corner.", 0xE8B9},
+{L"Selection", L"The frozen screen you drag a region on.", 0xE7A8},
 {L"Drawing", L"The drawing bar, where it sits, and how each tool looks.", 0xE70F},
 {L"Look", L"Selection colors and this window.", 0xE771},
 {L"Magic Pointer", L"Point at anything on screen and ask AI about it, search it or copy its text.", 0xE7C9},
@@ -30488,7 +31009,7 @@ struct SetWindow {
     bool nativeTitle = false;  // Windows draws the title bar and its buttons.
     bool glass = false;        // Acrylic behind the window; the page is drawn see-through.
     ULONGLONG lastTick = 0;
-    int page = 0, recording = -1, editing = -1, focus = -1, openSel = -1;
+    int page = 0, recording = -1, editing = -1, focus = -1000, openSel = -1;
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first option shown when the dropdown scrolls.
@@ -31781,14 +32302,38 @@ static float Set_TextLaneW(const SetField& f, float rowW) {
     return std::max(120.0f, rowW - 2 * kSetRowPad - Set_ControlWFor(f, rowW) - 24);
 }
 
-static float Set_ViewH(const SetWindow& w) { return w.ch; }
-static float Set_FootClear() { return kSetFootH + kSetFootGap + 18; }
+static float Set_ViewH(const SetWindow& w) { return w.ch - kSetFootH - kSetFootGap - 4; }
+static float Set_FootClear() { return 18; }
 
 static D2D1_RECT_F Set_RailDock(const SetWindow& w) {
     return {kSetDockGap, kSetDockGap, kSetDockGap + w.railCur, std::max(kSetDockGap + 120, w.ch - kSetDockGap)};
 }
 // Right edge of the sidebar dock: the page starts after it.
-static float Set_RailSpace(const SetWindow& w) { return kSetDockGap + w.railCur; }
+static float Set_RailSpace(const SetWindow&) { return 0; }
+
+constexpr UINT32 kStudioPeach = 0xFAB387;
+constexpr int kStudioActionFocus = -80;
+constexpr int kStudioTabFocus = -60;
+static int Studio_Columns(const SetWindow& w) { return w.cw < 680 ? 3 : 5; }
+static float Studio_TabBottom(const SetWindow& w) {
+    const int cols = Studio_Columns(w);
+    return 9 + ((kSetPageCount + cols - 1) / cols) * 38.0f;
+}
+static float Studio_Header(const SetWindow& w) {
+    return Studio_TabBottom(w) + (w.page == 0 ? 66.0f : 8.0f);
+}
+static D2D1_RECT_F Studio_ActionRect(const SetWindow& w, int index) {
+    const float step = (w.cw - 30) / 3;
+    const float x = 15 + index * step;
+    const float y = Studio_TabBottom(w) + 7;
+    return {x, y, x + step - 6, y + 43};
+}
+static void Studio_RunAction(SetWindow& w, int index) {
+    if (w.render || (index == 2 && !magicptr::OcrAvailable())) return;
+    ShowWindow(w.hwnd, SW_MINIMIZE);
+    const CaptureAction actions[] = {CaptureAction::Region, CaptureAction::Record, CaptureAction::Text};
+    QueueCaptureAction(actions[index]);
+}
 // 0 collapsed to the icon rail, 1 fully open.
 static float Set_RailOpen(const SetWindow& w) {
     return std::clamp((w.railCur - kSetRailMini) / std::max(1.0f, w.railW - kSetRailMini), 0.0f, 1.0f);
@@ -31805,7 +32350,7 @@ struct SetParts {
 };
 
 static D2D1_RECT_F Set_NavRect(const SetWindow& w, int i) {
-    float right = w.contentX + w.contentW, top = 38 - w.scrollY;
+    float right = w.contentX + w.contentW, top = Studio_Header(w) + 18 - w.scrollY;
     float left = right - 76 + i * 40;
     return {left, top, left + 36, top + 36};
 }
@@ -31924,7 +32469,7 @@ static void Set_BuildPage(SetWindow& w) {
     w.contentW = std::clamp(avail - 2 * kSetPadX, 420.0f, kSetMaxW);
     w.contentX = space + std::max(kSetPadX, (avail - w.contentW) / 2);
     float introH = Set_TextH(w.fIntro.get(), kSetPages[w.page].intro, w.contentW);
-    float y = 36 + 36 + 4 + introH + 24;
+    float y = Studio_Header(w) + 18 + 36 + 4 + introH + 24;
     if (w.page == 0) {
         std::wstring status = Set_KeyStatusText();
         if (!status.empty()) {
@@ -32271,9 +32816,11 @@ static D2D1_RECT_F Set_FooterButton(const SetWindow& w, int which) {  // 0 reset
 }
 
 static D2D1_RECT_F Set_RailRect(const SetWindow& w, int page) {
-    D2D1_RECT_F d = Set_RailDock(w);
-    float y = d.top + kSetRailTop + kSetRailPitch * page + (page == kSetAboutPage ? kSetAboutGap : 0);
-    return {d.left + 8, y, d.right - 8, y + kSetRailItem};
+    const int columns = Studio_Columns(w);
+    const float step = (w.cw - 24) / columns;
+    const float x = 12 + (page % columns) * step;
+    const float y = 9 + (page / columns) * 38.0f;
+    return {x, y, x + step - 4, y + 33};
 }
 
 static D2D1_RECT_F Set_SupportButton(const SetWindow& w, const SetItem& it) {
@@ -32284,8 +32831,10 @@ static D2D1_RECT_F Set_SupportButton(const SetWindow& w, const SetItem& it) {
 static D2D1_RECT_F Set_ScrollThumb(const SetWindow& w) {
     float view = Set_ViewH(w), range = w.contentH - view;
     if (range <= 0) return {};
-    float th = std::max(36.0f, view * view / w.contentH);
-    float top = (w.scrollY / range) * (view - th - 8) + 4;
+    float header = Studio_Header(w);
+    float height = std::max(40.0f, view - header);
+    float th = std::max(36.0f, height * height / (range + height));
+    float top = header + (w.scrollY / range) * std::max(0.0f, height - th - 8) + 4;
     return {w.cw - 18, top + 4, w.cw - 12, top + th - 4};
 }
 
@@ -33444,55 +33993,42 @@ static void Set_DrawNav(SetPaint& p, SetWindow& w) {
     p.rt->PopAxisAlignedClip();
 }
 
-static void Set_DrawRail(SetPaint& p, SetWindow& w) {
-    Set_DrawNav(p, w);
-    D2D1_RECT_F d = Set_RailDock(w);
-    const float open = Set_RailOpen(w), textA = std::clamp((open - 0.45f) / 0.55f, 0.0f, 1.0f);
-    // Over the resize edge or while dragging, the dock's own rounded border brightens and
-    // thickens, so the handle follows the corners instead of floating as a separate line.
-    float edge = std::max(Set_GlowOf(w, 41), w.dragRail ? 1.0f : 0.0f);
-    Set_DrawDock(p, w, d, kSetRadius, w.glass ? 0.58f : 1.0f, std::max(w.railGlow * 0.85f, edge));
-
-    D2D1_RECT_F tb = Set_RailToggleRect(w);
-    float th = Set_GlowOf(w, 42);
-    const float tr = Set_Rad(tb);
-    p.Round(tb, tr, kSetBoxFill);
-    p.Edge(tb, tr, mocha::surface1, 1 - th);
-    p.GradRing(tb, tr, th);
-    if (w.kbd && w.focus == -20) p.GradRing(tb, tr, 1);
-    Set_DrawPanelIcon(p, tb, open, th > 0.5f ? mocha::text : mocha::subtext1);
-
-    p.rt->PushAxisAlignedClip(D2D1::RectF(d.left, d.top, d.right - 6, d.bottom), D2D1_ANTIALIAS_MODE_ALIASED);
-    if (textA > 0.003f) {
-        float my = (tb.top + tb.bottom) / 2;
-        Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
+static void Studio_DrawNav(SetPaint& p, SetWindow& w) {
+    p.Fill({0, 0, w.cw, Studio_Header(w)}, mocha::crust, w.glass ? 0.82f : 1.0f);
+    for (int i = 0; i < kSetPageCount; ++i) {
+        const auto r = Set_RailRect(w, i);
+        const float hover = Set_GlowOf(w, 100 + i);
+        const bool active = i == w.page;
+        const bool focus = w.kbd && w.focus == kStudioTabFocus - i;
+        if (active || hover > 0)
+            p.Round(r, 10, active ? kStudioPeach : mocha::surface0, active ? 0.14f : hover * 0.70f);
+        if (active) p.Fill({r.left + 12, r.bottom - 2, r.right - 12, r.bottom}, kStudioPeach);
+        if (focus) p.Edge(r, 10, kStudioPeach, 1.0f);
+        p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left + 5, r.top, r.left + 28, r.bottom},
+                active ? kStudioPeach : mocha::subtext0);
+        p.Text(w.fValue.get(), kSetPages[i].name, {r.left + 33, r.top, r.right - 5, r.bottom},
+               active ? kStudioPeach : mocha::subtext1);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
-    p.Text(w.fRailName.get(), L"Snipper", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
-    for (int i = 0; i < kSetPageCount; i++) {
-        D2D1_RECT_F r = Set_RailRect(w, i);
-        if (i == kSetAboutPage) {
-            float ly = std::round(r.top - (kSetAboutGap + kSetRailPitch - kSetRailItem) / 2);
-            p.Round({r.left + 6, ly - 1, r.right - 6, ly + 1}, 1, mocha::surface1);
+    if (w.page == 0) {
+        constexpr PCWSTR names[] = {L"Snip region", L"Record GIF", L"Copy text"};
+        constexpr WCHAR glyphs[] = {0xE7A8, 0xE7C8, 0xE8C8};
+        for (int i = 0; i < 3; ++i) {
+            const auto r = Studio_ActionRect(w, i);
+            const bool enabled = i != 2 || magicptr::OcrAvailable();
+            const float hover = enabled ? Set_GlowOf(w, 130 + i) : 0;
+            const bool focus = w.kbd && w.focus == kStudioActionFocus - i;
+            p.Round(r, 12, i == 0 ? kStudioPeach : mocha::surface0, i == 0 ? 1.0f : 0.64f + hover * 0.36f);
+            p.Edge(r, 12, focus || hover > 0.15f ? kStudioPeach : mocha::surface1, 1.0f);
+            const UINT32 ink = !enabled ? mocha::overlay0 : i == 0 ? mocha::crust : mocha::text;
+            p.Glyph(w.fIcon.get(), glyphs[i], {r.left + 9, r.top, r.left + 37, r.bottom}, ink);
+            p.Text(w.fValue.get(), names[i], {r.left + 44, r.top, r.right - 7, r.bottom}, ink);
         }
-        float hov = Set_GlowOf(w, 100 + i);
-        bool act = i == w.page;
-        const float rr = Set_Rad(r);
-        p.Round(r, rr, mocha::surface0, 0.28f);  // Chosen page: the lavender edge (one selected look).
-        p.Edge(r, rr, act ? mocha::lavender : mocha::surface1, 1 - hov);
-        p.GradRing(r, rr, hov);
-        if (w.kbd && w.focus == -10 - i) p.GradRing(r, rr, 1);
-        UINT32 c = act ? mocha::text : mocha::subtext1;
-        // The glyph sits in a fixed 44-wide slot, so it stays centered in the collapsed rail.
-        p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? mocha::blue : mocha::subtext0);
-        p.Text(w.fValue.get(), kSetPages[i].name, {r.left + 50, r.top, r.left + w.railW - 24, r.bottom}, c, textA);
     }
-    Set_DrawUpdate(p, w, textA);
-    p.rt->PopAxisAlignedClip();
 }
 
 static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     D2D1_RECT_F d = Set_FooterDock(w);
+    p.Fill({0, Set_ViewH(w), w.cw, w.ch}, mocha::crust, w.glass ? 0.82f : 1.0f);
     const float rad = kSetFootH / 2, brad = kSetFootBtnH / 2;
     // The same see-through mantle as the rail dock, so the blurred rows under the pill read as
     // real glass instead of a near-solid bar.
@@ -33600,7 +34136,7 @@ static void Set_DrawDrop(SetPaint& p, SetWindow& w, int sel, const D2D1_RECT_F& 
     p.rt->SetTransform(base);
 }
 
-static void Set_DrawPopup(SetPaint& p, SetWindow& w) {
+static void Studio_DrawPopup(SetPaint& p, SetWindow& w) {
     if (w.ghostSel >= 0) Set_DrawDrop(p, w, w.ghostSel, w.ghostRect, w.ghostTop, w.ghostHover, w.ghostUp, Set_DropAmount(w, true));
     if (w.openSel >= 0) Set_DrawDrop(p, w, w.openSel, w.dropRect, w.dropTop, w.dropHover, w.dropUp, Set_DropAmount(w, false));
 }
@@ -33734,7 +34270,7 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
 
     auto drawPage = [&](SetPaint& cp) {
         ID2D1RenderTarget* crt = cp.rt;
-        crt->PushAxisAlignedClip(D2D1::RectF(Set_RailSpace(w) + 4, 0, w.cw, viewH), D2D1_ANTIALIAS_MODE_ALIASED);
+        crt->PushAxisAlignedClip(D2D1::RectF(4, Studio_Header(w), w.cw, viewH), D2D1_ANTIALIAS_MODE_ALIASED);
         auto place = [&](int index, float& rise) {
             float t = w.pageT >= 1 ? 1.0f : Set_Ease(w.pageT * 1.7f - std::min(index, 9) * 0.07f);
             cp.fade = t;
@@ -33743,10 +34279,12 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
         };
         float rise = 0;
         place(0, rise);
-        cp.Text(w.fTitle.get(), kSetPages[w.page].name, {w.contentX, 36, w.contentX + w.contentW, 72}, mocha::text);
+        const float head = Studio_Header(w) + 18;
+        cp.Text(w.fTitle.get(), kSetPages[w.page].name,
+                {w.contentX, head, w.contentX + w.contentW, head + 36}, kStudioPeach);
         place(1, rise);
         if (kSetPages[w.page].intro && *kSetPages[w.page].intro)
-            cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, 76, w.contentX + std::min(w.contentW, kSetMaxW), 76 + 40}, mocha::subtext0);
+            cp.Text(w.fIntro.get(), kSetPages[w.page].intro, {w.contentX, head + 40, w.contentX + std::min(w.contentW, kSetMaxW), head + 80}, mocha::subtext0);
         for (size_t i = 0; i < w.items.size(); i++) {
             const SetItem& it = w.items[i];
             if (it.y + it.h < w.scrollY - 20 || it.y > w.scrollY + viewH + 20) continue;
@@ -33835,8 +34373,9 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
     Set_ThumbFill(p, th, w.dragScroll || w.hover.kind == SetHit::Scroll ? 1.0f : 0.7f);
 
     Set_DrawFooter(p, w);
-    Set_DrawRail(p, w);
-    Set_DrawPopup(p, w);
+    Set_DrawNav(p, w);
+    Studio_DrawNav(p, w);
+    Studio_DrawPopup(p, w);
     Set_DrawAutoScroll(p, w, blurred);
     rt->SetTransform(D2D1::Matrix3x2F::Identity());
     if (false) p.GradRing({0, 0, w.cw, w.ch + kSetCapH}, SystemCornerRadius(false), 1, 1);
@@ -33871,25 +34410,8 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         }
         return h;
     }
-    D2D1_RECT_F dock = Set_RailDock(w);
-    if (y >= dock.top + 14 && y < dock.bottom - 14 && fabsf(x - dock.right) <= kSetEdgeGrab) {
-        h.kind = SetHit::RailEdge;
-        h.id = 41;
-        return h;
-    }
-    if (x < dock.right + kSetDockGap) {
-        if (Set_In(Set_UpdRect(w), x, y)) {  // The update arrow rides the toggle's click (a = 1).
-            h.kind = SetHit::RailToggle;
-            h.a = 1;
-            h.id = 46;
-            return h;
-        }
-        if (Set_In(Set_RailToggleRect(w), x, y)) {
-            h.kind = SetHit::RailToggle;
-            h.id = 42;
-            return h;
-        }
-        for (int i = 0; i < kSetPageCount; i++) {
+    if (y < Studio_Header(w)) {
+        for (int i = 0; i < kSetPageCount; ++i) {
             if (Set_In(Set_RailRect(w, i), x, y)) {
                 h.kind = SetHit::Rail;
                 h.a = i;
@@ -33897,8 +34419,19 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
                 return h;
             }
         }
+        if (w.page == 0) {
+            for (int i = 0; i < 3; ++i) {
+                if ((i != 2 || magicptr::OcrAvailable()) && Set_In(Studio_ActionRect(w, i), x, y)) {
+                    h.kind = SetHit::Rail;
+                    h.a = kSetPageCount + i;
+                    h.id = 130 + i;
+                    return h;
+                }
+            }
+        }
         return h;
     }
+
     for (int i = 0; i < 2; i++) {
         if (Set_In(Set_NavRect(w, i), x, y)) {
             h.kind = SetHit::Nav;
@@ -33919,6 +34452,7 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         }
         return h;
     }
+    if (y >= Set_ViewH(w)) return h;
     D2D1_RECT_F th = Set_ScrollThumb(w);
     if (th.bottom > th.top && x >= w.cw - 16 && y >= th.top && y <= th.bottom) {
         h.kind = SetHit::Scroll;
@@ -34585,7 +35119,7 @@ static void Set_GoPage(SetWindow& w, int page) {
     w.page = page;
     if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
-    w.focus = -1;
+    w.focus = -1000;
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
     Set_BuildAndClamp(w);
 }
@@ -35036,6 +35570,10 @@ static bool Set_Tick(SetWindow& w) {
 // Focus order: the page's rows, then Reset, Cancel, Save (-1, -2, -3).
 static std::vector<int> Set_FocusOrder(const SetWindow& w) {
     std::vector<int> order;
+    for (int i = 0; i < kSetPageCount; ++i) order.push_back(kStudioTabFocus - i);
+    if (w.page == 0) {
+        for (int i = 0; i < (magicptr::OcrAvailable() ? 3 : 2); ++i) order.push_back(kStudioActionFocus - i);
+    }
     for (auto& it : w.items)
         if (it.type == SetItem::Row) order.push_back(it.field);
     for (int i = 0; i < 3; i++)
@@ -35046,8 +35584,9 @@ static std::vector<int> Set_FocusOrder(const SetWindow& w) {
 static void Set_EnsureVisible(SetWindow& w, float top, float bottom) {
     float view = Set_ViewH(w);
     float clear = Set_FootClear() - 18;  // Keep focused rows above the floating footer.
-    if (top - 16 < w.scrollTarget) {
-        w.scrollTarget = top - 16;
+    const float header = Studio_Header(w);
+    if (top - header - 16 < w.scrollTarget) {
+        w.scrollTarget = top - header - 16;
     } else if (bottom + 16 + clear > w.scrollTarget + view) {
         w.scrollTarget = bottom + 16 + clear - view;
     }
@@ -35118,8 +35657,8 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
         return true;
     }
     bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0, shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
-    if (ctrl && vk == 'B') {  // Same shortcut as T3's sidebar.
-        Set_ToggleRail(w);
+    if (ctrl && vk >= '1' && vk < '1' + static_cast<UINT>(kSetPageCount)) {
+        Set_GoPage(w, static_cast<int>(vk - '1'));
         return true;
     }
     float view = Set_ViewH(w), maxScroll = std::max(0.0f, w.contentH - view);
@@ -35135,6 +35674,10 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             bool wasKbd = w.kbd;
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
+            else if (w.focus <= kStudioTabFocus && w.focus > kStudioTabFocus - kSetPageCount)
+                Set_GoPage(w, kStudioTabFocus - w.focus);
+            else if (w.focus <= kStudioActionFocus && w.focus > kStudioActionFocus - 3)
+                Studio_RunAction(w, kStudioActionFocus - w.focus);
             else if (wasKbd && w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
             return true;
         }
@@ -35465,8 +36008,9 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             }
             if (w->dragScroll) {
                 D2D1_RECT_F th = Set_ScrollThumb(*w);
-                float view = Set_ViewH(*w), thh = th.bottom - th.top, range = view - thh - 8;
-                float t = range > 0 ? std::clamp((y - w->dragOff - 4) / range, 0.0f, 1.0f) : 0;
+                const float view = Set_ViewH(*w), header = Studio_Header(*w), thh = th.bottom - th.top;
+                const float range = std::max(40.0f, view - header) - thh - 16;
+                float t = range > 0 ? std::clamp((y - w->dragOff - header - 8) / range, 0.0f, 1.0f) : 0;
                 w->scrollTarget = w->scrollY = t * std::max(0.0f, w->contentH - view);
                 Set_PlaceEdit(*w);
                 Set_Invalidate(*w);
@@ -35541,7 +36085,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             w->hover = h;
             switch (h.kind) {
                 case SetHit::Rail:
-                    Set_GoPage(*w, h.a);
+                    if (h.a < kSetPageCount) Set_GoPage(*w, h.a);
+                    else Studio_RunAction(*w, h.a - kSetPageCount);
                     break;
                 case SetHit::RailToggle:
                     Set_ToggleRail(*w);
