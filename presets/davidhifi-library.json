@@ -129,6 +129,31 @@
       }
     },
     {
+      "id": "glide-smooth-scrolling",
+      "name": "Glide Smooth Scrolling",
+      "version": "1.0.0",
+      "enabled": true,
+      "settings": {
+        "exclusions.examApps": "",
+        "exclusions.excludedApps": "",
+        "exclusions.pauseDuringAntiCheat": 1,
+        "exclusions.pauseDuringExams": 1,
+        "exclusions.toggleHotkey": "",
+        "feel": "magic-mouse",
+        "momentum": "off",
+        "natural": 0,
+        "smoothHires": 0,
+        "tuning.accelerationPercent": -1,
+        "tuning.accelerationWindowMs": -1,
+        "tuning.coastMs": -1,
+        "tuning.distancePercent": -1,
+        "tuning.flickGapMs": -1,
+        "tuning.flickNotches": -1,
+        "tuning.glideMs": -1,
+        "tuning.maxSpeed": -1
+      }
+    },
+    {
       "id": "passkey-popup-blocker",
       "name": "Sign in with a passkey\" popup blocker",
       "version": "3.1.0",
