@@ -3,10 +3,10 @@
 // @name            Seamless Dictate
 // @name:pt-BR      Seamless Dictate
 // @name:es         Seamless Dictate
-// @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed and reads selected text aloud
-// @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou e lê em voz alta o texto selecionado
-// @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste y lee en voz alta el texto seleccionado
-// @version         1.3.42
+// @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq, Gemini, Mistral and more). It also polishes text you typed, reads selected text aloud, and with Skydive does what you ask out loud, hands-free
+// @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq, Gemini, Mistral e outros). Também pole o texto que você digitou, lê em voz alta o texto selecionado e, com o Skydive, faz o que você pede em voz alta, sem as mãos
+// @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq, Gemini, Mistral y más). También pule el texto que escribiste, lee en voz alta el texto seleccionado y, con Skydive, hace lo que pides en voz alta, sin manos
+// @version         1.4.0
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -68,6 +68,13 @@ your own key: **Groq** is recommended (very fast, and its key is free).
 - **Read aloud.** Select text and press Ctrl+Alt+R to hear it. Windows' own
   voices work offline; Gemini and OpenAI voices sound more natural and use
   your saved keys. Press it again, or Esc, to stop.
+- **Skydive.** Press Ctrl+Alt+H to turn it on, then just say what you want,
+  hands off the keyboard. It hands the request to an agent on your PC (a free
+  OpenCode model by default, Claude Code, Codex or your own command), speaks the answer, and
+  shows what it's doing in a small pop-up at the top of the screen. It asks
+  before anything risky. It needs its free helper program,
+  [seamless-skydive](https://github.com/DavidHiFi/seamless-skydive/releases/latest),
+  and its settings are on the Skydive page. It stays off until you turn it on.
 - **About 100 languages** to speak in, detected by itself or chosen. The
   settings and the bar are in English, Spanish, Portuguese, French, German,
   Japanese, Chinese, Russian, Hindi and Bengali.
@@ -98,6 +105,7 @@ your own key: **Groq** is recommended (very fast, and its key is free).
 | **Ctrl+Alt+K** | Command on the selected text (while you speak, the card also offers the styles, to apply one without speaking) |
 | **Ctrl+Alt+P** | Polish the selected text you typed |
 | **Ctrl+Alt+R** | Read the selected text aloud (again to stop) |
+| **Ctrl+Alt+H** | Turn Skydive on or off (while on, it acts on what you say) |
 | **Esc** | Cancel while recording (while it's being processed, the bar's ✕ cancels) |
 
 Every shortcut can be changed in the settings. "Paste again" (the last
@@ -114,6 +122,11 @@ history) still open in the older window from links on its pages.
 **1.3.0:** providers (keys, models, the order they are tried in, tests) and the first-run
 setup are pages of the settings window; the older window no longer has them. Mic privacy
 now warns when an app records from the same microphone as Dictate, which it cannot mute.
+
+**1.4.0:** Skydive: turn it on and ask for anything out loud, without touching the keyboard. It
+has its own page in the settings, its own shortcut (Ctrl+Alt+H), a tick in the icon's
+menu, and a pop-up at the top of the screen that shows what it's doing. It stays off until
+you turn it on.
 
 Click the mod's icon in the notification area to open them (right-click it
 for a quick menu): this session's history (with "Redo" in another style or
@@ -152,6 +165,11 @@ be turned off.
   was.
 - Your keys are stored encrypted for your Windows account (DPAPI), in the
   mod's own storage, and are removed with the mod.
+- Skydive, once you turn it on, listens and turns what you say into text on
+  this PC (or with Groq, if you tick that). Only your request goes out, to the
+  agent you picked (and that agent's own provider). Tick "Wait for its name"
+  if it should only act after "Hey Skydive". Its settings, record and history stay in
+  `%LOCALAPPDATA%\SeamlessSkydive`.
 
 ## Known limitations
 
@@ -162,12 +180,14 @@ be turned off.
   program there).
 - Ctrl+Alt is AltGr on many keyboards: where AltGr+K types a character (for
   example Hungarian or Czech), Command starts without a shortcut; choose one
-  in the settings. The same goes for Polish (P) and Read aloud (R).
+  in the settings. The same goes for Polish (P), Read aloud (R) and Skydive (H).
 - The glass look needs Windows' transparency effects (with them off, or with
   the energy saver on, the bar stays solid).
-- Cloud providers only (no local models), over https, so it needs an internet
-  connection. The OpenAI-compatible server is used for the text, not for
-  speech.
+- Dictation, Command, Polish and the Gemini and OpenAI voices use cloud
+  providers over https, so they need an internet connection. The
+  OpenAI-compatible server is used for the text, not for speech. Skydive
+  reads what you say on the PC itself (or with Groq, if you tick that); only
+  your request goes to the agent you picked.
 - A recording stops by itself after 12 minutes and is transcribed (the
   providers take files of about 13 minutes at most).
 
@@ -224,6 +244,13 @@ e a chave é grátis).
 - **Ler em voz alta.** Selecione um texto e aperte Ctrl+Alt+R para ouvir. As
   vozes do Windows funcionam offline; as do Gemini e da OpenAI soam mais
   naturais e usam suas chaves salvas. Aperte de novo, ou Esc, para parar.
+- **Skydive.** Aperte Ctrl+Alt+H para ligar e é só dizer o que você quer,
+  sem tocar no teclado. Ele passa o pedido para um agente no seu PC (um
+  modelo grátis do OpenCode por padrão, Claude Code, Codex ou um comando seu), fala a resposta e
+  mostra o que está fazendo num pop-up pequeno no topo da tela. Pergunta
+  antes de qualquer coisa arriscada. Precisa do programa auxiliar grátis
+  [seamless-skydive](https://github.com/DavidHiFi/seamless-skydive/releases/latest);
+  as opções ficam na página Skydive. Fica desligado até você ligar.
 - **Botão flutuante** (desligado por padrão). Selecione um texto em qualquer
   app e um botão pequeno de Polir e Ler em voz alta aparece acima dele.
 - **Cerca de 100 idiomas** para falar, detectados sozinhos ou escolhidos. As
@@ -252,6 +279,7 @@ e a chave é grátis).
 | **Ctrl+Alt+K** | Comando no texto selecionado (enquanto você fala, o card também oferece os estilos, para aplicar um sem falar) |
 | **Ctrl+Alt+P** | Polir o texto selecionado que você digitou |
 | **Ctrl+Alt+R** | Ler em voz alta o texto selecionado (de novo para parar) |
+| **Ctrl+Alt+H** | Liga ou desliga o Skydive (ligado, ele faz o que você diz) |
 | **Esc** | Cancela durante a gravação (enquanto processa, o ✕ da barra cancela) |
 
 Todos os atalhos podem ser trocados nas configurações. "Colar de novo" (o
@@ -296,6 +324,11 @@ para desligar.
   transferência como estava.
 - As chaves são guardadas criptografadas para a sua conta do Windows
   (DPAPI), no armazenamento do próprio mod, e são apagadas junto com ele.
+- O Skydive, quando ligado, ouve e transforma o que você fala em texto no
+  próprio PC (ou na Groq, se você marcar essa opção). Só o pedido sai, para o
+  agente que você escolheu (e o provedor desse agente). Marque "Esperar o
+  nome" se ele só deve agir depois de "Hey Skydive". As configurações, o registro e o histórico dele
+  ficam em `%LOCALAPPDATA%\SeamlessSkydive`.
 
 ### Limitações conhecidas
 
@@ -309,9 +342,11 @@ para desligar.
   nas configurações.
 - O vidro precisa dos efeitos de transparência do Windows (desligados, ou
   com a economia de energia, a barra fica sólida).
-- Só provedores na nuvem (sem modelos locais), por https, então precisa de
-  internet. O servidor compatível com a OpenAI é usado para o texto, não para
-  a voz.
+- O ditado, o Comando, o Polir e as vozes do Gemini e da OpenAI usam
+  provedores na nuvem, por https, então precisam de internet. O servidor
+  compatível com a OpenAI é usado para o texto, não para a voz. O Skydive
+  lê o que você fala no próprio PC (ou na Groq, se marcar); só o pedido vai para o
+  agente que você escolheu.
 - Uma gravação para sozinha depois de 12 minutos e é transcrita (os
   provedores aceitam arquivos de uns 13 minutos no máximo).
 
@@ -353,6 +388,10 @@ es gratis).
   y lo deja en su lugar.
 - **Leer en voz alta** (Ctrl+Alt+R): con las voces de Windows, sin conexión,
   o con las de Gemini y OpenAI. Púlsalo otra vez, o Esc, para parar.
+- **Skydive** (Ctrl+Alt+H, apagado por defecto): enciéndelo y pide lo que
+  quieras en voz alta, sin manos; un agente en tu PC lo hace y te responde en
+  voz alta. Necesita el programa auxiliar gratis
+  [seamless-skydive](https://github.com/DavidHiFi/seamless-skydive/releases/latest).
 - **Botón flotante** (apagado por defecto) sobre el texto seleccionado.
 - **Unos 100 idiomas** para hablar; la configuración y la barra están en
   español, inglés, portugués, francés, alemán, japonés, chino, ruso, hindi y
@@ -378,9 +417,11 @@ mod pide su lista de modelos y prueba hasta 4 con una prueba corta. Rige la
 política de privacidad de cada proveedor. No se
 guarda nada en disco: si una transcripción falla, la grabación queda solo en
 memoria (las 3 últimas). Las claves se guardan cifradas para tu cuenta de
-Windows. Limitaciones: no escribe en apps abiertas como administrador (el
-texto queda copiado), el Comando, Pulir y Leer en voz alta no funcionan en terminales, solo usa
-proveedores en la nube y necesita internet, y una grabación se detiene sola a
+Windows. Skydive, encendido, pasa tu voz a texto en el propio PC (o en Groq si lo marcas); solo
+tu pedido va al agente que elegiste. Limitaciones: no escribe en apps abiertas como administrador (el
+texto queda copiado), el Comando, Pulir y Leer en voz alta no funcionan en terminales, el dictado usa
+proveedores en la nube y necesita internet (Skydive lee tu voz en el
+propio PC), y una grabación se detiene sola a
 los 12 minutos.
 */
 // ==/WindhawkModReadme==
@@ -1000,6 +1041,13 @@ constexpr UINT WM_APP_TEST = WM_APP + 8;
 constexpr UINT WM_APP_EDIT_ENTER = WM_APP + 9;
 constexpr UINT WM_APP_HOTKEYS_OFF = WM_APP + 10;
 constexpr UINT WM_APP_LEGACY_PAGE = WM_APP + 11;
+// Skydive's state changed (to the settings window).
+constexpr UINT WM_APP_DIVE = WM_APP + 12;
+// The Skydive pop-up moved: the bar places itself again (to the bar).
+constexpr UINT WM_APP_PLACE = WM_APP + 13;
+// Skydive's state or turns changed, and where it points (to the pop-up).
+constexpr UINT WM_APP_ISLAND = WM_APP + 14;
+constexpr UINT WM_APP_ISLAND_POINT = WM_APP + 15;
 
 // Created by the UI thread. The overlay is also the clipboard owner.
 std::atomic<HWND> g_overlayWnd;
@@ -3475,6 +3523,30 @@ struct Config {
     std::string polishHotkey = "Ctrl+Alt+P";
     std::string polishStyle = "fix";
     std::string readAloudHotkey = "Ctrl+Alt+R";
+    // Skydive: the seamless-skydive helper this mod starts, stops and shows
+    // (its own settings live in its settings.json, see DiveLink), and its
+    // pop-up at the top of the screen (Island).
+    std::string skydiveHotkey = "Ctrl+Alt+H";
+    bool skydiveAutoStart = false;
+    std::string skydiveExe = "%LOCALAPPDATA%\\SeamlessSkydive\\bin\\seamless-skydive.exe";
+    // always, busy (hidden while it only listens) or never.
+    std::string skydiveShow = "always";
+    // top-left, top, top-right or bottom.
+    std::string skydivePlace = "top";
+    // Same choices as overlayDisplay.
+    std::string skydiveDisplay = "focused";
+    int skydiveSize = 100;
+    // glass or solid.
+    std::string skydiveGlass = "glass";
+    // How bright the resting pill stays, in percent.
+    int skydiveRest = 45;
+    bool skydiveMotion = true;
+    // spring, smooth or fade.
+    std::string skydiveMotionStyle = "spring";
+    int skydiveSpeed = 100;
+    bool skydiveWords = true;
+    // Where it was dragged to, per display: "device=offset;..." (DIPs).
+    std::string skydiveOffsets;
     // "windows" (offline voices), "gemini" or "openai" (the saved keys).
     std::string ttsEngine = "windows";
     // The voice's name ("" = the engine's default).
@@ -3772,6 +3844,32 @@ void NormalizeConfig(Config* c) {
     c->micPrivacyHotkey = CleanText(c->micPrivacyHotkey, 60);
     c->polishHotkey = CleanText(c->polishHotkey, 60);
     c->readAloudHotkey = CleanText(c->readAloudHotkey, 60);
+    c->skydiveHotkey = CleanText(c->skydiveHotkey, 60);
+    c->skydiveExe = CleanText(c->skydiveExe, 500);
+    if (c->skydiveExe.empty()) {
+        c->skydiveExe = Config{}.skydiveExe;
+    }
+    if (c->skydiveShow != "busy" && c->skydiveShow != "never") {
+        c->skydiveShow = "always";
+    }
+    if (c->skydivePlace != "top-left" && c->skydivePlace != "top-right" &&
+        c->skydivePlace != "bottom") {
+        c->skydivePlace = "top";
+    }
+    c->skydiveDisplay = CleanText(c->skydiveDisplay, 200);
+    if (c->skydiveDisplay.empty()) {
+        c->skydiveDisplay = "focused";
+    }
+    c->skydiveSize = std::clamp(c->skydiveSize, 80, 140);
+    if (c->skydiveGlass != "solid") {
+        c->skydiveGlass = "glass";
+    }
+    c->skydiveRest = std::clamp(c->skydiveRest, 20, 100);
+    if (c->skydiveMotionStyle != "smooth" && c->skydiveMotionStyle != "fade") {
+        c->skydiveMotionStyle = "spring";
+    }
+    c->skydiveSpeed = std::clamp(c->skydiveSpeed, 50, 200);
+    c->skydiveOffsets = CleanText(c->skydiveOffsets, 600);
     if (!c->polishStyle.empty() && !StyleExists(*c, c->polishStyle)) {
         c->polishStyle = "fix";
     }
@@ -3871,6 +3969,20 @@ std::string ConfigToJson(const Config& c) {
                        ",\"polishHotkey\":" + JsonQuote(c.polishHotkey) +
                        ",\"polishStyle\":" + JsonQuote(c.polishStyle) +
                        ",\"readAloudHotkey\":" + JsonQuote(c.readAloudHotkey) +
+                       ",\"skydiveHotkey\":" + JsonQuote(c.skydiveHotkey) +
+                       ",\"skydiveAutoStart\":" + boolean(c.skydiveAutoStart) +
+                       ",\"skydiveExe\":" + JsonQuote(c.skydiveExe) +
+                       ",\"skydiveShow\":" + JsonQuote(c.skydiveShow) +
+                       ",\"skydivePlace\":" + JsonQuote(c.skydivePlace) +
+                       ",\"skydiveDisplay\":" + JsonQuote(c.skydiveDisplay) +
+                       ",\"skydiveSize\":" + std::to_string(c.skydiveSize) +
+                       ",\"skydiveGlass\":" + JsonQuote(c.skydiveGlass) +
+                       ",\"skydiveRest\":" + std::to_string(c.skydiveRest) +
+                       ",\"skydiveMotion\":" + boolean(c.skydiveMotion) +
+                       ",\"skydiveMotionStyle\":" + JsonQuote(c.skydiveMotionStyle) +
+                       ",\"skydiveSpeed\":" + std::to_string(c.skydiveSpeed) +
+                       ",\"skydiveWords\":" + boolean(c.skydiveWords) +
+                       ",\"skydiveOffsets\":" + JsonQuote(c.skydiveOffsets) +
                        ",\"ttsEngine\":" + JsonQuote(c.ttsEngine) +
                        ",\"ttsVoice\":" + JsonQuote(c.ttsVoice) +
                        ",\"ttsSpeed\":" + std::to_string(c.ttsSpeed) +
@@ -3961,6 +4073,26 @@ Config ConfigFromJson(std::string_view text) {
     str("polishHotkey", &c.polishHotkey);
     str("polishStyle", &c.polishStyle);
     str("readAloudHotkey", &c.readAloudHotkey);
+    str("skydiveHotkey", &c.skydiveHotkey);
+    boolean("skydiveAutoStart", &c.skydiveAutoStart);
+    str("skydiveExe", &c.skydiveExe);
+    str("skydiveShow", &c.skydiveShow);
+    str("skydivePlace", &c.skydivePlace);
+    str("skydiveDisplay", &c.skydiveDisplay);
+    if (const Json* v = json.Get("skydiveSize"); v && v->type == Json::Type::Number) {
+        c.skydiveSize = (int)v->number;
+    }
+    str("skydiveGlass", &c.skydiveGlass);
+    if (const Json* v = json.Get("skydiveRest"); v && v->type == Json::Type::Number) {
+        c.skydiveRest = (int)v->number;
+    }
+    boolean("skydiveMotion", &c.skydiveMotion);
+    str("skydiveMotionStyle", &c.skydiveMotionStyle);
+    if (const Json* v = json.Get("skydiveSpeed"); v && v->type == Json::Type::Number) {
+        c.skydiveSpeed = (int)v->number;
+    }
+    boolean("skydiveWords", &c.skydiveWords);
+    str("skydiveOffsets", &c.skydiveOffsets);
     str("ttsEngine", &c.ttsEngine);
     str("ttsVoice", &c.ttsVoice);
     if (const Json* v = json.Get("ttsSpeed"); v && v->type == Json::Type::Number) {
@@ -5983,6 +6115,9 @@ void LoadConfig() {
     if ((!ParseJson(stored, &json) || !json.Get("readAloudHotkey")) && AltGrTypesWith('R')) {
         config.readAloudHotkey.clear();
     }
+    if ((!ParseJson(stored, &json) || !json.Get("skydiveHotkey")) && AltGrTypesWith('H')) {
+        config.skydiveHotkey.clear();
+    }
     AcquireSRWLockExclusive(&g_configLock);
     g_config = std::move(config);
     ReleaseSRWLockExclusive(&g_configLock);
@@ -6611,6 +6746,7 @@ struct Settings {
     std::wstring micPrivacyHotkey;
     std::wstring polishHotkey;
     std::wstring readAloudHotkey;
+    std::wstring skydiveHotkey;
     bool holdMode = false;
     int autoStopSilence = 0;
     std::wstring speechLanguage;
@@ -6637,6 +6773,7 @@ Settings CurrentSettings() {
     s.micPrivacyHotkey = Utf8ToWide(c.micPrivacyHotkey);
     s.polishHotkey = Utf8ToWide(c.polishHotkey);
     s.readAloudHotkey = Utf8ToWide(c.readAloudHotkey);
+    s.skydiveHotkey = Utf8ToWide(c.skydiveHotkey);
     s.holdMode = c.holdMode;
     s.autoStopSilence = c.autoStopSilence;
     s.speechLanguage = Utf8ToWide(c.speechLanguage);
@@ -9582,6 +9719,1160 @@ DWORD WINAPI PreviewThreadProc(void* param) {
     return 0;
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// Skydive (Seamless Dictate Skydive): the seamless-skydive.exe helper listens
+// for its name on this PC, asks the chosen agent and talks back. This mod
+// only starts and stops it, shows it in its own pop-up at the top of the
+// screen (Island, with the UI thread) and writes its settings.json; the two
+// talk with WM_COPYDATA (UTF-8 JSON, no trailing zero). The contract:
+// seamless-skydive's docs/CONTRACT.md.
+
+extern HMODULE g_module;
+
+constexpr ULONG_PTR kDiveCopyId = 0x44495645;
+constexpr WCHAR kDiveClass[] = L"SeamlessDictateSkydive";
+constexpr WCHAR kDiveHostClass[] = L"SeamlessSkydiveHost";
+constexpr WCHAR kDiveMutexName[] = L"Local\\SeamlessSkydiveSettings";
+constexpr WCHAR kDiveDownloadUrl[] =
+    L"https://github.com/DavidHiFi/seamless-skydive/releases/latest";
+
+// %LOCALAPPDATA%\SeamlessSkydive (no trailing backslash).
+std::wstring DiveFolder() {
+    WCHAR path[1024];
+    const DWORD n =
+        ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\SeamlessSkydive", path, ARRAYSIZE(path));
+    return n && n <= ARRAYSIZE(path) ? std::wstring(path) : std::wstring();
+}
+
+std::wstring DiveExePath() {
+    const std::wstring raw = Utf8ToWide(CurrentConfig().skydiveExe);
+    WCHAR path[1024];
+    const DWORD n = ExpandEnvironmentStringsW(raw.c_str(), path, ARRAYSIZE(path));
+    std::wstring exe = n && n <= ARRAYSIZE(path) ? std::wstring(path) : raw;
+    // (Pasted from "Copy as path": its quotes go.)
+    std::erase(exe, L'"');
+    return exe;
+}
+
+bool DiveInstalled() {
+    const DWORD attributes = GetFileAttributesW(DiveExePath().c_str());
+    return attributes != INVALID_FILE_ATTRIBUTES && !(attributes & FILE_ATTRIBUTE_DIRECTORY);
+}
+
+std::wstring DiveMissingText() {
+    return T(L"The Skydive helper is not installed. Click here to get it.",
+             L"O assistente do Skydive não está instalado. Clique aqui para obtê-lo.");
+}
+
+// A whole small file, or nothing.
+std::optional<std::string> DiveReadFile(const std::wstring& path) {
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ,
+                              FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        return std::nullopt;
+    }
+    std::optional<std::string> result;
+    LARGE_INTEGER size{};
+    if (GetFileSizeEx(file, &size) && size.QuadPart >= 0 && size.QuadPart <= 4 * 1024 * 1024) {
+        std::string text((size_t)size.QuadPart, '\0');
+        DWORD got = 0;
+        if (text.empty() || ReadFile(file, text.data(), (DWORD)text.size(), &got, nullptr)) {
+            text.resize(got);
+            if (text.starts_with("\xEF\xBB\xBF")) {
+                text.erase(0, 3);
+            }
+            result = std::move(text);
+        }
+    }
+    CloseHandle(file);
+    return result;
+}
+
+// JSON back to text (what ParseJson read, so keys this mod doesn't know stay).
+void JsonToText(const Json& json, std::string* out) {
+    switch (json.type) {
+        case Json::Type::Null:
+            *out += "null";
+            break;
+        case Json::Type::Bool:
+            *out += json.boolean ? "true" : "false";
+            break;
+        case Json::Type::Number: {
+            char number[40];
+            if (json.number == std::floor(json.number) && std::fabs(json.number) < 1e15) {
+                snprintf(number, sizeof(number), "%lld", (long long)json.number);
+            } else {
+                snprintf(number, sizeof(number), "%.15g", json.number);
+            }
+            *out += number;
+            break;
+        }
+        case Json::Type::String:
+            *out += JsonQuote(json.text);
+            break;
+        case Json::Type::Array: {
+            *out += '[';
+            bool first = true;
+            for (const Json& item : json.items) {
+                if (!first) {
+                    *out += ',';
+                }
+                first = false;
+                JsonToText(item, out);
+            }
+            *out += ']';
+            break;
+        }
+        case Json::Type::Object: {
+            *out += '{';
+            bool first = true;
+            for (const JsonMember& member : json.members) {
+                *out += first ? "\n  " : ",\n  ";
+                first = false;
+                *out += JsonQuote(member.key) + ": ";
+                JsonToText(member.value, out);
+            }
+            *out += first ? "}" : "\n}";
+            break;
+        }
+    }
+}
+
+// A JSON file of the helper's folder as an object (an empty one when it's
+// missing or broken: every key then has its default).
+Json DiveReadJson(PCWSTR name) {
+    Json json;
+    const std::optional<std::string> text = DiveReadFile(DiveFolder() + L"\\" + name);
+    if (!text || !ParseJson(*text, &json) || json.type != Json::Type::Object) {
+        json = Json{};
+        json.type = Json::Type::Object;
+    }
+    return json;
+}
+
+Json DiveReadSettings() {
+    return DiveReadJson(L"settings.json");
+}
+
+// "Hey Skydive, Hey Dive": the first name, for texts like "Say Hey Skydive".
+std::wstring DiveFirstName(const Json& settings) {
+    const Json* value = settings.Get("name");
+    const std::string* names = value ? value->String() : nullptr;
+    const std::wstring all = Utf8ToWide(names ? *names : std::string());
+    std::wstring first = all.substr(0, all.find(L','));
+    while (!first.empty() && iswspace(first.back())) {
+        first.pop_back();
+    }
+    while (!first.empty() && iswspace(first.front())) {
+        first.erase(0, 1);
+    }
+    return first.empty() ? std::wstring(L"Hey Skydive") : first;
+}
+
+// One change to settings.json: a new value, or none for the key's default
+// (the key goes away).
+struct DiveChange {
+    std::string key;
+    std::optional<Json> value;
+};
+
+// Read, changed and written back whole: a temporary file that takes the
+// place of the old one, under the mutex the helper uses too.
+bool DiveWriteSettings(const std::vector<DiveChange>& changes) {
+    const std::wstring folder = DiveFolder();
+    if (folder.empty()) {
+        return false;
+    }
+    CreateDirectoryW(folder.c_str(), nullptr);
+    // (This process may be elevated and the helper isn't: the user gets full
+    // access to the mutex.)
+    PSECURITY_DESCRIPTOR descriptor = nullptr;
+    const std::wstring sddl = L"D:(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;" + g_userSid + L")";
+    if (g_userSid.empty() ||
+        !ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.c_str(), SDDL_REVISION_1,
+                                                              &descriptor, nullptr)) {
+        descriptor = nullptr;
+    }
+    SECURITY_ATTRIBUTES security{sizeof(security), descriptor, FALSE};
+    HANDLE mutex = CreateMutexW(descriptor ? &security : nullptr, FALSE, kDiveMutexName);
+    const DWORD mutexError = mutex ? 0 : GetLastError();
+    if (descriptor) {
+        LocalFree(descriptor);
+    }
+    if (!mutex) {
+        Log(L"Skydive: settings mutex not available: %u", mutexError);
+        return false;
+    }
+    const DWORD wait = WaitForSingleObject(mutex, 1000);
+    if (wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED) {
+        Log(L"Skydive: the settings file is busy");
+        CloseHandle(mutex);
+        return false;
+    }
+    const std::wstring path = folder + L"\\settings.json";
+    Json json;
+    const std::optional<std::string> old = DiveReadFile(path);
+    if (!old || !ParseJson(*old, &json) || json.type != Json::Type::Object) {
+        if (old && !old->empty()) {
+            // (Broken: kept beside the new one.)
+            CopyFileW(path.c_str(), (path + L".bad").c_str(), FALSE);
+        }
+        json = Json{};
+        json.type = Json::Type::Object;
+    }
+    for (const DiveChange& change : changes) {
+        std::erase_if(json.members, [&](const JsonMember& m) { return m.key == change.key; });
+        if (change.value) {
+            json.members.push_back(JsonMember{change.key, *change.value});
+        }
+    }
+    std::string text;
+    JsonToText(json, &text);
+    text += "\n";
+    const std::wstring part = folder + L"\\settings.json.tmp";
+    bool ok = false;
+    HANDLE file = CreateFileW(part.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                              FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file != INVALID_HANDLE_VALUE) {
+        DWORD written = 0;
+        ok = WriteFile(file, text.data(), (DWORD)text.size(), &written, nullptr) &&
+             written == text.size();
+        FlushFileBuffers(file);
+        CloseHandle(file);
+    }
+    // (Someone reading it at this very moment: again in a moment.)
+    bool moved = false;
+    for (int i = 0; ok && !moved && i < 5; i++) {
+        if (i) {
+            Sleep(30);
+        }
+        moved = MoveFileExW(part.c_str(), path.c_str(),
+                            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+    }
+    if (!moved) {
+        Log(L"Skydive: settings.json not saved: %u", GetLastError());
+        DeleteFileW(part.c_str());
+    }
+    ReleaseMutex(mutex);
+    CloseHandle(mutex);
+    return moved;
+}
+
+// The helper's state (see DiveLink), for the pop-up and the settings page.
+enum class DivePhase {
+    Off,
+    Starting,
+    Downloading,
+    Listening,
+    Heard,
+    Thinking,
+    Working,
+    Asking,
+    Speaking,
+    Done,
+    Paused,
+    Error
+};
+
+struct DiveState {
+    DivePhase phase = DivePhase::Off;
+    // The request, what it does, its question, what it says or downloads.
+    std::wstring text;
+    std::wstring agent;
+    // The last thing that went wrong (the settings page shows it).
+    std::wstring problem;
+    // Skydive went off because of `problem`: the pop-up shows it a while.
+    bool ended = false;
+    // The helper isn't installed (a click on the message opens the page).
+    bool missing = false;
+    // Downloading: percent. Heard, speaking: its level, 0 to 1.
+    int progress = 0;
+    float level = 0;
+    bool phone = false;
+    int queue = 0;
+    // When the task started (thinking to speaking: "time taken") and when
+    // the question came (asking: its countdown), GetTickCount64.
+    ULONGLONG busySince = 0;
+    ULONGLONG askSince = 0;
+    int confirmSeconds = 30;
+    // "Hey Skydive": the first of its names (kept from state to state).
+    std::wstring name;
+    // The open question's id: Yes and No name it, so a late press can't
+    // answer a newer question.
+    std::string ask;
+    // Changes with every new state.
+    UINT64 seq = 0;
+};
+
+// One line of the pop-up's open view.
+struct DiveTurn {
+    // "you", "agent", "step" or "note".
+    std::string role;
+    std::wstring text;
+    std::wstring agent;
+    long long time = 0;
+};
+
+// Where it clicks or points ("point" messages): a marker on screen.
+struct DivePoint {
+    POINT at{};
+    std::wstring label;
+    bool act = true;
+    int ms = 0;
+};
+
+SRWLOCK g_diveLock = SRWLOCK_INIT;
+DiveState g_diveState;
+std::deque<DiveTurn> g_diveTurns;
+UINT64 g_diveTurnsSeq = 0;
+DivePoint g_divePoint;
+
+// The pop-up's window (UI thread), and the box it keeps on screen, so the
+// dictation bar can keep clear of it (both on the UI thread).
+std::atomic<HWND> g_islandWnd;
+struct IslandBox {
+    bool shown = false;
+    bool top = true;
+    RECT rect{};
+};
+IslandBox g_islandBox;
+
+DiveState DiveCurrent() {
+    AcquireSRWLockShared(&g_diveLock);
+    DiveState state = g_diveState;
+    ReleaseSRWLockShared(&g_diveLock);
+    return state;
+}
+
+std::vector<DiveTurn> DiveTurns(UINT64* seq) {
+    AcquireSRWLockShared(&g_diveLock);
+    std::vector<DiveTurn> turns(g_diveTurns.begin(), g_diveTurns.end());
+    *seq = g_diveTurnsSeq;
+    ReleaseSRWLockShared(&g_diveLock);
+    return turns;
+}
+
+bool DiveBusyPhase(DivePhase phase) {
+    return phase == DivePhase::Thinking || phase == DivePhase::Working ||
+           phase == DivePhase::Asking || phase == DivePhase::Speaking;
+}
+
+// The pop-up and the settings window hear about it with a posted message.
+void DivePublish(DiveState state) {
+    AcquireSRWLockExclusive(&g_diveLock);
+    const DiveState& old = g_diveState;
+    const bool changed = state.phase != old.phase || state.text != old.text ||
+                         state.problem != old.problem || state.agent != old.agent ||
+                         state.progress != old.progress || state.phone != old.phone;
+    // (The time a task started stays while it goes on.)
+    if (DiveBusyPhase(state.phase)) {
+        state.busySince =
+            DiveBusyPhase(old.phase) && old.busySince ? old.busySince : GetTickCount64();
+    }
+    if (state.phase == DivePhase::Asking) {
+        state.askSince = old.phase == DivePhase::Asking && old.text == state.text && old.askSince
+                             ? old.askSince
+                             : GetTickCount64();
+    }
+    if (state.name.empty()) {
+        state.name = old.name;
+    }
+    state.seq = old.seq + 1;
+    g_diveState = std::move(state);
+    ReleaseSRWLockExclusive(&g_diveLock);
+    if (HWND hwnd = g_islandWnd) {
+        PostMessage(hwnd, WM_APP_ISLAND, 0, 0);
+    }
+    if (HWND settings = dictset::g_settingsWnd; settings && changed) {
+        PostMessage(settings, WM_APP_DIVE, 0, 0);
+    }
+}
+
+// What uses the microphone or the speaker in this mod: the helper ignores
+// the microphone meanwhile.
+constexpr int kDiveBusyMic = 1;
+constexpr int kDiveBusySpeech = 2;
+
+// A job for DiveLink's worker.
+struct DiveJob {
+    enum Kind { Toggle, On, Off, Send };
+    Kind kind = Toggle;
+    bool quiet = false;
+    std::string json;
+};
+
+// Owns the helper's process and the window it reports to, on a thread of its
+// own (started at the first use), so nothing here ever waits on the UI
+// thread. Everything public may be called from any thread.
+class DiveLink {
+   public:
+    void Toggle() {
+        DiveJob job;
+        job.kind = DiveJob::Toggle;
+        Add(std::move(job));
+    }
+    // `quiet`: at startup, a missing helper is only noted in the log and on
+    // the settings page.
+    void Turn(bool on, bool quiet = false) {
+        DiveJob job;
+        job.kind = on ? DiveJob::On : DiveJob::Off;
+        job.quiet = quiet;
+        Add(std::move(job));
+    }
+    // A command for the running helper (dropped while Skydive is off).
+    void Send(std::string json) {
+        if (m_on) {
+            DiveJob job;
+            job.kind = DiveJob::Send;
+            job.json = std::move(json);
+            Add(std::move(job));
+        }
+    }
+    void Busy(int what, bool busy) {
+        if (busy) {
+            m_busy |= what;
+        } else {
+            m_busy &= ~what;
+        }
+        if (m_on) {
+            Wake();
+        }
+    }
+    // The microphone muted from the pop-up (it stops listening for its name).
+    void Mute(bool on) {
+        if (!m_on) {
+            return;
+        }
+        m_muted = on;
+        Send(on ? "{\"cmd\":\"mute\",\"on\":true}" : "{\"cmd\":\"mute\",\"on\":false}");
+        if (HWND hwnd = g_islandWnd) {
+            PostMessage(hwnd, WM_APP_ISLAND, 0, 0);
+        }
+    }
+    bool Muted() const { return m_on && m_muted; }
+    bool On() const { return m_on; }
+    // The mod is unloading: the helper is told to quit at once, and Close
+    // waits for the thread.
+    void BeginClose() {
+        m_quit = true;
+        Wake();
+    }
+    void Close() {
+        HANDLE thread;
+        {
+            std::lock_guard guard(m_lock);
+            m_quit = true;
+            thread = std::exchange(m_thread, nullptr);
+            if (m_wake) {
+                SetEvent(m_wake);
+            }
+        }
+        if (thread) {
+            // (Every wait on it has a limit: see EndHelper.)
+            WaitForSingleObject(thread, INFINITE);
+            CloseHandle(thread);
+        }
+        std::lock_guard guard(m_lock);
+        if (m_wake) {
+            CloseHandle(m_wake);
+            m_wake = nullptr;
+        }
+        m_jobs.clear();
+    }
+
+   private:
+    void Add(DiveJob job) {
+        std::lock_guard guard(m_lock);
+        if (m_quit || g_stopping) {
+            return;
+        }
+        if (!m_thread) {
+            if (!m_wake) {
+                m_wake = CreateEvent(nullptr, FALSE, FALSE, nullptr);
+            }
+            m_thread = m_wake ? CreateThread(nullptr, 0, ThreadProc, this, 0, nullptr) : nullptr;
+            if (!m_thread) {
+                Log(L"Skydive: the worker didn't start: %u", GetLastError());
+                return;
+            }
+        }
+        m_jobs.push_back(std::move(job));
+        SetEvent(m_wake);
+    }
+    void Wake() {
+        std::lock_guard guard(m_lock);
+        if (m_wake) {
+            SetEvent(m_wake);
+        }
+    }
+
+    static DWORD WINAPI ThreadProc(void* param) {
+        ((DiveLink*)param)->Run();
+        return 0;
+    }
+    static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
+
+    // The rest runs on the worker only.
+    void Run();
+    void Pump();
+    DWORD NextWait() const;
+    void TurnOn(bool quiet);
+    void TurnOff();
+    void Launch();
+    void Take(const std::string& text);
+    void TakeState(const Json& json);
+    void TakeTurn(const Json& json);
+    void TakePoint(const Json& json);
+    void ProcessEnded();
+    void Crashed();
+    void Failed(const std::wstring& text, bool missing);
+    void EndHelper(DWORD patience);
+    bool Adopt();
+    bool Tell(const std::string& json);
+    void ReadSettings();
+
+    std::mutex m_lock;
+    HANDLE m_thread = nullptr;
+    HANDLE m_wake = nullptr;
+    std::deque<DiveJob> m_jobs;
+    std::atomic<bool> m_quit{false};
+    std::atomic<bool> m_on{false};
+    std::atomic<bool> m_muted{false};
+    std::atomic<int> m_busy{0};
+
+    HWND m_hwnd = nullptr;
+    HANDLE m_process = nullptr;
+    ULONGLONG m_startedAt = 0;
+    // When to start it (again): 0 = nothing planned.
+    ULONGLONG m_startAt = 0;
+    // Windows' desktop isn't there yet (signing in): tried until then.
+    ULONGLONG m_desktopUntil = 0;
+    // Running, but only its window can be watched (no process handle).
+    bool m_watchWindow = false;
+    bool m_hello = false;
+    bool m_busySent = false;
+    bool m_stateSeen = false;
+    DivePhase m_phase = DivePhase::Off;
+    std::wstring m_name;
+    // The helper's secret from its state messages: every command carries it,
+    // so the helper knows Yes, No and typed text came from this pop-up.
+    std::string m_seal;
+    int m_confirmSeconds = 30;
+    std::vector<ULONGLONG> m_restarts;
+    std::deque<std::string> m_outbox;
+    std::deque<std::string> m_inbox;
+};
+
+DiveLink g_dive;
+
+LRESULT CALLBACK DiveLink::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == WM_COPYDATA) {
+        auto* self = (DiveLink*)GetWindowLongPtr(hwnd, GWLP_USERDATA);
+        const auto* data = (const COPYDATASTRUCT*)lp;
+        if (!self || !data || data->dwData != kDiveCopyId || !data->lpData || !data->cbData ||
+            data->cbData > 256 * 1024) {
+            return FALSE;
+        }
+        // (Only copied here; read in the loop.)
+        if (self->m_inbox.size() < 200) {
+            self->m_inbox.emplace_back((const char*)data->lpData, (size_t)data->cbData);
+        }
+        return TRUE;
+    }
+    return DefWindowProc(hwnd, msg, wp, lp);
+}
+
+void DiveLink::Pump() {
+    MSG msg;
+    while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
+        TranslateMessage(&msg);
+        DispatchMessage(&msg);
+    }
+}
+
+void DiveLink::Run() {
+    WNDCLASSEX wc{sizeof(wc)};
+    wc.lpfnWndProc = WndProc;
+    wc.hInstance = g_module;
+    wc.lpszClassName = kDiveClass;
+    RegisterClassEx(&wc);
+    m_hwnd = CreateWindowEx(0, kDiveClass, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, g_module,
+                            nullptr);
+    if (m_hwnd) {
+        SetWindowLongPtr(m_hwnd, GWLP_USERDATA, (LONG_PTR)this);
+        // (The helper runs with normal rights, this process may not.)
+        ChangeWindowMessageFilterEx(m_hwnd, WM_COPYDATA, MSGFLT_ALLOW, nullptr);
+    } else {
+        Log(L"Skydive: no window: %u", GetLastError());
+    }
+    while (!m_quit) {
+        HANDLE handles[2] = {m_wake, m_process};
+        MsgWaitForMultipleObjectsEx(m_process ? 2 : 1, handles, NextWait(), QS_ALLINPUT,
+                                    MWMO_INPUTAVAILABLE);
+        Pump();
+        std::deque<DiveJob> jobs;
+        {
+            std::lock_guard guard(m_lock);
+            jobs.swap(m_jobs);
+        }
+        for (DiveJob& job : jobs) {
+            if (m_quit) {
+                break;
+            }
+            switch (job.kind) {
+                case DiveJob::Toggle:
+                    if (m_on) {
+                        TurnOff();
+                    } else {
+                        TurnOn(false);
+                    }
+                    break;
+                case DiveJob::On:
+                    TurnOn(job.quiet);
+                    break;
+                case DiveJob::Off:
+                    TurnOff();
+                    break;
+                case DiveJob::Send:
+                    if (m_on && m_outbox.size() < 20) {
+                        m_outbox.push_back(std::move(job.json));
+                    }
+                    break;
+            }
+        }
+        std::deque<std::string> inbox;
+        inbox.swap(m_inbox);
+        for (const std::string& text : inbox) {
+            Take(text);
+        }
+        if (m_quit || !m_on) {
+            continue;
+        }
+        if (m_process && WaitForSingleObject(m_process, 0) == WAIT_OBJECT_0) {
+            ProcessEnded();
+        } else if (m_watchWindow &&
+                   !FindWindowEx(HWND_MESSAGE, nullptr, kDiveHostClass, nullptr)) {
+            m_watchWindow = false;
+            Crashed();
+        }
+        if (m_on && m_startAt && GetTickCount64() >= m_startAt) {
+            m_startAt = 0;
+            Launch();
+        }
+        if (!m_on || (!m_process && !m_watchWindow)) {
+            continue;
+        }
+        if (!m_hello) {
+            m_hello = Tell("{\"cmd\":\"hello\",\"hwnd\":" +
+                           std::to_string((unsigned long long)(UINT_PTR)m_hwnd) + "}");
+            if (m_hello) {
+                // (It sends its last turns again, marked "old".)
+                AcquireSRWLockExclusive(&g_diveLock);
+                g_diveTurns.clear();
+                g_diveTurnsSeq++;
+                ReleaseSRWLockExclusive(&g_diveLock);
+                if (m_muted) {
+                    m_outbox.push_front("{\"cmd\":\"mute\",\"on\":true}");
+                }
+            }
+        }
+        if (!m_hello) {
+            continue;
+        }
+        if (const bool busy = m_busy != 0; busy != m_busySent) {
+            if (Tell(busy ? "{\"cmd\":\"dictating\",\"on\":true}"
+                          : "{\"cmd\":\"dictating\",\"on\":false}")) {
+                m_busySent = busy;
+            }
+        }
+        while (!m_outbox.empty() && Tell(m_outbox.front())) {
+            m_outbox.pop_front();
+        }
+    }
+    m_on = false;
+    EndHelper(2500);
+    if (m_hwnd) {
+        DestroyWindow(m_hwnd);
+        m_hwnd = nullptr;
+    }
+    UnregisterClass(kDiveClass, g_module);
+}
+
+DWORD DiveLink::NextWait() const {
+    if (!m_on) {
+        return INFINITE;
+    }
+    if (m_startAt) {
+        const ULONGLONG now = GetTickCount64();
+        return m_startAt > now ? (DWORD)(m_startAt - now) : 0;
+    }
+    if ((m_process || m_watchWindow) &&
+        (!m_hello || !m_outbox.empty() || (m_busy != 0) != m_busySent)) {
+        return 200;
+    }
+    return m_watchWindow ? 2000 : INFINITE;
+}
+
+bool DiveLink::Tell(const std::string& json) {
+    const HWND host = FindWindowEx(HWND_MESSAGE, nullptr, kDiveHostClass, nullptr);
+    if (!host) {
+        return false;
+    }
+    std::string sealed = json;
+    if (!m_seal.empty() && sealed.size() > 2 && sealed[0] == '{' && sealed[1] != '}' &&
+        sealed.find("\"seal\"") == std::string::npos) {
+        sealed.insert(1, "\"seal\":\"" + m_seal + "\",");
+    }
+    COPYDATASTRUCT data{};
+    data.dwData = kDiveCopyId;
+    data.cbData = (DWORD)sealed.size();
+    data.lpData = (void*)sealed.data();
+    DWORD_PTR answer = 0;
+    return SendMessageTimeout(host, WM_COPYDATA, (WPARAM)m_hwnd, (LPARAM)&data, SMTO_ABORTIFHUNG,
+                              200, &answer) != 0;
+}
+
+// Its first name and how long it waits for a yes or no (shown by the pop-up).
+void DiveLink::ReadSettings() {
+    const Json settings = DiveReadSettings();
+    m_name = DiveFirstName(settings);
+    m_confirmSeconds = 30;
+    if (const Json* value = settings.Get("confirm_seconds");
+        value && value->type == Json::Type::Number) {
+        m_confirmSeconds = std::clamp((int)value->number, 5, 120);
+    }
+}
+
+void DiveLink::TurnOn(bool quiet) {
+    if (m_on) {
+        return;
+    }
+    if (!DiveInstalled()) {
+        Log(L"Skydive: the helper is not installed");
+        DiveState state;
+        state.problem = DiveMissingText();
+        state.missing = true;
+        if (!quiet) {
+            // (The pop-up shows it a while; a click on it opens the page.)
+            state.phase = DivePhase::Error;
+            state.text = state.problem;
+            state.ended = true;
+        }
+        DivePublish(std::move(state));
+        return;
+    }
+    if (!m_hwnd) {
+        Failed(T(L"Skydive could not start. Turn the mod off and on again.",
+                 L"O Skydive não iniciou. Desative e ative o mod de novo."),
+               false);
+        return;
+    }
+    Log(L"Skydive on");
+    m_on = true;
+    m_muted = false;
+    m_phase = DivePhase::Starting;
+    m_restarts.clear();
+    m_outbox.clear();
+    m_desktopUntil = GetTickCount64() + 120000;
+    ReadSettings();
+    DiveState state;
+    state.phase = DivePhase::Starting;
+    state.name = m_name;
+    DivePublish(std::move(state));
+    Launch();
+}
+
+void DiveLink::TurnOff() {
+    if (!m_on) {
+        return;
+    }
+    Log(L"Skydive off");
+    m_on = false;
+    m_startAt = 0;
+    m_phase = DivePhase::Off;
+    DivePublish(DiveState{});
+    EndHelper(3000);
+}
+
+// Skydive goes off with a message (the pop-up shows it a while).
+void DiveLink::Failed(const std::wstring& text, bool missing) {
+    Log(L"Skydive: %s", text.c_str());
+    m_on = false;
+    m_startAt = 0;
+    m_phase = DivePhase::Off;
+    DiveState state;
+    state.phase = DivePhase::Error;
+    state.text = text;
+    state.problem = text;
+    state.ended = true;
+    state.missing = missing;
+    DivePublish(std::move(state));
+}
+
+void DiveLink::Launch() {
+    const std::wstring exe = DiveExePath();
+    m_hello = false;
+    m_busySent = false;
+    m_stateSeen = false;
+    m_watchWindow = false;
+    // This process may run as administrator (for the shortcuts in such
+    // apps). The helper runs agents and lives in a folder any app can write
+    // to, so it must not: it starts as a child of Windows' own desktop, with
+    // the user's normal rights.
+    HANDLE parent = nullptr;
+    std::vector<BYTE> attributes;
+    STARTUPINFOEXW start{};
+    start.StartupInfo.cb = sizeof(STARTUPINFOW);
+    start.StartupInfo.dwFlags = STARTF_FORCEOFFFEEDBACK;
+    DWORD flags = CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT;
+    if (IsProcessElevated(GetCurrentProcess()).value_or(true)) {
+        DWORD processId = 0;
+        if (const HWND shell = GetShellWindow()) {
+            GetWindowThreadProcessId(shell, &processId);
+        }
+        parent = processId ? OpenProcess(PROCESS_CREATE_PROCESS, FALSE, processId) : nullptr;
+        if (!parent) {
+            if (GetTickCount64() < m_desktopUntil) {
+                m_startAt = GetTickCount64() + 2000;
+                return;
+            }
+            Failed(T(L"Skydive could not start because the Windows desktop isn't running.",
+                     L"O Skydive não iniciou porque a área de trabalho do Windows não está em "
+                     L"execução."),
+                   false);
+            return;
+        }
+        SIZE_T size = 0;
+        InitializeProcThreadAttributeList(nullptr, 1, 0, &size);
+        attributes.resize(size);
+        start.lpAttributeList = (LPPROC_THREAD_ATTRIBUTE_LIST)attributes.data();
+        const bool made =
+            !attributes.empty() &&
+            InitializeProcThreadAttributeList(start.lpAttributeList, 1, 0, &size);
+        if (!made || !UpdateProcThreadAttribute(start.lpAttributeList, 0,
+                                                PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, &parent,
+                                                sizeof(parent), nullptr, nullptr)) {
+            if (made) {
+                DeleteProcThreadAttributeList(start.lpAttributeList);
+            }
+            CloseHandle(parent);
+            Failed(T(L"Skydive could not start.", L"O Skydive não iniciou."), false);
+            return;
+        }
+        start.StartupInfo.cb = sizeof(STARTUPINFOEXW);
+        flags |= EXTENDED_STARTUPINFO_PRESENT;
+    }
+    std::wstring line = L"\"" + exe + L"\" run --notify " +
+                        std::to_wstring((unsigned long long)(UINT_PTR)m_hwnd);
+    const size_t slash = exe.find_last_of(L"\\/");
+    const std::wstring folder =
+        slash == std::wstring::npos ? std::wstring() : exe.substr(0, slash);
+    PROCESS_INFORMATION info{};
+    const BOOL ok = CreateProcessW(exe.c_str(), line.data(), nullptr, nullptr, FALSE, flags,
+                                   nullptr, folder.empty() ? nullptr : folder.c_str(),
+                                   &start.StartupInfo, &info);
+    const DWORD error = ok ? 0 : GetLastError();
+    if (parent) {
+        DeleteProcThreadAttributeList(start.lpAttributeList);
+        CloseHandle(parent);
+    }
+    if (!ok) {
+        Log(L"Skydive: the helper didn't start: %u", error);
+        if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) {
+            Failed(DiveMissingText(), true);
+        } else {
+            Failed(Printf(T(L"Windows could not start the Skydive helper (error %u).",
+                            L"O Windows não iniciou o assistente do Skydive (erro %u)."),
+                          error),
+                   false);
+        }
+        return;
+    }
+    CloseHandle(info.hThread);
+    m_process = info.hProcess;
+    m_startedAt = GetTickCount64();
+    Log(L"Skydive: helper started (%u)", info.dwProcessId);
+}
+
+// One was already running, and the second start handed this window over to
+// it: that process is watched instead.
+bool DiveLink::Adopt() {
+    const HWND host = FindWindowEx(HWND_MESSAGE, nullptr, kDiveHostClass, nullptr);
+    if (!host) {
+        return false;
+    }
+    DWORD processId = 0;
+    GetWindowThreadProcessId(host, &processId);
+    m_process = processId ? OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION |
+                                            PROCESS_TERMINATE,
+                                        FALSE, processId)
+                          : nullptr;
+    m_watchWindow = !m_process;
+    m_hello = false;
+    Log(L"Skydive: the running helper is used (%u)", processId);
+    return true;
+}
+
+void DiveLink::ProcessEnded() {
+    DWORD code = 1;
+    GetExitCodeProcess(m_process, &code);
+    CloseHandle(m_process);
+    m_process = nullptr;
+    m_hello = false;
+    m_busySent = false;
+    if (code == 0) {
+        if (Adopt()) {
+            return;
+        }
+        if (m_stateSeen) {
+            // It was told to stop (by voice, the phone page, or its own
+            // "turn off after").
+            Log(L"Skydive: the helper ended by itself");
+            m_on = false;
+            m_phase = DivePhase::Off;
+            DivePublish(DiveState{});
+            return;
+        }
+    }
+    Log(L"Skydive: the helper ended with code 0x%08X after %u s", code,
+        (unsigned)((GetTickCount64() - m_startedAt) / 1000));
+    Crashed();
+}
+
+// Started again, at most 3 times in 5 minutes.
+void DiveLink::Crashed() {
+    const ULONGLONG now = GetTickCount64();
+    std::erase_if(m_restarts, [&](ULONGLONG t) { return now - t > 5 * 60 * 1000; });
+    if (m_restarts.size() >= 3) {
+        Failed(T(L"The Skydive helper keeps stopping, so Skydive is now off. Open the record "
+                 L"on the Skydive settings page to see why.",
+                 L"O assistente do Skydive continua parando, então o Skydive foi desligado. "
+                 L"Abra o registro na página Skydive das configurações para ver o motivo."),
+               false);
+        return;
+    }
+    m_restarts.push_back(now);
+    m_startAt = now + 2000;
+    m_phase = DivePhase::Starting;
+    DiveState state;
+    state.phase = DivePhase::Starting;
+    state.text = T(L"Skydive stopped unexpectedly. Starting it again.",
+                   L"O Skydive parou de repente. Iniciando de novo.");
+    state.problem = state.text;
+    DivePublish(std::move(state));
+}
+
+// Told to quit, then given `patience` ms; ended only if it's still there.
+void DiveLink::EndHelper(DWORD patience) {
+    m_outbox.clear();
+    m_hello = false;
+    m_busySent = false;
+    if (!m_process && !m_watchWindow) {
+        return;
+    }
+    const ULONGLONG deadline = GetTickCount64() + patience;
+    bool told = Tell("{\"cmd\":\"quit\"}");
+    m_watchWindow = false;
+    if (!m_process) {
+        return;
+    }
+    bool ended = false;
+    while (!ended) {
+        const ULONGLONG now = GetTickCount64();
+        if (now >= deadline) {
+            break;
+        }
+        // (It may be reporting to this window right now: messages go on.)
+        ended = MsgWaitForMultipleObjectsEx(
+                    1, &m_process, std::min<DWORD>(200, (DWORD)(deadline - now)), QS_ALLINPUT,
+                    MWMO_INPUTAVAILABLE) == WAIT_OBJECT_0;
+        Pump();
+        if (!ended && !told) {
+            // (Its window wasn't there yet.)
+            told = Tell("{\"cmd\":\"quit\"}");
+        }
+    }
+    if (!ended) {
+        Log(L"Skydive: the helper didn't quit in time, ended");
+        TerminateProcess(m_process, 1);
+        WaitForSingleObject(m_process, 1000);
+    }
+    CloseHandle(m_process);
+    m_process = nullptr;
+    m_inbox.clear();
+}
+
+void DiveLink::Take(const std::string& text) {
+    if (!m_on) {
+        return;
+    }
+    Json json;
+    if (!ParseJson(text, &json) || json.type != Json::Type::Object) {
+        Log(L"Skydive: unreadable message");
+        return;
+    }
+    const Json* type = json.Get("type");
+    const std::string* kind = type ? type->String() : nullptr;
+    if (!kind) {
+        return;
+    }
+    if (*kind == "state") {
+        TakeState(json);
+    } else if (*kind == "turn") {
+        TakeTurn(json);
+    } else if (*kind == "point") {
+        TakePoint(json);
+    }
+}
+
+namespace {
+
+std::string DiveText(const Json& json, const char* key) {
+    const Json* value = json.Get(key);
+    const std::string* s = value ? value->String() : nullptr;
+    return s ? *s : std::string();
+}
+
+// An id or secret from the helper: letters and digits only (it goes back
+// inside JSON as is), at most 128 of them.
+std::string DiveId(const Json& json, const char* key) {
+    std::string text = DiveText(json, key);
+    if (text.size() > 128) {
+        return std::string();
+    }
+    for (char c : text) {
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) {
+            return std::string();
+        }
+    }
+    return text;
+}
+
+double DiveNumber(const Json& json, const char* key) {
+    const Json* value = json.Get(key);
+    return value && value->type == Json::Type::Number ? value->number : 0.0;
+}
+
+bool DiveBool(const Json& json, const char* key) {
+    const Json* value = json.Get(key);
+    return value && value->type == Json::Type::Bool && value->boolean;
+}
+
+std::wstring DiveShort(const std::string& text, size_t most) {
+    std::wstring wide = Utf8ToWide(text);
+    if (wide.size() > most) {
+        wide.resize(most);
+    }
+    return wide;
+}
+
+}  // namespace
+
+void DiveLink::TakeState(const Json& json) {
+    static const std::pair<const char*, DivePhase> kPhases[] = {
+        {"off", DivePhase::Off},
+        {"starting", DivePhase::Starting},
+        {"downloading", DivePhase::Downloading},
+        {"listening", DivePhase::Listening},
+        {"heard", DivePhase::Heard},
+        {"thinking", DivePhase::Thinking},
+        {"working", DivePhase::Working},
+        {"asking", DivePhase::Asking},
+        {"speaking", DivePhase::Speaking},
+        {"done", DivePhase::Done},
+        {"paused", DivePhase::Paused},
+        {"error", DivePhase::Error},
+    };
+    const std::string name = DiveText(json, "phase");
+    const auto* found = std::find_if(std::begin(kPhases), std::end(kPhases),
+                                     [&](const auto& p) { return name == p.first; });
+    if (found == std::end(kPhases)) {
+        return;
+    }
+    m_stateSeen = true;
+    if (std::string seal = DiveId(json, "seal"); !seal.empty()) {
+        m_seal = std::move(seal);
+    }
+    if (found->second == DivePhase::Off) {
+        Log(L"Skydive: the helper turned itself off");
+        m_on = false;
+        m_phase = DivePhase::Off;
+        DivePublish(DiveState{});
+        EndHelper(3000);
+        return;
+    }
+    // (Its settings may have changed: read again as it gets back to rest,
+    // and for every question.)
+    if (found->second != m_phase &&
+        (found->second == DivePhase::Listening || found->second == DivePhase::Asking)) {
+        ReadSettings();
+    }
+    m_phase = found->second;
+    DiveState state;
+    state.phase = found->second;
+    state.text = DiveShort(DiveText(json, "text"), 2000);
+    state.agent = DiveShort(DiveText(json, "agent"), 200);
+    state.progress = (int)std::clamp(DiveNumber(json, "progress"), 0.0, 100.0);
+    if (state.phase == DivePhase::Heard || state.phase == DivePhase::Speaking) {
+        state.level = (float)std::clamp(DiveNumber(json, "level"), 0.0, 1.0);
+    }
+    state.phone = DiveBool(json, "phone");
+    state.queue = (int)std::clamp(DiveNumber(json, "queue"), 0.0, 99.0);
+    state.confirmSeconds = m_confirmSeconds;
+    state.name = m_name;
+    state.ask = DiveId(json, "ask");
+    if (state.phase == DivePhase::Error) {
+        state.problem = state.text;
+        Log(L"Skydive: %s", state.text.c_str());
+    }
+    DivePublish(std::move(state));
+}
+
+void DiveLink::TakeTurn(const Json& json) {
+    DiveTurn turn;
+    turn.role = DiveText(json, "role");
+    if (turn.role != "you" && turn.role != "agent" && turn.role != "step" &&
+        turn.role != "note") {
+        turn.role = "note";
+    }
+    turn.text = DiveShort(DiveText(json, "text"), 4000);
+    turn.agent = DiveShort(DiveText(json, "agent"), 200);
+    turn.time = (long long)DiveNumber(json, "time");
+    if (turn.text.empty()) {
+        return;
+    }
+    AcquireSRWLockExclusive(&g_diveLock);
+    g_diveTurns.push_back(std::move(turn));
+    while (g_diveTurns.size() > 40) {
+        g_diveTurns.pop_front();
+    }
+    g_diveTurnsSeq++;
+    ReleaseSRWLockExclusive(&g_diveLock);
+    if (HWND hwnd = g_islandWnd) {
+        PostMessage(hwnd, WM_APP_ISLAND, 0, 0);
+    }
+}
+
+void DiveLink::TakePoint(const Json& json) {
+    DivePoint point;
+    point.at.x = (LONG)DiveNumber(json, "x");
+    point.at.y = (LONG)DiveNumber(json, "y");
+    point.label = DiveShort(DiveText(json, "label"), 80);
+    point.act = DiveText(json, "kind") != "show";
+    point.ms = (int)std::clamp(DiveNumber(json, "ms"), 0.0, 60000.0);
+    AcquireSRWLockExclusive(&g_diveLock);
+    g_divePoint = std::move(point);
+    ReleaseSRWLockExclusive(&g_diveLock);
+    if (HWND hwnd = g_islandWnd) {
+        PostMessage(hwnd, WM_APP_ISLAND_POINT, 0, 0);
+    }
+}
+
+void DiveToggle() {
+    g_dive.Toggle();
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 // Control worker: starts, stops and cancels run IN ORDER on one thread.
 // Opening the microphone can block for seconds (Bluetooth), which must never
@@ -9664,6 +10955,7 @@ void CancelRecording() {
     }
     g_holdActive = false;
     g_session->recorder->Finish();
+    g_dive.Busy(kDiveBusyMic, false);
     StopPreview(*g_session);
     g_session.reset();
     AcquireSRWLockExclusive(&g_overlayLock);
@@ -9703,10 +10995,12 @@ void StartRecording(Mode mode, bool hold, HWND target) {
     session.selection.atStop = command && hold;
     session.recorder = std::make_unique<Recorder>();
     std::wstring error;
+    g_dive.Busy(kDiveBusyMic, true);
     if (!session.recorder->Start(session.settings.microphone, session.config.micPrivacy,
                                  session.config.outputIsolation == "off" ? -1 :
                                      std::clamp(std::atoi(session.config.outputIsolation.c_str()), 0, 100),
                                  hold ? g_holdVk.load() : 0, hold ? g_holdModifiers.load() : 0, &error)) {
+        g_dive.Busy(kDiveBusyMic, false);
         ShowError(error);
         return;
     }
@@ -9800,6 +11094,7 @@ void StopRecording() {
     }
     g_holdActive = false;
     std::vector<float> samples = g_session->recorder->Finish();
+    g_dive.Busy(kDiveBusyMic, false);
     StopPreview(*g_session);
     std::shared_ptr<Job> job = JobFromSession(*g_session);
     job->samples = std::move(samples);
@@ -9844,6 +11139,7 @@ void CommandStyle(const std::string& styleId, const std::string& target) {
     }
     g_holdActive = false;
     g_session->recorder->Finish();
+    g_dive.Busy(kDiveBusyMic, false);
     StopPreview(*g_session);
     std::shared_ptr<Job> job = JobFromSession(*g_session);
     job->kind = JobKind::CommandStyle;
@@ -10531,6 +11827,7 @@ DWORD WINAPI SpeechThreadProc(void* param) {
     }
     Log(L"Read aloud %s", stopped ? L"stopped" : error.empty() ? L"finished" : L"failed");
     g_speaking = false;
+    g_dive.Busy(kDiveBusySpeech, false);
     if (!stopped && !error.empty()) {
         AcquireSRWLockExclusive(&g_overlayLock);
         if (OwnsOverlayLocked(job->gen)) {
@@ -10622,11 +11919,13 @@ void ReadAloud(HWND target) {
     PublishLocked(std::move(state));
     ReleaseSRWLockExclusive(&g_overlayLock);
     g_speaking = true;
+    g_dive.Busy(kDiveBusySpeech, true);
     auto* param = new std::shared_ptr<SpeechJob>(job);
     HANDLE thread = CreateThread(nullptr, 0, SpeechThreadProc, param, 0, nullptr);
     if (!thread) {
         delete param;
         g_speaking = false;
+        g_dive.Busy(kDiveBusySpeech, false);
         CloseHandle(job->stop);
         HideOverlay();
         return;
@@ -12436,6 +13735,7 @@ constexpr int kShortcutCount = 5;
 // table), in Overlay::m_extra.
 constexpr int kHotkeyPolish = 7;
 constexpr int kHotkeyReadAloud = 8;
+constexpr int kHotkeySkydive = 9;
 
 constexpr UINT_PTR kFrameTimer = 1;
 constexpr UINT_PTR kModifierTimer = 17;
@@ -12980,7 +14280,11 @@ class Glass {
     bool m_visible = false;
     POINT m_position{};
     SIZE m_size{};
-    winrt::Windows::System::DispatcherQueueController m_queue{nullptr};
+    // One queue for the thread, shared by every Glass on it (the dictation
+    // bar's and the Skydive pop-up's); the last one to go ends it.
+    static inline winrt::Windows::System::DispatcherQueueController s_queue{nullptr};
+    static inline int s_users = 0;
+    bool m_hasQueue = false;
     winrt::Windows::UI::Composition::Compositor m_compositor{nullptr};
     winrt::Windows::UI::Composition::Desktop::DesktopWindowTarget m_target{nullptr};
     winrt::Windows::UI::Composition::SpriteVisual m_visual{nullptr};
@@ -12992,7 +14296,7 @@ bool Glass::Ensure() {
     if (m_visual) {
         return true;
     }
-    if (!m_queue) {
+    if (!m_hasQueue && !s_queue) {
         // The compositor needs a dispatcher queue on this thread.
         using CreateController_t = HRESULT(WINAPI*)(DispatcherQueueOptions, void**);
         static const HMODULE messaging =
@@ -13006,7 +14310,11 @@ bool Glass::Ensure() {
         if (!createController) {
             return false;
         }
-        winrt::check_hresult(createController(options, winrt::put_abi(m_queue)));
+        winrt::check_hresult(createController(options, winrt::put_abi(s_queue)));
+    }
+    if (!m_hasQueue) {
+        s_users++;
+        m_hasQueue = true;
     }
     if (!m_compositor) {
         m_compositor = Composition::Compositor();
@@ -13104,8 +14412,10 @@ void Glass::Release() {
 void Glass::Destroy() {
     Release();
     m_compositor = nullptr;
-    if (m_queue) {
-        auto queue = std::move(m_queue);
+    const bool last = m_hasQueue && --s_users == 0;
+    m_hasQueue = false;
+    if (last && s_queue) {
+        auto queue = std::move(s_queue);
         // The queue ends with the messages it still has (pumped here, a
         // short while at the most).
         try {
@@ -13224,7 +14534,7 @@ class Overlay {
     };
     Shortcut m_shortcuts[kShortcutCount] = {{kHotkeyDictate}, {kHotkeyTranslate}, {kHotkeyCommand},
                                             {kHotkeyPasteLast}, {kHotkeyMicPrivacy}};
-    Shortcut m_extra[2] = {{kHotkeyPolish}, {kHotkeyReadAloud}};
+    Shortcut m_extra[3] = {{kHotkeyPolish}, {kHotkeyReadAloud}, {kHotkeySkydive}};
     bool m_hotkeysSet = false;
     bool m_holdMode = false;
     // Quiet that ends a press-once recording (ms; 0 = off), the last time the
@@ -13371,12 +14681,17 @@ class Overlay {
 };
 
 bool Overlay::Create() {
-    if (FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED,
-                                 m_factory.GetAddressOf())) ||
-        FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED,
-                                   __uuidof(IDWriteFactory),
-                                   (IUnknown**)m_dwrite.GetAddressOf()))) {
-        Log(L"Direct2D not available");
+    HRESULT hr = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED,
+                                   m_factory.GetAddressOf());
+    if (FAILED(hr)) {
+        Log(L"Direct2D not available: 0x%08X", (unsigned)hr);
+        return false;
+    }
+    hr = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED,
+                             __uuidof(IDWriteFactory),
+                             (IUnknown**)m_dwrite.GetAddressOf());
+    if (FAILED(hr)) {
+        Log(L"DirectWrite not available: 0x%08X", (unsigned)hr);
         return false;
     }
     // The first font of each list that is installed.
@@ -13486,8 +14801,8 @@ void Overlay::RegisterHotkeys() {
     for (int i = 0; i < kShortcutCount; i++) {
         same = same && m_shortcuts[i].text == wanted[i];
     }
-    const std::wstring wantedExtra[2] = {s.polishHotkey, s.readAloudHotkey};
-    for (int i = 0; i < 2; i++) {
+    const std::wstring wantedExtra[3] = {s.polishHotkey, s.readAloudHotkey, s.skydiveHotkey};
+    for (int i = 0; i < 3; i++) {
         same = same && m_extra[i].text == wantedExtra[i];
     }
     if (same) {
@@ -13533,7 +14848,7 @@ void Overlay::RegisterHotkeys() {
         }
     }
     // (Ctrl+Win alone is the dictation keys' only: not offered here.)
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < 3; i++) {
         Shortcut& shortcut = m_extra[i];
         shortcut.text = wantedExtra[i];
         shortcut.registered = add(shortcut.id, shortcut.text, &shortcut.vk) && shortcut.vk;
@@ -13660,6 +14975,20 @@ void Overlay::Place() {
     const LONG gap = (LONG)std::lround(28 * scale);
     m_position.x = (work.left + work.right - m_size.cx) / 2;
     m_position.y = m_top ? work.top + gap : work.bottom - gap - m_size.cy;
+    if (g_islandBox.shown && g_islandBox.top == m_top) {
+        // The Skydive pop-up is on the same edge: the bar goes past it.
+        const RECT& box = g_islandBox.rect;
+        const LONG space = (LONG)std::lround(8 * scale);
+        const LONG margin = (LONG)std::lround(kMargin * scale);
+        if (MonitorFromRect(&box, MONITOR_DEFAULTTONULL) == monitor &&
+            box.left < m_position.x + m_size.cx && box.right > m_position.x) {
+            if (m_top) {
+                m_position.y = std::max<LONG>(m_position.y, box.bottom + space - margin);
+            } else {
+                m_position.y = std::min<LONG>(m_position.y, box.top - space - m_size.cy + margin);
+            }
+        }
+    }
     if (m_dragPositionSet) {
         m_position = m_dragPosition;
     }
@@ -15498,6 +16827,8 @@ LRESULT Overlay::Handle(UINT msg, WPARAM wp, LPARAM lp) {
                 PostCtl({CtlKind::Polish});
             } else if (wp == kHotkeyReadAloud) {
                 PostCtl({CtlKind::ReadAloud});
+            } else if (wp == kHotkeySkydive) {
+                DiveToggle();
             } else {
                 for (const Shortcut& shortcut : m_shortcuts) {
                     if ((int)wp != shortcut.id) {
@@ -15635,6 +16966,13 @@ LRESULT Overlay::Handle(UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_APP_PREVIEW:
             OnPreview();
+            return 0;
+        case WM_APP_PLACE:
+            // The Skydive pop-up came, went or changed size.
+            if (m_visible && !m_hiding) {
+                Place();
+                StartFrames();
+            }
             return 0;
         case WM_APP_RELOAD:
             RegisterHotkeys();
@@ -21389,6 +22727,7 @@ struct SetMenuSession {
     float motionScale = 1.0f;
     bool closing = false;
     int pendingLevel = -1, pendingItem = -1;  // Hover timer: open (item >= 0) or close a submenu after a delay.
+    bool quiet = false;  // Never takes focus (the Skydive pop-up's menus): Escape is read by the poll timer.
 };
 
 // The typing caret every engine edit box draws (gradient bar, calm blink, gap to the text).
@@ -21479,6 +22818,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Hotkey, L"pasteLastHotkey", L"Paste again", L"Pastes the last dictation into the app in focus now. Without a shortcut it stays in the tray icon's menu.", L"", {}, 0, 100, 2, L"Editing and pasting"},
 {K::Hotkey, L"polishHotkey", L"Polish the selection", L"Select text you typed in any app and press it: the AI fixes it in the Polish style and puts it back.", L"Ctrl+Alt+P", {}, 0, 100, 2, L"Polish and read aloud"},
 {K::Hotkey, L"readAloudHotkey", L"Read the selection aloud", L"Reads the selected text aloud. Press it again, or Esc, to stop.", L"Ctrl+Alt+R", {}, 0, 100, 2, L"Polish and read aloud"},
+{K::Hotkey, L"skydiveHotkey", L"Turn Skydive on or off", L"While it is on, just say what you want and it does it. Its settings are on the Skydive page.", L"Ctrl+Alt+H", {}, 0, 100, 2, L"Skydive"},
 {K::Hotkey, L"micPrivacyHotkey", L"Mic privacy key", L"Turns \"Keep the microphone private\" on or off from any app.", L"", {}, 0, 100, 2, L"Privacy"},
 {K::Choice, L"uiLanguage", L"Language", L"Of these settings and the bar. Automatic follows Windows.", L"auto", {}, 0, 100, 4, L"Appearance"},
 {K::Choice, L"fontFamily", L"Font", L"Used in the bar and the older editor windows.", L"FiraCode Nerd Font", {}, 0, 100, 4, L"Appearance"},
@@ -21527,11 +22867,13 @@ static const SetPageInfo kSetPages[] = {
 {L"Setup", L"Connect a provider, pick your shortcut and try it.", 0xE7C1},
 {L"Lists", L"", 0xE8A5},
 {L"History", L"", 0xE81C},
+{L"Skydive", L"Turn it on and say what you want. It reads your voice on this PC and works through the agent you pick.", 0xE99A},
 {L"About", L"", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
 // About sits apart at the end of the sidebar, as in Seamless Dictate.
 constexpr int kSetAboutPage = kSetPageCount - 1;
+constexpr int kSetSkydivePage = kSetAboutPage - 1;  // Skydive, just above About.
 constexpr float kSetAboutGap = 17;
 constexpr int kSetDropMax = 9;  // A dropdown with more options than this scrolls.
 
@@ -21603,6 +22945,10 @@ static void Dict_BuildPage(struct SetWindow& w, float& y);
 static WCHAR Dict_LinkGlyph(const std::wstring& url);
 static void Dict_TestDone(struct SetWindow& w);
 static void Dict_Refresh(struct SetWindow& w);
+static int Dict_DiveApply(struct SetWindow& w, bool automatic = false);
+static void Dict_DiveChanged(struct SetWindow& w);
+static void Dict_BuildSkydivePage(struct SetWindow& w, float& y);
+static bool g_dictDiveError = false;  // The last Skydive save failed (its message stays).
 
 struct SetWindow {
     HWND hwnd = nullptr, edit = nullptr, owner = nullptr;
@@ -22216,7 +23562,7 @@ static RECT Set_MenuWorkArea(POINT pt) {
 
 static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, const RECT* parent, int rowTopPx) {
     // Layered so the fade covers the glass too; it starts unseen and the first paint sets its alpha.
-    DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
+    DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent || s.quiet ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
@@ -22358,7 +23704,7 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
     SetMenuLevel& lv = *s->levels[(size_t)li];
     switch (msg) {
         case WM_ERASEBKGND: return 1;
-        case WM_MOUSEACTIVATE: return li == 0 ? MA_ACTIVATE : MA_NOACTIVATE;
+        case WM_MOUSEACTIVATE: return li == 0 && !(s && s->quiet) ? MA_ACTIVATE : MA_NOACTIVATE;
         case WM_PAINT: {
             PAINTSTRUCT ps;
             BeginPaint(hwnd, &ps);
@@ -22459,6 +23805,10 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             } else if (wParam == kSetMenuTimerLevel) {
                 Set_MenuLevelStep(*s);
             } else if (wParam == kSetMenuTimerPoll) {
+                if (s->quiet && (GetAsyncKeyState(VK_ESCAPE) & 0x8000)) {
+                    Set_MenuFinish(0);
+                    return 0;
+                }
                 // Click-away when Windows kept the menu out of the foreground: a press outside every level.
                 if (GetForegroundWindow() != s->levels[0]->hwnd &&
                     ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON) | GetAsyncKeyState(VK_MBUTTON)) & 0x8000)) {
@@ -22473,7 +23823,8 @@ static LRESULT CALLBACK Set_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
     return DefWindowProcW(hwnd, msg, wParam, lParam);
 }
 
-static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const POINT* at = nullptr) {
+static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const POINT* at = nullptr,
+                        bool quiet = false) {
     if (Set_MenuCur()) {  // A second right-click while open closes the first menu.
         Set_MenuFinish(0);
         return 0;
@@ -22500,6 +23851,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
     session.levels.push_back(std::make_unique<SetMenuLevel>());
     SetMenuLevel* root = session.levels[0].get();
     root->items = &items;
+    session.quiet = quiet;
     if (!Set_MenuCreateWindow(session, *root, pt, nullptr, 0)) {
         Set_MenuCloseFrom(0);
         Set_MenuCur() = nullptr;
@@ -22517,16 +23869,21 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
             SetWindowPos(root->hwnd, nullptr, rc.left, root->baseY + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
         }
     }
-    if (owner && IsWindow(owner)) SetForegroundWindow(owner);  // Windows' tray rule; lets the menu take the foreground.
-    ShowWindow(root->hwnd, SW_SHOW);
-    if (!SetForegroundWindow(root->hwnd)) {
-        DWORD fg = GetWindowThreadProcessId(GetForegroundWindow(), nullptr), me = GetCurrentThreadId();
-        if (fg && fg != me && AttachThreadInput(me, fg, TRUE)) {
-            SetForegroundWindow(root->hwnd);
-            AttachThreadInput(me, fg, FALSE);
+    if (session.quiet) {
+        // (The Skydive pop-up: focus stays where he is working.)
+        ShowWindow(root->hwnd, SW_SHOWNOACTIVATE);
+    } else {
+        if (owner && IsWindow(owner)) SetForegroundWindow(owner);  // Windows' tray rule; lets the menu take the foreground.
+        ShowWindow(root->hwnd, SW_SHOW);
+        if (!SetForegroundWindow(root->hwnd)) {
+            DWORD fg = GetWindowThreadProcessId(GetForegroundWindow(), nullptr), me = GetCurrentThreadId();
+            if (fg && fg != me && AttachThreadInput(me, fg, TRUE)) {
+                SetForegroundWindow(root->hwnd);
+                AttachThreadInput(me, fg, FALSE);
+            }
         }
+        SetFocus(root->hwnd);
     }
-    SetFocus(root->hwnd);
     if (session.motionOn) SetTimer(root->hwnd, kSetMenuTimerFade, 12, nullptr);
     SetTimer(root->hwnd, kSetMenuTimerPoll, 50, nullptr);
     MSG m;
@@ -25803,7 +27160,7 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     int changed = 0;
     std::wstring params = Set_ChangedParams(w, changed);
     if (!changed) {
-        Set_SetStatus(w, cfgChanged ? L"Saved" : L"Nothing changed");
+        if (!g_dictDiveError) Set_SetStatus(w, cfgChanged ? L"Saved" : L"Nothing changed");
         return;
     }
     std::wstring cli = Set_CliPath();
@@ -25974,6 +27331,7 @@ static void Set_AutoApplyStep(SetWindow& w) {
         return;
     }
     if (w.editing >= 0 || w.recording >= 0 || w.openSel >= 0 || w.dragSlider >= 0) return;
+    if (Dict_DiveApply(w, true) > 0) Set_SetStatus(w, L"Applied");
     w.applyAuto = true;
     int changed = 0;
     std::wstring sig = Set_ChangedParams(w, changed);
@@ -26390,6 +27748,7 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             return 0;
         case ::WM_APP_TEST: Dict_TestDone(*w); return 0;
         case WM_APP_DICT_REFRESH: Dict_Refresh(*w); return 0;
+        case ::WM_APP_DIVE: Dict_DiveChanged(*w); return 0;
         case WM_NCCALCSIZE:
             // No system title bar: keep the side and bottom frames, the client starts at the top edge.
             if (wParam && !w->render && !w->nativeTitle) {
@@ -26454,7 +27813,7 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             return 0;
         case WM_GETMINMAXINFO: {
             auto* mm = (MINMAXINFO*)lParam;
-            RECT r{0, 0, MulDiv(760, w->dpi, 96), MulDiv(520, w->dpi, 96)};
+            RECT r{0, 0, MulDiv(760, w->dpi, 96), MulDiv(560, w->dpi, 96)};
             AdjustWindowRectExForDpi(&r, GetWindowLongW(hwnd, GWL_STYLE), FALSE, GetWindowLongW(hwnd, GWL_EXSTYLE),
                                      w->dpi);
             mm->ptMinTrackSize = {r.right - r.left, r.bottom - r.top};
@@ -27107,6 +28466,12 @@ static bool Dict_Read(const ::Config& c, const std::wstring& k, std::wstring& ou
     DICT_STR(commandHotkey) DICT_STR(pasteLastHotkey) DICT_STR(micPrivacyHotkey) DICT_STR(speechLanguage)
     DICT_STR(microphone) DICT_STR(overlayDisplay) DICT_STR(accent) DICT_STR(overlayWidth) DICT_STR(overlayGlass)
     DICT_STR(userName) DICT_STR(polishHotkey) DICT_STR(polishStyle) DICT_STR(readAloudHotkey)
+    DICT_STR(skydiveHotkey) DICT_STR(skydiveExe) DICT_STR(skydiveShow) DICT_STR(skydivePlace)
+    DICT_STR(skydiveDisplay) DICT_STR(skydiveGlass) DICT_STR(skydiveMotionStyle)
+    DICT_BOOL(skydiveAutoStart) DICT_BOOL(skydiveMotion) DICT_BOOL(skydiveWords)
+    if (k == L"skydiveSize") { out = std::to_wstring(c.skydiveSize); return true; }
+    if (k == L"skydiveRest") { out = std::to_wstring(c.skydiveRest); return true; }
+    if (k == L"skydiveSpeed") { out = std::to_wstring(c.skydiveSpeed); return true; }
     DICT_STR(ttsEngine) DICT_STR(ttsVoice)
     DICT_BOOL(removeFillers) DICT_BOOL(livePreview) DICT_BOOL(micPrivacy) DICT_BOOL(appStylesEnabled)
     DICT_BOOL(autoPaste) DICT_BOOL(historyEnabled) DICT_BOOL(sounds) DICT_BOOL(glassLight) DICT_BOOL(waveGradient) DICT_BOOL(windowGlass)
@@ -27145,6 +28510,12 @@ static void Dict_Write(::Config& c, const std::wstring& k, const std::wstring& v
     DICT_STR(micPrivacyHotkey) DICT_STR(speechLanguage) DICT_STR(microphone) DICT_STR(overlayDisplay)
     DICT_STR(overlayWidth) DICT_STR(overlayGlass) DICT_STR(userName) DICT_STR(polishHotkey)
     DICT_STR(polishStyle) DICT_STR(readAloudHotkey) DICT_STR(ttsEngine) DICT_STR(ttsVoice)
+    DICT_STR(skydiveHotkey) DICT_STR(skydiveExe) DICT_STR(skydiveShow) DICT_STR(skydivePlace)
+    DICT_STR(skydiveDisplay) DICT_STR(skydiveGlass) DICT_STR(skydiveMotionStyle)
+    DICT_BOOL(skydiveAutoStart) DICT_BOOL(skydiveMotion) DICT_BOOL(skydiveWords)
+    if (k == L"skydiveSize") { c.skydiveSize = std::clamp(_wtoi(v.c_str()), 80, 140); return; }
+    if (k == L"skydiveRest") { c.skydiveRest = std::clamp(_wtoi(v.c_str()), 20, 100); return; }
+    if (k == L"skydiveSpeed") { c.skydiveSpeed = std::clamp(_wtoi(v.c_str()), 50, 200); return; }
     DICT_BOOL(removeFillers) DICT_BOOL(livePreview) DICT_BOOL(micPrivacy) DICT_BOOL(appStylesEnabled)
     DICT_BOOL(autoPaste) DICT_BOOL(historyEnabled) DICT_BOOL(sounds) DICT_BOOL(glassLight) DICT_BOOL(waveGradient) DICT_BOOL(windowGlass)
     DICT_BOOL(providerFailover)
@@ -27273,15 +28644,323 @@ static void Dict_FillOptions(std::vector<SetField>& fields) {
     }
 }
 
+// The Skydive page. The helper's own settings live in its settings.json and
+// show here as "dive:<key>" fields; the mod's (the shortcut, the helper's
+// place, the pop-up) are ordinary configuration keys named skydive*. All of
+// them are page -1, so the engine's field loop never lays them out: the page
+// is built by Dict_BuildSkydivePage.
+static ::Json g_dictDiveAgents;            // agents.json, as last read.
+static double g_dictDiveUpdated = -1;      // Its "updated", to notice a new one.
+static ULONGLONG g_dictDiveReadAt = 0;     // When it was read.
+static ::Json g_dictDiveSaved;             // settings.json, as last read.
+static ULONGLONG g_dictDiveSavedAt = 0;    // When (0: read it again).
+static std::wstring g_dictDiveSig;         // What the Skydive page was built from.
+static std::wstring g_dictDiveFill;        // What its pickers were filled from.
+static int g_dictDiveWait = 0;             // Seconds left to wait for a new agents.json.
+static ULONGLONG g_dictDiveFailAt = 0;     // The last save that failed (auto-apply waits a bit).
+constexpr UINT_PTR kDictDiveTimer = 0x5D1F, kDictDiveSayTimer = 0x5D20;
+
+static const std::pair<PCWSTR, PCWSTR> kDictDiveAgentIds[] = {
+    {L"claude", L"Claude Code"},         {L"claude-pool", L"Claude Code (pool)"},
+    {L"opencode-free", L"OpenCode (free models)"}, {L"opencode", L"OpenCode"},
+    {L"codex", L"Codex"},                {L"custom", L"Your own command"},
+};
+
+static std::wstring Dict_JsonText(const ::Json& json, std::string_view key) {
+    const ::Json* value = json.Get(key);
+    const std::string* text = value ? value->String() : nullptr;
+    return text ? ::Utf8ToWide(*text) : std::wstring();
+}
+
+static const ::Json& Dict_DiveSaved() {
+    const ULONGLONG now = GetTickCount64();
+    if (!g_dictDiveSavedAt || now - g_dictDiveSavedAt > 500) {
+        g_dictDiveSaved = ::DiveReadSettings();
+        g_dictDiveSavedAt = now;
+    }
+    return g_dictDiveSaved;
+}
+
+// agents.json read again: true when the helper wrote a new one.
+static bool Dict_DiveLoadAgents() {
+    ::Json json = ::DiveReadJson(L"agents.json");
+    const ::Json* updated = json.Get("updated");
+    const double stamp = updated && updated->type == ::Json::Type::Number ? updated->number : 0;
+    const bool fresh = stamp != g_dictDiveUpdated;
+    g_dictDiveAgents = std::move(json);
+    g_dictDiveUpdated = stamp;
+    g_dictDiveReadAt = GetTickCount64();
+    return fresh;
+}
+
+static const ::Json* Dict_DiveList(const char* name) {
+    const ::Json* list = g_dictDiveAgents.Get(name);
+    return list && list->type == ::Json::Type::Array && !list->items.empty() ? list : nullptr;
+}
+
+static const ::Json* Dict_DiveAgent(const std::wstring& id) {
+    if (const ::Json* agents = Dict_DiveList("agents"))
+        for (const ::Json& a : agents->items)
+            if (Dict_JsonText(a, "id") == id) return &a;
+    return nullptr;
+}
+
+static std::wstring Dict_DiveAgentName(const std::wstring& id) {
+    if (const ::Json* a = Dict_DiveAgent(id)) {
+        const std::wstring name = Dict_JsonText(*a, "name");
+        if (!name.empty()) return name;
+    }
+    for (auto& [known, name] : kDictDiveAgentIds)
+        if (id == known) return name;
+    return id;
+}
+
+// A setting as settings.json has it, or its default.
+static std::wstring Dict_DiveValue(const SetField& f) {
+    const ::Json* v = Dict_DiveSaved().Get(::WideToUtf8(f.key + 5));
+    const std::wstring def = f.def ? f.def : L"";
+    if (!v) return def;
+    switch (f.kind) {
+        case SetField::Number:
+            if (v->type != ::Json::Type::Number) return def;
+            return std::to_wstring(std::clamp((int)std::lround(std::clamp(v->number, -1e9, 1e9)), f.min, f.max));
+        case SetField::Check:
+            if (v->type != ::Json::Type::Bool) return def;
+            return v->boolean ? L"1" : L"0";
+        default: {
+            const std::string* text = v->String();
+            return text ? ::Utf8ToWide(*text) : def;
+        }
+    }
+}
+
+static void Dict_DiveAgentOptions(SetField& f, bool none) {
+    if (none) Dict_AddOption(f, L"", L"None");
+    if (const ::Json* agents = Dict_DiveList("agents")) {
+        for (const ::Json& a : agents->items) {
+            const std::wstring id = Dict_JsonText(a, "id");
+            if (id.empty() || Dict_HasOption(f, id)) continue;
+            std::wstring label = Dict_DiveAgentName(id);
+            const ::Json* isFree = a.Get("free");
+            const ::Json* ready = a.Get("ready");
+            if (isFree && isFree->type == ::Json::Type::Bool && isFree->boolean) label += L" (free)";
+            if (ready && ready->type == ::Json::Type::Bool && !ready->boolean) label += L" (not ready)";
+            Dict_AddOption(f, id, label);
+        }
+    } else {
+        // Before the helper has run once: the agents it knows.
+        for (auto& [id, name] : kDictDiveAgentIds) Dict_AddOption(f, id, name);
+    }
+}
+
+static void Dict_DiveModelOptions(SetField& f, const std::wstring& agent) {
+    const ::Json* a = Dict_DiveAgent(agent);
+    const ::Json* models = a ? a->Get("models") : nullptr;
+    const std::wstring def = a ? Dict_JsonText(*a, "default_model") : std::wstring();
+    std::wstring defName = def;
+    if (models && models->type == ::Json::Type::Array)
+        for (const ::Json& m : models->items)
+            if (Dict_JsonText(m, "id") == def && !Dict_JsonText(m, "name").empty()) defName = Dict_JsonText(m, "name");
+    Dict_AddOption(f, L"", defName.empty() ? std::wstring(L"The agent's default") : L"The agent's default (" + defName + L")");
+    if (models && models->type == ::Json::Type::Array)
+        for (const ::Json& m : models->items) {
+            const std::wstring id = Dict_JsonText(m, "id");
+            if (id.empty() || Dict_HasOption(f, id)) continue;
+            const std::wstring name = Dict_JsonText(m, "name");
+            Dict_AddOption(f, id, name.empty() ? id : name);
+        }
+}
+
+// Microphones and speakers are names; voices are {"id", "name"}.
+static void Dict_DiveListOptions(SetField& f, const char* list) {
+    if (const ::Json* items = Dict_DiveList(list))
+        for (const ::Json& item : items->items) {
+            std::wstring id, name;
+            if (const std::string* text = item.String()) {
+                id = name = ::Utf8ToWide(*text);
+            } else {
+                id = Dict_JsonText(item, "id");
+                name = Dict_JsonText(item, "name");
+            }
+            if (id.empty() || Dict_HasOption(f, id)) continue;
+            Dict_AddOption(f, id, name.empty() ? id : name);
+        }
+}
+
+// Fills one of the pickers from agents.json. What is saved, or picked and not
+// saved yet, stays a choice even when the helper doesn't list it now.
+static void Dict_DiveFill(SetField& f, const std::wstring& agent) {
+    const std::wstring k = f.key;
+    const bool device = k == L"dive:mic" || k == L"dive:speaker";
+    if (!device && k != L"dive:agent" && k != L"dive:backup_agent" && k != L"dive:model" && k != L"dive:voice") return;
+    f.options.clear();
+    if (k == L"dive:agent") {
+        Dict_DiveAgentOptions(f, false);
+    } else if (k == L"dive:backup_agent") {
+        Dict_DiveAgentOptions(f, true);
+    } else if (k == L"dive:model") {
+        Dict_DiveModelOptions(f, agent);
+    } else if (device) {
+        Dict_AddOption(f, L"", L"Windows default");
+        Dict_DiveListOptions(f, k == L"dive:mic" ? "mics" : "speakers");
+    } else if (k == L"dive:voice") {
+        Dict_DiveListOptions(f, "voices");
+        for (int i = 0; i < 10; i++) {
+            const std::wstring id = L"natural:" + std::to_wstring(i);
+            if (!Dict_HasOption(f, id)) Dict_AddOption(f, id, L"Natural " + std::to_wstring(i + 1));
+        }
+    }
+    const std::wstring suffix = device ? L" (not connected)" : L" (not found)";
+    const std::wstring saved = Dict_DiveValue(f);
+    // A model belongs to its agent: another agent's model is not kept.
+    const bool keepSaved = k != L"dive:model" || agent == Dict_JsonText(Dict_DiveSaved(), "agent") ||
+                           (agent == L"opencode-free" && !Dict_DiveSaved().Get("agent"));
+    if (keepSaved && !saved.empty() && !Dict_HasOption(f, saved)) Dict_AddOption(f, saved, saved + suffix);
+    if (!f.cur.empty() && !Dict_HasOption(f, f.cur)) {
+        if (k == L"dive:model") f.cur.clear();
+        else Dict_AddOption(f, f.cur, f.cur + suffix);
+    }
+    if (f.def && !Dict_HasOption(f, f.def)) Dict_AddOption(f, f.def, std::wstring(f.def) + suffix);
+    f.fitFor.clear();
+    f.fitText = -1;
+}
+
+static void Dict_AddSkydiveFields(std::vector<SetField>& fields) {
+    Dict_DiveLoadAgents();
+    g_dictDiveSavedAt = 0;
+    const size_t start = fields.size();
+    auto add = [&](SetField::Kind kind, PCWSTR key, PCWSTR label, PCWSTR desc, PCWSTR def, int min = 0,
+                   int max = 0, std::vector<std::pair<PCWSTR, PCWSTR>> options = {}) {
+        SetField f{kind, key, label};
+        f.desc = desc;
+        f.def = def;
+        f.min = min;
+        f.max = max;
+        f.options = std::move(options);
+        f.page = -1;
+        f.group = L"Skydive";
+        fields.push_back(std::move(f));
+    };
+    using K = SetField;
+    // The mod's own.
+    add(K::Check, L"skydiveAutoStart", L"Turn Skydive on with the mod",
+        L"When Windows starts and whenever the mod loads.", L"0");
+    add(K::Text, L"skydiveExe", L"Helper program",
+        L"Where seamless-skydive.exe is. Keep the default unless you moved it.",
+        L"%LOCALAPPDATA%\\SeamlessSkydive\\bin\\seamless-skydive.exe");
+    add(K::Choice, L"skydiveShow", L"Show the pop-up", L"The small pill at the top of the screen.", L"always", 0, 0,
+        {{L"always", L"Whenever Skydive is on"}, {L"busy", L"Only when it hears you or works"},
+         {L"never", L"Never (problems still show)"}});
+    add(K::Choice, L"skydivePlace", L"Where", L"You can also drag it.", L"top", 0, 0,
+        {{L"top", L"Top centre"}, {L"top-left", L"Top left"}, {L"top-right", L"Top right"},
+         {L"bottom", L"Bottom centre"}});
+    add(K::Choice, L"skydiveDisplay", L"Screen", nullptr, L"focused");
+    add(K::Number, L"skydiveSize", L"Size", L"Percent.", L"100", 80, 140);
+    add(K::Choice, L"skydiveGlass", L"Look", nullptr, L"glass", 0, 0, {{L"glass", L"Glass"}, {L"solid", L"Solid"}});
+    add(K::Number, L"skydiveRest", L"Resting pill brightness", L"Percent, while it waits for you to speak.", L"45",
+        20, 100);
+    add(K::Check, L"skydiveWords", L"Show the words", L"Show what you asked and what it says in the pop-up.",
+        L"1");
+    add(K::Check, L"skydiveMotion", L"Animations", nullptr, L"1");
+    add(K::Choice, L"skydiveMotionStyle", L"Animation style", nullptr, L"spring", 0, 0,
+        {{L"spring", L"Springy"}, {L"smooth", L"Smooth"}, {L"fade", L"Fade only"}});
+    add(K::Number, L"skydiveSpeed", L"Animation speed", L"Percent.", L"100", 50, 200);
+    // The helper's (settings.json).
+    add(K::Text, L"dive:name", L"Wake names",
+        L"Up to three, separated by commas. Used when \"Wait for its name\" is on.", L"Hey Skydive, Hey Dive");
+    add(K::Number, L"dive:sensitivity", L"Wake sensitivity",
+        L"5 wakes on a faint hint of its name; 1 needs it said clearly.", L"3", 1, 5);
+    add(K::Check, L"dive:name_needed", L"Wait for its name",
+        L"Off: anything you say is a request. On: only listens after its name.",
+        L"0");
+    add(K::Check, L"dive:hands_free_filter", L"Ignore talk that isn't for it",
+        L"Without its name, it skips what sounds like talk with other people, calls or thinking aloud.", L"1");
+    add(K::Check, L"dive:hands_free_queue", L"Line up requests while busy",
+        L"Off: while it works, only requests that start with its name wait their turn.", L"0");
+    add(K::Choice, L"dive:agent", L"Agent", L"The program that carries out your requests.", L"opencode-free");
+    add(K::Choice, L"dive:model", L"Model", nullptr, L"");
+    add(K::Choice, L"dive:backup_agent", L"Backup agent", L"Used if the main agent fails.", L"claude");
+    add(K::Choice, L"dive:effort", L"Effort", L"How long the agent thinks, where supported.", L"low", 0, 0,
+        {{L"low", L"Low (quickest)"}, {L"medium", L"Medium"}, {L"high", L"High (slowest)"}});
+    add(K::Text, L"dive:custom_command", L"Your own command",
+        L"Runs for each request. {prompt} is replaced with what you asked.", L"");
+    add(K::Text, L"dive:work_folder", L"Work folder",
+        L"Where the agent starts. Empty uses Skydive's own workspace folder.", L"");
+    add(K::Text, L"dive:instructions", L"Extra instructions",
+        L"Sent with every request, like \"answer in one sentence\".", L"");
+    add(K::Choice, L"dive:freedom", L"What it may do without asking",
+        L"When it asks, it waits for a spoken yes or a click.", L"ask_risky", 0, 0,
+        {{L"ask_everything", L"Ask before changing anything"},
+         {L"ask_risky", L"Ask only before risky actions"},
+         {L"look_only", L"Only look and answer, change nothing"}});
+    add(K::Number, L"dive:confirm_seconds", L"How long it waits for a yes", L"Seconds. No answer counts as no.", L"30",
+        5, 120);
+    add(K::Check, L"dive:screen_control", L"Let it see and click the screen", L"Through DeskDive, while it works.",
+        L"1");
+    add(K::Check, L"dive:show_clicks", L"Show where it clicks", L"A ring on the screen at each click.", L"1");
+    add(K::Choice, L"dive:mic", L"Microphone", nullptr, L"");
+    add(K::Choice, L"dive:speaker", L"Speaker", nullptr, L"");
+    add(K::Choice, L"dive:voice", L"Voice", nullptr, L"natural:6");
+    add(K::Number, L"dive:voice_speed", L"Speed", L"Percent.", L"115", 50, 200);
+    add(K::Number, L"dive:voice_volume", L"Volume", L"Percent.", L"80", 0, 100);
+    add(K::Check, L"dive:sounds", L"Sounds", L"A short chime when it hears you and when it finishes.", L"1");
+    add(K::Check, L"dive:pause_media", L"Lower other sound",
+        L"While it listens to you and while it speaks.", L"1");
+    add(K::Check, L"dive:speak_replies", L"Say replies out loud", L"Off: replies only show in the pop-up.", L"1");
+    add(K::Number, L"dive:end_silence_ms", L"Pause that ends a request", L"Milliseconds of quiet after you stop speaking.",
+        L"1000", 400, 3000);
+    add(K::Number, L"dive:follow_up_seconds", L"Follow-up listening",
+        L"Seconds to stay open after a reply that asks a question. 0 turns it off.", L"8", 0, 60);
+    add(K::Check, L"dive:follow_up_always", L"After every reply",
+        L"Not only after a question. A TV or video is more likely to trigger it.", L"0");
+    add(K::Number, L"dive:new_chat_minutes", L"Fresh conversation after",
+        L"Minutes of quiet. 0: never.", L"30", 0, 1440);
+    add(K::Number, L"dive:task_minutes", L"Stop long tasks after", L"Minutes.", L"30", 1, 240);
+    add(K::Number, L"dive:auto_off_minutes", L"Turn Skydive off after",
+        L"Minutes with nothing said. 0: never.", L"0", 0, 1440);
+    add(K::Choice, L"dive:speech_model", L"Speech recognition",
+        L"Downloaded once, the first time it's needed.", L"accurate", 0, 0,
+        {{L"accurate", L"Accurate (about 480 MB)"}, {L"small", L"Small (about 105 MB)"}});
+    add(K::Check, L"dive:speech_cloud", L"Read requests with Groq",
+        L"Faster and more accurate. Sends spoken requests to Groq (needs a saved Groq key). Off: stays on this PC.",
+        L"0");
+    add(K::Number, L"dive:free_memory_minutes", L"Free its memory after",
+        L"Minutes without use. 0: keep it loaded.", L"5", 0, 120);
+    add(K::Check, L"dive:phone", L"Phone page",
+        L"Talk to Skydive from your phone over Tailscale.", L"1");
+    add(K::Number, L"dive:phone_port", L"Port", nullptr, L"8447", 1024, 65535);
+    add(K::Check, L"dive:keep_history", L"Keep a history",
+        L"The last 200 requests and replies, saved on this PC.", L"1");
+    std::wstring agent = L"opencode-free";
+    for (size_t i = start; i < fields.size(); i++)
+        if (wcscmp(fields[i].key, L"dive:agent") == 0) agent = Dict_DiveValue(fields[i]);
+    for (size_t i = start; i < fields.size(); i++) {
+        SetField& f = fields[i];
+        if (wcscmp(f.key, L"skydiveDisplay") == 0) {
+            for (auto& [id, label] : ::DisplayChoices()) Dict_AddOption(f, ::Utf8ToWide(id), label);
+            const std::wstring saved = ::Utf8ToWide(::CurrentConfig().skydiveDisplay);
+            if (!saved.empty() && !Dict_HasOption(f, saved)) Dict_AddOption(f, saved, saved + L" (not connected)");
+        } else if (wcsncmp(f.key, L"dive:", 5) == 0) {
+            Dict_DiveFill(f, agent);
+        }
+    }
+    g_dictDiveFill = std::to_wstring(g_dictDiveUpdated) + L"|" + agent;
+}
+
 static std::vector<SetField> Dict_Fields() {
     std::vector<SetField> fields = Set_MakeFields();
     Dict_FillOptions(fields);
     Dict_AddProviderFields(fields);
+    Dict_AddSkydiveFields(fields);
     return fields;
 }
 
 static bool Dict_Load(SetField& f) {
     const std::wstring k = f.key;
+    if (k.starts_with(L"dive:")) {
+        Set_PutValue(f, Dict_DiveValue(f));
+        return true;
+    }
     if (k.starts_with(L"keys:")) {
         // What is saved now is also the suggestion: "Reset to suggested" never removes a key.
         const std::wstring masks = Dict_MaskList(::WideToUtf8(k.substr(5)));
@@ -27384,10 +29063,11 @@ static int Dict_ApplyKeys(SetWindow& w) {
 
 // Saves the configuration fields that changed. Returns how many.
 static int Dict_ApplyConfig(SetWindow& w) {
+    const int dive = Dict_DiveApply(w);
     std::vector<std::pair<std::wstring, std::wstring>> changes;
     bool language = false;
     for (auto& f : w.fields) {
-        if (Dict_IsYaml(f.key) || Dict_IsKeyField(f.key)) continue;
+        if (Dict_IsYaml(f.key) || Dict_IsKeyField(f.key) || wcsncmp(f.key, L"dive:", 5) == 0) continue;
         std::wstring value = Set_FieldValue(f);
         if (value == f.value) continue;
         changes.push_back({f.key, value});
@@ -27400,16 +29080,17 @@ static int Dict_ApplyConfig(SetWindow& w) {
         });
     }
     const int keys = Dict_ApplyKeys(w);
-    if (changes.empty() && !keys) return 0;
+    if (changes.empty() && !keys) return dive;
     if (language) ::ApplyUiLanguage(::CurrentConfig().uiLanguage);
     // Show what was stored: the configuration may have tidied a value.
     for (auto& f : w.fields) {
-        if (Dict_IsYaml(f.key)) continue;
+        // (Dict_DiveApply read its own back; one that failed keeps what was typed.)
+        if (Dict_IsYaml(f.key) || wcsncmp(f.key, L"dive:", 5) == 0) continue;
         Dict_Load(f);
         f.value = Set_FieldValue(f);
     }
     Set_BuildAndClamp(w);  // The provider pages list what was stored.
-    return (int)changes.size() + keys;
+    return (int)changes.size() + keys + dive;
 }
 
 // A captured key press as "Ctrl+Alt+Shift+Win+Key", or why it can't be used.
@@ -27773,6 +29454,10 @@ static void Dict_BuildHistoryPage(SetWindow& w, float& y) {
 static void Dict_BuildPage(SetWindow& w, float& y) {
     if (w.page != kDictProvidersPage) g_dictProv.clear();
     g_dictSig = Dict_Signature(w);
+    if (w.page == kSetSkydivePage) {
+        Dict_BuildSkydivePage(w, y);
+        return;
+    }
     if (w.page == kDictListsPage) {
         Dict_BuildListsPage(w, y);
         return;
@@ -27942,6 +29627,13 @@ static WCHAR Dict_LinkGlyph(const std::wstring& url) {
     if (rest == L"back") return 0xE72B;
     if (rest.starts_with(L"test:")) return 0xE768;
     if (rest.starts_with(L"rm:")) return 0xE74D;
+    if (rest == L"dive:toggle") return 0xE7E8;
+    if (rest == L"dive:refresh") return 0xE72C;
+    if (rest == L"dive:try") return 0xE768;
+    if (rest == L"dive:copy") return 0xE8C8;
+    if (rest == L"dive:log") return 0xE8E5;
+    if (rest == L"dive:reset") return 0xE777;
+    if (rest == L"dive:recentre") return 0xE81D;
     if (rest == L"first" || rest == L"none") return 0;
     return 0xE8A7;
 }
@@ -28000,10 +29692,384 @@ static void Dict_TestDone(SetWindow& w) {
     Set_BuildAndClamp(w);
 }
 
+// "Hey Skydive,, Hey Dive , a, b" -> "Hey Skydive, Hey Dive, a": three names at most.
+static std::wstring Dict_DiveNames(const std::wstring& text) {
+    std::vector<std::wstring> names = Dict_SplitList(text);
+    if (names.size() > 3) names.resize(3);
+    return Dict_JoinList(names);
+}
+
+// Writes the Skydive page's changed "dive:" fields to settings.json (a value
+// back at its default takes the key out). The skydive* ones are configuration
+// keys: Dict_ApplyConfig saves them with the rest.
+static int Dict_DiveApply(SetWindow& w, bool automatic) {
+    if (automatic && g_dictDiveFailAt && GetTickCount64() - g_dictDiveFailAt < 5000) return 0;
+    g_dictDiveError = false;
+    std::vector<::DiveChange> changes;
+    std::vector<size_t> done;
+    for (size_t i = 0; i < w.fields.size(); i++) {
+        const SetField& f = w.fields[i];
+        if (wcsncmp(f.key, L"dive:", 5) != 0) continue;
+        const std::wstring value = Set_FieldValue(f);
+        if (value == f.value) continue;
+        ::DiveChange change;
+        change.key = ::WideToUtf8(f.key + 5);
+        const std::wstring text = change.key == "name" ? Dict_DiveNames(value) : value;
+        if (!Set_IsDefault(f) && !(change.key == "name" && text.empty())) {
+            ::Json json;
+            if (f.kind == SetField::Number) {
+                json.type = ::Json::Type::Number;
+                json.number = _wtoi(value.c_str());
+            } else if (f.kind == SetField::Check) {
+                json.type = ::Json::Type::Bool;
+                json.boolean = value == L"1";
+            } else {
+                json.type = ::Json::Type::String;
+                json.text = ::WideToUtf8(text);
+            }
+            change.value = std::move(json);
+        }
+        changes.push_back(std::move(change));
+        done.push_back(i);
+    }
+    if (changes.empty()) return 0;
+    if (!::DiveWriteSettings(changes)) {
+        g_dictDiveError = true;
+        g_dictDiveFailAt = GetTickCount64();
+        Set_SetStatus(w, L"Couldn't save the Skydive settings. Its settings file is busy or can't be written.", true);
+        return 0;
+    }
+    g_dictDiveFailAt = 0;
+    g_dictDiveSavedAt = 0;  // Read back what was stored.
+    for (size_t i : done) {
+        SetField& f = w.fields[i];
+        Set_PutValue(f, Dict_DiveValue(f));
+        f.value = Set_FieldValue(f);
+    }
+    ::Log(L"Skydive: %d setting(s) saved", (int)changes.size());
+    Set_Invalidate(w);
+    return (int)changes.size();
+}
+
+// The phone page's address from agents.json: opened or copied only when it is
+// a plain https address (another program writes that file).
+static bool Dict_DiveSafeUrl(const std::wstring& url) {
+    if (!url.starts_with(L"https://") || url.size() > 300) return false;
+    for (WCHAR ch : url)
+        if (ch <= 0x20 || ch >= 0x7F || wcschr(L"\"'<>\\^`{|}", ch)) return false;
+    return true;
+}
+
+static int Dict_DiveStage(const ::DiveState& s, bool on) {
+    if (!on) return s.phase == ::DivePhase::Error ? 4 : 0;
+    if (s.phase == ::DivePhase::Starting || s.phase == ::DivePhase::Downloading) return 1;
+    if (s.phase == ::DivePhase::Error) return 2;
+    return 3;
+}
+
+// What the page shows that can change without a click: built again when it does.
+static std::wstring Dict_DiveLayoutSig(const SetWindow& w) {
+    const ::DiveState s = ::DiveCurrent();
+    return std::to_wstring(Dict_DiveStage(s, ::g_dive.On())) + L"|" + std::to_wstring((int)::DiveInstalled()) + L"|" +
+           s.problem + L"|" + Dict_Cur(w, L"dive:agent") + L"|" + Dict_Cur(w, L"dive:phone") + L"|" +
+           Dict_Cur(w, L"dive:name_needed") + L"|" + Dict_Cur(w, L"skydiveMotion") + L"|" +
+           std::to_wstring(g_dictDiveUpdated) + L"|" + std::to_wstring(w.page);
+}
+
+static void Dict_BuildSkydivePage(SetWindow& w, float& y) {
+    if (!g_dictDiveReadAt || GetTickCount64() - g_dictDiveReadAt > 1000) Dict_DiveLoadAgents();
+    const std::wstring agent = Dict_Cur(w, L"dive:agent");
+    if (w.openSel < 0 && g_dictDiveFill != std::to_wstring(g_dictDiveUpdated) + L"|" + agent) {
+        for (SetField& f : w.fields)
+            if (wcsncmp(f.key, L"dive:", 5) == 0) Dict_DiveFill(f, agent);
+        g_dictDiveFill = std::to_wstring(g_dictDiveUpdated) + L"|" + agent;
+    }
+    g_dictDiveSig = Dict_DiveLayoutSig(w);
+    const ::DiveState s = ::DiveCurrent();
+    const bool on = ::g_dive.On();
+    const std::wstring first = ::DiveFirstName(Dict_DiveSaved());
+
+    bool firstGroup = true;
+    auto group = [&](const std::wstring& text) {
+        SetItem g;
+        g.type = SetItem::Group;
+        g.text = text;
+        y += firstGroup ? 0 : 14;
+        firstGroup = false;
+        g.y = y;
+        g.h = 22;
+        y += g.h + 6;
+        w.items.push_back(g);
+    };
+    auto banner = [&](const std::wstring& text) {
+        SetItem it;
+        it.type = SetItem::Banner;
+        it.text = text;
+        it.y = y;
+        it.h = Set_TextH(w.fHint.get(), text, w.contentW - 32) + 28;
+        y += it.h + kSetRowGap + 8;
+        w.items.push_back(it);
+    };
+    auto link = [&](const std::wstring& text, const std::wstring& sub, const std::wstring& url) {
+        SetItem it;
+        it.type = SetItem::Link;
+        it.text = text;
+        it.sub = sub;
+        it.url = url;
+        it.y = y;
+        it.h = std::max(56.0f, 30 + Set_TextH(w.fHint.get(), sub, w.contentW - kSetRowPad - 50) + 10);
+        y += it.h + kSetRowGap;
+        firstGroup = false;
+        w.items.push_back(it);
+    };
+    auto row = [&](const std::wstring& key) {
+        const int k = Dict_Field(w, key);
+        if (k < 0) return;
+        const SetField& f = w.fields[k];
+        SetItem it;
+        it.type = SetItem::Row;
+        it.field = k;
+        float textW = w.contentW - 2 * kSetRowPad - Set_ControlW(f) - 24;
+        float lh = Set_TextH(w.fLabel.get(), f.label, textW);
+        float dh = f.desc ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
+        it.y = y;
+        it.h = std::max(kSetRowMin, 28 + lh + dh);
+        y += it.h + kSetRowGap;
+        firstGroup = false;
+        w.items.push_back(it);
+    };
+
+    if (!::DiveInstalled()) {
+        link(L"The Skydive helper is not installed",
+             L"Skydive needs its free helper program. Click to open its download page, then place it in the Helper "
+             L"program path below.",
+             ::kDiveDownloadUrl);
+    }
+    if (!s.problem.empty()) banner(L"Last problem: " + s.problem);
+
+    const bool nameNeeded = Dict_Cur(w, L"dive:name_needed") == L"1";
+    group(L"Skydive");
+    std::wstring hotkey = Dict_Cur(w, L"skydiveHotkey");
+    if (hotkey.empty()) hotkey = L"its shortcut";
+    std::wstring status;
+    switch (Dict_DiveStage(s, on)) {
+        case 0: status = L"Off. Click here or press " + hotkey + L" to turn it on."; break;
+        case 1: status = L"Starting. The first time it also downloads its speech files."; break;
+        case 2: status = L"On, but something went wrong (see above)."; break;
+        case 4: status = L"Off because of the problem above. Click here to try again."; break;
+        default: status = nameNeeded ? L"On. Say \"" + first + L"\" and ask for anything." : std::wstring(L"On. Just say what you want, no name needed."); break;
+    }
+    link(on ? L"Turn Skydive off" : L"Turn Skydive on", status, L"dictate:page:dive:toggle");
+    row(L"skydiveHotkey");
+    row(L"skydiveAutoStart");
+
+    group(L"Listening");
+    row(L"dive:name_needed");
+    if (nameNeeded) {
+        row(L"dive:name");
+        row(L"dive:sensitivity");
+    } else {
+        row(L"dive:hands_free_filter");
+        row(L"dive:hands_free_queue");
+    }
+
+    group(L"Agent");
+    if (const ::Json* a = Dict_DiveAgent(agent)) {
+        const ::Json* ready = a->Get("ready");
+        if (ready && ready->type == ::Json::Type::Bool && !ready->boolean) {
+            const std::wstring note = Dict_JsonText(*a, "note");
+            banner(Dict_DiveAgentName(agent) + L" is not ready" + (note.empty() ? std::wstring(L".") : L": " + note));
+        }
+    }
+    row(L"dive:agent");
+    if (agent == L"custom") {
+        row(L"dive:custom_command");
+    } else {
+        row(L"dive:model");
+        row(L"dive:effort");
+    }
+    row(L"dive:backup_agent");
+    row(L"dive:work_folder");
+    row(L"dive:instructions");
+    link(L"Look for agents again",
+         Dict_DiveList("agents") ? L"Checks which agents, microphones and voices this PC has."
+                                 : L"The lists fill in once Skydive has run. Click to check now.",
+         L"dictate:page:dive:refresh");
+
+    group(L"Safety");
+    row(L"dive:freedom");
+    row(L"dive:confirm_seconds");
+    row(L"dive:screen_control");
+    row(L"dive:show_clicks");
+
+    group(L"Microphone and speaker");
+    row(L"dive:mic");
+    row(L"dive:speaker");
+
+    group(L"Voice");
+    row(L"dive:voice");
+    row(L"dive:voice_speed");
+    row(L"dive:voice_volume");
+    link(L"Try the voice", L"Saves Skydive settings and speaks a short line.", L"dictate:page:dive:try");
+    row(L"dive:speak_replies");
+    row(L"dive:sounds");
+    row(L"dive:pause_media");
+
+    group(L"Timing");
+    row(L"dive:end_silence_ms");
+    row(L"dive:follow_up_seconds");
+    row(L"dive:follow_up_always");
+    row(L"dive:new_chat_minutes");
+    row(L"dive:task_minutes");
+    row(L"dive:auto_off_minutes");
+
+    group(L"Speech");
+    row(L"dive:speech_model");
+    row(L"dive:speech_cloud");
+    row(L"dive:free_memory_minutes");
+
+    group(L"Phone page");
+    row(L"dive:phone");
+    if (Dict_Cur(w, L"dive:phone") == L"1") {
+        row(L"dive:phone_port");
+        const std::wstring url = Dict_JsonText(g_dictDiveAgents, "phone_url");
+        if (Dict_DiveSafeUrl(url)) {
+            link(L"Copy the address", url, L"dictate:page:dive:copy");
+            link(L"Open the phone page", url, url);
+        } else {
+            link(L"The address shows here once Skydive is on",
+                 L"Needs Tailscale on this PC and on your phone.", L"dictate:page:none");
+        }
+    }
+
+    group(L"Pop-up");
+    row(L"skydiveShow");
+    row(L"skydivePlace");
+    row(L"skydiveDisplay");
+    row(L"skydiveSize");
+    row(L"skydiveGlass");
+    row(L"skydiveRest");
+    row(L"skydiveWords");
+    row(L"skydiveMotion");
+    if (Dict_Cur(w, L"skydiveMotion") == L"1") {
+        row(L"skydiveMotionStyle");
+        row(L"skydiveSpeed");
+    }
+    link(L"Reset pop-up position", L"Puts the pop-up back where it started.", L"dictate:page:dive:recentre");
+
+    group(L"History");
+    row(L"dive:keep_history");
+
+    group(L"Helper");
+    row(L"skydiveExe");
+    link(L"Open the record", L"Skydive's log, for when something goes wrong.", L"dictate:page:dive:log");
+    link(L"Reset this page", L"Puts every Skydive setting back to its suggested value.", L"dictate:page:dive:reset");
+}
+
+// The helper's state changed (WM_APP_DIVE), or a click or a key on the page.
+static void Dict_DiveChanged(SetWindow& w) {
+    if (w.page != kSetSkydivePage) return;
+    if (w.openSel >= 0 || w.dragSlider >= 0 || w.recording >= 0) {
+        Set_Invalidate(w);
+        return;
+    }
+    if (Dict_DiveLayoutSig(w) != g_dictDiveSig) Set_BuildAndClamp(w);
+}
+
+static VOID CALLBACK Dict_DiveTimerProc(HWND hwnd, UINT, UINT_PTR id, DWORD) {
+    std::shared_ptr<SetWindow> keep = g_setWin;
+    if (!keep || keep->destroyed || keep->hwnd != hwnd) {
+        KillTimer(hwnd, id);
+        return;
+    }
+    SetWindow& w = *keep;
+    if (id == kDictDiveSayTimer) {
+        KillTimer(hwnd, id);
+        const ::Json& saved = Dict_DiveSaved();
+        const ::Json* needed = saved.Get("name_needed");
+        const bool nameNeeded = needed && needed->type == ::Json::Type::Bool && needed->boolean;
+        const std::wstring line =
+            nameNeeded ? L"Hi, this is Skydive. Say " + ::DiveFirstName(saved) + L" when you need me."
+                       : std::wstring(L"Hi, this is Skydive. Just speak when you need me.");
+        ::g_dive.Send("{\"cmd\":\"say\",\"text\":" + ::JsonQuote(::WideToUtf8(line)) + "}");
+        return;
+    }
+    // "Look for agents again": until the helper writes a new agents.json, ten seconds at most.
+    const bool fresh = Dict_DiveLoadAgents();
+    if (!fresh && --g_dictDiveWait > 0) return;
+    KillTimer(hwnd, id);
+    g_dictDiveWait = 0;
+    Set_SetStatus(w, fresh ? L"The lists are up to date." : L"The helper didn't answer. The lists stay as they were.",
+                  !fresh);
+    if (w.page == kSetSkydivePage) Set_BuildAndClamp(w);
+}
+
+// The Skydive page's links ("dictate:page:dive:<what>").
+static void Dict_DiveAction(SetWindow& w, const std::wstring& what) {
+    if (what == L"toggle") {
+        Set_SetStatus(w, ::g_dive.On() ? L"Turning Skydive off" : L"Turning Skydive on");
+        ::DiveToggle();
+    } else if (what == L"refresh") {
+        if (!::g_dive.On()) {
+            Dict_DiveLoadAgents();
+            Set_SetStatus(w, L"Skydive is off, so the lists are what it found last time. Turn it on to check again.");
+            Set_BuildAndClamp(w);
+            return;
+        }
+        ::g_dive.Send("{\"cmd\":\"refresh\"}");
+        g_dictDiveWait = 10;
+        SetTimer(w.hwnd, kDictDiveTimer, 1000, Dict_DiveTimerProc);
+        Set_SetStatus(w, L"Looking for agents, microphones and voices");
+    } else if (what == L"try") {
+        if (!::g_dive.On()) {
+            Set_SetStatus(w, L"Turn Skydive on first, then try the voice.", true);
+            return;
+        }
+        Dict_DiveApply(w);
+        if (g_dictDiveError) return;
+        // (The helper notices the new voice within a second.)
+        SetTimer(w.hwnd, kDictDiveSayTimer, 1200, Dict_DiveTimerProc);
+        Set_SetStatus(w, L"Saved. Listen");
+    } else if (what == L"copy") {
+        const std::wstring url = Dict_JsonText(g_dictDiveAgents, "phone_url");
+        if (Dict_DiveSafeUrl(url) && ::SetClipboardText(url, false)) {
+            Set_SetStatus(w, L"Address copied");
+        } else {
+            Set_SetStatus(w, L"Couldn't copy the address", true);
+        }
+    } else if (what == L"log") {
+        const std::wstring path = ::DiveFolder() + L"\\skydive.log";
+        if (::DiveFolder().empty() || GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES) {
+            Set_SetStatus(w, L"There's no record yet. Skydive writes one once it has run.");
+        } else if ((INT_PTR)ShellExecuteW(w.hwnd, L"open", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL) <= 32) {
+            Set_SetStatus(w, L"Couldn't open the record", true);
+        }
+    } else if (what == L"recentre") {
+        ::UpdateConfig([](::Config& c) { c.skydiveOffsets.clear(); });
+        Set_SetStatus(w, L"The pop-up is back in its place");
+    } else if (what == L"reset") {
+        // Like the window's own Reset: with auto-apply on, a second click within a few seconds.
+        static ULONGLONG armed = 0;
+        const ULONGLONG now = GetTickCount64();
+        if (Set_AutoApplyOn(w) && (!armed || now - armed > kSetResetArmMs)) {
+            armed = now;
+            Set_SetStatus(w, L"Click \"Reset this page\" again to put every Skydive setting back.");
+            return;
+        }
+        armed = 0;
+        for (SetField& f : w.fields)
+            if (wcsncmp(f.key, L"dive:", 5) == 0 || wcsncmp(f.key, L"skydive", 7) == 0) Set_PutValue(f, f.def);
+        Set_BuildAndClamp(w);
+        Set_SetStatus(w, Set_AutoApplyOn(w) ? L"Suggested values are back."
+                                            : L"Suggested values are filled in. Press Save to keep them.");
+    }
+}
+
 // After a click or a key: if a provider field changed (a reset, a typed key), build the page again.
 static void Dict_Refresh(SetWindow& w) {
     if ((w.page == kDictProvidersPage || w.page == kDictSetupPage) && Dict_Signature(w) != g_dictSig)
         Set_BuildAndClamp(w);
+    Dict_DiveChanged(w);  // (Only on the Skydive page.)
 }
 
 // The redo of one dictation: the same background job the history card starts.
@@ -28079,6 +30145,8 @@ static void Dict_PageAction(PCWSTR url) {
     } else if (rest.starts_with(L"test:")) {
         const bool voice = rest.starts_with(L"test:voice:");
         Dict_StartTest(w, after(voice ? L"test:voice:" : L"test:text:"), voice, {});
+    } else if (rest.starts_with(L"dive:")) {
+        Dict_DiveAction(w, rest.substr(5));
     } else if (rest == L"none") {
         // A link that only explains something (no action behind it).
     } else if (rest.starts_with(L"style:")) {
@@ -28273,6 +30341,8 @@ DWORD WINAPI SettingsThread(void*) {
  Settings_Close(); UnregisterClassW(kSettingsClass,(HINSTANCE)&__ImageBase); Set_ReleaseFactories();
  g_dictText.clear(); g_dictProv.clear(); g_dictTests.clear(); g_dictTestOk.clear(); g_dictTestKey.clear();
  g_dictStyleEdit.clear(); g_dictHistId = -1; g_dictRuleStyle = 0;
+ g_dictDiveAgents = ::Json{}; g_dictDiveSaved = ::Json{}; g_dictDiveSavedAt = 0; g_dictDiveReadAt = 0; g_dictDiveUpdated = -1;
+ g_dictDiveSig.clear(); g_dictDiveFill.clear(); g_dictDiveWait = 0; g_dictDiveFailAt = 0; g_dictDiveError = false;
  Dict_RecordingStopped(); CoUninitialize(); return 0;
 }
 void OpenSettingsWindow() {
@@ -28309,6 +30379,7 @@ constexpr UINT kCmdReport = 503;
 constexpr UINT kCmdSettings = 504;
 constexpr UINT kCmdDictate = 505;
 constexpr UINT kCmdPasteLast = 506;
+constexpr UINT kCmdSkydive = 507;
 
 constexpr const char* kStrengths[] = {"light", "medium", "strong"};
 constexpr const char* kThemes[] = {"system", "light", "dark"};
@@ -28333,15 +30404,17 @@ UINT TrayIconId() {
 class TrayIcon {
    public:
     bool Create();
+    void Add();
+    bool Added() const { return m_added; }
     void Destroy();
     static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
 
    private:
-    void Add();
     void ShowMenu();
     void Run(UINT command);
 
     HWND m_hwnd = nullptr;
+    bool m_added = false;
     HICON m_icon = nullptr;
     UINT m_taskbarCreated = 0;
 };
@@ -28374,9 +30447,12 @@ void TrayIcon::Add() {
     data.uCallbackMessage = WM_APP_TRAY;
     data.hIcon = m_icon;
     wcscpy_s(data.szTip, T(L"Seamless Dictate", L"Seamless Dictate"));
-    if (!Shell_NotifyIcon(NIM_ADD, &data)) {
-        // Already there (a restarted Explorer may be slow): updated instead.
-        Shell_NotifyIcon(NIM_MODIFY, &data);
+    // Already there (a restarted Explorer may be slow): updated instead.
+    m_added = Shell_NotifyIcon(NIM_ADD, &data) ||
+              Shell_NotifyIcon(NIM_MODIFY, &data);
+    if (!m_added) {
+        Log(L"Tray icon not added: %u", GetLastError());
+        return;
     }
     data.uVersion = NOTIFYICON_VERSION_4;
     Shell_NotifyIcon(NIM_SETVERSION, &data);
@@ -28391,6 +30467,7 @@ void TrayIcon::Destroy() {
         DestroyWindow(m_hwnd);
         m_hwnd = nullptr;
     }
+    m_added = false;
     if (m_icon) {
         DestroyIcon(m_icon);
         m_icon = nullptr;
@@ -28442,6 +30519,8 @@ void TrayIcon::ShowMenu() {
     items.push_back(dictset::Set_MenuRow(kCmdPasteLast, nullptr,
                                          T(L"Paste last dictation", L"Colar último ditado"), false,
                                          recording));
+    items.push_back(dictset::Set_MenuRow(kCmdSkydive, nullptr, T(L"Skydive", L"Skydive"),
+                                         g_dive.On()));
     dictset::SetMenuItem sep;
     sep.separator = true;
     items.push_back(sep);
@@ -28496,6 +30575,8 @@ void TrayIcon::Run(UINT command) {
         PostCtl({CtlKind::DictateNow});
     } else if (command == kCmdPasteLast) {
         PostCtl({CtlKind::PasteLast, Mode::Dictate, "", "", true});
+    } else if (command == kCmdSkydive) {
+        DiveToggle();
     } else if (command == kCmdSettings) {
         dictset::OpenSettingsWindow();
     } else if (command == kCmdKey) {
@@ -28535,11 +30616,2939 @@ LRESULT CALLBACK TrayIcon::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// Skydive pop-up ("the island")
+//
+// Its own window on the UI thread, hanging just under the top edge of the
+// screen: an orb, a line or two of text and small round buttons on dark
+// glass. Drawn like the dictation bar (Direct2D into a layered window, the
+// Glass blur under it). It never takes focus, except while he types into its
+// box, and the mouse goes through it outside its shape.
+
+const WCHAR kIslandClass[] = L"SeamlessSkydiveIsland_" WH_MOD_ID;
+const WCHAR kIslandTypeClass[] = L"SeamlessSkydiveType_" WH_MOD_ID;
+const WCHAR kIslandMarkClass[] = L"SeamlessSkydiveMark_" WH_MOD_ID;
+// The settings window's Skydive page.
+constexpr int kSkydiveSettingsPage = dictset::kSetSkydivePage;
+
+namespace {
+
+constexpr float kIslandPi = 3.14159265f;
+constexpr UINT_PTR kIslandFrameTimer = 1;
+constexpr UINT_PTR kIslandWatchTimer = 2;
+constexpr UINT_PTR kIslandClickTimer = 3;
+constexpr UINT_PTR kIslandPollTimer = 4;
+constexpr UINT_PTR kIslandPassTimer = 5;
+constexpr UINT_PTR kIslandEditSubclass = 0x5D1E;
+// Room round the shape for its shadow (DIPs).
+constexpr float kIslandMargin = 14;
+// Segoe Fluent Icons (or MDL2 Assets).
+constexpr WCHAR kIslandGlyphMic[] = L"\uE720";
+constexpr WCHAR kIslandGlyphMicOff[] = L"\uEC54";
+constexpr WCHAR kIslandGlyphSettings[] = L"\uE713";
+constexpr WCHAR kIslandGlyphAdd[] = L"\uE710";
+constexpr WCHAR kIslandGlyphKeyboard[] = L"\uE765";
+constexpr WCHAR kIslandGlyphStop[] = L"\uE71A";
+constexpr WCHAR kIslandGlyphClose[] = L"\uE711";
+constexpr WCHAR kIslandGlyphDown[] = L"\uE70D";
+constexpr WCHAR kIslandGlyphUp[] = L"\uE70E";
+
+enum class IslandView { Hidden, Rest, Bar, Open };
+enum class IslandHit {
+    None, Body, Text, Arrow, Stop, Yes, No, Mute, Settings, Close, Agent, NewChat, Field, Shut, Error
+};
+enum class IslandTone { Blue, Amber, Green, Grey, Red };
+
+struct IslandButton {
+    enum Kind { Area, Round, Pill };
+    IslandHit hit = IslandHit::None;
+    Kind kind = Round;
+    // DIPs, from the shape's top left (or bottom left, at the bottom).
+    D2D1_RECT_F box{};
+    PCWSTR icon = nullptr;
+    bool primary = false;
+    ComPtr<IDWriteTextLayout> label;
+    float labelW = 0, labelH = 0;
+};
+
+struct IslandLine {
+    ComPtr<IDWriteTextLayout> layout;
+    D2D1_POINT_2F at{};
+    float w = 0, h = 0;
+    D2D1_COLOR_F color{};
+    bool shimmer = false;
+    // "you" lines of the open view sit in a bubble.
+    bool bubble = false;
+    D2D1_RECT_F bubbleBox{};
+};
+
+struct IslandLook {
+    IslandView view = IslandView::Hidden;
+    DivePhase phase = DivePhase::Off;
+    float w = 0, h = 0;
+    D2D1_POINT_2F orb{};
+    float orbR = 0;
+    bool micDot = false;
+    D2D1_POINT_2F micAt{};
+    std::wstring text1;
+    // Its buttons (a change cross-fades).
+    std::wstring sig;
+    int clock = -1;
+    std::vector<IslandLine> lines;
+    std::vector<IslandButton> buttons;
+    D2D1_RECT_F turnsBox{};
+    D2D1_RECT_F field{};
+    std::vector<IslandLine> turns;
+    float turnsH = 0;
+    bool fieldCue = false;
+    IslandLine cue;
+};
+
+// A spring toward `to` (semi-implicit Euler in steps of 8 ms at the most).
+struct IslandSpring {
+    float x = 0, v = 0, to = 0;
+    void Snap(float value) {
+        x = to = value;
+        v = 0;
+    }
+    bool Settled() const { return x == to && v == 0; }
+    void Step(float dt, float stiffness, float damping) {
+        while (dt > 0) {
+            const float h = std::min(dt, 0.008f);
+            const float a = -stiffness * (x - to) - damping * v;
+            v += a * h;
+            x += v * h;
+            dt -= h;
+        }
+        if (std::fabs(x - to) < 0.3f && std::fabs(v) < 3) {
+            Snap(to);
+        }
+    }
+};
+
+// A 32-bit top-down DIB for UpdateLayeredWindow, grown when needed.
+struct IslandSurface {
+    HDC dc = nullptr;
+    HBITMAP bitmap = nullptr;
+    HGDIOBJ old = nullptr;
+    SIZE dib{};
+
+    bool Ensure(SIZE need) {
+        if (dc && need.cx <= dib.cx && need.cy <= dib.cy) {
+            return true;
+        }
+        SIZE size{std::max(need.cx, dib.cx), std::max(need.cy, dib.cy)};
+        size.cx = std::max<LONG>(64, (size.cx + 63) / 64 * 64);
+        size.cy = std::max<LONG>(64, (size.cy + 63) / 64 * 64);
+        Release();
+        HDC screen = GetDC(nullptr);
+        dc = CreateCompatibleDC(screen);
+        ReleaseDC(nullptr, screen);
+        if (!dc) {
+            return false;
+        }
+        BITMAPINFO info{};
+        info.bmiHeader.biSize = sizeof(info.bmiHeader);
+        info.bmiHeader.biWidth = size.cx;
+        info.bmiHeader.biHeight = -size.cy;
+        info.bmiHeader.biPlanes = 1;
+        info.bmiHeader.biBitCount = 32;
+        info.bmiHeader.biCompression = BI_RGB;
+        void* bits = nullptr;
+        bitmap = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &bits, nullptr, 0);
+        if (!bitmap) {
+            DeleteDC(dc);
+            dc = nullptr;
+            return false;
+        }
+        old = SelectObject(dc, bitmap);
+        dib = size;
+        return true;
+    }
+    void Release() {
+        if (dc) {
+            if (old) {
+                SelectObject(dc, old);
+            }
+            DeleteDC(dc);
+        }
+        if (bitmap) {
+            DeleteObject(bitmap);
+        }
+        dc = nullptr;
+        bitmap = nullptr;
+        old = nullptr;
+        dib = {};
+    }
+};
+
+// The screen the pop-up shows on (the dictation bar's choice, without its
+// log line).
+HMONITOR IslandDisplay(const std::string& mode) {
+    POINT cursor{};
+    GetCursorPos(&cursor);
+    HMONITOR monitor = nullptr;
+    if (mode == "primary") {
+        monitor = MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY);
+    } else if (mode == "cursor") {
+        monitor = MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST);
+    } else if (mode != "focused" && !mode.empty()) {
+        monitor = DisplayByDevice(Utf8ToWide(mode));
+    }
+    if (!monitor) {
+        HWND window = GetForegroundWindow();
+        if (window) {
+            window = GetAncestor(window, GA_ROOT);
+        }
+        if (!IsAppWindow(window)) {
+            const HWND last = g_lastAppWindow;
+            window = IsWindow(last) && IsWindowVisible(last) && !IsIconic(last) ? last : nullptr;
+            WCHAR className[64] = L"";
+            if (const HWND fg = GetForegroundWindow()) {
+                GetClassName(fg, className, ARRAYSIZE(className));
+            }
+            if (!wcscmp(className, L"Progman") || !wcscmp(className, L"WorkerW")) {
+                window = nullptr;
+            }
+        }
+        if (window) {
+            monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONULL);
+        }
+        if (!monitor) {
+            monitor = MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST);
+        }
+    }
+    return monitor;
+}
+
+// Where he dragged it on each screen: "\\.\DISPLAY1=-120;\\.\DISPLAY2=40"
+// (DIPs from its usual place).
+std::vector<std::string> IslandOffsetEntries(const std::string& all) {
+    std::vector<std::string> entries;
+    size_t at = 0;
+    while (at <= all.size()) {
+        size_t end = all.find(';', at);
+        if (end == std::string::npos) {
+            end = all.size();
+        }
+        if (end > at) {
+            entries.push_back(all.substr(at, end - at));
+        }
+        at = end + 1;
+    }
+    return entries;
+}
+
+int IslandOffset(const std::string& all, const std::string& device) {
+    for (const std::string& entry : IslandOffsetEntries(all)) {
+        const size_t eq = entry.rfind('=');
+        if (eq != std::string::npos && eq == device.size() &&
+            entry.compare(0, eq, device) == 0) {
+            return std::clamp((int)strtol(entry.c_str() + eq + 1, nullptr, 10), -8000, 8000);
+        }
+    }
+    return 0;
+}
+
+std::string IslandWithOffset(const std::string& all, const std::string& device, int offset) {
+    std::vector<std::string> kept;
+    for (const std::string& entry : IslandOffsetEntries(all)) {
+        const size_t eq = entry.rfind('=');
+        if (eq == std::string::npos || (eq == device.size() && entry.compare(0, eq, device) == 0)) {
+            continue;
+        }
+        kept.push_back(entry);
+    }
+    if (offset) {
+        kept.push_back(device + "=" + std::to_string(offset));
+    }
+    auto join = [&] {
+        std::string out;
+        for (const std::string& entry : kept) {
+            if (!out.empty()) {
+                out += ";";
+            }
+            out += entry;
+        }
+        return out;
+    };
+    std::string out = join();
+    // (The setting holds 600 characters: the oldest screens go first.)
+    while (out.size() > 600 && kept.size() > 1) {
+        kept.erase(kept.begin());
+        out = join();
+    }
+    return out;
+}
+
+// A game, a film or a presentation fills the screen.
+bool IslandFullScreen() {
+    QUERY_USER_NOTIFICATION_STATE state{};
+    return SUCCEEDED(SHQueryUserNotificationState(&state)) &&
+           (state == QUNS_BUSY || state == QUNS_RUNNING_D3D_FULL_SCREEN ||
+            state == QUNS_PRESENTATION_MODE);
+}
+
+// Heard to done: he is using it.
+bool IslandActive(DivePhase phase) {
+    return phase == DivePhase::Heard || phase == DivePhase::Done || DiveBusyPhase(phase);
+}
+
+IslandTone IslandToneOf(DivePhase phase) {
+    switch (phase) {
+        case DivePhase::Asking:
+            return IslandTone::Amber;
+        case DivePhase::Done:
+            return IslandTone::Green;
+        case DivePhase::Paused:
+            return IslandTone::Grey;
+        case DivePhase::Error:
+            return IslandTone::Red;
+        default:
+            return IslandTone::Blue;
+    }
+}
+
+}  // namespace
+
+class Island {
+   public:
+    bool Create();
+    void Destroy();
+    // The mod's settings changed.
+    void Reload();
+    HWND Hwnd() const { return m_hwnd; }
+
+    static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
+    static LRESULT CALLBACK TypeProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
+    static LRESULT CALLBACK MarkProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
+
+   private:
+    struct CachedFormat {
+        float size;
+        DWRITE_FONT_WEIGHT weight;
+        bool icon;
+        bool wrap;
+        ComPtr<IDWriteTextFormat> format;
+    };
+
+    static LRESULT CALLBACK EditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR id,
+                                     DWORD_PTR data);
+    LRESULT Handle(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
+
+    // What it shows.
+    void OnState();
+    void OnPoint();
+    IslandView Want(ULONGLONG now) const;
+    void Rebuild();
+    IslandLook Make(IslandView view);
+    IslandLook MakeRest();
+    IslandLook MakeBar();
+    IslandLook MakeOpen();
+    void LayTurns(float width);
+    std::wstring Line1() const;
+    std::wstring AgentLabel() const;
+    std::wstring Name() const;
+    void RefreshAgent();
+    void HideIsland();
+    void FinishHide();
+
+    // Where.
+    void PickDisplay();
+    void Place();
+    D2D1_RECT_F ShapeAt(float w, float h) const;
+    bool InShape(POINT screen) const;
+    void UpdateBox();
+    void SaveOffset(int offset);
+
+    // Drawing.
+    bool Animate() const { return m_cfg.skydiveMotion && m_systemMotion; }
+    float Speed() const { return std::clamp(m_cfg.skydiveSpeed, 50, 200) / 100.0f; }
+    void StartFrames();
+    void Frame();
+    UINT NextInterval(ULONGLONG now) const;
+    void Render(ULONGLONG now);
+    void RenderMark(ULONGLONG now);
+    void DrawLook(const IslandLook& look, float w, float h, float alpha, bool current,
+                  ULONGLONG now);
+    void DrawButton(const IslandButton& b, float oy, float alpha, float hot);
+    void DrawOrb(float w, float h, ULONGLONG now);
+    void Arc(D2D1_POINT_2F c, float r, float startDeg, float sweepDeg, ID2D1Brush* brush,
+             float width);
+    void Glyph(PCWSTR glyph, D2D1_RECT_F box, float size, D2D1_COLOR_F color);
+    ID2D1SolidColorBrush* Solid(D2D1_COLOR_F color, float alpha = 1);
+    bool EnsureTarget();
+    void ResetTarget();
+    IDWriteTextFormat* Format(float size, DWRITE_FONT_WEIGHT weight, bool icon, bool wrap);
+    IslandLine Lay(const std::wstring& text, float size, DWRITE_FONT_WEIGHT weight, bool wrap,
+                   float maxW, int maxLines, D2D1_COLOR_F color);
+
+    // Input.
+    IslandHit HitAt(POINT client) const;
+    void OnMove(POINT client);
+    void OnDown(POINT client, bool doubleClick);
+    void OnUp(POINT client);
+    void EndDrag();
+    void Act(IslandHit hit);
+    void ShowMenu(POINT screen, bool agentsOnly);
+    void SetPass(bool on);
+    void Poll();
+    void Watch();
+    void OpenView();
+    void CloseView();
+    void OpenTypeBox();
+    void CloseTypeBox();
+    void PlaceTypeBox();
+    void SubmitTyped();
+
+    HWND m_hwnd = nullptr;
+    HWND m_mark = nullptr;
+    HWND m_type = nullptr;
+    HWND m_edit = nullptr;
+    HWND m_before = nullptr;
+    HFONT m_editFont = nullptr;
+    HBRUSH m_editBrush = nullptr;
+    RECT m_typeRect{};
+
+    ComPtr<ID2D1Factory> m_factory;
+    ComPtr<IDWriteFactory> m_dwrite;
+    ComPtr<ID2D1DCRenderTarget> m_target;
+    ComPtr<ID2D1SolidColorBrush> m_brush;
+    ComPtr<ID2D1LinearGradientBrush> m_rim;
+    ComPtr<ID2D1LinearGradientBrush> m_shimmer;
+    ComPtr<ID2D1LinearGradientBrush> m_band;
+    ComPtr<ID2D1LinearGradientBrush> m_tones[5];
+    ComPtr<ID2D1RadialGradientBrush> m_glow;
+    ComPtr<ID2D1StrokeStyle> m_round;
+    std::vector<CachedFormat> m_formats;
+    int m_formatsLanguage = -1;
+    std::wstring m_textFamily;
+    std::wstring m_iconFamily;
+    IslandSurface m_surface;
+    IslandSurface m_markSurface;
+    Glass m_glass;
+    Config m_cfg;
+    bool m_systemMotion = true;
+
+    // What Skydive is doing.
+    DiveState m_state;
+    bool m_haveState = false;
+    std::vector<DiveTurn> m_turns;
+    UINT64 m_turnsSeq = 0;
+    ULONGLONG m_phaseSince = 0;
+    std::wstring m_agentName;
+    std::wstring m_name;
+    bool m_nameNeeded = false;
+    bool m_open = false;
+    bool m_dismissed = false;
+    bool m_errorShut = false;
+    bool m_fullScreen = false;
+    bool m_pickDisplay = true;
+    bool m_watching = false;
+
+    // What it shows, and the look before (cross-fading out).
+    IslandLook m_look;
+    IslandLook m_old;
+    bool m_fading = false;
+    ULONGLONG m_fadeStart = 0;
+    IslandSpring m_w, m_h, m_ox, m_oy, m_or;
+    IslandTone m_toneFrom = IslandTone::Blue;
+    IslandTone m_toneTo = IslandTone::Blue;
+    ULONGLONG m_toneStart = 0;
+    // The open view's lines (laid out again when they change).
+    std::vector<IslandLine> m_turnLines;
+    float m_turnsH = 0;
+    UINT64 m_turnLinesSeq = (UINT64)-1;
+    float m_turnLinesW = 0;
+    int m_turnLinesLanguage = -1;
+    std::wstring m_turnLinesName;
+    bool m_turnLinesNameNeeded = false;
+    float m_scroll = 0;
+
+    // On screen.
+    bool m_visible = false;
+    bool m_hiding = false;
+    ULONGLONG m_appearStart = 0;
+    ULONGLONG m_hideStart = 0;
+    float m_dim = 1;
+    ULONGLONG m_restSince = 0;
+    float m_edgeHot = 0;
+    ULONGLONG m_edgeTick = 0;
+    ULONGLONG m_shakeStart = 0;
+    ULONGLONG m_tickStart = 0;
+    float m_level = 0;
+    ULONGLONG m_lastFrame = 0;
+    UINT m_interval = 0;
+    POINT m_pos{};
+    SIZE m_size{};
+    float m_dx = 0, m_dy = 0;
+
+    // Its place.
+    POINT m_monitorPoint{};
+    RECT m_work{};
+    float m_dpiScale = 1;
+    float m_u = 1;
+    bool m_top = true;
+    std::string m_device;
+    int m_offset = 0;
+    LONG m_dragDx = 0;
+
+    // The mouse.
+    bool m_hover = false;
+    bool m_tracking = false;
+    bool m_pass = false;
+    bool m_menuOpen = false;
+    bool m_dragging = false;
+    bool m_pollDown = true;
+    IslandHit m_hot = IslandHit::None;
+    ULONGLONG m_hotStart = 0;
+    IslandHit m_pressed = IslandHit::None;
+    POINT m_downAt{};
+
+    // The click marker.
+    DivePoint m_point;
+    bool m_pointOn = false;
+    ULONGLONG m_pointStart = 0;
+    float m_pointScale = 1;
+    IslandLine m_pointLine;
+};
+
+bool Island::Create() {
+    HRESULT hr = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, m_factory.GetAddressOf());
+    if (FAILED(hr)) {
+        Log(L"Skydive pop-up: Direct2D not available: 0x%08X", (unsigned)hr);
+        return false;
+    }
+    hr = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
+                             (IUnknown**)m_dwrite.GetAddressOf());
+    if (FAILED(hr)) {
+        Log(L"Skydive pop-up: DirectWrite not available: 0x%08X", (unsigned)hr);
+        return false;
+    }
+    m_cfg = CurrentConfig();
+    ComPtr<IDWriteFontCollection> fonts;
+    m_dwrite->GetSystemFontCollection(fonts.GetAddressOf(), FALSE);
+    auto pick = [&](std::initializer_list<PCWSTR> families) {
+        for (PCWSTR family : families) {
+            UINT32 index;
+            BOOL exists = FALSE;
+            if (fonts && SUCCEEDED(fonts->FindFamilyName(family, &index, &exists)) && exists) {
+                return std::wstring(family);
+            }
+        }
+        return std::wstring(L"Segoe UI");
+    };
+    const std::wstring chosen = Utf8ToWide(m_cfg.fontFamily);
+    m_textFamily = pick({chosen.c_str(), L"FiraCode Nerd Font", L"FiraCode Nerd Font Mono",
+                         L"Segoe UI"});
+    m_iconFamily = pick({L"Segoe Fluent Icons", L"Segoe MDL2 Assets"});
+    BOOL animation = TRUE;
+    SystemParametersInfo(SPI_GETCLIENTAREAANIMATION, 0, &animation, 0);
+    m_systemMotion = animation != FALSE;
+    m_factory->CreateStrokeStyle(
+        D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND,
+                                    D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND),
+        nullptr, 0, m_round.GetAddressOf());
+
+    m_hwnd = CreateWindowEx(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+                            kIslandClass, L"Seamless Dictate Skydive", WS_POPUP, 0, 0, 1, 1,
+                            nullptr, nullptr, g_module, this);
+    if (!m_hwnd) {
+        Log(L"Skydive pop-up: CreateWindowEx failed: %u", GetLastError());
+        return false;
+    }
+    // The click marker: the mouse always goes through it.
+    m_mark = CreateWindowEx(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW |
+                                WS_EX_NOACTIVATE,
+                            kIslandMarkClass, L"", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr,
+                            g_module, nullptr);
+    g_islandWnd = m_hwnd;
+    RefreshAgent();
+    // (Skydive may be on already: it starts with the mod.)
+    OnState();
+    return true;
+}
+
+void Island::Destroy() {
+    g_islandWnd = nullptr;
+    CloseTypeBox();
+    if (m_hwnd) {
+        KillTimer(m_hwnd, kIslandFrameTimer);
+        KillTimer(m_hwnd, kIslandWatchTimer);
+        KillTimer(m_hwnd, kIslandClickTimer);
+        KillTimer(m_hwnd, kIslandPollTimer);
+        KillTimer(m_hwnd, kIslandPassTimer);
+        DestroyWindow(m_hwnd);
+        m_hwnd = nullptr;
+    }
+    if (m_mark) {
+        DestroyWindow(m_mark);
+        m_mark = nullptr;
+    }
+    m_glass.Destroy();
+    m_surface.Release();
+    m_markSurface.Release();
+    m_look = IslandLook();
+    m_old = IslandLook();
+    m_turnLines.clear();
+    m_pointLine = IslandLine();
+    m_formats.clear();
+    ResetTarget();
+    m_round.Reset();
+    m_dwrite.Reset();
+    m_factory.Reset();
+    if (m_editBrush) {
+        DeleteObject(m_editBrush);
+        m_editBrush = nullptr;
+    }
+    m_visible = false;
+    g_islandBox = IslandBox();
+}
+
+void Island::Reload() {
+    if (!m_hwnd) {
+        return;
+    }
+    const std::string display = m_cfg.skydiveDisplay;
+    m_cfg = CurrentConfig();
+    if (m_cfg.skydiveDisplay != display) {
+        m_pickDisplay = true;
+    }
+    if (m_visible && !m_hiding) {
+        if (m_pickDisplay) {
+            PickDisplay();
+        }
+        Place();
+    }
+    RefreshAgent();
+    Rebuild();
+    StartFrames();
+}
+
+LRESULT CALLBACK Island::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    Island* self;
+    if (msg == WM_NCCREATE) {
+        self = (Island*)((CREATESTRUCT*)lp)->lpCreateParams;
+        SetWindowLongPtr(hwnd, GWLP_USERDATA, (LONG_PTR)self);
+        self->m_hwnd = hwnd;
+    } else {
+        self = (Island*)GetWindowLongPtr(hwnd, GWLP_USERDATA);
+    }
+    return self ? self->Handle(hwnd, msg, wp, lp) : DefWindowProc(hwnd, msg, wp, lp);
+}
+
+LRESULT CALLBACK Island::MarkProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+        case WM_NCHITTEST:
+            return HTTRANSPARENT;
+        case WM_MOUSEACTIVATE:
+            return MA_NOACTIVATE;
+        case WM_DPICHANGED:
+        case WM_CLOSE:
+            return 0;
+    }
+    return DefWindowProc(hwnd, msg, wp, lp);
+}
+
+LRESULT Island::Handle(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+        case WM_APP_ISLAND:
+            OnState();
+            return 0;
+        case WM_APP_ISLAND_POINT:
+            OnPoint();
+            return 0;
+        case WM_TIMER:
+            if (wp == kIslandFrameTimer) {
+                Frame();
+            } else if (wp == kIslandWatchTimer) {
+                Watch();
+            } else if (wp == kIslandClickTimer) {
+                KillTimer(hwnd, kIslandClickTimer);
+                Act(IslandHit::Body);
+            } else if (wp == kIslandPollTimer) {
+                Poll();
+            } else if (wp == kIslandPassTimer) {
+                POINT pt{};
+                GetCursorPos(&pt);
+                const RECT window{m_pos.x, m_pos.y, m_pos.x + m_size.cx, m_pos.y + m_size.cy};
+                if (!m_visible || InShape(pt) || !PtInRect(&window, pt)) {
+                    SetPass(false);
+                }
+            }
+            return 0;
+        case WM_NCHITTEST: {
+            const POINT pt{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
+            if (!m_visible || m_hiding || !InShape(pt)) {
+                // Its shadow: the mouse goes through to what is under it.
+                SetPass(true);
+                return HTTRANSPARENT;
+            }
+            return HTCLIENT;
+        }
+        case WM_MOUSEACTIVATE:
+            return MA_NOACTIVATE;
+        case WM_MOUSEMOVE:
+            OnMove({GET_X_LPARAM(lp), GET_Y_LPARAM(lp)});
+            return 0;
+        case WM_MOUSELEAVE:
+            m_tracking = false;
+            if (!m_dragging && GetCapture() != hwnd) {
+                m_hover = false;
+                m_hot = IslandHit::None;
+                m_restSince = GetTickCount64();
+                Rebuild();
+                StartFrames();
+            }
+            return 0;
+        case WM_LBUTTONDOWN:
+            OnDown({GET_X_LPARAM(lp), GET_Y_LPARAM(lp)}, false);
+            return 0;
+        case WM_LBUTTONDBLCLK:
+            OnDown({GET_X_LPARAM(lp), GET_Y_LPARAM(lp)}, true);
+            return 0;
+        case WM_LBUTTONUP:
+            OnUp({GET_X_LPARAM(lp), GET_Y_LPARAM(lp)});
+            return 0;
+        case WM_CAPTURECHANGED:
+            if (m_dragging && (HWND)lp != hwnd) {
+                EndDrag();
+            }
+            m_pressed = IslandHit::None;
+            return 0;
+        case WM_RBUTTONUP: {
+            POINT pt{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
+            ClientToScreen(hwnd, &pt);
+            ShowMenu(pt, false);
+            return 0;
+        }
+        case WM_MOUSEWHEEL:
+            if (m_look.view == IslandView::Open) {
+                const float box = m_look.turnsBox.bottom - m_look.turnsBox.top;
+                m_scroll = std::clamp(m_scroll + GET_WHEEL_DELTA_WPARAM(wp) / 120.0f * 40, 0.0f,
+                                      std::max(0.0f, m_turnsH - box));
+                StartFrames();
+            }
+            return 0;
+        case WM_DISPLAYCHANGE:
+            if (m_visible && !m_hiding) {
+                PickDisplay();
+                Place();
+                UpdateBox();
+                StartFrames();
+            }
+            return 0;
+        case WM_SETTINGCHANGE:
+            if (wp == SPI_SETWORKAREA && m_visible && !m_hiding) {
+                Place();
+                UpdateBox();
+                StartFrames();
+            } else if (wp == SPI_SETCLIENTAREAANIMATION) {
+                BOOL animation = TRUE;
+                SystemParametersInfo(SPI_GETCLIENTAREAANIMATION, 0, &animation, 0);
+                m_systemMotion = animation != FALSE;
+            }
+            return 0;
+        case WM_DPICHANGED:
+            // Its size comes from its screen's scale (Place).
+            return 0;
+        case WM_CLOSE:
+            // Only the mod destroys it.
+            return 0;
+        case WM_DESTROY:
+            KillTimer(hwnd, kIslandFrameTimer);
+            m_interval = 0;
+            if (g_islandWnd == hwnd) {
+                g_islandWnd = nullptr;
+            }
+            return 0;
+    }
+    return DefWindowProc(hwnd, msg, wp, lp);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// What it shows
+
+void Island::OnState() {
+    const ULONGLONG now = GetTickCount64();
+    DiveState s = DiveCurrent();
+    UINT64 seq = 0;
+    std::vector<DiveTurn> turns = DiveTurns(&seq);
+    const bool turnsChanged = seq != m_turnsSeq;
+    if (turnsChanged) {
+        m_turns = std::move(turns);
+        m_turnsSeq = seq;
+        m_scroll = 0;
+    }
+    const DiveState& old = m_state;
+    // (Most states only move the level: nothing to lay out again.)
+    const bool same = m_haveState && s.phase == old.phase && s.text == old.text &&
+                      s.agent == old.agent && s.problem == old.problem &&
+                      s.ended == old.ended && s.missing == old.missing &&
+                      s.progress == old.progress && s.queue == old.queue &&
+                      s.confirmSeconds == old.confirmSeconds && s.name == old.name &&
+                      s.askSince == old.askSince;
+    bool refresh = false;
+    if (s.phase != old.phase || !m_haveState) {
+        m_phaseSince = now;
+        if (s.phase == DivePhase::Error) {
+            m_shakeStart = now;
+            m_errorShut = false;
+            m_open = false;
+        }
+        if (s.phase == DivePhase::Done) {
+            m_tickStart = now;
+        }
+        if (IslandActive(s.phase)) {
+            m_dismissed = false;
+        }
+        if (s.phase == DivePhase::Off) {
+            m_open = false;
+            m_dismissed = false;
+        }
+        if (s.phase == DivePhase::Heard || s.phase == DivePhase::Starting ||
+            old.phase == DivePhase::Off) {
+            m_pickDisplay = true;
+        }
+        refresh = s.phase == DivePhase::Listening || s.phase == DivePhase::Starting;
+    }
+    if (!s.agent.empty() && s.agent != old.agent) {
+        m_agentName = s.agent;
+    }
+    m_state = std::move(s);
+    m_haveState = true;
+    if (m_hwnd && m_state.phase != DivePhase::Off && !m_watching) {
+        SetTimer(m_hwnd, kIslandWatchTimer, 2000, nullptr);
+        m_watching = true;
+    }
+    if (refresh) {
+        RefreshAgent();
+    }
+    if (same && !turnsChanged) {
+        if (m_visible) {
+            StartFrames();
+        }
+        return;
+    }
+    Rebuild();
+}
+
+void Island::OnPoint() {
+    AcquireSRWLockShared(&g_diveLock);
+    DivePoint point = g_divePoint;
+    ReleaseSRWLockShared(&g_diveLock);
+    m_point = std::move(point);
+    m_pointStart = GetTickCount64();
+    m_pointOn = m_point.ms > 0 && m_mark;
+    m_pointLine = IslandLine();
+    if (!m_pointOn) {
+        if (m_mark) {
+            ShowWindow(m_mark, SW_HIDE);
+        }
+        return;
+    }
+    UINT dpiX = 96, dpiY = 96;
+    const HMONITOR monitor = MonitorFromPoint(m_point.at, MONITOR_DEFAULTTONEAREST);
+    if (FAILED(GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpiX, &dpiY))) {
+        dpiX = 96;
+    }
+    m_pointScale = dpiX / 96.0f;
+    if (!m_point.label.empty()) {
+        m_pointLine = Lay(m_point.label, 12.5f, DWRITE_FONT_WEIGHT_MEDIUM, false, 260, 1,
+                          Rgba(0xCDD6F4));
+    }
+    StartFrames();
+}
+
+IslandView Island::Want(ULONGLONG now) const {
+    const DiveState& s = m_state;
+    const std::string& show = m_cfg.skydiveShow;
+    switch (s.phase) {
+        case DivePhase::Off:
+            return IslandView::Hidden;
+        case DivePhase::Error:
+            // (Errors show whatever the setting: he has to know.)
+            if (m_errorShut || (s.ended && now - m_phaseSince > 9000 && !m_hover)) {
+                return IslandView::Hidden;
+            }
+            return IslandView::Bar;
+        case DivePhase::Starting:
+        case DivePhase::Downloading:
+            return show == "never" || m_fullScreen ? IslandView::Hidden : IslandView::Bar;
+        case DivePhase::Listening:
+        case DivePhase::Paused:
+            if (m_open && show != "never") {
+                return IslandView::Open;
+            }
+            if (show != "always" || m_dismissed || m_fullScreen) {
+                return IslandView::Hidden;
+            }
+            return s.phase == DivePhase::Listening ? IslandView::Rest : IslandView::Bar;
+        default:
+            // Heard to done: shown over full-screen apps too.
+            if (show == "never") {
+                return IslandView::Hidden;
+            }
+            return m_open ? IslandView::Open : IslandView::Bar;
+    }
+}
+
+void Island::Rebuild() {
+    if (!m_hwnd) {
+        return;
+    }
+    const ULONGLONG now = GetTickCount64();
+    const IslandView view = Want(now);
+    if (view == IslandView::Hidden) {
+        HideIsland();
+        return;
+    }
+    const bool showing = !m_visible || m_hiding;
+    if (showing || m_pickDisplay) {
+        const POINT before = m_monitorPoint;
+        if (m_pickDisplay || !m_visible) {
+            PickDisplay();
+        }
+        Place();
+        if (!showing && (before.x != m_monitorPoint.x || before.y != m_monitorPoint.y)) {
+            // Another screen: it arrives there afresh.
+            m_appearStart = now;
+            m_fading = false;
+            m_look = IslandLook();
+        }
+    }
+    IslandLook look = Make(view);
+    const bool fresh = showing || m_look.view == IslandView::Hidden;
+    const bool change =
+        m_look.view != look.view || m_look.phase != look.phase || m_look.sig != look.sig ||
+        (m_look.text1 != look.text1 &&
+         look.text1.compare(0, m_look.text1.size(), m_look.text1) != 0);
+    if (!fresh && change && Animate()) {
+        m_old = std::move(m_look);
+        m_fading = true;
+        m_fadeStart = now;
+    }
+    const IslandTone tone = IslandToneOf(look.phase);
+    if (fresh) {
+        m_toneFrom = m_toneTo = tone;
+        m_toneStart = 0;
+    } else if (tone != m_toneTo) {
+        m_toneFrom = m_toneTo;
+        m_toneTo = tone;
+        m_toneStart = now;
+    }
+    if (look.view != m_look.view || m_hover) {
+        m_restSince = now;
+    }
+    m_look = std::move(look);
+    m_w.to = m_look.w;
+    m_h.to = m_look.h;
+    m_ox.to = m_look.orb.x;
+    m_oy.to = m_top ? m_look.orb.y : m_look.h - m_look.orb.y;
+    m_or.to = m_look.orbR;
+    if (fresh || !Animate() || m_cfg.skydiveMotionStyle == "fade") {
+        for (IslandSpring* spring : {&m_w, &m_h, &m_ox, &m_oy, &m_or}) {
+            spring->Snap(spring->to);
+        }
+    }
+    if (showing) {
+        m_visible = true;
+        m_hiding = false;
+        m_appearStart = now;
+        m_restSince = now;
+        m_dim = 1;
+        m_lastFrame = 0;
+    }
+    if (m_look.view != IslandView::Open) {
+        CloseTypeBox();
+        if (m_hwnd) {
+            KillTimer(m_hwnd, kIslandPollTimer);
+        }
+    }
+    UpdateBox();
+    StartFrames();
+}
+
+IslandLook Island::Make(IslandView view) {
+    switch (view) {
+        case IslandView::Rest:
+            return MakeRest();
+        case IslandView::Open:
+            return MakeOpen();
+        default:
+            return MakeBar();
+    }
+}
+
+std::wstring Island::Name() const {
+    if (!m_state.name.empty()) {
+        return m_state.name;
+    }
+    return m_name.empty() ? std::wstring(L"Hey Skydive") : m_name;
+}
+
+std::wstring Island::AgentLabel() const {
+    return m_agentName.empty() ? m_state.agent : m_agentName;
+}
+
+void Island::RefreshAgent() {
+    const Json settings = DiveReadSettings();
+    std::string id = DiveText(settings, "agent");
+    if (id.empty()) {
+        id = "opencode-free";
+    }
+    m_name = DiveFirstName(settings);
+    m_nameNeeded = DiveBool(settings, "name_needed");
+    std::wstring name;
+    const Json agents = DiveReadJson(L"agents.json");
+    if (const Json* list = agents.Get("agents"); list && list->type == Json::Type::Array) {
+        for (const Json& item : list->items) {
+            if (DiveText(item, "id") == id) {
+                name = Utf8ToWide(DiveText(item, "name"));
+                break;
+            }
+        }
+    }
+    m_agentName = name.empty() ? Utf8ToWide(id) : name;
+}
+
+// The first line of the bar for the state.
+std::wstring Island::Line1() const {
+    const DiveState& s = m_state;
+    switch (s.phase) {
+        case DivePhase::Starting:
+            return s.text.empty() ? T(L"Starting Skydive", L"Iniciando o Skydive") : s.text;
+        case DivePhase::Downloading:
+            return s.text.empty() ? T(L"Getting the speech files", L"Baixando os arquivos de fala")
+                                  : s.text;
+        case DivePhase::Listening:
+            return m_nameNeeded
+                       ? Printf(T(L"Say \u201C%s\u201D", L"Diga \u201C%s\u201D"), Name().c_str())
+                       : std::wstring(T(L"Just speak", L"Pode falar"));
+        case DivePhase::Heard:
+            return T(L"Listening", L"Ouvindo");
+        case DivePhase::Thinking:
+            return s.text.empty() ? std::wstring(T(L"Thinking", L"Pensando"))
+                                  : L"\u201C" + s.text + L"\u201D";
+        case DivePhase::Working:
+            return s.text.empty() ? T(L"Working", L"Trabalhando") : s.text;
+        case DivePhase::Asking:
+            return s.text.empty() ? T(L"Can I go ahead?", L"Posso continuar?") : s.text;
+        case DivePhase::Speaking:
+            return s.text.empty() || !m_cfg.skydiveWords ? T(L"Speaking", L"Falando") : s.text;
+        case DivePhase::Done:
+            return s.text.empty() ? T(L"Done", L"Pronto") : s.text;
+        case DivePhase::Paused:
+            return s.text.empty() ? T(L"Microphone off", L"Microfone desligado") : s.text;
+        case DivePhase::Error:
+            if (s.missing) {
+                return DiveMissingText();
+            }
+            if (!s.text.empty()) {
+                return s.text;
+            }
+            return s.problem.empty() ? T(L"Something went wrong", L"Algo deu errado")
+                                     : s.problem;
+        default:
+            return std::wstring();
+    }
+}
+
+IslandLook Island::MakeRest() {
+    IslandLook k;
+    k.view = IslandView::Rest;
+    k.phase = m_state.phase;
+    if (!m_hover) {
+        // The tiny pill: the orb and a dot for the microphone.
+        k.w = 54;
+        k.h = 32;
+        k.orb = {17, 16};
+        k.orbR = 9;
+        k.micDot = true;
+        k.micAt = {39, 16};
+        k.sig = L"rest";
+    } else {
+        k.h = 40;
+        k.orb = {20, 20};
+        k.orbR = 10;
+        IslandLine name = Lay(AgentLabel(), 12.5f, DWRITE_FONT_WEIGHT_NORMAL, false, 160, 1,
+                              Rgba(0xA6ADC8));
+        float x = 40;
+        if (name.layout) {
+            name.at = {x, (k.h - name.h) / 2};
+            x += name.w + 10;
+            k.lines.push_back(std::move(name));
+        }
+        const IslandHit hits[] = {IslandHit::Mute, IslandHit::Settings, IslandHit::Close};
+        const PCWSTR icons[] = {g_dive.Muted() ? kIslandGlyphMicOff : kIslandGlyphMic,
+                                kIslandGlyphSettings, kIslandGlyphClose};
+        for (int i = 0; i < 3; i++) {
+            IslandButton b;
+            b.hit = hits[i];
+            b.icon = icons[i];
+            b.box = D2D1::RectF(x, 6, x + 28, 34);
+            k.buttons.push_back(std::move(b));
+            x += 28 + 6;
+        }
+        k.w = x - 6 + 8;
+        k.sig = g_dive.Muted() ? L"rest-hover-muted" : L"rest-hover";
+    }
+    // A click anywhere else on it: as if he said its name.
+    IslandButton body;
+    body.hit = IslandHit::Body;
+    body.kind = IslandButton::Area;
+    body.box = D2D1::RectF(0, 0, k.w, k.h);
+    k.buttons.push_back(std::move(body));
+    return k;
+}
+
+IslandLook Island::MakeBar() {
+    const DiveState& s = m_state;
+    IslandLook k;
+    k.view = IslandView::Bar;
+    k.phase = s.phase;
+    const bool compact = s.phase == DivePhase::Paused;
+    const D2D1_COLOR_F text = Rgba(0xCDD6F4);
+    const D2D1_COLOR_F text2 = Rgba(0xA6ADC8);
+    k.text1 = Line1();
+    std::wstring line2;
+    int maxLines = 2;
+    bool shimmer = false;
+    bool textOpens = false;
+    std::vector<IslandButton> right;
+    auto round = [&](IslandHit hit, PCWSTR icon, float size = 30) {
+        IslandButton b;
+        b.hit = hit;
+        b.icon = icon;
+        b.box = D2D1::RectF(0, 0, size, size);
+        right.push_back(std::move(b));
+    };
+    auto pill = [&](IslandHit hit, PCWSTR label, bool primary) {
+        IslandButton b;
+        b.hit = hit;
+        b.kind = IslandButton::Pill;
+        b.primary = primary;
+        IslandLine l = Lay(label, 13, DWRITE_FONT_WEIGHT_SEMI_BOLD, false, 120, 1, text);
+        b.label = l.layout;
+        b.labelW = l.w;
+        b.labelH = l.h;
+        b.box = D2D1::RectF(0, 0, std::max(58.0f, l.w + 28), 30);
+        right.push_back(std::move(b));
+    };
+    switch (s.phase) {
+        case DivePhase::Starting:
+            maxLines = 1;
+            break;
+        case DivePhase::Downloading:
+            maxLines = 1;
+            line2 = Printf(L"%d%%", std::clamp(s.progress, 0, 100));
+            break;
+        case DivePhase::Heard:
+            maxLines = 1;
+            break;
+        case DivePhase::Thinking:
+            shimmer = true;
+            textOpens = true;
+            round(IslandHit::Arrow, kIslandGlyphDown);
+            break;
+        case DivePhase::Working: {
+            textOpens = true;
+            const ULONGLONG since = s.busySince ? s.busySince : m_phaseSince;
+            const int seconds = (int)((GetTickCount64() - since) / 1000);
+            k.clock = seconds;
+            line2 = AgentLabel();
+            if (!line2.empty()) {
+                line2 += L" \u00B7 ";
+            }
+            line2 += Printf(L"%d:%02d", seconds / 60, seconds % 60);
+            if (s.queue > 0) {
+                line2 += Printf(T(L" \u00B7 %d waiting", L" \u00B7 %d na fila"), s.queue);
+            }
+            round(IslandHit::Stop, kIslandGlyphStop);
+            round(IslandHit::Arrow, kIslandGlyphDown);
+            break;
+        }
+        case DivePhase::Asking:
+            maxLines = 3;
+            textOpens = true;
+            pill(IslandHit::Yes, T(L"Yes", L"Sim"), true);
+            pill(IslandHit::No, T(L"No", L"Não"), false);
+            break;
+        case DivePhase::Speaking:
+            maxLines = 3;
+            textOpens = true;
+            round(IslandHit::Stop, kIslandGlyphStop);
+            round(IslandHit::Arrow, kIslandGlyphDown);
+            break;
+        case DivePhase::Done:
+            maxLines = 3;
+            textOpens = true;
+            round(IslandHit::Arrow, kIslandGlyphDown);
+            break;
+        case DivePhase::Paused:
+            maxLines = 1;
+            if (g_dive.Muted()) {
+                round(IslandHit::Mute, kIslandGlyphMic, 28);
+            }
+            break;
+        case DivePhase::Error:
+            maxLines = 2;
+            if (s.ended) {
+                round(IslandHit::Close, kIslandGlyphClose);
+            }
+            break;
+        default:
+            maxLines = 1;
+            break;
+    }
+    float rightW = 0;
+    for (const IslandButton& b : right) {
+        rightW += (b.box.right - b.box.left) + (rightW > 0 ? 6 : 0);
+    }
+    const float maxW = maxLines >= 3 ? 480.0f : 460.0f;
+    const float textX = compact ? 46.0f : 54.0f;
+    const float tail = right.empty() ? 18.0f : 14 + rightW + 14;
+    const float avail = maxW - textX - tail;
+    IslandLine l1 = Lay(k.text1, 14, DWRITE_FONT_WEIGHT_MEDIUM, maxLines > 1, avail, maxLines,
+                        shimmer ? text2 : text);
+    l1.shimmer = shimmer;
+    IslandLine l2;
+    if (!line2.empty()) {
+        l2 = Lay(line2, 12.5f, DWRITE_FONT_WEIGHT_NORMAL, false, avail, 1, text2);
+    }
+    const float textW = std::max(l1.w, l2.w);
+    const float block = l1.h + (l2.layout ? 3 + l2.h : 0);
+    k.w = std::clamp(textX + textW + tail, compact ? 220.0f : 300.0f, maxW);
+    k.h = compact ? std::max(44.0f, block + 20) : std::max(56.0f, block + 26);
+    const float top = (k.h - block) / 2;
+    k.orb = {compact ? 22.0f : 28.0f, k.h / 2};
+    k.orbR = compact ? 12.0f : 14.0f;
+    if (l1.layout) {
+        l1.at = {textX, top};
+        k.lines.push_back(l1);
+    }
+    if (l2.layout) {
+        l2.at = {textX, top + l1.h + 3};
+        k.lines.push_back(l2);
+    }
+    float x = k.w - 14;
+    for (auto it = right.rbegin(); it != right.rend(); ++it) {
+        const float bw = it->box.right - it->box.left;
+        const float bh = it->box.bottom - it->box.top;
+        x -= bw;
+        it->box = D2D1::RectF(x, k.h / 2 - bh / 2, x + bw, k.h / 2 + bh / 2);
+        x -= 6;
+    }
+    k.sig = Printf(L"bar%d", (int)s.phase);
+    for (IslandButton& b : right) {
+        k.sig += Printf(L":%d", (int)b.hit);
+        k.buttons.push_back(std::move(b));
+    }
+    if (textOpens) {
+        IslandButton area;
+        area.hit = IslandHit::Text;
+        area.kind = IslandButton::Area;
+        area.box = D2D1::RectF(0, 0, textX + textW + 6, k.h);
+        k.buttons.push_back(std::move(area));
+    }
+    if (s.phase == DivePhase::Error && s.missing) {
+        IslandButton area;
+        area.hit = IslandHit::Error;
+        area.kind = IslandButton::Area;
+        area.box = D2D1::RectF(0, 0, k.w, k.h);
+        k.buttons.push_back(std::move(area));
+    }
+    return k;
+}
+
+void Island::LayTurns(float width) {
+    const std::wstring name = Name();
+    if (m_turnLinesSeq == m_turnsSeq && m_turnLinesW == width &&
+        m_turnLinesLanguage == g_uiLanguage && m_turnLinesName == name &&
+        m_turnLinesNameNeeded == m_nameNeeded) {
+        return;
+    }
+    m_turnLinesSeq = m_turnsSeq;
+    m_turnLinesW = width;
+    m_turnLinesLanguage = g_uiLanguage;
+    m_turnLinesName = name;
+    m_turnLinesNameNeeded = m_nameNeeded;
+    m_turnLines.clear();
+    const D2D1_COLOR_F text = Rgba(0xCDD6F4);
+    const D2D1_COLOR_F text2 = Rgba(0xA6ADC8);
+    float y = 0;
+    for (const DiveTurn& turn : m_turns) {
+        if (turn.text.empty()) {
+            continue;
+        }
+        if (turn.role == "you") {
+            IslandLine l = Lay(turn.text, 13.5f, DWRITE_FONT_WEIGHT_NORMAL, true, 336, 0, text);
+            if (!l.layout) {
+                continue;
+            }
+            const float bw = l.w + 24;
+            const float bh = l.h + 16;
+            l.bubble = true;
+            l.bubbleBox = D2D1::RectF(width - bw, y, width, y + bh);
+            l.at = {width - bw + 12, y + 8};
+            m_turnLines.push_back(std::move(l));
+            y += bh + 10;
+        } else {
+            const bool agent = turn.role == "agent";
+            const std::wstring shown = turn.role == "step" ? L"\u203A " + turn.text : turn.text;
+            IslandLine l = Lay(shown, agent ? 13.5f : 12.5f, DWRITE_FONT_WEIGHT_NORMAL, true, width,
+                               0, agent ? text : text2);
+            if (!l.layout) {
+                continue;
+            }
+            l.at = {0, y};
+            y += l.h + 10;
+            m_turnLines.push_back(std::move(l));
+        }
+    }
+    if (m_turnLines.empty()) {
+        const std::wstring empty =
+            m_nameNeeded ? Printf(T(L"Say \u201C%s\u201D or type below.",
+                                    L"Diga \u201C%s\u201D ou digite abaixo."),
+                                  name.c_str())
+                         : std::wstring(T(L"Speak or type below.",
+                                          L"Fale ou digite abaixo."));
+        IslandLine l = Lay(empty, 13, DWRITE_FONT_WEIGHT_NORMAL, true, width, 2, text2);
+        if (l.layout) {
+            l.at = {(width - l.w) / 2, 0};
+            y = l.h + 10;
+            m_turnLines.push_back(std::move(l));
+        }
+    }
+    m_turnsH = std::max(0.0f, y - 10);
+}
+
+IslandLook Island::MakeOpen() {
+    const DiveState& s = m_state;
+    IslandLook k;
+    k.view = IslandView::Open;
+    k.phase = s.phase;
+    k.w = 520;
+    k.h = 420;
+    k.orb = {28, 28};
+    k.orbR = 12;
+    const D2D1_COLOR_F text = Rgba(0xCDD6F4);
+    const D2D1_COLOR_F text2 = Rgba(0xA6ADC8);
+    k.text1 = Line1();
+    // The header's buttons, from the right.
+    std::vector<IslandButton> right;
+    auto round = [&](IslandHit hit, PCWSTR icon) {
+        IslandButton b;
+        b.hit = hit;
+        b.icon = icon;
+        b.box = D2D1::RectF(0, 0, 30, 30);
+        right.push_back(std::move(b));
+    };
+    auto pill = [&](IslandHit hit, const std::wstring& label, bool primary, PCWSTR icon) {
+        IslandButton b;
+        b.hit = hit;
+        b.kind = IslandButton::Pill;
+        b.primary = primary;
+        b.icon = icon;
+        IslandLine l = Lay(label, icon ? 12.5f : 13, icon ? DWRITE_FONT_WEIGHT_NORMAL
+                                                          : DWRITE_FONT_WEIGHT_SEMI_BOLD,
+                           false, 150, 1, text);
+        b.label = l.layout;
+        b.labelW = l.w;
+        b.labelH = l.h;
+        const float w = icon ? 12 + l.w + 6 + 12 + 10 : std::max(58.0f, l.w + 28);
+        b.box = D2D1::RectF(0, 0, w, 30);
+        right.push_back(std::move(b));
+    };
+    round(IslandHit::Shut, kIslandGlyphUp);
+    round(IslandHit::NewChat, kIslandGlyphAdd);
+    if (s.phase == DivePhase::Working || s.phase == DivePhase::Speaking) {
+        round(IslandHit::Stop, kIslandGlyphStop);
+    }
+    if (s.phase == DivePhase::Asking) {
+        pill(IslandHit::No, T(L"No", L"Não"), false, nullptr);
+        pill(IslandHit::Yes, T(L"Yes", L"Sim"), true, nullptr);
+    } else {
+        const std::wstring agent = AgentLabel();
+        pill(IslandHit::Agent, agent.empty() ? std::wstring(T(L"Agent", L"Agente")) : agent, false,
+             kIslandGlyphDown);
+    }
+    float x = k.w - 14;
+    for (IslandButton& b : right) {
+        const float bw = b.box.right - b.box.left;
+        x -= bw;
+        b.box = D2D1::RectF(x, 28 - 15, x + bw, 28 + 15);
+        x -= 6;
+    }
+    const float titleW = std::max(40.0f, x - 8 - 50);
+    IslandLine title = Lay(k.text1, 14, DWRITE_FONT_WEIGHT_MEDIUM, false, titleW, 1,
+                           s.phase == DivePhase::Thinking ? text2 : text);
+    title.shimmer = s.phase == DivePhase::Thinking;
+    if (title.layout) {
+        title.at = {50, 28 - title.h / 2};
+        k.lines.push_back(std::move(title));
+    }
+    k.sig = Printf(L"open%d", (int)s.phase);
+    for (IslandButton& b : right) {
+        k.sig += Printf(L":%d", (int)b.hit);
+        k.buttons.push_back(std::move(b));
+    }
+    k.turnsBox = D2D1::RectF(16, 64, k.w - 16, k.h - 64);
+    k.field = D2D1::RectF(16, k.h - 52, k.w - 16, k.h - 12);
+    LayTurns(k.turnsBox.right - k.turnsBox.left);
+    k.turns = m_turnLines;
+    k.turnsH = m_turnsH;
+    k.cue = Lay(T(L"Type instead", L"Digite em vez de falar"), 13, DWRITE_FONT_WEIGHT_NORMAL, false,
+                k.field.right - k.field.left - 60, 1, text2);
+    k.cue.at = {k.field.left + 40, (k.field.top + k.field.bottom) / 2 - k.cue.h / 2};
+    k.fieldCue = true;
+    IslandButton field;
+    field.hit = IslandHit::Field;
+    field.kind = IslandButton::Area;
+    field.box = k.field;
+    k.buttons.push_back(std::move(field));
+    return k;
+}
+
+void Island::HideIsland() {
+    CloseTypeBox();
+    if (m_hwnd) {
+        KillTimer(m_hwnd, kIslandPollTimer);
+    }
+    if (!m_visible) {
+        UpdateBox();
+        return;
+    }
+    if (!m_hiding) {
+        m_hiding = true;
+        m_hideStart = GetTickCount64();
+    }
+    UpdateBox();
+    if (!Animate()) {
+        FinishHide();
+        return;
+    }
+    StartFrames();
+}
+
+void Island::FinishHide() {
+    if (m_hwnd) {
+        ShowWindow(m_hwnd, SW_HIDE);
+    }
+    m_glass.Hide();
+    m_visible = false;
+    m_hiding = false;
+    m_fading = false;
+    m_look = IslandLook();
+    m_old = IslandLook();
+    m_hover = false;
+    m_hot = IslandHit::None;
+    SetPass(false);
+    UpdateBox();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Where it goes
+
+void Island::PickDisplay() {
+    const HMONITOR monitor = IslandDisplay(m_cfg.skydiveDisplay);
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    if (monitor && GetMonitorInfo(monitor, &info)) {
+        m_monitorPoint = {(info.rcMonitor.left + info.rcMonitor.right) / 2,
+                          (info.rcMonitor.top + info.rcMonitor.bottom) / 2};
+    }
+    m_pickDisplay = false;
+}
+
+void Island::Place() {
+    // (The screen may be gone: the nearest one.)
+    const HMONITOR monitor = MonitorFromPoint(m_monitorPoint, MONITOR_DEFAULTTONEAREST);
+    MONITORINFOEX info{};
+    info.cbSize = sizeof(info);
+    if (!GetMonitorInfo(monitor, &info)) {
+        return;
+    }
+    UINT dpiX = 96, dpiY = 96;
+    if (FAILED(GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &dpiX, &dpiY))) {
+        dpiX = 96;
+    }
+    m_dpiScale = dpiX / 96.0f;
+    const float before = m_u;
+    m_u = m_dpiScale * std::clamp(m_cfg.skydiveSize, 80, 140) / 100.0f;
+    m_work = info.rcWork;
+    m_device = WideToUtf8(info.szDevice);
+    m_offset = IslandOffset(m_cfg.skydiveOffsets, m_device);
+    const bool top = m_cfg.skydivePlace != "bottom";
+    if (top != m_top) {
+        m_top = top;
+        m_oy.Snap(m_top ? m_look.orb.y : m_look.h - m_look.orb.y);
+    }
+    if (m_type && m_u != before) {
+        // (The typing box's font follows the scale.)
+        CloseTypeBox();
+    }
+}
+
+// The shape on screen (pixels) at a size in DIPs.
+D2D1_RECT_F Island::ShapeAt(float w, float h) const {
+    const float wp = w * m_u;
+    const float hp = h * m_u;
+    const float edge = 10 * m_dpiScale;
+    const float side = 16 * m_dpiScale;
+    const std::string& place = m_cfg.skydivePlace;
+    float left;
+    if (place == "top-left") {
+        left = m_work.left + side;
+    } else if (place == "top-right") {
+        left = m_work.right - side - wp;
+    } else {
+        left = (m_work.left + m_work.right) / 2.0f - wp / 2;
+    }
+    left += m_offset * m_dpiScale + m_dragDx;
+    const float lo = m_work.left + 4.0f;
+    const float hi = std::max(lo, m_work.right - 4.0f - wp);
+    left = std::clamp(left, lo, hi);
+    const float top = m_top ? m_work.top + edge : m_work.bottom - edge - hp;
+    return D2D1::RectF(left, top, left + wp, top + hp);
+}
+
+bool Island::InShape(POINT screen) const {
+    if (!m_visible) {
+        return false;
+    }
+    const float x = screen.x - m_pos.x - m_dx;
+    const float y = screen.y - m_pos.y - m_dy;
+    return x >= 0 && y >= 0 && x < m_w.x * m_u && y < m_h.x * m_u;
+}
+
+// Tells the dictation bar where the pop-up is (it keeps clear of it).
+void Island::UpdateBox() {
+    if (m_dragging) {
+        return;
+    }
+    IslandBox box;
+    if (m_visible && !m_hiding) {
+        const D2D1_RECT_F r = ShapeAt(m_w.to, m_h.to);
+        box.shown = true;
+        box.top = m_top;
+        box.rect = {(LONG)std::floor(r.left), (LONG)std::floor(r.top), (LONG)std::ceil(r.right),
+                    (LONG)std::ceil(r.bottom)};
+    }
+    if (box.shown != g_islandBox.shown || box.top != g_islandBox.top ||
+        !EqualRect(&box.rect, &g_islandBox.rect)) {
+        g_islandBox = box;
+        if (HWND overlay = g_overlayWnd) {
+            PostMessage(overlay, WM_APP_PLACE, 0, 0);
+        }
+    }
+}
+
+void Island::SaveOffset(int offset) {
+    m_offset = offset;
+    const std::string all = IslandWithOffset(m_cfg.skydiveOffsets, m_device, offset);
+    m_cfg.skydiveOffsets = all;
+    UpdateConfig([&](Config& c) { c.skydiveOffsets = all; });
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Drawing
+
+void Island::StartFrames() {
+    if (m_hwnd && m_interval != 16) {
+        SetTimer(m_hwnd, kIslandFrameTimer, 16, nullptr);
+        m_interval = 16;
+    }
+}
+
+void Island::Frame() {
+    const ULONGLONG now = GetTickCount64();
+    const float dt = m_lastFrame ? std::min(0.05f, (now - m_lastFrame) / 1000.0f) : 0.016f;
+    m_lastFrame = now;
+    if (Animate() && m_cfg.skydiveMotionStyle != "fade") {
+        const float speed = Speed();
+        const float stiffness = 260 * speed * speed;
+        const float zeta = m_cfg.skydiveMotionStyle == "smooth" ? 1.0f : 0.72f;
+        const float damping = 2 * zeta * std::sqrt(stiffness);
+        for (IslandSpring* spring : {&m_w, &m_h, &m_ox, &m_oy, &m_or}) {
+            spring->Step(dt, stiffness, damping);
+        }
+    } else {
+        for (IslandSpring* spring : {&m_w, &m_h, &m_ox, &m_oy, &m_or}) {
+            spring->Snap(spring->to);
+        }
+    }
+    // The time taken, once a second.
+    if (m_visible && !m_hiding && m_state.phase == DivePhase::Working && m_look.clock >= 0) {
+        const ULONGLONG since = m_state.busySince ? m_state.busySince : m_phaseSince;
+        if ((int)((now - since) / 1000) != m_look.clock) {
+            Rebuild();
+        }
+    }
+    const bool level = m_state.phase == DivePhase::Heard || m_state.phase == DivePhase::Speaking;
+    const float target = level ? std::clamp(m_state.level, 0.0f, 1.0f) : 0.0f;
+    m_level += (target - m_level) * (1 - std::exp(-dt / 0.08f));
+    if (m_hiding && (!Animate() || now - m_hideStart >= (ULONGLONG)(160 / Speed()))) {
+        FinishHide();
+    }
+    if (m_visible) {
+        Render(now);
+    }
+    RenderMark(now);
+    const UINT interval = NextInterval(now);
+    if (interval != m_interval && m_hwnd) {
+        if (interval) {
+            SetTimer(m_hwnd, kIslandFrameTimer, interval, nullptr);
+        } else {
+            KillTimer(m_hwnd, kIslandFrameTimer);
+        }
+        m_interval = interval;
+    }
+    if (!interval) {
+        m_lastFrame = 0;
+    }
+}
+
+// The next frame (ms), or 0: nothing moves, the timer stops.
+UINT Island::NextInterval(ULONGLONG now) const {
+    if (m_pointOn) {
+        return 16;
+    }
+    if (!m_visible) {
+        return 0;
+    }
+    const bool animate = Animate();
+    const float speed = Speed();
+    const bool springs = !m_w.Settled() || !m_h.Settled() || !m_ox.Settled() ||
+                         !m_oy.Settled() || !m_or.Settled();
+    const float dimTo = m_look.view == IslandView::Rest && !m_hover && now - m_restSince > 4000
+                            ? std::clamp(m_cfg.skydiveRest, 20, 100) / 100.0f
+                            : 1.0f;
+    const bool moving =
+        m_hiding || springs || m_fading || m_dim != dimTo ||
+        m_edgeHot != (m_hover ? 1.0f : 0.0f) ||
+        (animate && now - m_appearStart < (ULONGLONG)(180 / speed) + 20) ||
+        (animate && m_toneStart && now - m_toneStart < 320) ||
+        (animate && m_hot != IslandHit::None && now - m_hotStart < 170) ||
+        (animate && m_state.phase == DivePhase::Error && now - m_shakeStart < 420) ||
+        (animate && m_state.phase == DivePhase::Done && now - m_tickStart < 440) ||
+        std::fabs(m_level) > 0.004f;
+    if (moving) {
+        return 16;
+    }
+    if (!animate) {
+        if (m_state.phase == DivePhase::Asking) {
+            return 250;
+        }
+        if (m_state.phase == DivePhase::Working) {
+            return 1000;
+        }
+        // (Dimming after 4 s at rest: the watch timer starts frames again.)
+        return 0;
+    }
+    switch (m_look.phase) {
+        case DivePhase::Heard:
+        case DivePhase::Thinking:
+        case DivePhase::Working:
+        case DivePhase::Speaking:
+        case DivePhase::Starting:
+            return 16;
+        case DivePhase::Asking:
+            return 33;
+        case DivePhase::Listening:
+            // Slow breathing (and the dimming after 4 s).
+            return m_look.view == IslandView::Rest ? 66 : 0;
+        default:
+            return 0;
+    }
+}
+
+ID2D1SolidColorBrush* Island::Solid(D2D1_COLOR_F color, float alpha) {
+    color.a *= alpha;
+    m_brush->SetColor(color);
+    return m_brush.Get();
+}
+
+bool Island::EnsureTarget() {
+    if (m_target && m_brush) {
+        return true;
+    }
+    if (!m_target) {
+        const D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
+            D2D1_RENDER_TARGET_TYPE_DEFAULT,
+            D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96, 96);
+        if (FAILED(m_factory->CreateDCRenderTarget(&props, m_target.GetAddressOf()))) {
+            return false;
+        }
+        m_target->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+    }
+    auto linear = [&](std::initializer_list<D2D1_GRADIENT_STOP> stops,
+                      ComPtr<ID2D1LinearGradientBrush>* brush) {
+        ComPtr<ID2D1GradientStopCollection> collection;
+        return SUCCEEDED(m_target->CreateGradientStopCollection(
+                   stops.begin(), (UINT32)stops.size(), collection.GetAddressOf())) &&
+               SUCCEEDED(m_target->CreateLinearGradientBrush(
+                   D2D1::LinearGradientBrushProperties({0, 0}, {0, 1}), collection.Get(),
+                   brush->GetAddressOf()));
+    };
+    const UINT32 tones[5][2] = {{0x89B4FA, 0xCBA6F7},
+                                {0xF9E2AF, 0xFAB387},
+                                {0xA6E3A1, 0x94E2D5},
+                                {0x6C7086, 0x585B70},
+                                {0xF38BA8, 0xEBA0AC}};
+    bool ok = SUCCEEDED(m_target->CreateSolidColorBrush(Rgba(0xFFFFFF), m_brush.GetAddressOf())) &&
+              linear({{0.0f, Rgba(0x89B4FA)}, {1.0f, Rgba(0xCBA6F7)}}, &m_rim) &&
+              linear({{0.0f, Rgba(0xA6ADC8)}, {0.5f, Rgba(0xFFFFFF)}, {1.0f, Rgba(0xA6ADC8)}},
+                     &m_shimmer) &&
+              linear({{0.0f, Rgba(0xFFFFFF, 0)}, {0.5f, Rgba(0xFFFFFF, 0.42f)},
+                      {1.0f, Rgba(0xFFFFFF, 0)}},
+                     &m_band);
+    for (int i = 0; ok && i < 5; i++) {
+        ok = linear({{0.0f, Rgba(tones[i][0])}, {1.0f, Rgba(tones[i][1])}}, &m_tones[i]);
+    }
+    if (ok) {
+        const D2D1_GRADIENT_STOP glow[] = {{0.0f, Rgba(0xFFFFFF, 0.45f)},
+                                           {1.0f, Rgba(0xFFFFFF, 0)}};
+        ComPtr<ID2D1GradientStopCollection> stops;
+        ok = SUCCEEDED(m_target->CreateGradientStopCollection(glow, 2, stops.GetAddressOf())) &&
+             SUCCEEDED(m_target->CreateRadialGradientBrush(
+                 D2D1::RadialGradientBrushProperties({0, 0}, {0, 0}, 1, 1), stops.Get(),
+                 m_glow.GetAddressOf()));
+    }
+    if (!ok) {
+        ResetTarget();
+    }
+    return ok;
+}
+
+void Island::ResetTarget() {
+    m_brush.Reset();
+    m_rim.Reset();
+    m_shimmer.Reset();
+    m_band.Reset();
+    for (auto& tone : m_tones) {
+        tone.Reset();
+    }
+    m_glow.Reset();
+    m_target.Reset();
+}
+
+IDWriteTextFormat* Island::Format(float size, DWRITE_FONT_WEIGHT weight, bool icon, bool wrap) {
+    if (m_formatsLanguage != g_uiLanguage) {
+        m_formats.clear();
+        m_formatsLanguage = g_uiLanguage;
+    }
+    for (const CachedFormat& c : m_formats) {
+        if (c.size == size && c.weight == weight && c.icon == icon && c.wrap == wrap) {
+            return c.format.Get();
+        }
+    }
+    if (!m_dwrite) {
+        return nullptr;
+    }
+    ComPtr<IDWriteTextFormat> format;
+    const std::wstring& family = icon ? m_iconFamily : m_textFamily;
+    if (FAILED(m_dwrite->CreateTextFormat(family.c_str(), nullptr, weight,
+                                          DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
+                                          size, UiLocaleName(), format.GetAddressOf()))) {
+        return nullptr;
+    }
+    if (icon) {
+        format->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+        format->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+    } else {
+        if (!wrap) {
+            format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+        }
+        DWRITE_TRIMMING trimming{wrap ? DWRITE_TRIMMING_GRANULARITY_WORD
+                                      : DWRITE_TRIMMING_GRANULARITY_CHARACTER,
+                                 0, 0};
+        ComPtr<IDWriteInlineObject> ellipsis;
+        if (SUCCEEDED(m_dwrite->CreateEllipsisTrimmingSign(format.Get(),
+                                                           ellipsis.GetAddressOf()))) {
+            format->SetTrimming(&trimming, ellipsis.Get());
+        }
+    }
+    m_formats.push_back({size, weight, icon, wrap, format});
+    return format.Get();
+}
+
+// Text laid out at most `maxW` wide, and `maxLines` lines (0: all), with an
+// ellipsis where it is cut.
+IslandLine Island::Lay(const std::wstring& text, float size, DWRITE_FONT_WEIGHT weight,
+                       bool wrap, float maxW, int maxLines, D2D1_COLOR_F color) {
+    IslandLine line;
+    line.color = color;
+    if (text.empty() || maxW < 4) {
+        return line;
+    }
+    IDWriteTextFormat* format = Format(size, weight, false, wrap);
+    if (!format || FAILED(m_dwrite->CreateTextLayout(text.c_str(), (UINT32)text.size(), format,
+                                                     maxW, 10000, line.layout.GetAddressOf()))) {
+        line.layout.Reset();
+        return line;
+    }
+    DWRITE_TEXT_METRICS metrics{};
+    if (FAILED(line.layout->GetMetrics(&metrics))) {
+        line.layout.Reset();
+        return line;
+    }
+    float h = metrics.height;
+    if (wrap && maxLines > 0 && metrics.lineCount > (UINT32)maxLines) {
+        std::vector<DWRITE_LINE_METRICS> lines(metrics.lineCount);
+        UINT32 count = 0;
+        if (SUCCEEDED(line.layout->GetLineMetrics(lines.data(), (UINT32)lines.size(), &count))) {
+            h = 0;
+            for (UINT32 i = 0; i < std::min<UINT32>(count, (UINT32)maxLines); i++) {
+                h += lines[i].height;
+            }
+        } else {
+            h = metrics.height / metrics.lineCount * maxLines;
+        }
+        line.layout->SetMaxHeight(h + 0.5f);
+        DWRITE_TRIMMING trimming{DWRITE_TRIMMING_GRANULARITY_WORD, 0, 0};
+        ComPtr<IDWriteInlineObject> ellipsis;
+        if (SUCCEEDED(m_dwrite->CreateEllipsisTrimmingSign(line.layout.Get(),
+                                                           ellipsis.GetAddressOf()))) {
+            line.layout->SetTrimming(&trimming, ellipsis.Get());
+        }
+        line.layout->GetMetrics(&metrics);
+    } else {
+        line.layout->SetMaxHeight(h + 0.5f);
+    }
+    line.w = std::min(maxW, std::ceil(metrics.width));
+    line.h = std::ceil(h);
+    return line;
+}
+
+void Island::Glyph(PCWSTR glyph, D2D1_RECT_F box, float size, D2D1_COLOR_F color) {
+    if (IDWriteTextFormat* format = Format(size, DWRITE_FONT_WEIGHT_NORMAL, true, false)) {
+        m_target->DrawText(glyph, (UINT32)wcslen(glyph), format, box, Solid(color),
+                           D2D1_DRAW_TEXT_OPTIONS_CLIP);
+    }
+}
+
+void Island::Arc(D2D1_POINT_2F c, float r, float startDeg, float sweepDeg, ID2D1Brush* brush,
+                 float width) {
+    sweepDeg = std::clamp(sweepDeg, 0.0f, 359.9f);
+    if (sweepDeg < 0.5f || !brush) {
+        return;
+    }
+    // Degrees clockwise from the top.
+    auto at = [&](float deg) {
+        const float a = (deg - 90) * kIslandPi / 180;
+        return D2D1::Point2F(c.x + r * std::cos(a), c.y + r * std::sin(a));
+    };
+    ComPtr<ID2D1PathGeometry> path;
+    ComPtr<ID2D1GeometrySink> sink;
+    if (FAILED(m_factory->CreatePathGeometry(path.GetAddressOf())) ||
+        FAILED(path->Open(sink.GetAddressOf()))) {
+        return;
+    }
+    sink->BeginFigure(at(startDeg), D2D1_FIGURE_BEGIN_HOLLOW);
+    sink->AddArc(D2D1::ArcSegment(at(startDeg + sweepDeg), D2D1::SizeF(r, r), 0,
+                                  D2D1_SWEEP_DIRECTION_CLOCKWISE,
+                                  sweepDeg > 180 ? D2D1_ARC_SIZE_LARGE : D2D1_ARC_SIZE_SMALL));
+    sink->EndFigure(D2D1_FIGURE_END_OPEN);
+    if (FAILED(sink->Close())) {
+        return;
+    }
+    m_target->DrawGeometry(path.Get(), brush, width, m_round.Get());
+}
+
+void Island::Render(ULONGLONG now) {
+    const bool animate = Animate();
+    const float speed = Speed();
+    float appear;
+    if (m_hiding) {
+        appear = animate ? 1 - std::clamp((now - m_hideStart) / (160.0f / speed), 0.0f, 1.0f) : 0;
+    } else {
+        appear = animate ? std::clamp((now - m_appearStart) / (180.0f / speed), 0.0f, 1.0f) : 1;
+    }
+    const float ease = EaseOutCubic(appear);
+    // Dims at rest after 4 s (full again under the mouse).
+    const float dimTo = m_look.view == IslandView::Rest && !m_hover && now - m_restSince > 4000
+                            ? std::clamp(m_cfg.skydiveRest, 20, 100) / 100.0f
+                            : 1.0f;
+    const ULONGLONG edgeStep = m_edgeTick ? now - m_edgeTick : 16;
+    m_edgeTick = now;
+    if (!animate) {
+        m_dim = dimTo;
+        m_edgeHot = m_hover ? 1.0f : 0.0f;
+    } else {
+        const float dimStep = edgeStep / (400.0f / speed);
+        m_dim = dimTo > m_dim ? std::min(dimTo, m_dim + dimStep * 2) : std::max(dimTo, m_dim - dimStep);
+        const float hotTo = m_hover ? 1.0f : 0.0f;
+        const float hotStep = edgeStep / 150.0f;
+        m_edgeHot = hotTo > m_edgeHot ? std::min(hotTo, m_edgeHot + hotStep)
+                                      : std::max(hotTo, m_edgeHot - hotStep);
+    }
+    const float w = std::max(1.0f, m_w.x);
+    const float h = std::max(1.0f, m_h.x);
+    D2D1_RECT_F shape = ShapeAt(w, h);
+    if (animate && m_state.phase == DivePhase::Error && now - m_shakeStart < 400) {
+        // One small shake.
+        const float t = (now - m_shakeStart) / 400.0f;
+        const float dx = std::sin(t * kIslandPi * 6) * 4 * (1 - t) * m_dpiScale;
+        shape.left += dx;
+        shape.right += dx;
+    }
+    const float margin = std::ceil(kIslandMargin * m_u);
+    const POINT pos{(LONG)std::floor(shape.left - margin), (LONG)std::floor(shape.top - margin)};
+    const SIZE size{(LONG)std::ceil(shape.right + margin) - pos.x,
+                    (LONG)std::ceil(shape.bottom + margin) - pos.y};
+    if (!EnsureTarget() || !m_surface.Ensure(size)) {
+        return;
+    }
+    const RECT bind{0, 0, size.cx, size.cy};
+    if (FAILED(m_target->BindDC(m_surface.dc, &bind))) {
+        ResetTarget();
+        return;
+    }
+    m_pos = pos;
+    m_size = size;
+    m_dx = shape.left - pos.x;
+    m_dy = shape.top - pos.y;
+    // Arriving: from 96% and 6 DIPs nearer its edge.
+    const float grow = 0.96f + 0.04f * ease;
+    const float slide = (1 - ease) * 6 * (m_top ? -1 : 1);
+    const float radius = m_look.view == IslandView::Open ? 12.0f : std::min(h / 2, 28.0f);
+    const D2D1_MATRIX_3X2_F world =
+        D2D1::Matrix3x2F::Scale(grow, grow, D2D1::Point2F(w / 2, h / 2)) *
+        D2D1::Matrix3x2F::Translation(0, slide) * D2D1::Matrix3x2F::Scale(m_u, m_u) *
+        D2D1::Matrix3x2F::Translation(m_dx, m_dy);
+    const float alpha = std::clamp(ease * m_dim, 0.0f, 1.0f);
+    bool glass = false;
+    if (m_cfg.skydiveGlass != "solid" && GlassAvailable()) {
+        auto px = [&](float x, float y) {
+            return D2D1::Point2F(m_dx + ((x - w / 2) * grow + w / 2) * m_u,
+                                 m_dy + ((y - h / 2) * grow + h / 2 + slide) * m_u);
+        };
+        const D2D1_POINT_2F a = px(0, 0);
+        const D2D1_POINT_2F b = px(w, h);
+        glass = m_glass.Show(m_hwnd, pos, size, D2D1::RectF(a.x, a.y, b.x, b.y),
+                             radius * grow * m_u, alpha);
+    } else {
+        m_glass.Hide();
+    }
+    const bool error = m_look.phase == DivePhase::Error;
+    const bool asking = m_look.phase == DivePhase::Asking;
+    m_target->BeginDraw();
+    m_target->Clear(D2D1::ColorF(0, 0));
+    m_target->SetTransform(world);
+    // A soft shadow under it.
+    for (int i = 5; i >= 0; i--) {
+        const float g = i * 1.4f;
+        m_brush->SetColor(Rgba(0x000000, 0.06f * (1 - i / 6.0f)));
+        m_target->FillRoundedRectangle(
+            D2D1::RoundedRect(D2D1::RectF(-g, -g + 4, w + g, h + g + 4), radius + g, radius + g),
+            m_brush.Get());
+    }
+    // Acrylic: a dense Mocha tint over the blur (solid without it).
+    D2D1_COLOR_F tint =
+        glass ? WithAlpha(Mix(Rgba(0x1E1E2E), Rgba(0x11111B), 0.35f), 0.86f) : Rgba(0x1E1E2E);
+    if (error) {
+        tint = Mix(tint, Rgba(0xF38BA8, tint.a), 0.08f);
+    }
+    const D2D1_ROUNDED_RECT body = D2D1::RoundedRect(D2D1::RectF(0, 0, w, h), radius, radius);
+    m_brush->SetColor(tint);
+    m_target->FillRoundedRectangle(body, m_brush.Get());
+    // The house edge: 2 px, Surface1 (or semantic border), blue to mauve under the mouse.
+    const D2D1_ROUNDED_RECT ring =
+        D2D1::RoundedRect(D2D1::RectF(1, 1, w - 1, h - 1), radius - 1, radius - 1);
+    if (error) {
+        m_target->DrawRoundedRectangle(ring, Solid(Rgba(0xF38BA8, 0.85f)), 2);
+    } else {
+        const D2D1_COLOR_F edgeColor = asking ? Rgba(0xF9E2AF, 0.70f) : Rgba(0x45475A);
+        m_target->DrawRoundedRectangle(ring, Solid(edgeColor), 2);
+        if (m_edgeHot > 0) {
+            m_rim->SetStartPoint({0, 0});
+            m_rim->SetEndPoint({w, h});
+            m_rim->SetOpacity(m_edgeHot);
+            m_target->DrawRoundedRectangle(ring, m_rim.Get(), 2);
+            m_rim->SetOpacity(1);
+        }
+    }
+    // The contents, clipped to the shape, cross-fading on a change.
+    ComPtr<ID2D1RoundedRectangleGeometry> clip;
+    m_factory->CreateRoundedRectangleGeometry(
+        D2D1::RoundedRect(D2D1::RectF(1, 1, w - 1, h - 1), radius - 1, radius - 1),
+        clip.GetAddressOf());
+    if (clip) {
+        m_target->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), clip.Get()), nullptr);
+    }
+    float k = 1;
+    if (m_fading) {
+        k = std::clamp((now - m_fadeStart) / (220.0f / speed), 0.0f, 1.0f);
+        if (k >= 1) {
+            m_fading = false;
+            m_old = IslandLook();
+        }
+    }
+    if (m_fading) {
+        DrawLook(m_old, w, h, 1 - k, false, now);
+    }
+    DrawLook(m_look, w, h, k, true, now);
+    DrawOrb(w, h, now);
+    if (clip) {
+        m_target->PopLayer();
+    }
+    const HRESULT hr = m_target->EndDraw();
+    m_target->SetTransform(D2D1::Matrix3x2F::Identity());
+    if (FAILED(hr)) {
+        ResetTarget();
+        return;
+    }
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, (BYTE)std::lround(255 * alpha), AC_SRC_ALPHA};
+    POINT source{0, 0};
+    POINT dest = pos;
+    SIZE extent = size;
+    UpdateLayeredWindow(m_hwnd, nullptr, &dest, &extent, m_surface.dc, &source, 0, &blend,
+                        ULW_ALPHA);
+    if (!IsWindowVisible(m_hwnd)) {
+        ShowWindow(m_hwnd, SW_SHOWNOACTIVATE);
+        SetWindowPos(m_hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+    PlaceTypeBox();
+}
+
+void Island::DrawButton(const IslandButton& b, float oy, float alpha, float hot) {
+    const D2D1_COLOR_F text = Rgba(0xCDD6F4);
+    const D2D1_COLOR_F text2 = Rgba(0xA6ADC8);
+    const D2D1_RECT_F box = D2D1::RectF(b.box.left, b.box.top + oy, b.box.right, b.box.bottom + oy);
+    const float bw = box.right - box.left;
+    const float bh = box.bottom - box.top;
+    auto edge = [&](const D2D1_ROUNDED_RECT& r) {
+        m_target->DrawRoundedRectangle(r, Solid(Rgba(0x45475A), alpha), 2);
+        if (hot > 0) {
+            m_rim->SetStartPoint({box.left, box.top});
+            m_rim->SetEndPoint({box.right, box.bottom});
+            m_rim->SetOpacity(hot * alpha);
+            m_target->DrawRoundedRectangle(r, m_rim.Get(), 2);
+            m_rim->SetOpacity(1);
+        }
+    };
+    if (b.kind == IslandButton::Round) {
+        const float r = bw / 2;
+        const D2D1_POINT_2F c{box.left + r, box.top + bh / 2};
+        m_target->FillEllipse(D2D1::Ellipse(c, r, r),
+                              Solid(Mix(Rgba(0x181825), Rgba(0x313244), hot), alpha));
+        edge(D2D1::RoundedRect(D2D1::RectF(c.x - r + 1, c.y - r + 1, c.x + r - 1, c.y + r - 1),
+                               r - 1, r - 1));
+        if (b.icon) {
+            D2D1_COLOR_F glyphColor = Mix(text2, text, hot);
+            if (b.hit == IslandHit::Stop) {
+                glyphColor = Mix(text2, Rgba(0xF38BA8), hot);
+            } else if (b.hit == IslandHit::Mute && g_dive.Muted()) {
+                glyphColor = Rgba(0xF38BA8);
+            }
+            Glyph(b.icon, box, 12.0f, WithAlpha(glyphColor, alpha));
+        }
+    } else if (b.kind == IslandButton::Pill) {
+        const D2D1_ROUNDED_RECT shape = D2D1::RoundedRect(box, bh / 2, bh / 2);
+        D2D1_COLOR_F ink = text;
+        if (b.primary) {
+            m_rim->SetStartPoint({box.left, box.top});
+            m_rim->SetEndPoint({box.right, box.bottom});
+            m_rim->SetOpacity(alpha);
+            m_target->FillRoundedRectangle(shape, m_rim.Get());
+            m_rim->SetOpacity(1);
+            if (hot > 0) {
+                m_target->FillRoundedRectangle(shape, Solid(Rgba(0xFFFFFF, 0.14f * hot), alpha));
+            }
+            ink = Rgba(0x11111B);
+        } else {
+            m_target->FillRoundedRectangle(
+                shape, Solid(Mix(Rgba(0x181825), Rgba(0x313244), hot), alpha));
+            edge(D2D1::RoundedRect(
+                D2D1::RectF(box.left + 1, box.top + 1, box.right - 1, box.bottom - 1),
+                bh / 2 - 1, bh / 2 - 1));
+        }
+        if (b.label) {
+            const float x = b.icon ? box.left + 12 : box.left + (bw - b.labelW) / 2;
+            m_target->DrawTextLayout(D2D1::Point2F(x, box.top + (bh - b.labelH) / 2),
+                                     b.label.Get(), Solid(ink, alpha),
+                                     D2D1_DRAW_TEXT_OPTIONS_CLIP);
+        }
+        if (b.icon) {
+            Glyph(b.icon, D2D1::RectF(box.right - 28, box.top, box.right - 6, box.bottom), 11,
+                  WithAlpha(Mix(text2, text, hot), alpha));
+        }
+    }
+}
+
+void Island::DrawLook(const IslandLook& look, float w, float h, float alpha, bool current,
+                      ULONGLONG now) {
+    if (alpha <= 0.001f || look.view == IslandView::Hidden) {
+        return;
+    }
+    const float oy = m_top ? 0 : h - look.h;
+    const bool animate = Animate();
+    const float t = (float)(now % 1400) / 1400.0f;
+    auto drawLine = [&](const IslandLine& line, float dy) {
+        if (!line.layout) {
+            return;
+        }
+        const D2D1_POINT_2F at{line.at.x, line.at.y + dy};
+        if (line.bubble) {
+            const D2D1_RECT_F r = line.bubbleBox;
+            m_target->FillRoundedRectangle(
+                D2D1::RoundedRect(D2D1::RectF(r.left, r.top + dy, r.right, r.bottom + dy), 12, 12),
+                Solid(Rgba(0x313244), alpha));
+        }
+        ID2D1Brush* brush = nullptr;
+        if (line.shimmer && animate) {
+            // A soft light sweeps along the words.
+            const float cx = at.x - 80 + (line.w + 160) * t;
+            m_shimmer->SetStartPoint({cx - 60, at.y});
+            m_shimmer->SetEndPoint({cx + 60, at.y});
+            m_shimmer->SetOpacity(alpha);
+            brush = m_shimmer.Get();
+        } else {
+            brush = Solid(line.color, alpha);
+        }
+        m_target->DrawTextLayout(at, line.layout.Get(), brush, D2D1_DRAW_TEXT_OPTIONS_CLIP);
+        if (brush == m_shimmer.Get()) {
+            m_shimmer->SetOpacity(1);
+        }
+    };
+    for (const IslandLine& line : look.lines) {
+        drawLine(line, oy);
+    }
+    if (look.micDot) {
+        const D2D1_COLOR_F dot = g_dive.Muted() ? Rgba(0xF38BA8) : Rgba(0xA6E3A1);
+        m_target->FillEllipse(D2D1::Ellipse(D2D1::Point2F(look.micAt.x, look.micAt.y + oy), 3.5f,
+                                            3.5f),
+                              Solid(dot, alpha));
+    }
+    if (look.view == IslandView::Open) {
+        // The separator, the last turns (newest at the bottom) and the box.
+        m_target->DrawLine(D2D1::Point2F(16, 56 + oy), D2D1::Point2F(look.w - 16, 56 + oy),
+                           Solid(Rgba(0x45475A, 0.6f), alpha), 1);
+        const D2D1_RECT_F box = D2D1::RectF(look.turnsBox.left, look.turnsBox.top + oy,
+                                            look.turnsBox.right, look.turnsBox.bottom + oy);
+        const float boxH = box.bottom - box.top;
+        const float scroll = std::clamp(m_scroll, 0.0f, std::max(0.0f, look.turnsH - boxH));
+        const float top = box.bottom - look.turnsH + scroll;
+        m_target->PushAxisAlignedClip(box, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+        for (const IslandLine& line : look.turns) {
+            IslandLine moved = line;
+            moved.at.x += box.left;
+            moved.bubbleBox.left += box.left;
+            moved.bubbleBox.right += box.left;
+            drawLine(moved, top);
+        }
+        m_target->PopAxisAlignedClip();
+        const D2D1_RECT_F f = D2D1::RectF(look.field.left, look.field.top + oy, look.field.right,
+                                          look.field.bottom + oy);
+        const D2D1_ROUNDED_RECT fr = D2D1::RoundedRect(f, 12, 12);
+        m_target->FillRoundedRectangle(fr, Solid(Rgba(0x181825), alpha));
+        const float fieldHot =
+            current && (m_type || m_hot == IslandHit::Field) ? 1.0f : 0.0f;
+        const D2D1_ROUNDED_RECT fring = D2D1::RoundedRect(
+            D2D1::RectF(f.left + 1, f.top + 1, f.right - 1, f.bottom - 1), 11, 11);
+        m_target->DrawRoundedRectangle(fring, Solid(Rgba(0x45475A), alpha), 2);
+        if (fieldHot > 0) {
+            m_rim->SetStartPoint({f.left, f.top});
+            m_rim->SetEndPoint({f.right, f.bottom});
+            m_rim->SetOpacity(alpha);
+            m_target->DrawRoundedRectangle(fring, m_rim.Get(), 2);
+            m_rim->SetOpacity(1);
+        }
+        Glyph(kIslandGlyphKeyboard, D2D1::RectF(f.left + 8, f.top, f.left + 36, f.bottom), 14,
+              WithAlpha(Rgba(0xA6ADC8), alpha));
+        if (look.fieldCue && !(current && m_type)) {
+            drawLine(look.cue, oy);
+        }
+    }
+    for (const IslandButton& b : look.buttons) {
+        if (b.kind == IslandButton::Area) {
+            continue;
+        }
+        float hot = 0;
+        if (current && m_hot == b.hit) {
+            hot = animate ? std::clamp((now - m_hotStart) / 150.0f, 0.0f, 1.0f) : 1.0f;
+        }
+        DrawButton(b, oy, alpha, hot);
+    }
+}
+
+void Island::DrawOrb(float w, float h, ULONGLONG now) {
+    const bool animate = Animate();
+    const DivePhase phase = m_look.phase;
+    const D2D1_POINT_2F c{m_ox.x, m_top ? m_oy.x : h - m_oy.x};
+    const float R = std::max(2.0f, m_or.x);
+    const float t = (float)(now % 600000) / 1000.0f;
+    float scale = 1;
+    if (m_look.view == IslandView::Rest && animate && !m_hover) {
+        // Slow breathing.
+        scale = 1 + 0.05f * std::sin(2 * kIslandPi * t / 3.2f);
+    }
+    if (phase == DivePhase::Heard) {
+        scale = 1 + 0.06f * m_level;
+    } else if (phase == DivePhase::Speaking) {
+        scale = 1 + 0.14f * m_level;
+    } else if (phase == DivePhase::Asking && animate) {
+        scale = 1 + 0.04f * std::sin(2 * kIslandPi * t / 1.6f);
+    }
+    const float r = R * scale;
+    // Behind it: the voice's rings, or the question's warm halo.
+    if (phase == DivePhase::Heard) {
+        for (int i = 0; i < 2; i++) {
+            const float rr = R + 4 + m_level * 8 * (i + 1) / 2;
+            m_rim->SetStartPoint({c.x - rr, c.y - rr});
+            m_rim->SetEndPoint({c.x + rr, c.y + rr});
+            m_rim->SetOpacity((0.55f - 0.25f * i) * (0.25f + 0.75f * m_level));
+            m_target->DrawEllipse(D2D1::Ellipse(c, rr, rr), m_rim.Get(), 1.5f);
+        }
+        m_rim->SetOpacity(1);
+    } else if (phase == DivePhase::Asking) {
+        const float pulse = animate ? 0.5f + 0.5f * std::sin(2 * kIslandPi * t / 1.6f) : 0.5f;
+        m_target->FillEllipse(D2D1::Ellipse(c, R + 5, R + 5),
+                              Solid(Rgba(0xF9E2AF, 0.08f + 0.08f * pulse)));
+    }
+    // The body: its colour's gradient (turning slowly while it works),
+    // cross-fading to a new colour.
+    float angle = kIslandPi / 4;
+    if (phase == DivePhase::Working && animate) {
+        angle += t * 2 * kIslandPi / 6;
+    }
+    const D2D1_POINT_2F from{c.x - r * std::cos(angle), c.y - r * std::sin(angle)};
+    const D2D1_POINT_2F to{c.x + r * std::cos(angle), c.y + r * std::sin(angle)};
+    const float toneK = animate && m_toneStart
+                            ? std::clamp((now - m_toneStart) / 300.0f, 0.0f, 1.0f)
+                            : 1.0f;
+    const D2D1_ELLIPSE orb = D2D1::Ellipse(c, r, r);
+    if (toneK < 1) {
+        ID2D1LinearGradientBrush* before = m_tones[(int)m_toneFrom].Get();
+        before->SetStartPoint(from);
+        before->SetEndPoint(to);
+        before->SetOpacity(1);
+        m_target->FillEllipse(orb, before);
+    }
+    ID2D1LinearGradientBrush* tone = m_tones[(int)m_toneTo].Get();
+    tone->SetStartPoint(from);
+    tone->SetEndPoint(to);
+    tone->SetOpacity(toneK);
+    m_target->FillEllipse(orb, tone);
+    tone->SetOpacity(1);
+    // Its light.
+    m_glow->SetCenter({c.x - 0.35f * r, c.y - 0.4f * r});
+    m_glow->SetRadiusX(0.75f * r);
+    m_glow->SetRadiusY(0.75f * r);
+    m_target->FillEllipse(orb, m_glow.Get());
+    if (phase == DivePhase::Thinking && animate) {
+        // A shimmer sweeps across it.
+        ComPtr<ID2D1EllipseGeometry> mask;
+        if (SUCCEEDED(m_factory->CreateEllipseGeometry(orb, mask.GetAddressOf()))) {
+            const float p = (float)(now % 1400) / 1400.0f;
+            const float x = c.x - 2 * r + 4 * r * p;
+            m_band->SetStartPoint({x - 0.7f * r, c.y - r});
+            m_band->SetEndPoint({x + 0.7f * r, c.y + r});
+            m_target->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), mask.Get()), nullptr);
+            m_target->FillEllipse(orb, m_band.Get());
+            m_target->PopLayer();
+        }
+    }
+    // Round it: a running arc, progress or the time left to answer.
+    const float ring = R + 4;
+    if (phase == DivePhase::Working || phase == DivePhase::Starting) {
+        m_rim->SetStartPoint({c.x - ring, c.y - ring});
+        m_rim->SetEndPoint({c.x + ring, c.y + ring});
+        if (animate) {
+            const float period = phase == DivePhase::Working ? 1.2f : 0.9f;
+            const float start = std::fmod(t / period, 1.0f) * 360;
+            Arc(c, ring, start, phase == DivePhase::Working ? 100.0f : 90.0f, m_rim.Get(), 2);
+        } else {
+            m_rim->SetOpacity(0.5f);
+            m_target->DrawEllipse(D2D1::Ellipse(c, ring, ring), m_rim.Get(), 1.5f);
+            m_rim->SetOpacity(1);
+        }
+    } else if (phase == DivePhase::Downloading) {
+        m_target->DrawEllipse(D2D1::Ellipse(c, ring, ring), Solid(Rgba(0x45475A)), 2);
+        m_rim->SetStartPoint({c.x - ring, c.y - ring});
+        m_rim->SetEndPoint({c.x + ring, c.y + ring});
+        Arc(c, ring, 0, std::clamp(m_state.progress, 0, 100) * 3.6f, m_rim.Get(), 2);
+    } else if (phase == DivePhase::Asking && m_state.confirmSeconds > 0 && m_state.askSince) {
+        const float left =
+            1 - std::clamp((now - m_state.askSince) / (m_state.confirmSeconds * 1000.0f), 0.0f,
+                           1.0f);
+        m_target->DrawEllipse(D2D1::Ellipse(c, ring, ring), Solid(Rgba(0x45475A)), 2);
+        Arc(c, ring, 0, left * 360, Solid(Rgba(0xF9E2AF)), 2);
+    }
+    // In it: a tick, a muted microphone or "!".
+    if (phase == DivePhase::Done) {
+        const float k =
+            animate ? EaseOutCubic(std::clamp((now - m_tickStart) / 420.0f, 0.0f, 1.0f)) : 1.0f;
+        const D2D1_POINT_2F p0{c.x - 0.45f * R, c.y + 0.02f * R};
+        const D2D1_POINT_2F p1{c.x - 0.12f * R, c.y + 0.33f * R};
+        const D2D1_POINT_2F p2{c.x + 0.45f * R, c.y - 0.30f * R};
+        const float a = std::hypot(p1.x - p0.x, p1.y - p0.y);
+        const float b = std::hypot(p2.x - p1.x, p2.y - p1.y);
+        const float drawn = (a + b) * k;
+        ID2D1Brush* ink = Solid(Rgba(0x11111B));
+        const float width = std::max(1.6f, R * 0.17f);
+        if (drawn <= a) {
+            const float f = a > 0 ? drawn / a : 1;
+            m_target->DrawLine(p0, {p0.x + (p1.x - p0.x) * f, p0.y + (p1.y - p0.y) * f}, ink,
+                               width, m_round.Get());
+        } else {
+            const float f = b > 0 ? (drawn - a) / b : 1;
+            m_target->DrawLine(p0, p1, ink, width, m_round.Get());
+            m_target->DrawLine(p1, {p1.x + (p2.x - p1.x) * f, p1.y + (p2.y - p1.y) * f}, ink,
+                               width, m_round.Get());
+        }
+    } else if (phase == DivePhase::Paused) {
+        Glyph(kIslandGlyphMicOff, D2D1::RectF(c.x - R, c.y - R, c.x + R, c.y + R),
+              std::round(R * 1.05f), Rgba(0x11111B));
+    } else if (phase == DivePhase::Error) {
+        ID2D1Brush* ink = Solid(Rgba(0x11111B));
+        const float width = std::max(1.8f, R * 0.18f);
+        m_target->DrawLine({c.x, c.y - 0.38f * R}, {c.x, c.y + 0.08f * R}, ink, width,
+                           m_round.Get());
+        const float dotR = std::max(1.1f, R * 0.11f);
+        m_target->FillEllipse(D2D1::Ellipse({c.x, c.y + 0.34f * R}, dotR, dotR), ink);
+    }
+}
+
+// The marker where Skydive clicks ("act": a ring closing in) or points
+// ("show": a ring pulsing), on its own window that the mouse goes through.
+void Island::RenderMark(ULONGLONG now) {
+    if (!m_pointOn || !m_mark) {
+        return;
+    }
+    const bool animate = Animate();
+    const float t = (float)(now - m_pointStart);
+    const float ms = (float)std::max(1, m_point.ms);
+    float r = 30;
+    float alpha = 1;
+    bool done;
+    if (m_point.act) {
+        const float k = std::clamp(t / ms, 0.0f, 1.0f);
+        if (animate) {
+            r = 30 * (1 - 0.45f * EaseOutCubic(k));
+            alpha = k < 0.6f ? 1 : 1 - (k - 0.6f) / 0.4f;
+        }
+        done = k >= 1;
+    } else {
+        if (animate) {
+            r = 30 * (1 + 0.08f * std::sin(2 * kIslandPi * t / 900));
+            alpha = t < ms ? 1 : 1 - (t - ms) / 200;
+            done = t >= ms + 200;
+        } else {
+            done = t >= ms;
+        }
+    }
+    if (done || alpha <= 0) {
+        m_pointOn = false;
+        ShowWindow(m_mark, SW_HIDE);
+        return;
+    }
+    const float s = m_pointScale;
+    const bool label = m_pointLine.layout.Get() != nullptr;
+    const float wd = std::max(72.0f, label ? m_pointLine.w + 28 : 0.0f);
+    const float hd = 72 + (label ? m_pointLine.h + 16 : 0);
+    const SIZE size{(LONG)std::ceil(wd * s), (LONG)std::ceil(hd * s)};
+    POINT pos{m_point.at.x - (LONG)std::lround(wd / 2 * s), m_point.at.y - (LONG)std::lround(36 * s)};
+    if (!EnsureTarget() || !m_markSurface.Ensure(size)) {
+        return;
+    }
+    const RECT bind{0, 0, size.cx, size.cy};
+    if (FAILED(m_target->BindDC(m_markSurface.dc, &bind))) {
+        ResetTarget();
+        return;
+    }
+    m_target->BeginDraw();
+    m_target->Clear(D2D1::ColorF(0, 0));
+    m_target->SetTransform(D2D1::Matrix3x2F::Scale(s, s));
+    const D2D1_POINT_2F c{wd / 2, 36};
+    m_target->DrawEllipse(D2D1::Ellipse(c, r, r), Solid(Rgba(0x11111B, 0.35f), alpha), 6);
+    m_rim->SetStartPoint({c.x - r, c.y - r});
+    m_rim->SetEndPoint({c.x + r, c.y + r});
+    m_rim->SetOpacity(alpha);
+    m_target->DrawEllipse(D2D1::Ellipse(c, r, r), m_rim.Get(), 3);
+    m_rim->SetOpacity(1);
+    m_target->FillEllipse(D2D1::Ellipse(c, 3, 3), Solid(Rgba(0x89B4FA, 0.9f), alpha));
+    if (label) {
+        const float lw = m_pointLine.w + 20;
+        const float lh = m_pointLine.h + 10;
+        const D2D1_RECT_F box = D2D1::RectF(c.x - lw / 2, 72, c.x + lw / 2, 72 + lh);
+        const D2D1_ROUNDED_RECT pill = D2D1::RoundedRect(box, lh / 2, lh / 2);
+        m_target->FillRoundedRectangle(pill, Solid(Rgba(0x1E1E2E, 0.92f), alpha));
+        m_target->DrawRoundedRectangle(pill, Solid(Rgba(0x45475A), alpha), 1.5f);
+        m_target->DrawTextLayout(D2D1::Point2F(box.left + 10, box.top + 5), m_pointLine.layout.Get(),
+                                 Solid(m_pointLine.color, alpha), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+    }
+    const HRESULT hr = m_target->EndDraw();
+    m_target->SetTransform(D2D1::Matrix3x2F::Identity());
+    if (FAILED(hr)) {
+        ResetTarget();
+        return;
+    }
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    POINT source{0, 0};
+    SIZE extent = size;
+    UpdateLayeredWindow(m_mark, nullptr, &pos, &extent, m_markSurface.dc, &source, 0, &blend,
+                        ULW_ALPHA);
+    if (!IsWindowVisible(m_mark)) {
+        ShowWindow(m_mark, SW_SHOWNOACTIVATE);
+        SetWindowPos(m_mark, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The mouse and the keyboard
+
+IslandHit Island::HitAt(POINT client) const {
+    if (!m_visible || m_hiding) {
+        return IslandHit::None;
+    }
+    const float x = (client.x - m_dx) / m_u;
+    const float y = (client.y - m_dy) / m_u;
+    if (x < 0 || y < 0 || x >= m_w.x || y >= m_h.x) {
+        return IslandHit::None;
+    }
+    const float oy = m_top ? 0 : m_h.x - m_look.h;
+    for (const IslandButton& b : m_look.buttons) {
+        if (x >= b.box.left && x < b.box.right && y >= b.box.top + oy && y < b.box.bottom + oy) {
+            return b.hit;
+        }
+    }
+    return IslandHit::None;
+}
+
+void Island::OnMove(POINT client) {
+    const ULONGLONG now = GetTickCount64();
+    if (!m_tracking) {
+        TRACKMOUSEEVENT track{};
+        track.cbSize = sizeof(track);
+        track.dwFlags = TME_LEAVE;
+        track.hwndTrack = m_hwnd;
+        m_tracking = TrackMouseEvent(&track) != FALSE;
+    }
+    const POINT screen{client.x + m_pos.x, client.y + m_pos.y};
+    if (m_pressed != IslandHit::None && GetCapture() == m_hwnd) {
+        const LONG dx = screen.x - m_downAt.x;
+        if (!m_dragging && std::abs(dx) > (LONG)std::lround(4 * m_dpiScale) &&
+            m_look.view != IslandView::Open) {
+            // Dragged sideways: it moves (and stays there on this screen).
+            m_dragging = true;
+            KillTimer(m_hwnd, kIslandClickTimer);
+        }
+        if (m_dragging) {
+            m_dragDx = dx;
+            StartFrames();
+            return;
+        }
+    }
+    const IslandHit hit = HitAt(client);
+    if (hit != m_hot) {
+        m_hot = hit;
+        m_hotStart = now;
+        StartFrames();
+    }
+    if (!m_hover) {
+        m_hover = true;
+        m_restSince = now;
+        Rebuild();
+    }
+}
+
+void Island::OnDown(POINT client, bool doubleClick) {
+    m_downAt = {client.x + m_pos.x, client.y + m_pos.y};
+    m_dragging = false;
+    m_dragDx = 0;
+    const IslandHit hit = HitAt(client);
+    if (doubleClick && m_offset != 0 &&
+        (hit == IslandHit::Body || hit == IslandHit::Text || hit == IslandHit::None)) {
+        // A double-click puts it back in its usual place.
+        KillTimer(m_hwnd, kIslandClickTimer);
+        m_pressed = IslandHit::None;
+        SaveOffset(0);
+        UpdateBox();
+        StartFrames();
+        return;
+    }
+    m_pressed = hit == IslandHit::None ? IslandHit::Body : hit;
+    SetCapture(m_hwnd);
+}
+
+void Island::OnUp(POINT client) {
+    const IslandHit down = m_pressed;
+    m_pressed = IslandHit::None;
+    const bool dragging = m_dragging;
+    if (GetCapture() == m_hwnd) {
+        ReleaseCapture();
+    }
+    if (dragging) {
+        EndDrag();
+        return;
+    }
+    const IslandHit hit = HitAt(client);
+    if (hit == IslandHit::None || hit != down) {
+        return;
+    }
+    if (hit == IslandHit::Body && m_offset != 0) {
+        // (Waits a double-click's time: a double-click recentres it.)
+        SetTimer(m_hwnd, kIslandClickTimer, GetDoubleClickTime(), nullptr);
+        return;
+    }
+    Act(hit);
+}
+
+void Island::EndDrag() {
+    if (!m_dragging) {
+        return;
+    }
+    m_dragging = false;
+    const D2D1_RECT_F shape = ShapeAt(m_w.to, m_h.to);
+    m_dragDx = 0;
+    const D2D1_RECT_F home = ShapeAt(m_w.to, m_h.to);
+    // The offset from where it would be, after keeping it on the screen.
+    const int offset = m_offset + (int)std::lround((shape.left - home.left) / m_dpiScale);
+    SaveOffset(offset);
+    UpdateBox();
+    StartFrames();
+}
+
+void Island::Act(IslandHit hit) {
+    switch (hit) {
+        case IslandHit::Body:
+            if (m_state.phase == DivePhase::Error && m_state.missing) {
+                dictset::OpenSettingsWindowAt(kSkydiveSettingsPage);
+            } else {
+                g_dive.Send("{\"cmd\":\"listen\"}");
+            }
+            break;
+        case IslandHit::Text:
+        case IslandHit::Arrow:
+            OpenView();
+            break;
+        case IslandHit::Stop:
+            g_dive.Send("{\"cmd\":\"stop\"}");
+            break;
+        case IslandHit::Yes:
+            g_dive.Send("{\"cmd\":\"answer\",\"yes\":true,\"ask\":\"" + m_state.ask + "\"}");
+            break;
+        case IslandHit::No:
+            g_dive.Send("{\"cmd\":\"answer\",\"yes\":false,\"ask\":\"" + m_state.ask + "\"}");
+            break;
+        case IslandHit::Mute:
+            g_dive.Mute(!g_dive.Muted());
+            break;
+        case IslandHit::Settings:
+            dictset::OpenSettingsWindowAt(kSkydiveSettingsPage);
+            break;
+        case IslandHit::Close:
+            if (m_state.phase == DivePhase::Error) {
+                m_errorShut = true;
+            } else {
+                // Away until he next uses it.
+                m_dismissed = true;
+            }
+            m_hover = false;
+            Rebuild();
+            break;
+        case IslandHit::Agent: {
+            for (const IslandButton& b : m_look.buttons) {
+                if (b.hit == IslandHit::Agent) {
+                    const float oy = m_top ? 0 : m_h.x - m_look.h;
+                    POINT at{m_pos.x + (LONG)std::lround(m_dx + b.box.left * m_u),
+                             m_pos.y + (LONG)std::lround(m_dy + (b.box.bottom + oy + 4) * m_u)};
+                    ShowMenu(at, true);
+                    break;
+                }
+            }
+            break;
+        }
+        case IslandHit::NewChat:
+            g_dive.Send("{\"cmd\":\"new\"}");
+            break;
+        case IslandHit::Field:
+            OpenTypeBox();
+            break;
+        case IslandHit::Shut:
+            CloseView();
+            break;
+        case IslandHit::Error:
+            dictset::OpenSettingsWindowAt(kSkydiveSettingsPage);
+            break;
+        default:
+            break;
+    }
+}
+
+// The right-click menu (or the agent picker), the mod's own menu shown
+// without taking focus.
+void Island::ShowMenu(POINT screen, bool agentsOnly) {
+    if (m_menuOpen || !m_hwnd) {
+        return;
+    }
+    const bool on = g_dive.On();
+    const Json settings = DiveReadSettings();
+    std::string current = DiveText(settings, "agent");
+    if (current.empty()) {
+        current = "opencode-free";
+    }
+    std::vector<std::string> ids;
+    std::vector<dictset::SetMenuItem> agents;
+    const Json list = DiveReadJson(L"agents.json");
+    if (const Json* items = list.Get("agents"); items && items->type == Json::Type::Array) {
+        for (const Json& item : items->items) {
+            const std::string id = DiveText(item, "id");
+            if (id.empty() || ids.size() >= 30) {
+                continue;
+            }
+            std::wstring name = Utf8ToWide(DiveText(item, "name"));
+            if (name.empty()) {
+                name = Utf8ToWide(id);
+            }
+            if (DiveBool(item, "free")) {
+                name += T(L" (free)", L" (grátis)");
+            }
+            const Json* ready = item.Get("ready");
+            const bool usable = !ready || ready->type != Json::Type::Bool || ready->boolean;
+            const std::wstring note = usable ? std::wstring() : DiveShort(DiveText(item, "note"), 40);
+            agents.push_back(dictset::Set_MenuRow(100 + (int)ids.size(), nullptr, name.c_str(),
+                                                  id == current, !usable, note.c_str()));
+            ids.push_back(id);
+        }
+    }
+    std::vector<dictset::SetMenuItem> menu;
+    if (agentsOnly) {
+        menu = std::move(agents);
+    } else {
+        // Typing works whatever state it is in, even while it waits for its name.
+        menu.push_back(dictset::Set_MenuRow(6, nullptr, T(L"Type a request", L"Digitar um pedido"),
+                                            false, !on));
+        if (!agents.empty()) {
+            menu.push_back(dictset::Set_MenuSub(nullptr, T(L"Agent", L"Agente"), std::move(agents)));
+        }
+        menu.push_back(dictset::Set_MenuRow(1, nullptr,
+                                            T(L"Mute the microphone", L"Silenciar o microfone"),
+                                            g_dive.Muted(), !on));
+        menu.push_back(dictset::Set_MenuRow(2, nullptr, T(L"Say that again", L"Repetir a resposta"),
+                                            false, !on));
+        menu.push_back(dictset::Set_MenuRow(3, nullptr, T(L"New conversation", L"Nova conversa"),
+                                            false, !on));
+        menu.push_back(dictset::Set_MenuSep());
+        menu.push_back(dictset::Set_MenuRow(
+            4, nullptr, T(L"Open Skydive settings", L"Abrir as configurações do Skydive")));
+        menu.push_back(dictset::Set_MenuRow(
+            5, nullptr, on ? T(L"Turn off Skydive", L"Desligar o Skydive")
+                           : T(L"Turn on Skydive", L"Ligar o Skydive")));
+    }
+    if (menu.empty()) {
+        return;
+    }
+    m_menuOpen = true;
+    const int command = dictset::Set_TrayMenu(m_hwnd, menu, &screen, true);
+    m_menuOpen = false;
+    if (!m_hwnd) {
+        return;
+    }
+    if (command >= 100 && command - 100 < (int)ids.size()) {
+        Json value;
+        value.type = Json::Type::String;
+        value.text = ids[command - 100];
+        if (!DiveWriteSettings({DiveChange{"agent", value}})) {
+            Log(L"Skydive: the agent wasn't saved");
+        }
+        RefreshAgent();
+        Rebuild();
+        return;
+    }
+    switch (command) {
+        case 1:
+            g_dive.Mute(!g_dive.Muted());
+            break;
+        case 2:
+            g_dive.Send("{\"cmd\":\"repeat\"}");
+            break;
+        case 3:
+            g_dive.Send("{\"cmd\":\"new\"}");
+            break;
+        case 4:
+            dictset::OpenSettingsWindowAt(kSkydiveSettingsPage);
+            break;
+        case 5:
+            g_dive.Turn(!on);
+            break;
+        case 6:
+            OpenView();
+            OpenTypeBox();
+            break;
+    }
+}
+
+// Outside its shape (its shadow), the mouse goes through: the window takes
+// no mouse until the pointer is back on the shape or off the window.
+void Island::SetPass(bool on) {
+    if (!m_hwnd || on == m_pass) {
+        return;
+    }
+    m_pass = on;
+    const LONG_PTR ex = GetWindowLongPtr(m_hwnd, GWL_EXSTYLE);
+    SetWindowLongPtr(m_hwnd, GWL_EXSTYLE,
+                     on ? ex | WS_EX_TRANSPARENT : ex & ~(LONG_PTR)WS_EX_TRANSPARENT);
+    if (on) {
+        SetTimer(m_hwnd, kIslandPassTimer, 50, nullptr);
+    } else {
+        KillTimer(m_hwnd, kIslandPassTimer);
+    }
+}
+
+// The open view closes with Escape or a click anywhere else.
+void Island::Poll() {
+    if (m_menuOpen) {
+        return;
+    }
+    if (!m_open || m_look.view != IslandView::Open) {
+        KillTimer(m_hwnd, kIslandPollTimer);
+        return;
+    }
+    if (GetAsyncKeyState(VK_ESCAPE) & 0x8000) {
+        CloseView();
+        return;
+    }
+    const bool down = ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON)) & 0x8000) != 0;
+    if (down && !m_pollDown) {
+        POINT pt{};
+        GetCursorPos(&pt);
+        RECT typeRect{};
+        const bool inType = m_type && GetWindowRect(m_type, &typeRect) && PtInRect(&typeRect, pt);
+        if (!InShape(pt) && !inType) {
+            m_pollDown = down;
+            CloseView();
+            return;
+        }
+    }
+    m_pollDown = down;
+}
+
+void Island::Watch() {
+    const bool full = IslandFullScreen();
+    if (full != m_fullScreen) {
+        m_fullScreen = full;
+        Rebuild();
+    } else if (m_visible && m_state.phase == DivePhase::Error && m_state.ended) {
+        // (Its time may be up.)
+        Rebuild();
+    }
+    if (m_visible && !m_hiding) {
+        if (!m_fullScreen) {
+            // Back on top of what came up since.
+            SetWindowPos(m_hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+        StartFrames();
+    }
+    if (m_state.phase == DivePhase::Off && !m_visible) {
+        KillTimer(m_hwnd, kIslandWatchTimer);
+        m_watching = false;
+    }
+}
+
+void Island::OpenView() {
+    m_open = true;
+    m_scroll = 0;
+    m_pollDown = true;
+    Rebuild();
+    if (m_look.view == IslandView::Open) {
+        SetTimer(m_hwnd, kIslandPollTimer, 100, nullptr);
+    }
+}
+
+void Island::CloseView() {
+    m_open = false;
+    CloseTypeBox();
+    if (m_hwnd) {
+        KillTimer(m_hwnd, kIslandPollTimer);
+    }
+    Rebuild();
+}
+
+// The typing box: a real edit box over the drawn one, focused only when he
+// clicks it (and focus goes back where it was after).
+void Island::OpenTypeBox() {
+    if (m_type) {
+        SetForegroundWindow(m_type);
+        SetFocus(m_edit);
+        return;
+    }
+    if (!m_editBrush) {
+        m_editBrush = CreateSolidBrush(RGB(0x18, 0x18, 0x25));
+    }
+    m_before = GetForegroundWindow();
+    m_typeRect = {};
+    m_type = CreateWindowEx(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, kIslandTypeClass, L"Skydive",
+                            WS_POPUP, 0, 0, 1, 1, m_hwnd, nullptr, g_module, this);
+    if (!m_type) {
+        Log(L"Skydive pop-up: the typing box failed: %u", GetLastError());
+        return;
+    }
+    m_editFont = CreateFontW(-(int)std::lround(14 * m_u), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+                             DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                             CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, m_textFamily.c_str());
+    m_edit = CreateWindowEx(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, 0, 0, 1, 1,
+                            m_type, nullptr, g_module, nullptr);
+    if (!m_edit) {
+        CloseTypeBox();
+        return;
+    }
+    SendMessage(m_edit, WM_SETFONT, (WPARAM)m_editFont, FALSE);
+    SendMessage(m_edit, EM_SETCUEBANNER, TRUE, (LPARAM)T(L"Type instead", L"Digite em vez de falar"));
+    SendMessage(m_edit, EM_SETLIMITTEXT, 2000, 0);
+    SetWindowSubclass(m_edit, EditProc, kIslandEditSubclass, (DWORD_PTR)this);
+    DictateCaret_Attach(m_edit, &g_dictateCaretOpts);
+    PlaceTypeBox();
+    ShowWindow(m_type, SW_SHOW);
+    SetForegroundWindow(m_type);
+    SetFocus(m_edit);
+    StartFrames();
+}
+
+void Island::CloseTypeBox() {
+    if (!m_type) {
+        return;
+    }
+    const bool mine = GetForegroundWindow() == m_type;
+    const HWND before = m_before;
+    m_before = nullptr;
+    const HWND type = m_type;
+    m_type = nullptr;
+    m_edit = nullptr;
+    DestroyWindow(type);
+    if (m_editFont) {
+        DeleteObject(m_editFont);
+        m_editFont = nullptr;
+    }
+    if (mine && before && IsWindow(before)) {
+        SetForegroundWindow(before);
+    }
+}
+
+void Island::PlaceTypeBox() {
+    if (!m_type || m_look.view != IslandView::Open) {
+        return;
+    }
+    const float oy = m_top ? 0 : m_h.x - m_look.h;
+    const D2D1_RECT_F f = m_look.field;
+    RECT r{m_pos.x + (LONG)std::lround(m_dx + (f.left + 40) * m_u),
+           m_pos.y + (LONG)std::lround(m_dy + (f.top + oy + 6) * m_u),
+           m_pos.x + (LONG)std::lround(m_dx + (f.right - 12) * m_u),
+           m_pos.y + (LONG)std::lround(m_dy + (f.bottom + oy - 6) * m_u)};
+    if (EqualRect(&r, &m_typeRect)) {
+        return;
+    }
+    m_typeRect = r;
+    SetWindowPos(m_type, HWND_TOPMOST, r.left, r.top, std::max(1L, r.right - r.left),
+                 std::max(1L, r.bottom - r.top), SWP_NOACTIVATE);
+}
+
+void Island::SubmitTyped() {
+    if (!m_edit) {
+        return;
+    }
+    const int length = GetWindowTextLength(m_edit);
+    std::wstring text(length, L'\0');
+    if (length > 0) {
+        GetWindowText(m_edit, text.data(), length + 1);
+    }
+    text = Trim(text);
+    if (text.empty()) {
+        return;
+    }
+    g_dive.Send("{\"cmd\":\"text\",\"text\":" + JsonQuote(WideToUtf8(text)) + "}");
+    SetWindowText(m_edit, L"");
+}
+
+LRESULT CALLBACK Island::TypeProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    Island* self;
+    if (msg == WM_NCCREATE) {
+        self = (Island*)((CREATESTRUCT*)lp)->lpCreateParams;
+        SetWindowLongPtr(hwnd, GWLP_USERDATA, (LONG_PTR)self);
+    } else {
+        self = (Island*)GetWindowLongPtr(hwnd, GWLP_USERDATA);
+    }
+    if (self) {
+        switch (msg) {
+            case WM_ERASEBKGND: {
+                RECT r;
+                GetClientRect(hwnd, &r);
+                if (self->m_editBrush) {
+                    FillRect((HDC)wp, &r, self->m_editBrush);
+                }
+                return 1;
+            }
+            case WM_CTLCOLOREDIT:
+                SetTextColor((HDC)wp, RGB(0xCD, 0xD6, 0xF4));
+                SetBkColor((HDC)wp, RGB(0x18, 0x18, 0x25));
+                return (LRESULT)self->m_editBrush;
+            case WM_SIZE:
+                if (self->m_edit) {
+                    const int w = LOWORD(lp);
+                    const int h = HIWORD(lp);
+                    const int line = std::min(h, (int)std::lround(24 * self->m_u));
+                    MoveWindow(self->m_edit, 0, (h - line) / 2, w, line, TRUE);
+                }
+                return 0;
+            case WM_SETFOCUS:
+                if (self->m_edit) {
+                    SetFocus(self->m_edit);
+                }
+                return 0;
+            case WM_CLOSE:
+                // (Escape in the box: the view closes after the key is done.)
+                if (self->m_type == hwnd) {
+                    self->CloseView();
+                }
+                return 0;
+            case WM_DPICHANGED:
+                return 0;
+        }
+    }
+    return DefWindowProc(hwnd, msg, wp, lp);
+}
+
+LRESULT CALLBACK Island::EditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR id,
+                                  DWORD_PTR data) {
+    Island* self = (Island*)data;
+    switch (msg) {
+        case WM_KEYDOWN:
+            if (wp == VK_RETURN) {
+                self->SubmitTyped();
+                return 0;
+            }
+            if (wp == VK_ESCAPE) {
+                if (HWND parent = GetParent(hwnd)) {
+                    PostMessage(parent, WM_CLOSE, 0, 0);
+                }
+                return 0;
+            }
+            break;
+        case WM_CHAR:
+            if (wp == '\r' || wp == 27) {
+                return 0;
+            }
+            break;
+        case WM_NCDESTROY:
+            RemoveWindowSubclass(hwnd, EditProc, id);
+            break;
+    }
+    return DefSubclassProc(hwnd, msg, wp, lp);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+////////////////////////////////////////////////////////////////////////////////
 // UI thread
 
 HANDLE g_uiThread;
 
-DWORD WINAPI UiThreadProc(void*) {
+// One life of the overlay, its shortcuts and the tray icon. UiThreadProc below
+// starts another if this one ends while the mod is still on.
+DWORD WINAPI UiSessionProc(void* restarted) {
     SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     // (The settings window lists the microphones.)
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -28555,6 +33564,11 @@ DWORD WINAPI UiThreadProc(void*) {
         // WhTool_ModUninit may have looked for g_overlayWnd before it was set.
         PostMessage(overlay.Hwnd(), WM_APP_QUIT, 0, 0);
     }
+    Island island;
+    if (!island.Create()) {
+        Log(L"Skydive pop-up: not shown this session");
+        island.Destroy();
+    }
     TrayIcon tray;
     bool trayShown = false;
     auto syncTray = [&] {
@@ -28566,7 +33580,24 @@ DWORD WINAPI UiThreadProc(void*) {
             trayShown = false;
         }
     };
+    // Explorer can be too busy for a new icon (sign-in, a restart): tried again
+    // on a timer, which only runs while the icon is missing.
+    UINT_PTR trayTimer = 0;
+    auto watchTray = [&] {
+        const bool missing = CurrentSettings().showTrayIcon && !(trayShown && tray.Added());
+        if (missing && !trayTimer) {
+            trayTimer = SetTimer(nullptr, 0, 5000, nullptr);
+        } else if (!missing && trayTimer) {
+            KillTimer(nullptr, trayTimer);
+            trayTimer = 0;
+        }
+    };
     syncTray();
+    watchTray();
+    if (restarted) {
+        // Shows a dictation that was already running.
+        PostMessage(overlay.Hwnd(), WM_APP_OVERLAY, 0, 0);
+    }
     // The first run: the settings window on its Setup page (once; closing it counts).
     if (!CurrentConfig().onboarded) {
         UpdateConfig([](Config& c) { c.onboarded = true; });
@@ -28585,6 +33616,17 @@ DWORD WINAPI UiThreadProc(void*) {
     while (GetMessage(&msg, nullptr, 0, 0) > 0) {
         if (msg.hwnd == overlay.Hwnd() && msg.message == WM_APP_RELOAD) {
             syncTray();
+            watchTray();
+            island.Reload();
+        }
+        if (trayTimer && !msg.hwnd && msg.message == WM_TIMER && msg.wParam == trayTimer) {
+            if (trayShown) {
+                tray.Add();
+            } else {
+                syncTray();
+            }
+            watchTray();
+            continue;
         }
         if (msg.hwnd == overlay.Hwnd() && msg.message == WM_APP_KEY_WINDOW) {
             dictset::OpenSettingsWindowAt(3);
@@ -28595,6 +33637,9 @@ DWORD WINAPI UiThreadProc(void*) {
     }
     // After the loop, always: a menu or a window drag open when the mod
     // stops delivers WM_APP_QUIT straight to the overlay, past this loop.
+    if (trayTimer) {
+        KillTimer(nullptr, trayTimer);
+    }
     if (trayShown) {
         tray.Destroy();
         trayShown = false;
@@ -28602,10 +33647,38 @@ DWORD WINAPI UiThreadProc(void*) {
     if (foregroundHook) {
         UnhookWinEvent(foregroundHook);
     }
+    island.Destroy();
     overlay.Destroy();
 
     if (SUCCEEDED(com)) {
         CoUninitialize();
+    }
+    return 0;
+}
+
+// Keeps the overlay alive until the mod stops. Without it a failed start left
+// the process running with no shortcuts, no tray icon and no error. Each try
+// gets a new thread, so no leftover quit message or half-made window carries over.
+DWORD WINAPI UiThreadProc(void*) {
+    DWORD waitMs = 250;
+    for (bool restarted = false; !g_stopping; restarted = true) {
+        const ULONGLONG started = GetTickCount64();
+        if (HANDLE session = CreateThread(nullptr, 0, UiSessionProc,
+                                          (void*)(ULONG_PTR)restarted, 0, nullptr)) {
+            WaitForSingleObject(session, INFINITE);
+            CloseHandle(session);
+        }
+        if (g_stopping) {
+            break;
+        }
+        if (GetTickCount64() - started > 60000) {
+            waitMs = 250;
+        }
+        Log(L"The overlay and tray icon stopped; starting them again in %u ms", waitMs);
+        if (WaitForSingleObject(g_stopEvent, waitMs) != WAIT_TIMEOUT) {
+            break;
+        }
+        waitMs = std::min<DWORD>(waitMs * 2, 10000);
     }
     return 0;
 }
@@ -28652,6 +33725,27 @@ bool RegisterClasses() {
         UnregisterClass(kSettingsClass, g_module);
         UnregisterClass(kTrayClass, g_module);
         return false;
+    }
+    // The Skydive pop-up, its typing box and its click marker (a failure
+    // here only leaves the pop-up out).
+    WNDCLASSEX islandClass{sizeof(islandClass)};
+    islandClass.style = CS_DBLCLKS;
+    islandClass.lpfnWndProc = Island::WndProc;
+    islandClass.hInstance = g_module;
+    islandClass.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    islandClass.lpszClassName = kIslandClass;
+    WNDCLASSEX typeClass{sizeof(typeClass)};
+    typeClass.lpfnWndProc = Island::TypeProc;
+    typeClass.hInstance = g_module;
+    typeClass.hCursor = LoadCursor(nullptr, IDC_IBEAM);
+    typeClass.lpszClassName = kIslandTypeClass;
+    WNDCLASSEX markClass{sizeof(markClass)};
+    markClass.lpfnWndProc = Island::MarkProc;
+    markClass.hInstance = g_module;
+    markClass.lpszClassName = kIslandMarkClass;
+    if (!RegisterClassEx(&islandClass) || !RegisterClassEx(&typeClass) ||
+        !RegisterClassEx(&markClass)) {
+        Log(L"RegisterClassEx (Skydive pop-up) failed: %u", GetLastError());
     }
     return true;
 }
@@ -29872,6 +34966,9 @@ BOOL WhTool_ModInit() {
         Log(L"CreateThread failed");
         return FALSE;
     }
+    if (CurrentConfig().skydiveAutoStart) {
+        g_dive.Turn(true, true);
+    }
     return TRUE;
 }
 
@@ -29889,6 +34986,7 @@ void WhTool_ModUninit() {
     SeamlessMenuSkin::Uninit();
     dictset::CloseSettingsWindow();
     g_stopping = true;
+    g_dive.BeginClose();
     SetEvent(g_stopEvent);
     if (g_ctlThread) {
         {
@@ -29907,6 +35005,7 @@ void WhTool_ModUninit() {
     StopJobs();
     StopSpeaking();
     StopPill();
+    g_dive.Close();
     if (g_uiThread) {
         if (HWND hwnd = g_overlayWnd) {
             PostMessage(hwnd, WM_APP_QUIT, 0, 0);
@@ -29919,6 +35018,9 @@ void WhTool_ModUninit() {
     UnregisterClass(kSettingsClass, g_module);
     UnregisterClass(kTrayClass, g_module);
     UnregisterClass(kGlassClass, g_module);
+    UnregisterClass(kIslandClass, g_module);
+    UnregisterClass(kIslandTypeClass, g_module);
+    UnregisterClass(kIslandMarkClass, g_module);
     CloseHandle(g_stopEvent);
     g_stopEvent = nullptr;
 }
