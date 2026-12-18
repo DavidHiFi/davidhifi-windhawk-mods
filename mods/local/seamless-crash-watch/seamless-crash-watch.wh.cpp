@@ -1,31 +1,66 @@
 // ==WindhawkMod==
 // @id              seamless-crash-watch
-// @name            Seamless Crash Watch
-// @description     A notice when a program crashes or freezes. Click it and an AI agent in a terminal finds out why, like Omarchy
-// @version         1.3.14
+// @name            Impeccable Notifier
+// @description     Replaces Windows notification pop-ups with Mocha glass notices in any corner of any screen, warns when a disk runs low, and catches crashes and freezes. Click a notice and an AI agent in T3 Code or a terminal takes a look, like Omarchy
+// @version         1.4.1
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @include         windhawk-mod.exe
 // @architecture    x86-64
-// @compilerOptions -ld2d1 -ldwrite -lwindowscodecs -lole32 -loleaut32 -luuid -lgdi32 -luser32 -lshell32 -lshlwapi -ladvapi32 -ldwmapi -lcomctl32 -luxtheme -lcomdlg32 -limm32 -lwevtapi -lshcore
+// @compilerOptions -ld2d1 -ldwrite -lwindowscodecs -lole32 -loleaut32 -luuid -lgdi32 -luser32 -lshell32 -lshlwapi -ladvapi32 -ldwmapi -lcomctl32 -luxtheme -lcomdlg32 -limm32 -lwevtapi -lshcore -lpropsys -lntdll
 // @license         MIT
 // @donateUrl       https://ko-fi.com/DavidHiFi
 // ==/WindhawkMod==
 
 // ==WindhawkModReadme==
 /*
-# Seamless Crash Watch
+# Impeccable Notifier
 
-When a program crashes, a small notice slides in at the top right: "Process
-crashed", the program's name, and "Click to diagnose with AI". Click it and a
-terminal opens with an AI agent that reads what Windows recorded about the
-crash and tells you why it happened. Claude Code is the default; Codex,
-OpenCode, Gemini CLI or your own command work too.
+Every pop-up Windows would show in the corner of your screen now shows in
+this mod's own notice instead: dark Catppuccin Mocha glass, a grey edge that
+turns blue to mauve when you point at it, stacked neatly in the corner and
+on the screen you pick. A Discord message, a download finishing, a mail: they
+all look the same. The notification centre still keeps its list, so nothing
+is lost.
 
-![Seamless Crash Watch](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-crash-watch.png)
+It also tells you when a program crashes or freezes, and when a disk runs low
+on space ("D: is low on space (12 GB free). Want me to take a look?"). Click
+one of those and an AI agent takes a look: in a new T3 Code thread, or in a
+terminal.
 
-## What it does
+![Impeccable Notifier](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-crash-watch.png)
+
+## Notifications
+
+- Windows pop-ups (the banners that slide in) are turned off app by app and
+  shown as Mocha notices instead. Turn the feature off and every app gets its
+  own setting back exactly as it was.
+- Each notice shows the app's icon and name, the title and the message. A
+  newer message from the same chat replaces the old notice in place.
+- Click a notice to open the app, at that message when the app supports it
+  (some apps, Discord among them, open on their main page).
+  Right-click it to open the app, show it in the notification centre, mute
+  the app, keep the app on Windows pop-ups, or close the notice.
+- Pick the corner (four corners, top centre or bottom centre) and the screen
+  (main screen, the one with the mouse, the one with the active window, or a
+  screen by number).
+- Do not disturb is respected by default, quiet during full screen is
+  optional, and apps can be muted or left on Windows pop-ups by name.
+- The first message from an app Windows has never seen may still show the
+  Windows way once. Every message after that uses this notice.
+
+## Low disk space
+
+- Every 15 minutes it checks each fixed drive. A drive is low when it has 10%
+  or less free and 20 GB or less free (both numbers and the rule are
+  settings).
+- Click the notice and an agent looks at what fills the drive. It only
+  suggests what could go and asks before it deletes anything.
+- Right-click to snooze the drive for a day, never warn about it again, or
+  open it.
+
+## Crashes and freezes
 
 - Watches the Windows Application log for crashes (Application Error, event
   1000), and optionally for programs Windows closed because they hung.
@@ -40,31 +75,47 @@ OpenCode, Gemini CLI or your own command work too.
 - Quiets idle Windhawk helpers: a helper that has done nothing for 5 minutes
   gives its memory back and runs gently until it has work again. Mods that
   listen for keys or the mouse are left alone, and you can add more.
-- Shows a notice in Catppuccin Mocha with frosted glass, a grey edge at rest
-  and a blue to mauve gradient border on hover.
-- Click: writes a crash report (program, path, error code, faulting module,
-  the Windows Error Reporting folder, earlier crashes of the same program) and
-  opens the agent in Windows Terminal with that report.
+- Click a crash notice: it writes a crash report (program, path, error code,
+  faulting module, the Windows Error Reporting folder, earlier crashes of the
+  same program) and opens the agent with that report.
 - Right-click: diagnose, copy the crash details, open Event Viewer, mute the
-  program, or close the notice. Middle-click closes it.
-- The timer pauses while you hover. Notices stack, oldest nearest the corner, and keep
-  clear of pop-ups from other Seamless mods.
-- A program that keeps crashing shows one notice per quiet time, and nothing
-  shows while a game or video fills the screen.
+  program, or close the notice. Middle-click closes any notice.
+
+## The agent
+
+- Open it in T3 Code (a new thread in the project, provider and model you
+  pick) or in a terminal (Windows Terminal or a console window). If T3 Code
+  does not answer, the terminal opens instead.
+- Claude Code is the default terminal agent; Codex, OpenCode, Gemini CLI or
+  your own command work too.
+- The agent runs as you, without admin rights, even though Windhawk itself
+  runs elevated. It only reads: the report tells it to leave the system as it
+  found it.
+
+## Everywhere
+
+- The timer pauses while you hover. Notices stack, oldest nearest the corner,
+  and keep clear of pop-ups from other Seamless mods.
 - Tray icon: click it for settings; right-click it to pause notices, see
-  recent crashes, show a test notice, unmute a program or open the reports.
-- History: missed a notice? The settings window's History page lists the
-  last 50 crashes, kept across restarts. Click one to diagnose it, use the
-  red trash button to remove it, or right-click it to copy the details, open
-  the file's folder or Event Viewer, mute the program or clear the list.
+  recent crashes, show a test notice or a test disk warning, unmute a program
+  or open the reports.
+- History: the settings window's History page lists the last 50 crashes, kept
+  across restarts.
+- Everything is a setting: corner and screen, size, timing, the text, font,
+  sizes and weights, every colour, glass, corners, border, the agent, its
+  model and extra instructions, and where it opens.
 
-Everything is a setting: position and screen, size, timing, the title and
-second line, font, sizes and weights, every color, glass, corners, border,
-the agent, its model and extra instructions, and the terminal.
+## What's new in 1.4.0
 
-The agent runs as you, without admin rights, even though Windhawk itself runs
-elevated. It only reads: the report tells it to leave the system as it found
-it, and to offer, not force, muting the program.
+- New name: Impeccable Notifier (it was Seamless Crash Watch). Your settings
+  carry over.
+- Replaces Windows notification pop-ups with its own notices, on the corner
+  and screen you choose.
+- Warns when a disk is low on space and offers an agent to look into it.
+- Can open the agent in a new T3 Code thread instead of a terminal.
+- The typing cursor in the settings window is the plain Windows one by
+  default.
+- Tray menu: show a test notification or a test disk warning.
 
 ## What's new in 1.3.12
 
@@ -95,6 +146,57 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
 
 // ==WindhawkModSettings==
 /*
+- notifyOn: true
+  $name: "Replace Windows pop-ups"
+  $description: "Show every app's notification in these notices instead of the Windows pop-up. The notification centre still keeps its list. Off gives every app its own pop-up setting back."
+- notifyKeepNative: ""
+  $name: "Keep Windows pop-ups for these apps"
+  $description: "App names or IDs split with \";\", such as Microsoft.WindowsAlarms*. * and ? work as wildcards. These apps keep the normal Windows pop-up."
+- notifyMuted: ""
+  $name: "Muted apps"
+  $description: "App names or IDs split with \";\". Their notifications still go to the notification centre but show no notice. Right-click a notice to add one."
+- notifyRespectDnd: true
+  $name: "Respect Do not disturb"
+  $description: "No app notices while Do not disturb is on. They still go to the notification centre."
+- notifyQuietFullscreen: false
+  $name: "Quiet app notices during full screen"
+  $description: "No app notices while a game, video or presentation fills the screen."
+- notifyTimeout: 6
+  $name: "App notices stay for (seconds)"
+  $description: "0 to 300 (Suggested: 6). 0 keeps them until you click or close them. Hovering pauses the timer."
+- notifyLines: 3
+  $name: "Message lines"
+  $description: "1 to 8 (Suggested: 3). Longer messages end with an ellipsis."
+- notifyShowImage: true
+  $name: "Show the app icon"
+  $description: "Show the app's icon, or the sender's picture when the app sends one, instead of the robot glyph."
+- notifySound: false
+  $name: "Play a sound for app notices"
+  $description: "Off by default because Windows may still play the app's own sound."
+- diskOn: true
+  $name: "Warn when a disk is low"
+  $description: "Show a notice when a fixed drive runs low on space. Click it and an agent looks at what fills the drive."
+- diskPercent: 10
+  $name: "Low below this much free (%)"
+  $description: "1 to 50 (Suggested: 10)."
+- diskGb: 20
+  $name: "Low below this much free (GB)"
+  $description: "1 to 2000 (Suggested: 20)."
+- diskRule: "both"
+  $name: "Counts as low when"
+  $description: "Both waits until the free percent and the free GB are both under their limits. Either warns as soon as one is."
+  $options:
+  - both: "Both numbers are under"
+  - either: "Either number is under"
+- diskMinutes: 15
+  $name: "Check every (minutes)"
+  $description: "1 to 240 (Suggested: 15)."
+- diskSnoozeHours: 24
+  $name: "Snooze for (hours)"
+  $description: "1 to 720 (Suggested: 24). After a warning or a snooze, the same drive stays quiet this long."
+- diskIgnore: ""
+  $name: "Never warn about these drives"
+  $description: "Drive letters split with \";\", such as E; F."
 - onlyMine: true
   $name: "Only my programs"
   $description: "Show crashes of programs you run. Off, crashes of services and other accounts show too."
@@ -130,7 +232,7 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
   $description: "1 to 60 (Suggested: 5)."
 - quietNever: "seamless-window-manager; seamless-autoscroll; seamless-autoscroll-global; seamless-key-click; seamless-dictate; seamless-autoclicker; seamless-crosshair; seamless-borders; seamless-wobbly-windows; zoomit; seamless-snipper; fast-backspace; remap-copilot-key; force-kill-active-window; cursor-idle-fade; pointer-afterimage-plus; taskbar-hover-animations; parallax-wallpaper; halo-launcher; smart-process-priority-ram-optimizer"
   $name: "Never quiet these mods"
-  $description: "Mod names split with \";\", such as seamless-dictate. * and ? work as wildcards."
+  $description: "Mod names split with \";\", such as zoomit. * and ? work as wildcards."
 - position: "topRight"
   $name: "Position"
   $description: "The screen corner the notices stack from."
@@ -148,6 +250,10 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
   - primary: "Main screen"
   - cursor: "The screen with the mouse"
   - active: "The screen with the active window"
+  - specific: "A screen by number"
+- monitorNumber: 1
+  $name: "Screen number"
+  $description: "1 to 9 (Suggested: 1). Used when Screen is \"A screen by number\". 1 is the main screen, then left to right."
 - margin: 16
   $name: "Distance from the edge"
   $description: "0 to 200 (Suggested: 16)."
@@ -189,6 +295,7 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
   $description: "9 to 32 (Suggested: 14)."
 - titleWeight: "600"
   $name: "Title weight"
+  $description: "Choose how bold the notification title looks."
   $options:
   - 300: "Light"
   - 400: "Regular"
@@ -201,6 +308,7 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
   $description: "8 to 28 (Suggested: 12)."
 - bodyWeight: "400"
   $name: "Second line weight"
+  $description: "Choose how bold the message looks."
   $options:
   - 300: "Light"
   - 400: "Regular"
@@ -243,6 +351,7 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
   $description: "50 to 100 (Suggested: 82). How much of the background color covers the blur."
 - corners: "round"
   $name: "Corners"
+  $description: "Choose the shape of the notification corners."
   $options:
   - round: "Round"
   - small: "Slightly round"
@@ -250,6 +359,21 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
 - borderWidth: 2
   $name: "Border width"
   $description: "1 to 4 (Suggested: 2)."
+- agentTarget: "terminal"
+  $name: "Open the agent in"
+  $description: "Where a click on a crash, freeze or disk notice opens the agent. If T3 Code does not answer, the terminal opens instead."
+  $options:
+  - terminal: "A terminal"
+  - t3: "A new T3 Code thread"
+- t3Project: ""
+  $name: "T3 Code project"
+  $description: "A folder inside a T3 Code project, or the project's ID, such as H:\\Projects\\Tools. Leave it empty for the folder in Start in, or T3 Code's No project list."
+- t3Provider: ""
+  $name: "T3 Code provider"
+  $description: "A provider instance ID from T3 Code. Fill in both provider and model, or leave both blank for T3 Code's defaults."
+- t3Model: ""
+  $name: "T3 Code model"
+  $description: "A model ID for the selected provider instance. Fill in both provider and model, or leave both blank for T3 Code's defaults."
 - agent: "claude"
   $name: "AI agent"
   $description: "Which agent opens when you click a notice."
@@ -286,7 +410,7 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
 - typingCaret: false
   $name: Gradient typing cursor
   $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
-- typingCaretGradient: true
+- typingCaretGradient: false
   $name: Typing cursor gradient
   $description: On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).
 - typingCaretTop: "#89B4FA"
@@ -345,6 +469,9 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
 #include <psapi.h>
 #include <sddl.h>
 #include <shellscalingapi.h>
+#include <propkey.h>
+#include <propvarutil.h>
+#include <winioctl.h>
 
 #include <algorithm>
 #include <atomic>
@@ -1098,6 +1225,17 @@ struct Config {
     bool quietHelpers = true;
     int quietMinutes = 5;
     std::vector<std::wstring> quietNever;
+    int monitorNumber = 1;
+    // App notifications (1.4.0).
+    bool notifyOn = true, notifyDnd = true, notifyQuietFull = false, notifyImage = true, notifySound = false;
+    std::vector<std::wstring> notifyKeep, notifyMuted;
+    int notifyTimeout = 6, notifyLines = 3;
+    // Low disk space (1.4.0).
+    bool diskOn = true, diskEither = false;
+    int diskPercent = 10, diskGb = 20, diskMinutes = 15, diskSnoozeHours = 24;
+    std::vector<std::wstring> diskIgnore;
+    // Where the agent opens (1.4.0).
+    std::wstring agentTarget = L"terminal", t3Project, t3Provider, t3Model;
 };
 
 static Config g_cfg;  // UI thread only; workers get a copy.
@@ -1116,6 +1254,14 @@ static std::wstring OneOf(const std::wstring& v, std::initializer_list<PCWSTR> a
     return *allowed.begin();
 }
 
+// Settings added in 1.4.0 may be missing until Windhawk writes them; a missing one reads as its default.
+static bool HasSetting(PCWSTR key) {
+    std::wstring sub = std::wstring(L"SOFTWARE\\Windhawk\\Engine\\Mods\\") + WH_MOD_ID + L"\\Settings";
+    return RegGetValueW(HKEY_LOCAL_MACHINE, sub.c_str(), key, RRF_RT_ANY, nullptr, nullptr, nullptr) == ERROR_SUCCESS;
+}
+static int IntOr(PCWSTR key, int def) { return HasSetting(key) ? Wh_GetIntSetting(key) : def; }
+static std::wstring StrOr(PCWSTR key, PCWSTR def) { return HasSetting(key) ? ReadStr(key) : std::wstring(def); }
+
 static void LoadSettings() {
     Config c;
     c.onlyMine = Wh_GetIntSetting(L"onlyMine") != 0;
@@ -1126,7 +1272,28 @@ static void LoadSettings() {
     c.muted = SplitList(ReadStr(L"mutedPrograms"));
     c.position = OneOf(ReadStr(L"position"),
                        {L"topRight", L"topCenter", L"topLeft", L"bottomRight", L"bottomCenter", L"bottomLeft"});
-    c.monitor = OneOf(ReadStr(L"monitor"), {L"primary", L"cursor", L"active"});
+    c.monitor = OneOf(ReadStr(L"monitor"), {L"primary", L"cursor", L"active", L"specific"});
+    c.monitorNumber = Clamp(IntOr(L"monitorNumber", 1), 1, 9);
+    c.notifyOn = IntOr(L"notifyOn", 1) != 0;
+    c.notifyKeep = SplitList(ReadStr(L"notifyKeepNative"));
+    c.notifyMuted = SplitList(ReadStr(L"notifyMuted"));
+    c.notifyDnd = IntOr(L"notifyRespectDnd", 1) != 0;
+    c.notifyQuietFull = IntOr(L"notifyQuietFullscreen", 0) != 0;
+    c.notifyTimeout = Clamp(IntOr(L"notifyTimeout", 6), 0, 300);
+    c.notifyLines = Clamp(IntOr(L"notifyLines", 3), 1, 8);
+    c.notifyImage = IntOr(L"notifyShowImage", 1) != 0;
+    c.notifySound = IntOr(L"notifySound", 0) != 0;
+    c.diskOn = IntOr(L"diskOn", 1) != 0;
+    c.diskPercent = Clamp(IntOr(L"diskPercent", 10), 1, 50);
+    c.diskGb = Clamp(IntOr(L"diskGb", 20), 1, 2000);
+    c.diskEither = StrOr(L"diskRule", L"both") == L"either";
+    c.diskMinutes = Clamp(IntOr(L"diskMinutes", 15), 1, 240);
+    c.diskSnoozeHours = Clamp(IntOr(L"diskSnoozeHours", 24), 1, 720);
+    c.diskIgnore = SplitList(ReadStr(L"diskIgnore"));
+    c.agentTarget = OneOf(StrOr(L"agentTarget", L"terminal"), {L"terminal", L"t3"});
+    c.t3Project = Trim(ReadStr(L"t3Project"));
+    c.t3Provider = Trim(ReadStr(L"t3Provider"));
+    c.t3Model = Trim(ReadStr(L"t3Model"));
     c.margin = Clamp(Wh_GetIntSetting(L"margin"), 0, 200);
     c.gap = Clamp(Wh_GetIntSetting(L"gap"), 0, 60);
     c.width = Clamp(Wh_GetIntSetting(L"width"), 240, 800);
@@ -1266,6 +1433,23 @@ struct Crash {
     std::wstring label, modId;
     ULONGLONG started = 0;
     DWORD frozenSecs = 0;
+    // 1.4.0: the same notice also carries app notifications and low disk warnings.
+    enum Kind { kCrash = 0, kToast = 1, kDisk = 2 };
+    int kind = kCrash;
+    // App notification: the app (AUMID), its shown name, what a click does, the text lines,
+    // the tag and group (a newer toast with the same ones replaces the notice) and the icon pixels.
+    std::wstring aumid, appName, launch, activation, toastTitle, toastBody, tag, group, imagePath;
+    INT64 toastId = 0;
+    std::shared_ptr<std::vector<BYTE>> iconPixels;  // 32bpp premultiplied BGRA, iconW x iconH.
+    UINT iconW = 0, iconH = 0;
+    bool silent = false;
+    // The toast's scenario (alarm, reminder, incomingCall, urgent), its attribution line,
+    // whether its picture is cropped to a circle and whether it carries buttons or a reply box.
+    std::wstring scenario, attribution;
+    bool circle = false, actions = false;
+    // Low disk: the drive root ("D:\") and its sizes in bytes.
+    std::wstring drive, driveLabel;
+    ULONGLONG freeBytes = 0, totalBytes = 0;
 };
 
 static std::wstring XmlUnescape(const std::wstring& s) {
@@ -1508,9 +1692,9 @@ static std::wstring ErrorLine(const Crash& c) {
 
 static Com<ID2D1Factory> g_d2d;
 static Com<IDWriteFactory> g_dw;
-static Com<IDWriteTextFormat> g_fTitle, g_fBody, g_fDetail, g_fIcon, g_fClose;
-static Com<IDWriteInlineObject> g_ellTitle, g_ellBody, g_ellDetail;
-static std::wstring g_iconGlyph;
+static Com<IDWriteTextFormat> g_fTitle, g_fBody, g_fDetail, g_fIcon, g_fClose, g_fWrap;
+static Com<IDWriteInlineObject> g_ellTitle, g_ellBody, g_ellDetail, g_ellWrap;
+static std::wstring g_iconGlyph, g_bellGlyph = L"\xE7E7", g_diskGlyph = L"\xEDA2";
 static float g_titleLineH = 18, g_bodyLineH = 16, g_detailLineH = 14;
 
 static bool FontHas(const std::wstring& family, UINT32 cp, bool* exists = nullptr) {
@@ -1566,6 +1750,9 @@ static void MakeFormats() {
     MakeFormat(g_fTitle, &g_ellTitle, family, (float)c.titleSize, c.titleWeight);
     MakeFormat(g_fBody, &g_ellBody, family, (float)c.bodySize, c.bodyWeight);
     MakeFormat(g_fDetail, &g_ellDetail, family, std::max(8.0f, c.bodySize - 1.0f), 400);
+    // App messages wrap over a few lines; the last line that fits ends with an ellipsis.
+    MakeFormat(g_fWrap, &g_ellWrap, family, (float)c.bodySize, c.bodyWeight);
+    if (g_fWrap) g_fWrap->SetWordWrapping(DWRITE_WORD_WRAPPING_EMERGENCY_BREAK);
     g_titleLineH = LineHeight(g_fTitle.get());
     g_bodyLineH = LineHeight(g_fBody.get());
     g_detailLineH = LineHeight(g_fDetail.get());
@@ -1578,8 +1765,13 @@ static void MakeFormats() {
             iconFamily = f;
             break;
         }
-    if (!iconFamily.empty()) g_iconGlyph = L"\xDB85\xDEA1";
-    else {
+    if (!iconFamily.empty()) {
+        g_iconGlyph = L"\xDB85\xDEA1";
+        g_bellGlyph = L"\xDB80\xDC9A";  // nf-md-bell
+        g_diskGlyph = L"\xDB80\xDECA";  // nf-md-harddisk
+    } else {
+        g_bellGlyph = L"\xE7E7";
+        g_diskGlyph = L"\xEDA2";
         bool fluent = false;
         FontHas(L"Segoe Fluent Icons", 0, &fluent);
         iconFamily = fluent ? L"Segoe Fluent Icons" : L"Segoe MDL2 Assets";
@@ -1664,6 +1856,8 @@ struct Notice {
     float hoverFrom = 0, hoverTo = 0;
     ULONGLONG hoverStart = 0;
     toast_slots::Ticket ticket;  // Its place in the pop-up table every Seamless mod shares.
+    Com<ID2D1Bitmap> iconBmp;    // The app icon, made for this notice's render target.
+    float bodyH = 0;             // App messages: the wrapped body's height.
 };
 
 static std::vector<Notice*> g_notices;  // Newest first.
@@ -1741,6 +1935,20 @@ static std::wstring FillTemplate(const std::wstring& t, const Crash& c) {
     return s;
 }
 
+static void MeasureToast(Notice& n);
+static void MeasureDisk(Notice& n);
+// The icon square: app icons get a little more room than the glyph.
+static float IconBox(const Notice& n) {
+    float s = (float)g_cfg.iconSize + 4;
+    if (n.crash.kind == Crash::kToast && n.crash.iconPixels) s = std::max(s, 32.0f);
+    return s;
+}
+// Where text may run to: app messages always keep the close button's room so the wrap never moves on hover.
+static float TextRight(const Notice& n, float hov) {
+    bool reserve = n.crash.kind == Crash::kToast || hov > 0.01f;
+    return n.w - kPadX - (reserve ? kCloseBox - 4 : 0);
+}
+
 static void MeasureNotice(Notice& n) {
     const Config& c = g_cfg;
     n.title = FillTemplate(c.titleText.empty() ? L"Process crashed: {name}" : c.titleText, n.crash);
@@ -1753,8 +1961,12 @@ static void MeasureNotice(Notice& n) {
     n.detail.clear();
     if (c.details && !n.crash.frozen) n.detail = ErrorLine(n.crash);
     n.w = (float)c.width;
-    float textH = g_titleLineH + (n.body.empty() ? 0 : 3 + g_bodyLineH) + (n.detail.empty() ? 0 : 2 + g_detailLineH);
-    float iconH = c.showIcon ? (float)c.iconSize + 4 : 0;
+    n.bodyH = 0;
+    if (n.crash.kind == Crash::kToast) MeasureToast(n);
+    else if (n.crash.kind == Crash::kDisk) MeasureDisk(n);
+    float bodyH = n.body.empty() ? 0 : 3 + (n.bodyH > 0 ? n.bodyH : g_bodyLineH);
+    float textH = g_titleLineH + bodyH + (n.detail.empty() ? 0 : 2 + g_detailLineH);
+    float iconH = c.showIcon ? IconBox(n) : 0;
     n.h = std::ceil(std::max(textH, iconH) + 2 * kPadY);
 }
 
@@ -1765,6 +1977,7 @@ static void DrawNotice(Notice& n) {
         GetClientRect(n.hwnd, &rc);
         auto props = D2D1::RenderTargetProperties(D2D1_RENDER_TARGET_TYPE_DEFAULT,
                                                   D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED));
+        n.iconBmp.Reset();
         if (FAILED(g_d2d->CreateHwndRenderTarget(
                 props, D2D1::HwndRenderTargetProperties(n.hwnd, D2D1::SizeU(rc.right, rc.bottom)), n.rt.put())))
             return;
@@ -1803,22 +2016,49 @@ static void DrawNotice(Notice& n) {
 
         float x = kPadX + bw / 2;
         if (c.showIcon && g_fIcon) {
-            float s = (float)c.iconSize + 4;
+            float s = IconBox(n);
             D2D1_RECT_F ir{x - 2, (n.h - s) / 2, x - 2 + s, (n.h + s) / 2};
-            solid->SetColor(Rgb(c.icon, fade));
-            rt->DrawText(g_iconGlyph.c_str(), (UINT32)g_iconGlyph.size(), g_fIcon.get(), ir, solid.get(),
-                         D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT);
+            const Crash& k = n.crash;
+            if (k.kind == Crash::kToast && k.iconPixels && !n.iconBmp && k.iconW && k.iconH)
+                rt->CreateBitmap(D2D1::SizeU(k.iconW, k.iconH), k.iconPixels->data(), k.iconW * 4,
+                                 D2D1::BitmapProperties(D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
+                                                                          D2D1_ALPHA_MODE_PREMULTIPLIED)),
+                                 n.iconBmp.put());
+            if (k.kind == Crash::kToast && n.iconBmp) {
+                Com<ID2D1DeviceContext> dc;
+                if (SUCCEEDED(rt->QueryInterface(__uuidof(ID2D1DeviceContext), (void**)dc.put())))
+                    dc->DrawBitmap(n.iconBmp.get(), &ir, fade, D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC, nullptr);
+                else
+                    rt->DrawBitmap(n.iconBmp.get(), ir, fade, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+            } else {
+                const std::wstring& glyph = k.kind == Crash::kToast ? g_bellGlyph
+                                            : k.kind == Crash::kDisk ? g_diskGlyph
+                                                                      : g_iconGlyph;
+                UINT32 color = k.kind == Crash::kToast ? c.hov1 : k.kind == Crash::kDisk ? 0xF9E2AF : c.icon;
+                solid->SetColor(Rgb(color, fade));
+                rt->DrawText(glyph.c_str(), (UINT32)glyph.size(), g_fIcon.get(), ir, solid.get(),
+                             D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT);
+            }
             x += s + 8;
         }
-        float right = n.w - kPadX - (hov > 0.01f ? kCloseBox - 4 : 0);
-        float textH = g_titleLineH + (n.body.empty() ? 0 : 3 + g_bodyLineH) + (n.detail.empty() ? 0 : 2 + g_detailLineH);
+        float right = TextRight(n, hov);
+        float bodyH = n.body.empty() ? 0 : 3 + (n.bodyH > 0 ? n.bodyH : g_bodyLineH);
+        float textH = g_titleLineH + bodyH + (n.detail.empty() ? 0 : 2 + g_detailLineH);
         float y = std::floor((n.h - textH) / 2);
         if (g_fTitle) {
             solid->SetColor(Rgb(c.text, fade));
             rt->DrawText(n.title.c_str(), (UINT32)n.title.size(), g_fTitle.get(), {x, y, right, y + g_titleLineH}, solid.get());
         }
         y += g_titleLineH;
-        if (!n.body.empty() && g_fBody) {
+        if (!n.body.empty() && n.bodyH > 0 && g_fWrap) {
+            y += 3;
+            solid->SetColor(Rgb(c.body, fade));
+            Com<IDWriteTextLayout> lay;
+            if (SUCCEEDED(g_dw->CreateTextLayout(n.body.c_str(), (UINT32)n.body.size(), g_fWrap.get(), right - x, n.bodyH,
+                                                 lay.put())))
+                rt->DrawTextLayout({x, y}, lay.get(), solid.get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+            y += n.bodyH;
+        } else if (!n.body.empty() && g_fBody) {
             y += 3;
             solid->SetColor(Rgb(c.body, fade));
             rt->DrawText(n.body.c_str(), (UINT32)n.body.size(), g_fBody.get(), {x, y, right, y + g_bodyLineH}, solid.get());
@@ -1854,7 +2094,10 @@ static void DrawNotice(Notice& n) {
             rt->DrawText(L"\xE711", 1, g_fClose.get(), cb, solid.get());
         }
     }
-    if (rt->EndDraw() == D2DERR_RECREATE_TARGET) n.rt.Reset();
+    if (rt->EndDraw() == D2DERR_RECREATE_TARGET) {
+        n.iconBmp.Reset();
+        n.rt.Reset();
+    }
 }
 
 static bool OverClose(const Notice& n, int px, int py) {
@@ -1877,6 +2120,25 @@ static HMONITOR TargetMonitor() {
     }
     if (g_cfg.monitor == L"active") {
         if (HWND fg = GetForegroundWindow()) return MonitorFromWindow(fg, MONITOR_DEFAULTTOPRIMARY);
+    }
+    if (g_cfg.monitor == L"specific") {
+        // 1 is the main screen, then the others from left to right (top to bottom on a tie).
+        HMONITOR primary = MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY);
+        std::vector<std::pair<RECT, HMONITOR>> others;
+        EnumDisplayMonitors(
+            nullptr, nullptr,
+            [](HMONITOR m, HDC, LPRECT r, LPARAM lp) -> BOOL {
+                ((std::vector<std::pair<RECT, HMONITOR>>*)lp)->push_back({*r, m});
+                return TRUE;
+            },
+            (LPARAM)&others);
+        others.erase(std::remove_if(others.begin(), others.end(), [&](auto& e) { return e.second == primary; }),
+                     others.end());
+        std::sort(others.begin(), others.end(), [](auto& a, auto& b) {
+            return a.first.left != b.first.left ? a.first.left < b.first.left : a.first.top < b.first.top;
+        });
+        int want = g_cfg.monitorNumber - 2;  // 0-based among the others.
+        if (want >= 0 && want < (int)others.size()) return others[want].second;
     }
     return MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY);
 }
@@ -2003,9 +2265,10 @@ static void SetHover(Notice& n, bool on) {
     n.hoverTo = on ? 1.0f : 0.0f;
     n.hoverStart = now;
     // Hovering pauses the timer; leaving gives at least two more seconds.
-    if (g_cfg.timeout > 0 && !n.crash.frozen) {
-        if (on) n.remaining = (LONGLONG)n.deadline - (LONGLONG)now;
-        else n.deadline = now + (ULONGLONG)std::max<LONGLONG>(n.remaining, 2000);
+    if ((n.crash.kind == Crash::kToast ? g_cfg.notifyTimeout : g_cfg.timeout) > 0 && !n.crash.frozen) {
+        // An urgent notice has no deadline (0): it stays open after the hover too.
+        if (on) n.remaining = n.deadline ? (LONGLONG)n.deadline - (LONGLONG)now : -1;
+        else if (n.remaining >= 0) n.deadline = now + (ULONGLONG)std::max<LONGLONG>(n.remaining, 2000);
     }
     StartAnim();
 }
@@ -2015,6 +2278,12 @@ static void MuteProgram(const std::wstring& name);
 static void UnmuteCrash(const Crash& c);
 static void EnableDarkMenus();
 static void FrozenMenu(Notice* n, POINT pt);
+static void ToastMenu(Notice* n, POINT pt);
+static void DiskMenu(Notice* n, POINT pt);
+static void ActivateToast(const Crash& c);
+static void DiskLook(const Crash& c);
+static void ShowTestToast();
+static void ShowTestDisk();
 
 static void CopyText(const std::wstring& s) {
     if (!OpenClipboard(g_msgWnd)) return;
@@ -2043,6 +2312,14 @@ static std::wstring Summary(const Crash& c) {
 static void NoticeMenu(Notice* n, POINT pt) {
     if (n->crash.frozen) {
         FrozenMenu(n, pt);
+        return;
+    }
+    if (n->crash.kind == Crash::kToast) {
+        ToastMenu(n, pt);
+        return;
+    }
+    if (n->crash.kind == Crash::kDisk) {
+        DiskMenu(n, pt);
         return;
     }
     enum { IDM_DIAG = 1, IDM_COPY, IDM_EVENTS, IDM_MUTE, IDM_DISMISS, IDM_ALL };
@@ -2143,10 +2420,13 @@ static LRESULT CALLBACK NoticeProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 } else {
                     Crash c = n->crash;
                     Dismiss(n);
-                    Diagnose(c);
+                    if (c.kind == Crash::kToast) ActivateToast(c);
+                    else if (c.kind == Crash::kDisk) DiskLook(c);
+                    else Diagnose(c);
                 }
             }
             return 0;
+        case WM_CLOSE:
         case WM_MBUTTONUP:
             if (n) Dismiss(n);
             return 0;
@@ -2174,7 +2454,9 @@ static void ShowNotice(const Crash& crash) {
     n->crash = crash;
     RefreshSystemRadius();
     MeasureNotice(*n);
-    n->hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kNoticeClass, L"Process crashed", WS_POPUP,
+    PCWSTR caption = crash.kind == Crash::kToast ? L"Notification" : crash.kind == Crash::kDisk ? L"Low disk space"
+                                                                                                 : L"Process crashed";
+    n->hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kNoticeClass, caption, WS_POPUP,
                               -32000, -32000, 10, 10, nullptr, nullptr, g_inst, nullptr);
     if (!n->hwnd) {
         delete n;
@@ -2190,12 +2472,16 @@ static void ShowNotice(const Crash& crash) {
     n->acrylic = c.glass && TransparencyOn() && SetAcrylic(n->hwnd, true, c.bg, c.tint);
     n->shown = GetTickCount64();
     n->hoverStart = n->shown;
-    n->deadline = c.timeout > 0 && !crash.frozen ? n->shown + (ULONGLONG)c.timeout * 1000 : 0;
+    // Alarms, reminders and calls stay until answered, as Windows keeps them.
+    bool urgent = crash.kind == Crash::kToast && !crash.scenario.empty() && crash.scenario != L"default";
+    int secs = crash.kind == Crash::kToast ? (urgent ? 0 : c.notifyTimeout) : c.timeout;
+    n->deadline = secs > 0 && !crash.frozen ? n->shown + (ULONGLONG)secs * 1000 : 0;
     g_notices.insert(g_notices.begin(), n);
     Layout();
     ApplyGeometry(*n, n->shown);
     DrawNotice(*n);
-    if (c.sound) MessageBeep(MB_ICONHAND);
+    if (crash.kind == Crash::kToast ? (c.notifySound && !crash.silent) : c.sound)
+        MessageBeep(crash.kind == Crash::kCrash ? MB_ICONHAND : MB_OK);
     if (!g_notices.empty()) SetTimer(g_msgWnd, kTimerTick, 250, nullptr);
 }
 
@@ -2896,7 +3182,7 @@ what you created yourself, such as a copied dump.
 A crash you have explained often keeps happening anyway. Finish by offering to
 silence notices for **that one program**, and never do it unprompted. The user
 mutes it by right-clicking the crash notice and choosing "Mute {name}", or in
-the Seamless Crash Watch settings under "Muted programs"; deleting the name
+the Impeccable Notifier settings under "Muted programs"; deleting the name
 there lifts it again.
 
 A host program such as python.exe, java.exe, javaw.exe, node.exe, dllhost.exe
@@ -3002,9 +3288,9 @@ static std::wstring BuildReport(const Crash& c, const Config& cfg, const std::ws
     std::wstring r;
     r += L"# Crash report: " + c.name + L"\n\n";
     if (c.sample)
-        r += L"> This is a sample crash from the Seamless Crash Watch test notice, not a real one. Say so, "
+        r += L"> This is a sample crash from the Impeccable Notifier test notice, not a real one. Say so, "
              L"and show what a diagnosis would look at.\n\n";
-    r += L"Written by Seamless Crash Watch, a Windhawk mod, when the user clicked its crash notice. "
+    r += L"Written by Impeccable Notifier (formerly Seamless Crash Watch), a Windhawk mod, when the user clicked its crash notice. "
          L"Read all of it before you start.\n\n";
     r += L"## What Windows recorded\n\n";
     r += L"- Program: " + c.name + L"\n";
@@ -3013,7 +3299,7 @@ static std::wstring BuildReport(const Crash& c, const Config& cfg, const std::ws
     r += L"- Version: " + Or(c.version, L"not recorded") + L"\n";
     r += std::wstring(L"- Time: ") + when + L"\n";
     if (c.frozen)
-        r += L"- Event: none. Seamless Crash Watch saw the program's window stop answering (Windows' own "
+        r += L"- Event: none. Impeccable Notifier saw the program's window stop answering (Windows' own "
              L"hung-window check) while the program was still running. It may have woken up since.\n";
     else if (c.fromExit)
         r += L"- Event: none. Caught from the process exit code. Windows Error Reporting "
@@ -3091,36 +3377,165 @@ static PCWSTR AgentExe(const Config& cfg) {
     return L"claude";
 }
 
-static std::wstring BuildScript(const Crash& c, const Config& cfg, const std::wstring& report, const std::wstring& dir) {
+static std::wstring CrashPrompt(const Config& cfg, const std::wstring& report) {
     std::wstring prompt = L"A program crashed on this Windows PC and I want to know why. Everything Windows recorded "
                           L"about it, and how to investigate, is in this crash report: " +
                           report + L" Read that file first and follow its steps.";
     if (!cfg.extra.empty()) prompt += L" " + cfg.extra;
+    return prompt;
+}
+
+static std::wstring GbText(ULONGLONG bytes) {
+    WCHAR t[32];
+    double gb = bytes / 1073741824.0;
+    if (gb >= 1000) swprintf_s(t, L"%.1f TB", gb / 1024);
+    else if (gb >= 10) swprintf_s(t, L"%.0f GB", gb);
+    else swprintf_s(t, L"%.1f GB", gb);
+    return t;
+}
+
+static std::wstring DriveName(const Crash& c) {
+    std::wstring d = c.drive;
+    if (d.size() > 2 && d.back() == L'\\') d.pop_back();
+    return d;
+}
+
+static std::wstring DiskPrompt(const Crash& c, const Config& cfg, const std::wstring& report) {
+    double pct = c.totalBytes ? 100.0 * c.freeBytes / c.totalBytes : 0;
+    WCHAR p[16];
+    swprintf_s(p, L"%.1f%%", pct);
+    std::wstring prompt = L"The " + DriveName(c) + L" drive on this Windows PC is low on space: " + GbText(c.freeBytes) +
+                          L" free of " + GbText(c.totalBytes) + L" (" + p + L"). Take a look at what fills it. " +
+                          L"The details and the rules for this job are in " + report +
+                          L" Read that file first. Only suggest clean-ups; never delete, move, compress or uninstall "
+                          L"anything until I say yes to that exact item.";
+    if (!cfg.extra.empty()) prompt += L" " + cfg.extra;
+    return prompt;
+}
+
+static std::wstring BuildDiskReport(const Crash& c, const Config& cfg, const std::wstring& reportPath) {
+    double pct = c.totalBytes ? 100.0 * c.freeBytes / c.totalBytes : 0;
+    WCHAR p[16];
+    swprintf_s(p, L"%.1f%%", pct);
+    SYSTEMTIME now;
+    GetLocalTime(&now);
+    WCHAR when[48];
+    swprintf_s(when, L"%04u-%02u-%02u %02u:%02u", now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute);
+    std::wstring r;
+    r += L"# Low disk space: " + DriveName(c) + L"\n\n";
+    r += L"Written by Impeccable Notifier, a Windhawk mod, when the user clicked its low disk space notice.\n\n";
+    r += L"## The drive\n\n";
+    r += L"- Drive: " + c.drive + (c.driveLabel.empty() ? L"" : L" (" + c.driveLabel + L")") + L"\n";
+    r += L"- Free: " + GbText(c.freeBytes) + L" of " + GbText(c.totalBytes) + L" (" + p + L")\n";
+    r += std::wstring(L"- Checked: ") + when + L" local time\n";
+    r += L"- This report: " + reportPath + L"\n\n";
+    if (!cfg.extra.empty()) r += L"## From the user\n\n" + cfg.extra + L"\n\n";
+    r += L"## The job\n\n"
+         L"1. Find what uses the space: the biggest folders from the drive root down, three or four levels deep. "
+         L"Use fast read-only tools (dust, du, Get-ChildItem with -ErrorAction SilentlyContinue). Skip folders you "
+         L"cannot read and say so.\n"
+         L"2. Look at the usual suspects: temp folders, browser and app caches, Downloads, the Recycle Bin, "
+         L"Windows Update leftovers (WinSxS cleanup, SoftwareDistribution), old Windows installs, crash dumps, "
+         L"hiberfil.sys and pagefile.sys, game and package manager caches (npm, pip, cargo, NuGet, Docker, WSL disks), "
+         L"shadow copies and restore points, and very large or duplicate files nobody opened in a long time.\n"
+         L"3. Give a short table: what it is, where, how big, whether it is safe to remove, and how to undo it.\n"
+         L"4. Suggest a plan from the safest and biggest win down.\n\n"
+         L"## Rules\n\n"
+         L"- Only read until the user says yes. Do not delete, move, compress, uninstall or change any setting on "
+         L"your own. Ask before each item, and name exactly what will go.\n"
+         L"- Prefer the app's own cleanup (Disk Cleanup, Storage Sense, a package manager's cache clean) over deleting "
+         L"files by hand.\n"
+         L"- Never touch the user's documents, photos, projects, game saves, password stores or anything you cannot "
+         L"identify. When in doubt, leave it and say so.\n"
+         L"- Keep the answer short and plain.\n";
+    return r;
+}
+
+static std::wstring BuildScript(const Crash& c, const Config& cfg, const std::wstring& prompt, const std::wstring& report,
+                                const std::wstring& dir, const std::wstring& title) {
     PCWSTR label = L"";
     std::wstring line = AgentLine(cfg, &label);
     PCWSTR exe = AgentExe(cfg);
+    bool disk = c.kind == Crash::kDisk;
     std::wstring s;
-    s += L"# Written by Seamless Crash Watch for one crash. Safe to delete.\n";
+    s += L"# Written by Impeccable Notifier for one notice. Safe to delete.\n";
     s += L"$report = " + PsQuote(report) + L"\n";
-    s += L"$name = " + PsQuote(c.name) + L"\n";
+    s += L"$name = " + PsQuote(disk ? DriveName(c) : c.name) + L"\n";
     s += L"$prompt = " + PsQuote(prompt) + L"\n";
-    s += L"try { $Host.UI.RawUI.WindowTitle = \"Diagnose: $name\" } catch {}\n";
+    s += L"try { $Host.UI.RawUI.WindowTitle = " + PsQuote(title) + L" } catch {}\n";
     s += L"Set-Location -LiteralPath " + PsQuote(dir) + L"\n";
     s += L"Write-Host ''\n";
-    s += std::wstring(L"Write-Host \"  ") + (c.hang ? L"Not responding" : L"Process crashed") +
-         L": $name\" -ForegroundColor Red\n";
-    s += L"Write-Host \"  Crash report: $report\" -ForegroundColor DarkGray\n";
+    if (disk)
+        s += L"Write-Host \"  Low on space: $name (" + GbText(c.freeBytes) + L" free)\" -ForegroundColor Yellow\n";
+    else
+        s += std::wstring(L"Write-Host \"  ") + (c.hang ? L"Not responding" : L"Process crashed") +
+             L": $name\" -ForegroundColor Red\n";
+    s += std::wstring(L"Write-Host \"  ") + (disk ? L"Details" : L"Crash report") + L": $report\" -ForegroundColor DarkGray\n";
     s += L"Write-Host ''\n";
     if (exe) {
         s += std::wstring(L"if (-not (Get-Command ") + exe + L" -ErrorAction SilentlyContinue)) {\n";
         s += std::wstring(L"    Write-Host \"  ") + label + L" isn't installed, or isn't on PATH.\" -ForegroundColor Yellow\n";
-        s += L"    Write-Host '  Install it, or pick another agent in the Seamless Crash Watch settings.'\n";
-        s += L"    Write-Host '  The crash report above has everything Windows recorded.'\n";
+        s += L"    Write-Host '  Install it, or pick another agent in the Impeccable Notifier settings.'\n";
+        s += std::wstring(L"    Write-Host '  ") + (disk ? L"The details file above" : L"The crash report above") +
+             L" has everything it needs.'\n";
         s += L"} else {\n    " + line + L"\n}\n";
     } else {
         s += line + L"\n";
     }
     return s;
+}
+
+// The T3 Code route: a hidden PowerShell starts a thread with the t3 command and opens it. It
+// writes "ok <thread>" or "fail <why>" to the result file; anything else falls back to the terminal.
+static std::wstring BuildT3Script(const Config& cfg, const std::wstring& promptFile, const std::wstring& result,
+                                  const std::wstring& project, const std::wstring& title) {
+    std::wstring s;
+    s += L"# Written by Impeccable Notifier to open one T3 Code thread. Safe to delete.\n";
+    s += L"$ErrorActionPreference = 'Stop'\n";
+    s += L"$result = " + PsQuote(result) + L"\n";
+    s += L"try {\n";
+    s += L"  $t3 = Join-Path $env:USERPROFILE '.t3\\bin\\t3.cmd'\n";
+    s += L"  if (-not (Test-Path -LiteralPath $t3)) { $c = Get-Command t3 -ErrorAction SilentlyContinue; if ($c) { $t3 = $c.Source } else { throw 'the t3 command is not installed' } }\n";
+    s += L"  $a = @('thread', 'start', '--json', '--title', " + PsQuote(title) + L")\n";
+    if (cfg.t3Provider.empty() != cfg.t3Model.empty()) {
+        s += L"  throw 'Set both T3 Code provider and model, or leave both blank.'\n";
+    } else if (!cfg.t3Model.empty()) {
+        s += L"  $a += @('--provider', " + PsQuote(cfg.t3Provider) + L", '--model', " + PsQuote(cfg.t3Model) + L")\n";
+    }
+    s += L"  $a += @(" + PsQuote(project) + L", '-')\n";
+    s += L"  $idFile = Join-Path $env:USERPROFILE '.t3\\userdata\\environment-id'\n";
+    s += L"  $envId = (Get-Content -LiteralPath $idFile -Raw).Trim()\n";
+    s += L"  if (-not $envId) { throw 'T3 Code has no local environment ID.' }\n";
+    s += L"  $OutputEncoding = [System.Text.UTF8Encoding]::new($false)\n";
+    s += L"  $out = (Get-Content -LiteralPath " + PsQuote(promptFile) + L" -Raw -Encoding utf8) | & $t3 @a | Out-String\n";
+    s += L"  if ($LASTEXITCODE -ne 0) { throw ('The T3 command exited with code ' + $LASTEXITCODE) }\n";
+    s += L"  $tid = ($out | ConvertFrom-Json).threadId\n";
+    s += L"  if (-not $tid) { throw 'The T3 command returned no thread ID.' }\n";
+    s += L"  if (Test-Path -LiteralPath ($result + '.late')) { exit 0 }\n";
+    s += L"  $status = 'ok ' + $tid\n";
+    s += L"  try { Start-Process ('t3code://threads/' + [uri]::EscapeDataString($envId) + '/' + [uri]::EscapeDataString($tid)) }\n";
+    s += L"  catch { $status += ' (desktop link failed)' }\n";
+    s += L"  Set-Content -LiteralPath $result -Value $status -Encoding utf8\n";
+    s += L"} catch {\n";
+    s += L"  Set-Content -LiteralPath $result -Value ('fail ' + $_.Exception.Message) -Encoding utf8\n";
+    s += L"}\n";
+    return s;
+}
+
+static std::wstring ReadSmallFile(const std::wstring& path) {
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                           OPEN_EXISTING, 0, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return {};
+    std::string bytes(4096, '\0');
+    DWORD got = 0;
+    ReadFile(h, bytes.data(), (DWORD)bytes.size(), &got, nullptr);
+    CloseHandle(h);
+    bytes.resize(got);
+    if (bytes.size() >= 3 && (BYTE)bytes[0] == 0xEF && (BYTE)bytes[1] == 0xBB && (BYTE)bytes[2] == 0xBF) bytes.erase(0, 3);
+    int n = MultiByteToWideChar(CP_UTF8, 0, bytes.data(), (int)bytes.size(), nullptr, 0);
+    std::wstring w(n, L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, bytes.data(), (int)bytes.size(), w.data(), n);
+    return Trim(w);
 }
 
 static std::wstring FindShell() {
@@ -3142,7 +3557,8 @@ static std::wstring FindWt() {
 
 // Windhawk runs elevated, so the agent is started by Explorer instead, as the signed-in
 // user without admin rights: the desktop's shell view hands ShellExecute to Explorer.
-static bool ShellExecAsUser(const std::wstring& file, const std::wstring& args, const std::wstring& dir) {
+static bool ShellExecAsUser(const std::wstring& file, const std::wstring& args, const std::wstring& dir,
+                            int show = SW_SHOWNORMAL) {
     Com<IShellWindows> windows;
     if (FAILED(CoCreateInstance(CLSID_ShellWindows, nullptr, CLSCTX_LOCAL_SERVER, IID_IShellWindows, (void**)windows.put())))
         return false;
@@ -3180,7 +3596,7 @@ static bool ShellExecAsUser(const std::wstring& file, const std::wstring& args, 
     vOp.vt = VT_BSTR;
     vOp.bstrVal = SysAllocString(L"open");
     vShow.vt = VT_I4;
-    vShow.lVal = SW_SHOWNORMAL;
+    vShow.lVal = show;
     HRESULT hr = shell->ShellExecute(bFile, vArgs, vDir, vOp, vShow);
     SysFreeString(bFile);
     VariantClear(&vArgs);
@@ -3189,10 +3605,16 @@ static bool ShellExecAsUser(const std::wstring& file, const std::wstring& args, 
     return SUCCEEDED(hr);
 }
 
+static void PruneReportsOf(const std::wstring& dir, int keep, PCWSTR prefix);
 static void PruneReports(const std::wstring& dir, int keep) {
+    PruneReportsOf(dir, keep, L"crash-");
+    PruneReportsOf(dir, keep, L"disk-");
+}
+
+static void PruneReportsOf(const std::wstring& dir, int keep, PCWSTR prefix) {
     std::vector<std::wstring> names;
     WIN32_FIND_DATAW fd;
-    HANDLE h = FindFirstFileW((dir + L"\\crash-*.md").c_str(), &fd);
+    HANDLE h = FindFirstFileW((dir + L"\\" + prefix + L"*.md").c_str(), &fd);
     if (h == INVALID_HANDLE_VALUE) return;
     do names.push_back(fd.cFileName);
     while (FindNextFileW(h, &fd));
@@ -3201,8 +3623,58 @@ static void PruneReports(const std::wstring& dir, int keep) {
     for (size_t i = 0; i + keep < names.size(); i++) {
         std::wstring md = dir + L"\\" + names[i];
         DeleteFileW(md.c_str());
-        DeleteFileW((md.substr(0, md.size() - 3) + L".ps1").c_str());
+        std::wstring stem = md.substr(0, md.size() - 3);
+        for (PCWSTR ext : {L".ps1", L"-t3.ps1", L".prompt.txt", L".t3.txt", L".t3.txt.late"}) DeleteFileW((stem + ext).c_str());
     }
+}
+
+// Starts a hidden program as the signed-in user (through Explorer when Windhawk is elevated).
+static bool RunHiddenAsUser(const std::wstring& file, const std::wstring& args, const std::wstring& dir, bool elevated) {
+    if (elevated && ShellExecAsUser(file, args, dir, SW_HIDE)) return true;
+    std::wstring cmd = QuoteArg(file) + L" " + args;
+    STARTUPINFOW si{sizeof(si)};
+    si.dwFlags = STARTF_USESHOWWINDOW;
+    si.wShowWindow = SW_HIDE;
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, dir.c_str(), &si, &pi))
+        return false;
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return true;
+}
+
+static bool LaunchT3(const DiagJob& job, const std::wstring& prompt, const std::wstring& title, const std::wstring& base,
+                     const std::wstring& work) {
+    const Config& cfg = job.cfg;
+    std::wstring promptFile = base + L".prompt.txt", result = base + L".t3.txt", script = base + L"-t3.ps1";
+    // T3 Code takes a project ID or any folder inside a project. With neither set, the thread
+    // goes to T3 Code's "No project" folder.
+    std::wstring project = cfg.t3Project.empty() ? work : Env(cfg.t3Project.c_str());
+    if (cfg.t3Project.empty() && cfg.workDir.empty()) {
+        std::wstring scratch = Env(L"%USERPROFILE%\\.t3\\scratch");
+        project = DirExists(scratch) ? scratch : Env(L"%USERPROFILE%");
+    }
+    DeleteFileW(result.c_str());
+    if (!WriteUtf8(promptFile, prompt, false) || !WriteUtf8(script, BuildT3Script(cfg, promptFile, result, project, title), true))
+        return false;
+    // conhost --headless keeps the console hidden even though Explorer starts it.
+    std::wstring conhost = Env(L"%SystemRoot%\\System32\\conhost.exe");
+    std::wstring args = L"--headless " + QuoteArg(FindShell()) + L" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File " +
+                        QuoteArg(script);
+    if (!RunHiddenAsUser(conhost, args, work, job.elevated)) {
+        Wh_Log(L"T3 Code: couldn't start the helper");
+        return false;
+    }
+    for (int i = 0; i < 600 && !g_stop; i++) {  // Up to 60 seconds.
+        Sleep(100);
+        std::wstring r = ReadSmallFile(result);
+        if (r.empty()) continue;
+        Wh_Log(L"T3 Code: %s", r.c_str());
+        return r.rfind(L"ok ", 0) == 0;
+    }
+    WriteUtf8(result + L".late", L"late", false);  // A thread that starts after this does not open.
+    Wh_Log(L"T3 Code didn't answer in 60 seconds");
+    return false;
 }
 
 static DWORD WINAPI DiagnoseThread(LPVOID param) {
@@ -3210,45 +3682,55 @@ static DWORD WINAPI DiagnoseThread(LPVOID param) {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     const Crash& c = job->crash;
     const Config& cfg = job->cfg;
+    bool disk = c.kind == Crash::kDisk;
     std::wstring dir = ReportsDir();
     SYSTEMTIME now;
     GetLocalTime(&now);
     WCHAR stem[96];
-    swprintf_s(stem, L"crash-%04u%02u%02u-%02u%02u%02u-%lu", now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute,
-               now.wSecond, c.pid);
-    std::wstring report = dir + L"\\" + stem + L".md", script = dir + L"\\" + stem + L".ps1";
+    swprintf_s(stem, L"%s-%04u%02u%02u-%02u%02u%02u-%lu", disk ? L"disk" : L"crash", now.wYear, now.wMonth, now.wDay,
+               now.wHour, now.wMinute, now.wSecond, disk ? (DWORD)(c.drive.empty() ? L'X' : c.drive[0]) : c.pid);
+    std::wstring base = dir + L"\\" + stem;
+    std::wstring report = base + L".md", script = base + L".ps1";
     std::wstring work = cfg.workDir.empty() ? dir : Env(cfg.workDir.c_str());
     if (!DirExists(work)) work = dir;
     while (work.size() > 3 && work.back() == L'\\') work.pop_back();
-    bool ok = WriteUtf8(report, BuildReport(c, cfg, report), false) &&
-              WriteUtf8(script, BuildScript(c, cfg, report, work), true);
+    std::wstring prompt = disk ? DiskPrompt(c, cfg, report) : CrashPrompt(cfg, report);
+    std::wstring title = disk ? L"Low disk space: " + DriveName(c) : L"Diagnose: " + c.name;
+    bool ok = WriteUtf8(report, disk ? BuildDiskReport(c, cfg, report) : BuildReport(c, cfg, report), false) &&
+              WriteUtf8(script, BuildScript(c, cfg, prompt, report, work, title), true);
     if (!ok) {
-        Wh_Log(L"Couldn't write the crash report to %s", dir.c_str());
+        Wh_Log(L"Couldn't write the report to %s", dir.c_str());
     } else {
-        std::wstring shell = FindShell(), wt = cfg.terminal == L"wt" ? FindWt() : std::wstring();
-        std::wstring shellArgs = L"-NoLogo -NoExit -ExecutionPolicy Bypass -File " + QuoteArg(script);
-        std::wstring file, args;
-        if (!wt.empty()) {
-            file = wt;
-            args = L"-w new --title " + QuoteArg(L"Diagnose: " + c.name) + L" -d " + QuoteArg(work) + L" " + QuoteArg(shell) +
-                   L" " + shellArgs;
+        bool launched = cfg.agentTarget == L"t3" && LaunchT3(*job, prompt, title, base, work);
+        if (launched) {
+            Wh_Log(L"%s: T3 Code thread started", title.c_str());
         } else {
-            file = shell;
-            args = shellArgs;
+            if (cfg.agentTarget == L"t3") Wh_Log(L"T3 Code didn't take it; opening the terminal instead");
+            std::wstring shell = FindShell(), wt = cfg.terminal == L"wt" ? FindWt() : std::wstring();
+            std::wstring shellArgs = L"-NoLogo -NoExit -ExecutionPolicy Bypass -File " + QuoteArg(script);
+            std::wstring file, args;
+            if (!wt.empty()) {
+                file = wt;
+                args = L"-w new --title " + QuoteArg(title) + L" -d " + QuoteArg(work) + L" " + QuoteArg(shell) + L" " +
+                       shellArgs;
+            } else {
+                file = shell;
+                args = shellArgs;
+            }
+            launched = job->elevated && ShellExecAsUser(file, args, work);
+            if (!launched) {
+                if (job->elevated) Wh_Log(L"Explorer didn't take the launch; starting the agent from Windhawk");
+                SHELLEXECUTEINFOW sei{sizeof(sei)};
+                sei.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
+                sei.lpVerb = L"open";
+                sei.lpFile = file.c_str();
+                sei.lpParameters = args.c_str();
+                sei.lpDirectory = work.c_str();
+                sei.nShow = SW_SHOWNORMAL;
+                launched = ShellExecuteExW(&sei) != FALSE;
+            }
+            Wh_Log(L"%s: %s", title.c_str(), launched ? L"terminal started" : L"couldn't start the terminal");
         }
-        bool launched = job->elevated && ShellExecAsUser(file, args, work);
-        if (!launched) {
-            if (job->elevated) Wh_Log(L"Explorer didn't take the launch; starting the agent from Windhawk");
-            SHELLEXECUTEINFOW sei{sizeof(sei)};
-            sei.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
-            sei.lpVerb = L"open";
-            sei.lpFile = file.c_str();
-            sei.lpParameters = args.c_str();
-            sei.lpDirectory = work.c_str();
-            sei.nShow = SW_SHOWNORMAL;
-            launched = ShellExecuteExW(&sei) != FALSE;
-        }
-        Wh_Log(L"Diagnose %s: %s", c.name.c_str(), launched ? L"terminal started" : L"couldn't start the terminal");
         PruneReports(dir, cfg.keepReports);
     }
     CoUninitialize();
@@ -3398,7 +3880,7 @@ static void UpdateTray(bool add) {
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_CW_TRAY;
     nid.hIcon = icon ? icon : LoadIconW(nullptr, IDI_APPLICATION);
-    wcsncpy_s(nid.szTip, g_paused ? L"Seamless Crash Watch: paused" : L"Seamless Crash Watch: watching for crashes",
+    wcsncpy_s(nid.szTip, g_paused ? L"Impeccable Notifier: paused" : L"Impeccable Notifier: watching",
               _TRUNCATE);
     if (!g_trayAdded || add) {
         if (g_trayAdded) Shell_NotifyIconW(NIM_DELETE, &nid);
@@ -3431,7 +3913,7 @@ static void ShowTest() {
 }
 
 static void ShowTrayMenu(POINT pt) {
-    enum { IDM_PAUSE = 1, IDM_TEST, IDM_FOLDER, IDM_SETTINGS, IDM_RECENT = 100, IDM_UNMUTE = 200 };
+    enum { IDM_PAUSE = 1, IDM_TEST, IDM_FOLDER, IDM_SETTINGS, IDM_TOAST, IDM_DISK, IDM_RECENT = 100, IDM_UNMUTE = 200 };
     using cwset::TrayRow;
     std::vector<TrayRow> recent, muted;
     if (g_recent.empty()) recent.push_back({0, L"", L"No crashes yet", L"", false, true});
@@ -3446,7 +3928,9 @@ static void ShowTrayMenu(POINT pt) {
     rows.push_back({0, L"", L"Recent crashes", L"", false, false, false, std::move(recent)});
     rows.push_back({0, L"", L"Muted programs", L"", false, false, false, std::move(muted)});
     rows.push_back({0, L"", L"", L"", false, false, true});
-    rows.push_back({IDM_TEST, L"", L"Show a test notice"});
+    rows.push_back({IDM_TEST, L"", L"Show a test crash notice"});
+    rows.push_back({IDM_TOAST, L"", L"Show a test notification"});
+    rows.push_back({IDM_DISK, L"", L"Show a test disk warning"});
     rows.push_back({IDM_FOLDER, L"", L"Open crash reports folder"});
     rows.push_back({IDM_SETTINGS, L"", L"Settings"});
     UINT cmd = (UINT)cwset::ShowTrayMenu(g_msgWnd, &pt, rows);
@@ -3455,6 +3939,8 @@ static void ShowTrayMenu(POINT pt) {
         Wh_SetIntValue(L"paused", g_paused ? 1 : 0);
         UpdateTray(false);
     } else if (cmd == IDM_TEST) ShowTest();
+    else if (cmd == IDM_TOAST) ShowTestToast();
+    else if (cmd == IDM_DISK) ShowTestDisk();
     else if (cmd == IDM_FOLDER) ShellExecuteW(nullptr, L"open", ReportsDir().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
     else if (cmd == IDM_SETTINGS) cwset::OpenSettingsWindow();
     else if (cmd >= IDM_RECENT && cmd < IDM_RECENT + shown) ShowNotice(g_recent[cmd - IDM_RECENT].c);
@@ -4137,6 +4623,1131 @@ static void ApplyFeatureTimers() {
 }
 
 // ---------------------------------------------------------------------------
+// App notifications (1.4.0). Windows writes every toast to its notification
+// database; a watcher thread reads new rows and the UI thread shows them in the
+// same notice as a crash. Windows' own banner is switched off per app (its
+// ShowBanner value), so the toast still lands in the notification centre.
+// ---------------------------------------------------------------------------
+
+constexpr UINT WM_CW_TOAST = WM_APP + 16;  // lParam: a new Crash (kind kToast) the UI thread owns.
+constexpr UINT_PTR kTimerDisk = 7, kTimerBanner = 8;
+static bool FullscreenFront();
+
+static std::atomic<bool> g_toastStop{false};
+static std::atomic<bool> g_toastReady{false};
+static std::atomic<bool> g_toastImage{true};
+static HANDLE g_toastWake;    // Auto-reset: wakes the watcher to stop.
+static HANDLE g_toastThread;
+static std::map<std::wstring, std::wstring> g_appNames;  // AUMID to shown name, UI thread only.
+
+static std::wstring FromUtf8(const char* s, int len) {
+    if (!s || len <= 0) return {};
+    int n = MultiByteToWideChar(CP_UTF8, 0, s, len, nullptr, 0);
+    std::wstring out(n, L'\0');
+    if (n) MultiByteToWideChar(CP_UTF8, 0, s, len, out.data(), n);
+    return out;
+}
+
+static std::string ToUtf8(const std::wstring& s) {
+    if (s.empty()) return {};
+    int n = WideCharToMultiByte(CP_UTF8, 0, s.c_str(), (int)s.size(), nullptr, 0, nullptr, nullptr);
+    std::string out(n, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, s.c_str(), (int)s.size(), out.data(), n, nullptr, nullptr);
+    return out;
+}
+
+namespace wpn {
+// Windows ships SQLite as System32\winsqlite3.dll; the database is opened read-only, a
+// query at a time, so WpnUserService (the writer) is never held up.
+struct Api {
+    HMODULE dll = nullptr;
+    int(WINAPI* open)(const char*, void**, int, const char*) = nullptr;
+    int(WINAPI* close)(void*) = nullptr;
+    int(WINAPI* prepare)(void*, const char*, int, void**, const char**) = nullptr;
+    int(WINAPI* bind64)(void*, int, INT64) = nullptr;
+    int(WINAPI* step)(void*) = nullptr;
+    INT64(WINAPI* col64)(void*, int) = nullptr;
+    const void*(WINAPI* blob)(void*, int) = nullptr;
+    int(WINAPI* bytes)(void*, int) = nullptr;
+    const void*(WINAPI* text16)(void*, int) = nullptr;
+    int(WINAPI* finalize)(void*) = nullptr;
+    int(WINAPI* busy)(void*, int) = nullptr;
+};
+constexpr int kRow = 100, kReadOnly = 1;
+
+template <class F>
+static bool Get(HMODULE m, const char* name, F& f) {
+    f = reinterpret_cast<F>(GetProcAddress(m, name));
+    return f != nullptr;
+}
+
+static bool Load(Api& a) {
+    a.dll = LoadLibraryExW(L"winsqlite3.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!a.dll) return false;
+    HMODULE m = a.dll;
+    return Get(m, "sqlite3_open_v2", a.open) && Get(m, "sqlite3_close", a.close) &&
+           Get(m, "sqlite3_prepare_v2", a.prepare) && Get(m, "sqlite3_bind_int64", a.bind64) &&
+           Get(m, "sqlite3_step", a.step) && Get(m, "sqlite3_column_int64", a.col64) &&
+           Get(m, "sqlite3_column_blob", a.blob) && Get(m, "sqlite3_column_bytes", a.bytes) &&
+           Get(m, "sqlite3_column_text16", a.text16) && Get(m, "sqlite3_finalize", a.finalize) &&
+           Get(m, "sqlite3_busy_timeout", a.busy);
+}
+
+struct Row {
+    INT64 id = 0, arrival = 0;
+    std::wstring xml, aumid, tag, group;
+};
+
+static std::wstring Text(Api& a, void* st, int col) {
+    auto* p = (const wchar_t*)a.text16(st, col);
+    return p ? std::wstring(p) : std::wstring();
+}
+
+static void* OpenDb(Api& a) {
+    std::string path = ToUtf8(Env(L"%LOCALAPPDATA%\\Microsoft\\Windows\\Notifications\\wpndatabase.db"));
+    void* db = nullptr;
+    if (a.open(path.c_str(), &db, kReadOnly, nullptr) != 0) {
+        if (db) a.close(db);
+        return nullptr;
+    }
+    a.busy(db, 500);
+    return db;
+}
+
+static bool MaxId(Api& a, void* db, INT64& out) {
+    void* st = nullptr;
+    if (a.prepare(db, "SELECT IFNULL(MAX(Id),0) FROM Notification", -1, &st, nullptr) != 0 || !st) return false;
+    bool ok = a.step(st) == kRow;
+    if (ok) out = a.col64(st, 0);
+    a.finalize(st);
+    return ok;
+}
+
+// New toasts after `last`, oldest first. False when the database could not be read.
+static bool NewRows(Api& a, void* db, INT64 last, std::vector<Row>& out) {
+    void* st = nullptr;
+    const char* q =
+        "SELECT n.Id, n.Payload, h.PrimaryId, n.ArrivalTime, n.Tag, n.\"Group\" FROM Notification n "
+        "JOIN NotificationHandler h ON n.HandlerId = h.RecordId WHERE n.Type = 'toast' AND n.Id > ?1 "
+        "ORDER BY n.Id LIMIT 50";
+    if (a.prepare(db, q, -1, &st, nullptr) != 0 || !st) return false;
+    a.bind64(st, 1, last);
+    int result;
+    while ((result = a.step(st)) == kRow) {
+        Row r;
+        r.id = a.col64(st, 0);
+        r.xml = FromUtf8((const char*)a.blob(st, 1), a.bytes(st, 1));
+        r.aumid = Text(a, st, 2);
+        r.arrival = a.col64(st, 3);
+        r.tag = Text(a, st, 4);
+        r.group = Text(a, st, 5);
+        out.push_back(std::move(r));
+    }
+    a.finalize(st);
+    return result == 101;  // SQLITE_DONE
+}
+}  // namespace wpn
+
+// The text of one <text ...>...</text> element, CDATA or escaped.
+static std::wstring ToastTextValue(const std::wstring& raw) {
+    std::wstring v = raw;
+    size_t c = v.find(L"<![CDATA[");
+    if (c != std::wstring::npos) {
+        size_t e = v.find(L"]]>", c);
+        return v.substr(c + 9, e == std::wstring::npos ? std::wstring::npos : e - c - 9);
+    }
+    return XmlUnescape(v);
+}
+
+// A toast's image source as a local file, or empty (web and app-package images are skipped).
+static std::wstring ToastImagePath(const std::wstring& src) {
+    if (src.empty()) return {};
+    std::wstring l = Lower(src);
+    if (l.rfind(L"file:", 0) == 0) {
+        WCHAR p[2048];
+        DWORD n = ARRAYSIZE(p);
+        return SUCCEEDED(PathCreateFromUrlW(src.c_str(), p, &n, 0)) ? std::wstring(p) : std::wstring();
+    }
+    if (l.find(L"://") != std::wstring::npos || l.rfind(L"ms-", 0) == 0) return {};
+    if ((src.size() > 2 && src[1] == L':') || l.rfind(L"\\\\", 0) == 0) return src;
+    return {};
+}
+
+static void ParseToastXml(const std::wstring& xml, Crash& c) {
+    c.launch = XmlAttr(xml, L"toast", L"launch");
+    c.activation = Lower(XmlAttr(xml, L"toast", L"activationType"));
+    c.scenario = Lower(XmlAttr(xml, L"toast", L"scenario"));
+    size_t b = xml.find(L"<binding");
+    size_t e = b == std::wstring::npos ? std::wstring::npos : xml.find(L"</binding>", b);
+    std::wstring bind = b == std::wstring::npos ? xml : xml.substr(b, e == std::wstring::npos ? std::wstring::npos : e - b);
+    std::vector<std::wstring> texts;
+    for (size_t i = 0; (i = bind.find(L"<text", i)) != std::wstring::npos;) {
+        wchar_t nx = i + 5 < bind.size() ? bind[i + 5] : 0;
+        if (nx != L' ' && nx != L'>' && nx != L'/' && nx != L'\t' && nx != L'\r' && nx != L'\n') {
+            i += 5;
+            continue;
+        }
+        size_t gt = bind.find(L'>', i);
+        if (gt == std::wstring::npos) break;
+        std::wstring open = bind.substr(i, gt - i + 1);
+        std::wstring placement = Lower(XmlAttr(open, L"text", L"placement"));
+        std::wstring val;
+        if (bind[gt - 1] == L'/') i = gt + 1;
+        else {
+            size_t end = bind.find(L"</text>", gt);
+            if (end == std::wstring::npos) break;
+            val = Trim(ToastTextValue(bind.substr(gt + 1, end - gt - 1)));
+            i = end + 7;
+        }
+        if (placement == L"attribution") c.attribution = val;
+        else if (!val.empty()) texts.push_back(val);
+    }
+    if (!texts.empty()) c.toastTitle = texts[0];
+    for (size_t k = 1; k < texts.size(); k++) c.toastBody += (k > 1 ? L"\n" : L"") + texts[k];
+    for (size_t i = 0; (i = bind.find(L"<image", i)) != std::wstring::npos;) {
+        size_t gt = bind.find(L'>', i);
+        if (gt == std::wstring::npos) break;
+        std::wstring el = bind.substr(i, gt - i + 1);
+        i = gt + 1;
+        if (Lower(XmlAttr(el, L"image", L"placement")) != L"applogooverride") continue;
+        c.imagePath = ToastImagePath(XmlAttr(el, L"image", L"src"));
+        c.circle = Lower(XmlAttr(el, L"image", L"hint-crop")) == L"circle";
+        break;
+    }
+    c.silent = Lower(XmlAttr(xml, L"audio", L"silent")) == L"true";
+    c.actions = xml.find(L"<action ") != std::wstring::npos || xml.find(L"<input ") != std::wstring::npos;
+}
+
+// Any WIC source into size x size premultiplied BGRA: fitted and centred, or cropped to
+// fill (cover), optionally cut to a circle with a soft edge.
+static bool WicToPixels(IWICImagingFactory* f, IWICBitmapSource* src, UINT size, bool cover, bool circle,
+                        std::vector<BYTE>& out) {
+    UINT sw = 0, sh = 0;
+    if (!f || !src || FAILED(src->GetSize(&sw, &sh)) || !sw || !sh) return false;
+    Com<IWICBitmapClipper> clip;
+    IWICBitmapSource* cur = src;
+    if (cover && sw != sh) {
+        UINT side = std::min(sw, sh);
+        WICRect r{(INT)(sw - side) / 2, (INT)(sh - side) / 2, (INT)side, (INT)side};
+        if (SUCCEEDED(f->CreateBitmapClipper(clip.put())) && SUCCEEDED(clip->Initialize(src, &r))) {
+            cur = clip.get();
+            sw = sh = side;
+        }
+    }
+    Com<IWICFormatConverter> conv;
+    if (FAILED(f->CreateFormatConverter(conv.put())) ||
+        FAILED(conv->Initialize(cur, GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nullptr, 0,
+                                WICBitmapPaletteTypeCustom)))
+        return false;
+    double k = (double)size / std::max(sw, sh);
+    UINT dw = std::max(1u, (UINT)std::lround(sw * k)), dh = std::max(1u, (UINT)std::lround(sh * k));
+    Com<IWICBitmapScaler> sc;
+    if (FAILED(f->CreateBitmapScaler(sc.put())) ||
+        FAILED(sc->Initialize(conv.get(), dw, dh, WICBitmapInterpolationModeFant)))
+        return false;
+    std::vector<BYTE> tmp((size_t)dw * dh * 4);
+    if (FAILED(sc->CopyPixels(nullptr, dw * 4, (UINT)tmp.size(), tmp.data()))) return false;
+    out.assign((size_t)size * size * 4, 0);
+    UINT ox = (size - dw) / 2, oy = (size - dh) / 2;
+    for (UINT y = 0; y < dh; y++) memcpy(&out[((size_t)(y + oy) * size + ox) * 4], &tmp[(size_t)y * dw * 4], dw * 4);
+    if (circle) {
+        float r = size / 2.0f;
+        for (UINT y = 0; y < size; y++)
+            for (UINT x = 0; x < size; x++) {
+                float dx = x + 0.5f - r, dy = y + 0.5f - r;
+                float cov = std::clamp(r - std::sqrt(dx * dx + dy * dy) + 0.5f, 0.0f, 1.0f);
+                if (cov >= 1) continue;
+                BYTE* p = &out[((size_t)y * size + x) * 4];
+                for (int ch = 0; ch < 4; ch++) p[ch] = (BYTE)std::lround(p[ch] * cov);
+            }
+    }
+    return true;
+}
+
+static bool FileToPixels(IWICImagingFactory* f, const std::wstring& path, bool circle, std::vector<BYTE>& out) {
+    Com<IWICBitmapDecoder> dec;
+    Com<IWICBitmapFrameDecode> frame;
+    if (!f || FAILED(f->CreateDecoderFromFilename(path.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand,
+                                                  dec.put())) ||
+        FAILED(dec->GetFrame(0, frame.put())))
+        return false;
+    return WicToPixels(f, frame.get(), 64, true, circle, out);
+}
+
+// The app's name and 64 px icon, looked up once per AUMID on the watcher thread.
+struct AppInfo {
+    std::wstring name;
+    std::shared_ptr<std::vector<BYTE>> px;
+    ULONGLONG at = 0;
+};
+
+static bool ItemIcon(IShellItem* item, IWICImagingFactory* f, AppInfo& info) {
+    Com<IShellItemImageFactory> imf;
+    if (!item || FAILED(item->QueryInterface(IID_PPV_ARGS(imf.put())))) return false;
+    HBITMAP hb = nullptr;
+    if (FAILED(imf->GetImage(SIZE{64, 64}, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK, &hb)) || !hb) return false;
+    Com<IWICBitmap> bmp;
+    HRESULT hr = f->CreateBitmapFromHBITMAP(hb, nullptr, WICBitmapUsePremultipliedAlpha, bmp.put());
+    DeleteObject(hb);
+    auto px = std::make_shared<std::vector<BYTE>>();
+    if (FAILED(hr) || !WicToPixels(f, bmp.get(), 64, false, false, *px)) return false;
+    info.px = px;
+    return true;
+}
+
+// Path-like AUMIDs ("{known folder GUID}\dir\app.exe" or a full path) as a real path.
+static std::wstring AumidPath(const std::wstring& aumid) {
+    std::wstring p = ReplaceAll(aumid, L"/", L"\\");
+    if (p.size() > 38 && p[0] == L'{' && p[37] == L'}') {
+        GUID g;
+        PWSTR base = nullptr;
+        if (FAILED(CLSIDFromString(p.substr(0, 38).c_str(), &g)) || FAILED(SHGetKnownFolderPath(g, 0, nullptr, &base)))
+            return {};
+        std::wstring full = std::wstring(base) + p.substr(38);
+        CoTaskMemFree(base);
+        return full;
+    }
+    if (p.size() > 2 && p[1] == L':' && p[2] == L'\\') return p;
+    return {};
+}
+
+static std::wstring RegString(HKEY root, const std::wstring& key, PCWSTR name) {
+    WCHAR buf[1024];
+    DWORD size = sizeof(buf);
+    if (RegGetValueW(root, key.c_str(), name, RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ, nullptr, buf, &size) != ERROR_SUCCESS)
+        return {};
+    return buf;
+}
+
+// A name without the shell: the app's registered display name, else the AUMID's readable part.
+static std::wstring CheapAppName(const std::wstring& aumid) {
+    if (aumid.rfind(L"Windows.SystemToast.", 0) == 0) return L"Windows";
+    for (HKEY root : {HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE}) {
+        std::wstring n = RegString(root, L"Software\\Classes\\AppUserModelId\\" + aumid, L"DisplayName");
+        if (n.size() > 1 && n[0] == L'@') {
+            WCHAR out[512];
+            n = SUCCEEDED(SHLoadIndirectString(n.c_str(), out, ARRAYSIZE(out), nullptr)) ? out : L"";
+        }
+        if (!n.empty()) return n;
+    }
+    std::wstring t = aumid;
+    size_t bang = t.find(L'!');
+    if (bang != std::wstring::npos) {
+        t = t.substr(0, bang);
+        size_t us = t.rfind(L'_');
+        if (us != std::wstring::npos) t = t.substr(0, us);
+    }
+    size_t slash = t.find_last_of(L"\\/");
+    if (slash != std::wstring::npos) t = t.substr(slash + 1);
+    if (t.size() > 4 && Lower(t).ends_with(L".exe")) t.resize(t.size() - 4);
+    size_t dot = t.rfind(L'.');
+    if (dot != std::wstring::npos && dot + 1 < t.size()) t = t.substr(dot + 1);
+    return t;
+}
+
+static void ResolveApp(const std::wstring& aumid, IWICImagingFactory* f, AppInfo& info) {
+    Com<IShellItem> item;
+    if (SUCCEEDED(SHCreateItemFromParsingName((L"shell:AppsFolder\\" + aumid).c_str(), nullptr, IID_PPV_ARGS(item.put())))) {
+        PWSTR nm = nullptr;
+        if (SUCCEEDED(item->GetDisplayName(SIGDN_NORMALDISPLAY, &nm)) && nm) {
+            if (_wcsicmp(nm, aumid.c_str()) != 0) info.name = nm;
+            CoTaskMemFree(nm);
+        }
+        if (!info.name.empty()) ItemIcon(item.get(), f, info);
+    }
+    if (info.name.empty()) {
+        std::wstring path = AumidPath(aumid);
+        Com<IShellItem> fileItem;
+        if (!path.empty() && FileExists(path) &&
+            SUCCEEDED(SHCreateItemFromParsingName(path.c_str(), nullptr, IID_PPV_ARGS(fileItem.put())))) {
+            std::wstring stem = path.substr(path.find_last_of(L'\\') + 1);
+            if (stem.size() > 4 && Lower(stem).ends_with(L".exe")) stem.resize(stem.size() - 4);
+            info.name = stem;
+            ItemIcon(fileItem.get(), f, info);
+        }
+    }
+    if (!info.px) {
+        for (HKEY root : {HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE}) {
+            std::wstring uri = RegString(root, L"Software\\Classes\\AppUserModelId\\" + aumid, L"IconUri");
+            auto px = std::make_shared<std::vector<BYTE>>();
+            if (!uri.empty() && FileExists(uri) && FileToPixels(f, uri, false, *px)) {
+                info.px = px;
+                break;
+            }
+        }
+    }
+    if (info.name.empty()) info.name = CheapAppName(aumid);
+}
+
+// Watcher thread: wakes when the Notifications folder changes (and every 5 seconds anyway),
+// reads the new toast rows and posts each to the UI thread.
+static DWORD WINAPI ToastWatchThread(LPVOID) {
+    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    wpn::Api api;
+    if (!wpn::Load(api)) {
+        Trace(L"toast: winsqlite3 missing (%lu)", GetLastError());
+        CoUninitialize();
+        return 0;
+    }
+    Com<IWICImagingFactory> wic;
+    CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(wic.put()));
+    std::map<std::wstring, AppInfo> apps;
+    std::wstring folder = Env(L"%LOCALAPPDATA%\\Microsoft\\Windows\\Notifications");
+    HANDLE dir = CreateFileW(folder.c_str(), FILE_LIST_DIRECTORY, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                             nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED, nullptr);
+    HANDLE ev = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    OVERLAPPED ov{};
+    ov.hEvent = ev;
+    alignas(DWORD) BYTE buf[4096];
+    auto arm = [&]() {
+        if (dir == INVALID_HANDLE_VALUE) return false;
+        ResetEvent(ev);
+        return ReadDirectoryChangesW(dir, buf, sizeof(buf), FALSE,
+                                     FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_SIZE | FILE_NOTIFY_CHANGE_FILE_NAME,
+                                     nullptr, &ov, nullptr) != FALSE;
+    };
+    bool armed = arm();
+    INT64 last = -1;
+    auto setReady = [](bool ready) {
+        if (g_toastReady.exchange(ready) != ready && !g_toastStop && g_msgWnd)
+            PostMessageW(g_msgWnd, WM_CW_TOAST, 0, 0);
+    };
+    while (!g_toastStop) {
+        if (last >= 0) {
+            HANDLE waits[2] = {g_toastWake, ev};
+            DWORD w = WaitForMultipleObjects(armed ? 2 : 1, waits, FALSE, 5000);
+            if (g_toastStop) break;
+            if (w == WAIT_OBJECT_0 + 1) {
+                DWORD got = 0;
+                GetOverlappedResult(dir, &ov, &got, FALSE);
+                armed = arm();
+                Sleep(150);  // Let the service finish its write.
+            }
+        }
+        void* db = wpn::OpenDb(api);
+        if (!db) {
+            last = -1;
+            setReady(false);
+            WaitForSingleObject(g_toastWake, 5000);
+            continue;
+        }
+        std::vector<wpn::Row> rows;
+        if (last < 0) {
+            INT64 top = 0;
+            if (wpn::MaxId(api, db, top) && wpn::NewRows(api, db, top, rows)) {
+                last = top;
+                setReady(true);
+                Trace(L"toast: watching from %lld", last);
+            }
+            api.close(db);
+            if (last < 0) WaitForSingleObject(g_toastWake, 5000);
+            continue;
+        }
+        if (!wpn::NewRows(api, db, last, rows)) {
+            api.close(db);
+            last = -1;
+            setReady(false);
+            WaitForSingleObject(g_toastWake, 5000);
+            continue;
+        }
+        if (rows.empty()) {
+            INT64 top = 0;
+            if (wpn::MaxId(api, db, top) && top < last) last = top;  // The table was cleared.
+        }
+        api.close(db);
+        FILETIME ft;
+        GetSystemTimeAsFileTime(&ft);
+        INT64 now = (INT64)(((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime);
+        for (auto& r : rows) {
+            last = std::max(last, r.id);
+            if (g_toastStop) break;
+            if (r.arrival > 120000000000000000LL && now - r.arrival > 1200000000LL) continue;  // Older than 2 minutes.
+            auto* c = new Crash;
+            c->kind = Crash::kToast;
+            c->aumid = r.aumid;
+            c->tag = r.tag;
+            c->group = r.group;
+            c->toastId = r.id;
+            ParseToastXml(r.xml, *c);
+            GetSystemTime(&c->utc);
+            GetLocalTime(&c->local);
+            AppInfo& info = apps[r.aumid];
+            if (!info.at || GetTickCount64() - info.at > 10 * 60 * 1000) {
+                info = AppInfo{};
+                ResolveApp(r.aumid, wic.get(), info);
+                info.at = GetTickCount64();
+            }
+            c->appName = info.name;
+            c->name = info.name;
+            auto px = info.px;
+            if (g_toastImage && !c->imagePath.empty()) {
+                auto img = std::make_shared<std::vector<BYTE>>();
+                if (FileToPixels(wic.get(), c->imagePath, c->circle, *img)) px = img;
+            }
+            if (px) {
+                c->iconPixels = px;
+                c->iconW = c->iconH = 64;
+            }
+            Trace(L"toast: %lld from %s", r.id, r.aumid.c_str());
+            HWND target = g_msgWnd;
+            if (!target || g_toastStop || !PostMessageW(target, WM_CW_TOAST, 0, (LPARAM)c)) delete c;
+        }
+    }
+    if (dir != INVALID_HANDLE_VALUE) {
+        if (armed) {
+            CancelIoEx(dir, &ov);
+            DWORD got = 0;
+            GetOverlappedResult(dir, &ov, &got, TRUE);
+        }
+        CloseHandle(dir);
+    }
+    if (ev) CloseHandle(ev);
+    wic.Reset();
+    apps.clear();
+    if (api.dll) FreeLibrary(api.dll);
+    CoUninitialize();
+    return 0;
+}
+
+static void StartToastWatch() {
+    if (g_toastThread) {
+        if (!g_toastStop || WaitForSingleObject(g_toastThread, 0) != WAIT_OBJECT_0) return;
+        CloseHandle(g_toastThread);
+        g_toastThread = nullptr;
+    }
+    if (!g_toastWake) g_toastWake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    if (!g_toastWake || g_stop) return;
+    g_toastStop = false;
+    g_toastThread = CreateThread(nullptr, 0, ToastWatchThread, nullptr, 0, nullptr);
+}
+
+static void StopToastWatch() {
+    if (!g_toastThread) return;
+    g_toastStop = true;
+    g_toastReady = false;
+    if (g_toastWake) SetEvent(g_toastWake);
+    if (WaitForSingleObject(g_toastThread, 5000) != WAIT_OBJECT_0) {
+        Wh_Log(L"Notification watcher did not stop in 5 s");
+        return;
+    }
+    CloseHandle(g_toastThread);
+    g_toastThread = nullptr;
+}
+
+// ---------------------------------------------------------------------------
+// Windows' own banner, per app. The original value is kept under
+// HKCU\Software\DavidHiFi\ImpeccableNotifier\BannerBackup (absent = 0xFFFFFFFF)
+// and put back when the feature, the mod or that app's pop-ups go back to Windows.
+// ---------------------------------------------------------------------------
+
+namespace banners {
+constexpr WCHAR kSettings[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings";
+constexpr WCHAR kBackup[] = L"Software\\DavidHiFi\\ImpeccableNotifier\\BannerBackup";
+constexpr DWORD kAbsent = 0xFFFFFFFF;
+static std::recursive_mutex registryMutex;
+static std::set<std::wstring> userOff;  // Apps whose banner the user switched off in Windows: never touched.
+
+static bool ReadDword(const std::wstring& key, PCWSTR name, DWORD& v) {
+    DWORD size = sizeof(v);
+    return RegGetValueW(HKEY_CURRENT_USER, key.c_str(), name, RRF_RT_REG_DWORD, nullptr, &v, &size) == ERROR_SUCCESS;
+}
+
+static bool WriteDword(const std::wstring& key, PCWSTR name, DWORD v) {
+    HKEY k;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, key.c_str(), 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr) != ERROR_SUCCESS)
+        return false;
+    bool ok = RegSetValueExW(k, name, 0, REG_DWORD, (const BYTE*)&v, sizeof(v)) == ERROR_SUCCESS;
+    RegCloseKey(k);
+    return ok;
+}
+
+static std::wstring AppKey(const std::wstring& a) { return std::wstring(kSettings) + L"\\" + a; }
+
+static bool Held(const std::wstring& a) {
+    DWORD v;
+    return ReadDword(kBackup, a.c_str(), v);
+}
+
+// Switches the app's Windows banner off. Skips apps that are off or kept out of the
+// notification centre, and apps whose banner the user already switched off.
+static void Take(const std::wstring& a) {
+    if (g_stop || !g_toastReady || a.empty() || userOff.count(a)) return;
+    std::wstring key = AppKey(a);
+    DWORD v;
+    if (ReadDword(key, L"Enabled", v) && v == 0) return;
+    if (ReadDword(key, L"ShowInActionCenter", v) && v == 0) return;
+    DWORD cur = kAbsent;
+    bool had = ReadDword(key, L"ShowBanner", cur);
+    bool held = Held(a);
+    if (had && cur == 0) {
+        if (!held) userOff.insert(a);
+        return;
+    }
+    if (!held && !WriteDword(kBackup, a.c_str(), had ? cur : kAbsent)) return;
+    if (WriteDword(key, L"ShowBanner", 0)) Trace(L"banner: off for %s", a.c_str());
+}
+
+static void GiveBack(const std::wstring& a) {
+    DWORD saved;
+    if (!ReadDword(kBackup, a.c_str(), saved)) return;
+    std::wstring key = AppKey(a);
+    DWORD cur, size = sizeof(cur);
+    LSTATUS status = RegGetValueW(HKEY_CURRENT_USER, key.c_str(), L"ShowBanner",
+                                  RRF_RT_REG_DWORD, nullptr, &cur, &size);
+    if (status == ERROR_SUCCESS && cur == 0) {
+        if (saved == kAbsent) {
+            status = RegDeleteKeyValueW(HKEY_CURRENT_USER, key.c_str(), L"ShowBanner");
+        } else if (!WriteDword(key, L"ShowBanner", saved)) {
+            return;
+        }
+    }
+    if (status != ERROR_SUCCESS && status != ERROR_FILE_NOT_FOUND && status != ERROR_PATH_NOT_FOUND) return;
+    RegDeleteKeyValueW(HKEY_CURRENT_USER, kBackup, a.c_str());
+    Trace(L"banner: back on for %s", a.c_str());
+}
+
+static std::vector<std::wstring> HeldApps() {
+    std::vector<std::wstring> out;
+    HKEY k;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, kBackup, 0, KEY_READ, &k) != ERROR_SUCCESS) return out;
+    WCHAR name[512];
+    for (DWORD i = 0;; i++) {
+        DWORD len = ARRAYSIZE(name);
+        if (RegEnumValueW(k, i, name, &len, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) break;
+        out.push_back(name);
+    }
+    RegCloseKey(k);
+    return out;
+}
+
+static void GiveBackAll() {
+    std::lock_guard lock(registryMutex);
+    for (auto& a : HeldApps()) GiveBack(a);
+}
+
+// True when our notice should show for this toast; false when Windows showed (or will
+// show) its own banner, which happens once for an app seen for the first time.
+static bool Ours(const std::wstring& a) {
+    if (userOff.count(a)) return false;
+    DWORD cur;
+    if (Held(a) && ReadDword(AppKey(a), L"ShowBanner", cur) && cur == 0) return true;
+    Take(a);
+    return false;
+}
+}  // namespace banners
+
+static bool MatchApp(const std::vector<std::wstring>& list, const std::wstring& aumid, const std::wstring& name) {
+    for (auto& raw : list) {
+        std::wstring p = Trim(raw);
+        if (p.empty()) continue;
+        if (_wcsicmp(p.c_str(), aumid.c_str()) == 0 || (!name.empty() && _wcsicmp(p.c_str(), name.c_str()) == 0))
+            return true;
+        if (p.find_first_of(L"*?") != std::wstring::npos &&
+            (PathMatchSpecW(aumid.c_str(), p.c_str()) || (!name.empty() && PathMatchSpecW(name.c_str(), p.c_str()))))
+            return true;
+    }
+    return false;
+}
+
+static std::wstring NameFor(const std::wstring& aumid) {
+    auto it = g_appNames.find(aumid);
+    return it != g_appNames.end() ? it->second : CheapAppName(aumid);
+}
+
+static bool KeepNative(const std::wstring& aumid) {
+    return !g_cfg.notifyKeep.empty() && MatchApp(g_cfg.notifyKeep, aumid, NameFor(aumid));
+}
+
+// Every app that has shown a notification before gets its banner switched off up front, so
+// its next toast shows only in our notice; apps on the keep list get theirs back.
+static void SweepBanners() {
+    std::lock_guard lock(banners::registryMutex);
+    if (g_stop || !g_toastReady) return;
+    banners::userOff.clear();
+    std::vector<std::wstring> seen;
+    HKEY k;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, banners::kSettings, 0, KEY_READ, &k) == ERROR_SUCCESS) {
+        WCHAR name[512];
+        for (DWORD i = 0;; i++) {
+            DWORD len = ARRAYSIZE(name);
+            if (RegEnumKeyExW(k, i, name, &len, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) break;
+            if (RegGetValueW(k, name, L"LastNotificationAddedTime", RRF_RT_ANY, nullptr, nullptr, nullptr) == ERROR_SUCCESS)
+                seen.push_back(name);
+        }
+        RegCloseKey(k);
+    }
+    for (auto& a : seen)
+        if (!KeepNative(a)) banners::Take(a);
+    for (auto& a : banners::HeldApps()) {
+        if (KeepNative(a)) banners::GiveBack(a);
+        else banners::Take(a);
+    }
+}
+
+// Do not disturb (Windows 11) or Focus assist (Windows 10): the shell's quiet-hours state.
+static bool DndOn() {
+    using Query = LONG(NTAPI*)(const ULONG64*, const void*, const void*, ULONG*, void*, ULONG*);
+    static Query q = (Query)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryWnfStateData");
+    if (!q) return false;
+    ULONG64 state = 0x0d83063ea3bf1c75ULL;  // WNF_SHEL_QUIETHOURS_ACTIVE_PROFILE_CHANGED
+    ULONG stamp = 0, size = 16;
+    DWORD buf[4]{};
+    if (q(&state, nullptr, nullptr, &stamp, buf, &size) < 0 || size < 4) return false;
+    return buf[0] != 0;
+}
+
+static bool UrgentToast(const Crash& c) {
+    return c.kind == Crash::kToast && !c.scenario.empty() && c.scenario != L"default";
+}
+
+static void OnToast(Crash& t) {
+    const Config& c = g_cfg;
+    if (!c.notifyOn || !g_toastReady || g_stop) return;
+    if (!t.appName.empty()) g_appNames[t.aumid] = t.appName;
+    {
+        std::lock_guard lock(banners::registryMutex);
+        if (MatchApp(c.notifyKeep, t.aumid, t.appName)) {
+            banners::GiveBack(t.aumid);
+            return;
+        }
+        if (!banners::Ours(t.aumid)) return;
+    }
+    if (MatchApp(c.notifyMuted, t.aumid, t.appName)) return;  // No pop-up; it waits in the notification centre.
+    if (g_paused) return;
+    bool urgent = UrgentToast(t);
+    if (!urgent && c.notifyDnd && DndOn()) return;
+    if (!urgent && c.notifyQuietFull && FullscreenFront()) return;
+    if (!t.tag.empty()) {
+        for (Notice* n : g_notices) {
+            const Crash& k = n->crash;
+            if (n->closing || k.kind != Crash::kToast || k.aumid != t.aumid || k.tag != t.tag || k.group != t.group)
+                continue;
+            n->crash = t;
+            n->iconBmp.Reset();
+            MeasureNotice(*n);
+            int secs = urgent ? 0 : c.notifyTimeout;
+            ULONGLONG now = GetTickCount64();
+            n->deadline = secs > 0 ? now + (ULONGLONG)secs * 1000 : 0;
+            if (n->hoverTo > 0) n->remaining = secs > 0 ? (LONGLONG)secs * 1000 : -1;
+            Layout();
+            ApplyGeometry(*n, now);
+            DrawNotice(*n);
+            return;
+        }
+    }
+    ShowNotice(t);
+}
+
+static void MeasureToast(Notice& n) {
+    const Crash& k = n.crash;
+    const Config& c = g_cfg;
+    n.title = !k.toastTitle.empty() ? k.toastTitle : !k.appName.empty() ? k.appName : L"Notification";
+    n.body = k.toastBody;
+    n.detail.clear();
+    if (n.title != k.appName || !k.attribution.empty()) {
+        n.detail = k.appName;
+        if (!k.attribution.empty()) n.detail += (n.detail.empty() ? L"" : L", ") + k.attribution;
+    }
+    n.bodyH = 0;
+    if (n.body.empty() || !g_fWrap || !g_dw) return;
+    float x = kPadX + c.borderWidth / 2.0f + (c.showIcon ? IconBox(n) + 8 : 0);
+    float w = TextRight(n, 0) - x;
+    Com<IDWriteTextLayout> lay;
+    if (w < 20 || FAILED(g_dw->CreateTextLayout(n.body.c_str(), (UINT32)n.body.size(), g_fWrap.get(), w, 100000, lay.put())))
+        return;
+    UINT32 count = 0;
+    lay->GetLineMetrics(nullptr, 0, &count);
+    if (!count) return;
+    std::vector<DWRITE_LINE_METRICS> m(count);
+    if (FAILED(lay->GetLineMetrics(m.data(), count, &count))) return;
+    float h = 0;
+    for (UINT32 i = 0; i < count && i < (UINT32)std::max(1, c.notifyLines); i++) h += m[i].height;
+    n.bodyH = h + 0.5f;
+}
+
+static std::wstring ToastWho(const Crash& k) {
+    return k.appName.empty() || k.appName == L"Windows" ? k.aumid : k.appName;
+}
+
+// The app's own handler for its toasts (its ToastActivatorCLSID), as "{...}", or empty.
+static std::wstring ActivatorClsid(const std::wstring& aumid) {
+    std::wstring s = RegString(HKEY_CURRENT_USER, L"Software\\Classes\\AppUserModelId\\" + aumid, L"CustomActivator");
+    if (!s.empty()) return s;
+    static const PROPERTYKEY kToastClsid = {{0x9F4C2855, 0x9F79, 0x4B39, {0xA8, 0xD0, 0xE1, 0xD4, 0x2D, 0xE1, 0xD5, 0xF3}}, 26};
+    Com<IShellItem2> item;
+    CLSID id;
+    if (FAILED(SHCreateItemFromParsingName((L"shell:AppsFolder\\" + aumid).c_str(), nullptr, IID_PPV_ARGS(item.put()))) ||
+        FAILED(item->GetCLSID(kToastClsid, &id)))
+        return {};
+    WCHAR buf[64];
+    return StringFromGUID2(id, buf, ARRAYSIZE(buf)) ? std::wstring(buf) : std::wstring();
+}
+
+// The click, as Windows would do it: the app's activator gets the toast's launch text. The
+// mod is elevated, so a small hidden PowerShell script makes that COM call as the user.
+static const wchar_t kActivateScript[] = LR"PS(param([string]$ArgsFile)
+$ErrorActionPreference = 'Stop'
+$lines = [IO.File]::ReadAllLines($ArgsFile, [Text.Encoding]::UTF8)
+Remove-Item -LiteralPath $ArgsFile -Force -ErrorAction SilentlyContinue
+$aumid = $lines[0]; $clsid = $lines[1]
+$launch = ($lines | Select-Object -Skip 2) -join "`n"
+$dll = Join-Path $PSScriptRoot ('activator-1-' + $PSVersionTable.PSVersion.Major + '.dll')
+$src = @'
+using System;
+using System.Runtime.InteropServices;
+[ComImport, Guid("53E31837-6600-4A81-9395-75CFFE746F94"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface INotificationActivationCallback {
+    void Activate([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId,
+                  [MarshalAs(UnmanagedType.LPWStr)] string invokedArgs, IntPtr data, uint count);
+}
+public static class ImpeccableActivator {
+    public static void Run(string clsid, string aumid, string args) {
+        Type t = Type.GetTypeFromCLSID(new Guid(clsid), true);
+        object o = Activator.CreateInstance(t);
+        ((INotificationActivationCallback)o).Activate(aumid, args, IntPtr.Zero, 0);
+        Marshal.ReleaseComObject(o);
+    }
+}
+'@
+try {
+    if (-not (Test-Path -LiteralPath $dll)) { Add-Type -TypeDefinition $src -OutputAssembly $dll -OutputType Library }
+    Add-Type -LiteralPath $dll
+    [ImpeccableActivator]::Run($clsid, $aumid, $launch)
+} catch {
+    Start-Process -FilePath ('shell:AppsFolder\' + $aumid)
+}
+)PS";
+
+static bool RunActivator(const Crash& c, const std::wstring& clsid) {
+    std::wstring dir = Env(L"%LOCALAPPDATA%\\SeamlessCrashWatch");
+    CreateDirectoryW(dir.c_str(), nullptr);
+    std::wstring script = dir + L"\\activate.ps1";
+    if (!WriteUtf8(script, kActivateScript, true)) return false;
+    WCHAR name[64];
+    swprintf_s(name, L"\\activate-%llu-%lu.txt", GetTickCount64(), GetCurrentThreadId());
+    std::wstring args = dir + name;
+    if (!WriteUtf8(args, c.aumid + L"\n" + clsid + L"\n" + c.launch, false)) return false;
+    std::wstring conhost = Env(L"%SystemRoot%\\System32\\conhost.exe");
+    std::wstring cmd = L"--headless " + QuoteArg(FindShell()) +
+                       L" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File " + QuoteArg(script) +
+                       L" -ArgsFile " + QuoteArg(args);
+    if (RunHiddenAsUser(conhost, cmd, dir, IsElevated())) return true;
+    DeleteFileW(args.c_str());
+    return false;
+}
+
+static DWORD WINAPI ActivateThread(LPVOID p) {
+    std::unique_ptr<Crash> c((Crash*)p);
+    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    const std::wstring center = L"ms-actioncenter:";
+    bool ok = false;
+    if (c->sample) ok = ShellExecAsUser(center, L"", L"");
+    if (!ok && !c->sample && c->activation == L"protocol" && !c->launch.empty()) ok = ShellExecAsUser(c->launch, L"", L"");
+    if (!ok && !c->sample) {
+        std::wstring clsid = ActivatorClsid(c->aumid);
+        if (!clsid.empty()) ok = RunActivator(*c, clsid);
+        Trace(L"toast click: %s activator %s -> %d", c->aumid.c_str(), clsid.c_str(), ok);
+    }
+    if (!ok && !c->sample) {
+        std::wstring path = AumidPath(c->aumid);
+        if (!path.empty() && FileExists(path)) ok = ShellExecAsUser(path, L"", L"");
+    }
+    if (!ok && c->aumid.rfind(L"Windows.SystemToast.", 0) == 0) ok = ShellExecAsUser(center, L"", L"");
+    if (!ok && !c->sample && !c->aumid.empty()) ok = ShellExecAsUser(L"shell:AppsFolder\\" + c->aumid, L"", L"");
+    if (!ok) ShellExecAsUser(center, L"", L"");
+    CoUninitialize();
+    g_workers--;
+    return 0;
+}
+
+static void ActivateToast(const Crash& c) {
+    AllowSetForegroundWindow(ASFW_ANY);
+    auto* job = new Crash(c);
+    g_workers++;
+    HANDLE t = CreateThread(nullptr, 0, ActivateThread, job, 0, nullptr);
+    if (t) CloseHandle(t);
+    else {
+        g_workers--;
+        delete job;
+    }
+}
+
+static void ToastMenu(Notice* n, POINT pt) {
+    enum { IDM_OPEN = 1, IDM_CENTRE, IDM_COPY, IDM_MUTE, IDM_KEEP, IDM_DISMISS, IDM_ALL };
+    using R = cwset::TrayRow;
+    R sep;
+    sep.separator = true;
+    std::wstring who = n->crash.appName.empty() ? n->crash.aumid : n->crash.appName;
+    std::vector<R> rows;
+    rows.push_back(R{IDM_OPEN, L"", L"Open"});
+    rows.push_back(R{IDM_CENTRE, L"", L"Show in notification centre"});
+    rows.push_back(R{IDM_COPY, L"", L"Copy text"});
+    rows.push_back(sep);
+    R mute{IDM_MUTE, L"", L"Mute pop-ups from " + who};
+    mute.disabled = n->crash.sample;
+    rows.push_back(mute);
+    R keep{IDM_KEEP, L"", L"Use Windows pop-ups for " + who};
+    keep.disabled = n->crash.sample;
+    rows.push_back(keep);
+    rows.push_back(sep);
+    rows.push_back(R{IDM_DISMISS, L"", L"Close"});
+    R all{IDM_ALL, L"", L"Close all"};
+    all.disabled = g_notices.size() <= 1;
+    rows.push_back(all);
+    UINT cmd = (UINT)cwset::ShowTrayMenu(g_msgWnd, &pt, rows);
+    if (std::find(g_notices.begin(), g_notices.end(), n) == g_notices.end()) return;
+    Crash k = n->crash;
+    switch (cmd) {
+        case IDM_OPEN:
+            Dismiss(n);
+            ActivateToast(k);
+            break;
+        case IDM_CENTRE:
+            Dismiss(n);
+            ShellExecAsUser(L"ms-actioncenter:", L"", L"");
+            break;
+        case IDM_COPY: CopyText(n->title + (n->body.empty() ? L"" : L"\r\n" + n->body)); break;
+        case IDM_MUTE:
+            Dismiss(n);
+            if (!MatchApp(g_cfg.notifyMuted, k.aumid, k.appName)) {
+                g_cfg.notifyMuted.push_back(ToastWho(k));
+                SaveSettingAsync(L"notifyMuted", JoinList(g_cfg.notifyMuted));
+            }
+            break;
+        case IDM_KEEP:
+            Dismiss(n);
+            if (!MatchApp(g_cfg.notifyKeep, k.aumid, k.appName)) {
+                g_cfg.notifyKeep.push_back(ToastWho(k));
+                SaveSettingAsync(L"notifyKeepNative", JoinList(g_cfg.notifyKeep));
+            }
+            {
+                std::lock_guard lock(banners::registryMutex);
+                banners::GiveBack(k.aumid);
+            }
+            break;
+        case IDM_DISMISS: Dismiss(n); break;
+        case IDM_ALL:
+            for (Notice* x : std::vector<Notice*>(g_notices)) Dismiss(x);
+            break;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Low disk space (1.4.0): every fixed drive, checked on a timer. A warning snoozes that
+// drive (HKCU\Software\DavidHiFi\ImpeccableNotifier\DiskSnooze, a FILETIME per letter).
+// ---------------------------------------------------------------------------
+
+constexpr WCHAR kDiskSnoozeKey[] = L"Software\\DavidHiFi\\ImpeccableNotifier\\DiskSnooze";
+
+static ULONGLONG NowFileTime() {
+    FILETIME f;
+    GetSystemTimeAsFileTime(&f);
+    return ((ULONGLONG)f.dwHighDateTime << 32) | f.dwLowDateTime;
+}
+
+static ULONGLONG DiskSnoozedUntil(wchar_t letter) {
+    WCHAR name[2] = {letter, 0};
+    ULONGLONG v = 0;
+    DWORD size = sizeof(v);
+    if (RegGetValueW(HKEY_CURRENT_USER, kDiskSnoozeKey, name, RRF_RT_REG_QWORD, nullptr, &v, &size) != ERROR_SUCCESS)
+        return 0;
+    return v;
+}
+
+static void SnoozeDisk(wchar_t letter, int hours) {
+    WCHAR name[2] = {letter, 0};
+    if (hours <= 0) {
+        RegDeleteKeyValueW(HKEY_CURRENT_USER, kDiskSnoozeKey, name);
+        return;
+    }
+    ULONGLONG until = NowFileTime() + (ULONGLONG)hours * 36000000000ULL;
+    HKEY k;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, kDiskSnoozeKey, 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr) != ERROR_SUCCESS)
+        return;
+    RegSetValueExW(k, name, 0, REG_QWORD, (const BYTE*)&until, sizeof(until));
+    RegCloseKey(k);
+}
+
+static bool DiskIgnored(const Config& c, wchar_t letter) {
+    for (auto& raw : c.diskIgnore) {
+        std::wstring p = Trim(raw);
+        if (p.empty() || towupper(p[0]) != letter) continue;
+        if (p.size() == 1 || p == std::wstring{p[0], L':'} || p == std::wstring{p[0], L':', L'\\'}) return true;
+    }
+    return false;
+}
+
+static bool DiskLow(const Config& c, ULONGLONG freeBytes, ULONGLONG total) {
+    if (!total) return false;
+    bool pctLow = 100.0 * freeBytes / total <= c.diskPercent;
+    bool gbLow = freeBytes / 1073741824.0 <= c.diskGb;
+    return c.diskEither ? (pctLow || gbLow) : (pctLow && gbLow);
+}
+
+static bool FillDisk(const std::wstring& root, Crash& k) {
+    ULARGE_INTEGER avail{}, total{}, freeAll{};
+    if (!GetDiskFreeSpaceExW(root.c_str(), &avail, &total, &freeAll)) return false;
+    k = Crash{};
+    k.kind = Crash::kDisk;
+    k.drive = root;
+    k.name = root;
+    k.freeBytes = avail.QuadPart;
+    k.totalBytes = total.QuadPart;
+    WCHAR label[MAX_PATH + 1] = {};
+    if (GetVolumeInformationW(root.c_str(), label, ARRAYSIZE(label), nullptr, nullptr, nullptr, nullptr, 0))
+        k.driveLabel = label;
+    GetSystemTime(&k.utc);
+    GetLocalTime(&k.local);
+    return true;
+}
+
+static void DiskTick() {
+    const Config& c = g_cfg;
+    SetTimer(g_msgWnd, kTimerDisk, (UINT)c.diskMinutes * 60000, nullptr);
+    if (!c.diskOn || g_paused) return;
+    if ((c.notifyDnd && DndOn()) || FullscreenFront()) {  // Ask again once the game or quiet time is over.
+        SetTimer(g_msgWnd, kTimerDisk, (UINT)std::min(c.diskMinutes, 5) * 60000, nullptr);
+        return;
+    }
+    DWORD mask = GetLogicalDrives();
+    ULONGLONG now = NowFileTime();
+    for (int i = 0; i < 26; i++) {
+        if (!(mask & (1u << i))) continue;
+        wchar_t letter = (wchar_t)(L'A' + i);
+        std::wstring root{letter, L':', L'\\'};
+        if (GetDriveTypeW(root.c_str()) != DRIVE_FIXED || DiskIgnored(c, letter)) continue;
+        Crash k;
+        if (!FillDisk(root, k) || k.totalBytes < 2ULL * 1073741824) continue;
+        if (!DiskLow(c, k.freeBytes, k.totalBytes)) {
+            if (DiskSnoozedUntil(letter)) SnoozeDisk(letter, 0);  // Space came back: warn again next time.
+            continue;
+        }
+        if (DiskSnoozedUntil(letter) > now) continue;
+        bool showing = false;
+        for (Notice* n : g_notices)
+            if (!n->closing && n->crash.kind == Crash::kDisk && n->crash.drive == root) showing = true;
+        if (showing) continue;
+        Trace(L"disk: %s low (%llu of %llu bytes free)", root.c_str(), k.freeBytes, k.totalBytes);
+        ShowNotice(k);
+        SnoozeDisk(letter, c.diskSnoozeHours);
+    }
+}
+
+static void MeasureDisk(Notice& n) {
+    const Crash& k = n.crash;
+    std::wstring d = DriveName(k);
+    std::wstring who = k.driveLabel.empty() ? d : k.driveLabel + L" (" + d + L")";
+    n.title = who + L" is low on space (" + GbText(k.freeBytes) + L" free)";
+    n.body = L"Want me to take a look?";
+    WCHAR line[96];
+    swprintf_s(line, L"%.0f%% free of %s", k.totalBytes ? 100.0 * k.freeBytes / k.totalBytes : 0.0,
+               GbText(k.totalBytes).c_str());
+    n.detail = k.sample ? std::wstring(L"Test warning, ") + line : std::wstring(line);
+}
+
+static void DiskLook(const Crash& c) { Diagnose(c); }
+
+static void DiskMenu(Notice* n, POINT pt) {
+    enum { IDM_LOOK = 1, IDM_OPEN, IDM_WEEK, IDM_NEVER, IDM_DISMISS, IDM_ALL };
+    using R = cwset::TrayRow;
+    R sep;
+    sep.separator = true;
+    std::wstring d = DriveName(n->crash);
+    std::vector<R> rows;
+    rows.push_back(R{IDM_LOOK, L"", L"Take a look"});
+    rows.push_back(R{IDM_OPEN, L"", L"Open " + d});
+    rows.push_back(sep);
+    R week{IDM_WEEK, L"", L"Not again this week"};
+    week.disabled = n->crash.sample;
+    rows.push_back(week);
+    R never{IDM_NEVER, L"", L"Never for " + d};
+    never.disabled = n->crash.sample;
+    rows.push_back(never);
+    rows.push_back(sep);
+    rows.push_back(R{IDM_DISMISS, L"", L"Close"});
+    R all{IDM_ALL, L"", L"Close all"};
+    all.disabled = g_notices.size() <= 1;
+    rows.push_back(all);
+    UINT cmd = (UINT)cwset::ShowTrayMenu(g_msgWnd, &pt, rows);
+    if (std::find(g_notices.begin(), g_notices.end(), n) == g_notices.end()) return;
+    Crash k = n->crash;
+    wchar_t letter = k.drive.empty() ? 0 : (wchar_t)towupper(k.drive[0]);
+    switch (cmd) {
+        case IDM_LOOK:
+            Dismiss(n);
+            DiskLook(k);
+            break;
+        case IDM_OPEN:
+            Dismiss(n);
+            ShellExecAsUser(k.drive, L"", L"");
+            break;
+        case IDM_WEEK:
+            Dismiss(n);
+            if (letter) SnoozeDisk(letter, 24 * 7);
+            break;
+        case IDM_NEVER:
+            Dismiss(n);
+            if (letter && !DiskIgnored(g_cfg, letter)) {
+                g_cfg.diskIgnore.push_back(d);
+                SaveSettingAsync(L"diskIgnore", JoinList(g_cfg.diskIgnore));
+            }
+            break;
+        case IDM_DISMISS: Dismiss(n); break;
+        case IDM_ALL:
+            for (Notice* x : std::vector<Notice*>(g_notices)) Dismiss(x);
+            break;
+    }
+}
+
+static void RefreshBanners() {
+    if (g_cfg.notifyOn && !g_stop) {
+        StartToastWatch();
+        if (g_toastReady) {
+            SweepBanners();
+            return;
+        }
+    }
+    banners::GiveBackAll();
+}
+
+// Starts or stops the notification watcher, the banner sweep and the disk check to match settings.
+static void ApplyNotify() {
+    g_toastImage = g_cfg.notifyImage;
+    if (g_cfg.notifyOn) {
+        RefreshBanners();
+        SetTimer(g_msgWnd, kTimerBanner, 60000, nullptr);
+    } else {
+        StopToastWatch();
+        KillTimer(g_msgWnd, kTimerBanner);
+        banners::GiveBackAll();
+    }
+    if (g_cfg.diskOn) SetTimer(g_msgWnd, kTimerDisk, 60000, nullptr);  // First look a minute from now.
+    else KillTimer(g_msgWnd, kTimerDisk);
+}
+
+static void ShowTestToast() {
+    Crash c;
+    c.kind = Crash::kToast;
+    c.sample = true;
+    c.aumid = L"Windows.SystemToast.ImpeccableNotifier";
+    c.appName = L"Impeccable Notifier";
+    c.name = c.appName;
+    c.toastTitle = L"Test notification";
+    c.toastBody = L"App notifications show here instead of the Windows pop-up. Click to open the notification centre.";
+    GetSystemTime(&c.utc);
+    GetLocalTime(&c.local);
+    ShowNotice(c);
+}
+
+static void ShowTestDisk() {
+    Crash k;
+    std::wstring root = Env(L"%SystemDrive%") + L"\\";
+    if (!FillDisk(root, k)) return;
+    k.sample = true;
+    ShowNotice(k);
+}
+
+// ---------------------------------------------------------------------------
 // UI thread
 // ---------------------------------------------------------------------------
 
@@ -4163,6 +5774,16 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             SetTimer(hwnd, kTimerPending, 250, nullptr);
             return 0;
         }
+        case WM_APP + 17:  // Tray previews only.
+            if (wp == 1) ShowTestDisk();
+            else if (wp == 2) ShowTestToast();
+            return 0;
+        case WM_CW_TOAST: {
+            std::unique_ptr<Crash> c((Crash*)lp);
+            if (c) OnToast(*c);
+            else RefreshBanners();
+            return 0;
+        }
         case WM_CW_PROCS:
             g_quietDirty = true;  // The exit-code watcher saw a Windhawk helper start or stop.
             return 0;
@@ -4172,6 +5793,10 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             else if (wp == kTimerFullPause) ApplyFullscreenPause(FullscreenFront());
             else if (wp == kTimerFreeze) FreezeTick();
             else if (wp == kTimerQuiet) QuietTick();
+            else if (wp == kTimerDisk) DiskTick();
+            else if (wp == kTimerBanner) {
+                RefreshBanners();
+            }
             else if (wp == kTimerTick) {
                 ULONGLONG now = GetTickCount64();
                 for (Notice* n : std::vector<Notice*>(g_notices))
@@ -4192,6 +5817,7 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             MakeFormats();
             Subscribe();
             ApplyFeatureTimers();
+            ApplyNotify();
             UpdateTray(false);
             RelayoutAll();
             if (HWND s = cwset::g_settingsWnd) PostMessageW(s, WM_APP + 1 /* WM_APP_SETTINGS_RELOAD */, 0, 0);
@@ -4228,7 +5854,7 @@ static DWORD WINAPI UiThread(LPVOID) {
     nc.hCursor = LoadCursorW(nullptr, IDC_HAND);
     RegisterClassW(&nc);
     if (g_d2d && g_dw) {
-        g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, kMsgClass, L"Seamless Crash Watch", WS_POPUP, 0, 0, 0, 0, nullptr,
+        g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, kMsgClass, L"Impeccable Notifier", WS_POPUP, 0, 0, 0, 0, nullptr,
                                    nullptr, g_inst, nullptr);
     }
     if (g_msgWnd) {
@@ -4239,6 +5865,7 @@ static DWORD WINAPI UiThread(LPVOID) {
         UpdateTray(true);
         Subscribe();
         ApplyFeatureTimers();
+        ApplyNotify();
     }
     SetEvent(g_uiReady);
     if (g_msgWnd) {
@@ -4249,10 +5876,17 @@ static DWORD WINAPI UiThread(LPVOID) {
     }
     QuietReleaseAll();  // Every helper this mod set to run gently goes back to normal.
     g_frozen.clear();
+    banners::GiveBackAll();  // Every app gets its own Windows pop-up back.
+    StopToastWatch();
+    if (!g_toastThread && g_toastWake) {
+        CloseHandle(g_toastWake);
+        g_toastWake = nullptr;
+    }
     if (g_sub) EvtClose(g_sub);  // Waits for a callback in flight.
     g_sub = nullptr;
     while (PeekMessageW(&msg, g_msgWnd, WM_CW_CRASH, WM_CW_CRASH, PM_REMOVE)) delete (Crash*)msg.lParam;
     while (PeekMessageW(&msg, g_msgWnd, WM_CW_EXIT, WM_CW_EXIT, PM_REMOVE)) delete (Crash*)msg.lParam;
+    while (PeekMessageW(&msg, g_msgWnd, WM_CW_TOAST, WM_CW_TOAST, PM_REMOVE)) delete (Crash*)msg.lParam;
     FlushPendingExits(true);
     for (Notice* n : std::vector<Notice*>(g_notices)) DestroyNotice(n);
     if (g_trayAdded) {
@@ -4271,6 +5905,7 @@ static DWORD WINAPI UiThread(LPVOID) {
     UnregisterClassW(kMsgClass, g_inst);
     g_fTitle.Reset(), g_fBody.Reset(), g_fDetail.Reset(), g_fIcon.Reset(), g_fClose.Reset();
     g_ellTitle.Reset(), g_ellBody.Reset(), g_ellDetail.Reset();
+    g_fWrap.Reset(), g_ellWrap.Reset();
     g_dw.Reset();
     g_d2d.Reset();
     CoUninitialize();
@@ -5520,7 +7155,10 @@ void WhTool_ModUninit() {
     cwset::CloseSettingsWindow();
     if (g_uiThread) {
         PostThreadMessageW(g_uiTid, WM_QUIT, 0, 0);
-        if (WaitForSingleObject(g_uiThread, 15000) != WAIT_OBJECT_0) Wh_Log(L"UI thread did not stop in 15 s");
+        if (WaitForSingleObject(g_uiThread, 15000) != WAIT_OBJECT_0) {
+            Wh_Log(L"UI thread did not stop in 15 s");
+            banners::GiveBackAll();  // Never leave Windows pop-ups switched off.
+        }
         CloseHandle(g_uiThread);
         g_uiThread = nullptr;
     }
@@ -5751,60 +7389,81 @@ static std::vector<SetField> Set_NeedsConfirm(std::vector<SetField> fields, std:
 static std::vector<SetField> Set_MakeFields() {
     using K = SetField;
     return {
-{K::Check, L"onlyMine", L"Only my programs", L"Show crashes of programs you run. Off, crashes of services and other accounts show too.", L"1", {}, 0, 100, 0, L"Crashes"},
-{K::Check, L"includeHangs", L"Programs that stop responding", L"Also show a notice when Windows closes a program that hung.", L"0", {}, 0, 100, 0, L"Crashes"},
-{K::Check, L"quietFullscreen", L"Quiet during full screen", L"No notice while a game, video or presentation fills the screen. It still shows in the tray menu.", L"1", {}, 0, 100, 0, L"Crashes"},
-{K::Number, L"quietSeconds", L"Quiet time per program (seconds)", L"0 to 3600 (Suggested: 60). A program that keeps crashing shows one notice in this time.", L"60", {}, 0, 3600, 0, L"Crashes"},
-{K::Check, L"catchFrozen", L"Catch frozen programs", L"Show a notice when a program stops answering for a while. It goes away on its own if the program wakes up.", L"1", {}, 0, 100, 0, L"Frozen programs"},
-{K::Number, L"frozenSeconds", L"Seconds before it counts as frozen", L"5 to 120 (Suggested: 15).", L"15", {}, 5, 120, 0, L"Frozen programs"},
-{K::Text, L"frozenIgnore", L"Never watch these for freezes", L"Program names split with \";\", such as game.exe; helper.exe. * and ? work as wildcards.", L"", {}, 0, 100, 0, L"Frozen programs"},
-{K::Text, L"ignoredPrograms", L"Never show", L"Program names split with \";\", such as game.exe; helper.exe. * and ? work as wildcards.", L"", {}, 0, 100, 0, L"Ignore and mute"},
-{K::Text, L"mutedPrograms", L"Muted programs", L"Programs muted from a notice's right-click menu. Delete a name to hear about it again.", L"", {}, 0, 100, 0, L"Ignore and mute"},
-{K::Choice, L"position", L"Position", L"The screen corner the notices stack from.", L"topRight", {{L"topRight", L"Top right"}, {L"topCenter", L"Top center"}, {L"topLeft", L"Top left"}, {L"bottomRight", L"Bottom right"}, {L"bottomCenter", L"Bottom center"}, {L"bottomLeft", L"Bottom left"}}, 0, 100, 1, L"Placement"},
-{K::Choice, L"monitor", L"Screen", L"Which screen the notices show on.", L"primary", {{L"primary", L"Main screen"}, {L"cursor", L"The screen with the mouse"}, {L"active", L"The screen with the active window"}}, 0, 100, 1, L"Placement"},
-{K::Number, L"margin", L"Distance from the edge", L"0 to 200 (Suggested: 16).", L"16", {}, 0, 200, 1, L"Placement"},
-{K::Number, L"gap", L"Space between notices", L"0 to 60 (Suggested: 10).", L"10", {}, 0, 60, 1, L"Placement"},
-{K::Number, L"width", L"Width", L"240 to 800 (Suggested: 380).", L"380", {}, 240, 800, 1, L"Placement"},
-{K::Number, L"maxNotices", L"Notices at once", L"1 to 10 (Suggested: 4). The oldest closes when a new one needs room.", L"4", {}, 1, 10, 1, L"Placement"},
-{K::Number, L"timeout", L"Stays for (seconds)", L"0 to 300 (Suggested: 10). 0 keeps it until you click or close it. Hovering pauses the timer.", L"10", {}, 0, 300, 1, L"Timing and motion"},
-{K::Check, L"animations", L"Slide in", L"Notices slide in from the edge and fade their border on hover.", L"1", {}, 0, 100, 1, L"Timing and motion"},
-{K::Number, L"hoverMs", L"Hover fade (ms)", L"0 to 600 (Suggested: 140).", L"140", {}, 0, 600, 1, L"Timing and motion"},
-{K::Check, L"playSound", L"Play a sound", L"The Windows error sound when a notice shows.", L"0", {}, 0, 100, 1, L"Timing and motion"},
-{K::Text, L"titleText", L"Title", L"{name} is the program, {pid} its process number, {code} the error code.", L"Process crashed: {name}", {}, 0, 100, 2, L"Text"},
-{K::Text, L"bodyText", L"Second line", L"Leave it empty for a one line notice.", L"Click to diagnose with AI", {}, 0, 100, 2, L"Text"},
-{K::Check, L"showDetails", L"Show the error", L"A third line with the error code and the part of the program that failed.", L"0", {}, 0, 100, 2, L"Text"},
-{K::Text, L"fontFamily", L"Font", L"Any installed font. Segoe UI is used when this one is missing.", L"FiraCode Nerd Font", {}, 0, 100, 2, L"Text"},
-{K::Number, L"titleSize", L"Title size", L"9 to 32 (Suggested: 14).", L"14", {}, 9, 32, 2, L"Text"},
-{K::Choice, L"titleWeight", L"Title weight", L"", L"600", {{L"300", L"Light"}, {L"400", L"Regular"}, {L"500", L"Medium"}, {L"600", L"Semibold"}, {L"700", L"Bold"}, {L"800", L"Extra bold"}}, 0, 100, 2, L"Text"},
-{K::Number, L"bodySize", L"Second line size", L"8 to 28 (Suggested: 12).", L"12", {}, 8, 28, 2, L"Text"},
-{K::Choice, L"bodyWeight", L"Second line weight", L"", L"400", {{L"300", L"Light"}, {L"400", L"Regular"}, {L"500", L"Medium"}, {L"600", L"Semibold"}, {L"700", L"Bold"}, {L"800", L"Extra bold"}}, 0, 100, 2, L"Text"},
-{K::Check, L"showIcon", L"Icon", L"The robot icon from Omarchy, on the left.", L"1", {}, 0, 100, 2, L"Text"},
-{K::Number, L"iconSize", L"Icon size", L"12 to 48 (Suggested: 24).", L"24", {}, 12, 48, 2, L"Text"},
-{K::Color, L"textColor", L"Title color", L"In hexadecimal, like #CDD6F4.", L"#CDD6F4", {}, 0, 100, 2, L"Colors"},
-{K::Color, L"bodyColor", L"Second line color", L"In hexadecimal, like #A6ADC8.", L"#A6ADC8", {}, 0, 100, 2, L"Colors"},
-{K::Color, L"iconColor", L"Icon color", L"In hexadecimal, like #F38BA8.", L"#F38BA8", {}, 0, 100, 2, L"Colors"},
-{K::Color, L"backgroundColor", L"Background color", L"In hexadecimal, like #1E1E2E.", L"#1E1E2E", {}, 0, 100, 2, L"Colors"},
-{K::Color, L"borderColor", L"Border color", L"The edge at rest. In hexadecimal, like #45475A.", L"#45475A", {}, 0, 100, 2, L"Colors"},
-{K::Color, L"hoverColor1", L"Hover gradient start", L"In hexadecimal, like #89B4FA.", L"#89B4FA", {}, 0, 100, 2, L"Colors"},
-{K::Color, L"hoverColor2", L"Hover gradient end", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", {}, 0, 100, 2, L"Colors"},
-{K::Check, L"glass", L"Frosted glass", L"Blur what is behind the notice. Off, or with transparency effects off in Windows, it is solid.", L"1", {}, 0, 100, 2, L"Shape and glass"},
-{K::Number, L"tint", L"Glass tint (%)", L"50 to 100 (Suggested: 82). How much of the background color covers the blur.", L"82", {}, 50, 100, 2, L"Shape and glass"},
-{K::Choice, L"corners", L"Corners", L"", L"round", {{L"round", L"Round"}, {L"small", L"Slightly round"}, {L"square", L"Square"}}, 0, 100, 2, L"Shape and glass"},
-{K::Number, L"borderWidth", L"Border width", L"1 to 4 (Suggested: 2).", L"2", {}, 1, 4, 2, L"Shape and glass"},
-{K::Choice, L"agent", L"AI agent", L"Which agent opens when you click a notice.", L"claude", {{L"claude", L"Claude Code"}, {L"codex", L"Codex"}, {L"opencode", L"OpenCode"}, {L"gemini", L"Gemini CLI"}, {L"custom", L"My own command (below)"}}, 0, 100, 3, L"Agent"},
-{K::Text, L"model", L"Model", L"Leave it empty for the agent's own default, or type a model name such as opus or gpt-5.", L"", {}, 0, 100, 3, L"Agent"},
-{K::Text, L"customCommand", L"Your own command", L"A PowerShell command for \"My own command\". {prompt} is the request, {report} the crash report file and {name} the program, such as aider --message {prompt}", L"", {}, 0, 100, 3, L"Agent"},
-{K::Text, L"extraPrompt", L"Extra instructions", L"Added to the request, such as \"Answer in Dutch\" or \"Keep it short\".", L"", {}, 0, 100, 3, L"Agent"},
-{K::Choice, L"terminal", L"Terminal", L"Where the agent runs.", L"wt", {{L"wt", L"Windows Terminal"}, {L"console", L"A PowerShell window"}}, 0, 100, 3, L"Terminal"},
-{K::Text, L"workingFolder", L"Start in", L"The folder the agent starts in. Leave it empty for the crash reports folder.", L"", {}, 0, 100, 3, L"Terminal"},
-{K::Number, L"keepReports", L"Crash reports to keep", L"5 to 500 (Suggested: 50). Each click writes a report the agent reads; older ones are removed.", L"50", {}, 5, 500, 3, L"Terminal"},
-{K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 2, L"Settings window"},
-{K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 2, L"Settings window"},
-{K::Check, L"settingsTrayIcon", L"Tray icon", L"Click it to open these settings. Right-click it to pause notices, see recent crashes or unmute a program. When off, change settings in Windhawk.", L"1", {}, 0, 100, 2, L"Settings window"},
-{K::Check, L"quietHelpers", L"Quiet idle helpers", L"A Windhawk helper that has done nothing for a while gives its memory back and runs gently until it has work again. Mods that listen for keys or the mouse stay as they are.", L"1", {}, 0, 100, 4, L"Idle helpers"},
-{K::Number, L"quietMinutes", L"Minutes idle before quieting", L"1 to 60 (Suggested: 5).", L"5", {}, 1, 60, 4, L"Idle helpers"},
-{K::Text, L"quietNever", L"Never quiet these mods", L"Mod names split with \";\", such as seamless-dictate. * and ? work as wildcards.", L"seamless-window-manager; seamless-autoscroll; seamless-autoscroll-global; seamless-key-click; seamless-dictate; seamless-autoclicker; seamless-crosshair; seamless-borders; seamless-wobbly-windows; zoomit; seamless-snipper; fast-backspace; remap-copilot-key; force-kill-active-window; cursor-idle-fade; pointer-afterimage-plus; taskbar-hover-animations; parallax-wallpaper; halo-launcher; smart-process-priority-ram-optimizer", {}, 0, 100, 4, L"Idle helpers"},
-{K::Check, L"historyConfirm", L"Ask before removing", L"On, the trash button and \"Remove from history\" ask first. Off, a crash leaves the list at once.", L"1", {}, 0, 100, 5, L"History"}
+{K::Check, L"notifyOn", L"Replace Windows pop-ups", L"Show every app's notification in these notices instead of the Windows pop-up. The notification centre still keeps its list. Off gives every app its own pop-up setting back.", L"1", {}, 0, 100, 0, L"App notifications"},
+{K::Text, L"notifyKeepNative", L"Keep Windows pop-ups for these apps", L"App names or IDs split with \";\", such as Microsoft.WindowsAlarms*. * and ? work as wildcards. These apps keep the normal Windows pop-up.", L"", {}, 0, 100, 0, L"App notifications"},
+{K::Text, L"notifyMuted", L"Muted apps", L"App names or IDs split with \";\". Their notifications still go to the notification centre but show no notice. Right-click a notice to add one.", L"", {}, 0, 100, 0, L"App notifications"},
+{K::Check, L"notifyRespectDnd", L"Respect Do not disturb", L"No app notices while Do not disturb is on. They still go to the notification centre.", L"1", {}, 0, 100, 0, L"When to stay quiet"},
+{K::Check, L"notifyQuietFullscreen", L"Quiet app notices during full screen", L"No app notices while a game, video or presentation fills the screen.", L"0", {}, 0, 100, 0, L"When to stay quiet"},
+{K::Number, L"notifyTimeout", L"App notices stay for (seconds)", L"0 to 300 (Suggested: 6). 0 keeps them until you click or close them. Hovering pauses the timer.", L"6", {}, 0, 300, 0, L"How they look"},
+{K::Number, L"notifyLines", L"Message lines", L"1 to 8 (Suggested: 3). Longer messages end with an ellipsis.", L"3", {}, 1, 8, 0, L"How they look"},
+{K::Check, L"notifyShowImage", L"Show the app icon", L"Show the app's icon, or the sender's picture when the app sends one, instead of the robot glyph.", L"1", {}, 0, 100, 0, L"How they look"},
+{K::Check, L"notifySound", L"Play a sound for app notices", L"Off by default because Windows may still play the app's own sound.", L"0", {}, 0, 100, 0, L"How they look"},
+{K::Check, L"diskOn", L"Warn when a disk is low", L"Show a notice when a fixed drive runs low on space. Click it and an agent looks at what fills the drive.", L"1", {}, 0, 100, 1, L"Low disk space"},
+{K::Number, L"diskPercent", L"Low below this much free (%)", L"1 to 50 (Suggested: 10).", L"10", {}, 1, 50, 1, L"Low disk space"},
+{K::Number, L"diskGb", L"Low below this much free (GB)", L"1 to 2000 (Suggested: 20).", L"20", {}, 1, 2000, 1, L"Low disk space"},
+{K::Choice, L"diskRule", L"Counts as low when", L"Both waits until the free percent and the free GB are both under their limits. Either warns as soon as one is.", L"both", {{L"both", L"Both numbers are under"}, {L"either", L"Either number is under"}}, 0, 100, 1, L"Low disk space"},
+{K::Number, L"diskMinutes", L"Check every (minutes)", L"1 to 240 (Suggested: 15).", L"15", {}, 1, 240, 1, L"Checks and snooze"},
+{K::Number, L"diskSnoozeHours", L"Snooze for (hours)", L"1 to 720 (Suggested: 24). After a warning or a snooze, the same drive stays quiet this long.", L"24", {}, 1, 720, 1, L"Checks and snooze"},
+{K::Text, L"diskIgnore", L"Never warn about these drives", L"Drive letters split with \";\", such as E; F.", L"", {}, 0, 100, 1, L"Checks and snooze"},
+{K::Check, L"onlyMine", L"Only my programs", L"Show crashes of programs you run. Off, crashes of services and other accounts show too.", L"1", {}, 0, 100, 2, L"Crashes"},
+{K::Check, L"includeHangs", L"Programs that stop responding", L"Also show a notice when Windows closes a program that hung.", L"0", {}, 0, 100, 2, L"Crashes"},
+{K::Check, L"quietFullscreen", L"Quiet during full screen", L"No notice while a game, video or presentation fills the screen. It still shows in the tray menu.", L"1", {}, 0, 100, 2, L"Crashes"},
+{K::Number, L"quietSeconds", L"Quiet time per program (seconds)", L"0 to 3600 (Suggested: 60). A program that keeps crashing shows one notice in this time.", L"60", {}, 0, 3600, 2, L"Crashes"},
+{K::Check, L"catchFrozen", L"Catch frozen programs", L"Show a notice when a program stops answering for a while. It goes away on its own if the program wakes up.", L"1", {}, 0, 100, 2, L"Frozen programs"},
+{K::Number, L"frozenSeconds", L"Seconds before it counts as frozen", L"5 to 120 (Suggested: 15).", L"15", {}, 5, 120, 2, L"Frozen programs"},
+{K::Text, L"frozenIgnore", L"Never watch these for freezes", L"Program names split with \";\", such as game.exe; helper.exe. * and ? work as wildcards.", L"", {}, 0, 100, 2, L"Frozen programs"},
+{K::Text, L"ignoredPrograms", L"Never show", L"Program names split with \";\", such as game.exe; helper.exe. * and ? work as wildcards.", L"", {}, 0, 100, 2, L"Ignore and mute"},
+{K::Text, L"mutedPrograms", L"Muted programs", L"Programs muted from a notice's right-click menu. Delete a name to hear about it again.", L"", {}, 0, 100, 2, L"Ignore and mute"},
+{K::Choice, L"position", L"Position", L"The screen corner the notices stack from.", L"topRight", {{L"topRight", L"Top right"}, {L"topCenter", L"Top center"}, {L"topLeft", L"Top left"}, {L"bottomRight", L"Bottom right"}, {L"bottomCenter", L"Bottom center"}, {L"bottomLeft", L"Bottom left"}}, 0, 100, 3, L"Placement"},
+{K::Choice, L"monitor", L"Screen", L"Which screen the notices show on.", L"primary", {{L"primary", L"Main screen"}, {L"cursor", L"The screen with the mouse"}, {L"active", L"The screen with the active window"}, {L"specific", L"A screen by number"}}, 0, 100, 3, L"Placement"},
+{K::Number, L"monitorNumber", L"Screen number", L"1 to 9 (Suggested: 1). Used when Screen is \"A screen by number\". 1 is the main screen, then left to right.", L"1", {}, 1, 9, 3, L"Placement"},
+{K::Number, L"margin", L"Distance from the edge", L"0 to 200 (Suggested: 16).", L"16", {}, 0, 200, 3, L"Placement"},
+{K::Number, L"gap", L"Space between notices", L"0 to 60 (Suggested: 10).", L"10", {}, 0, 60, 3, L"Placement"},
+{K::Number, L"width", L"Width", L"240 to 800 (Suggested: 380).", L"380", {}, 240, 800, 3, L"Placement"},
+{K::Number, L"maxNotices", L"Notices at once", L"1 to 10 (Suggested: 4). The oldest closes when a new one needs room.", L"4", {}, 1, 10, 3, L"Placement"},
+{K::Number, L"timeout", L"Stays for (seconds)", L"0 to 300 (Suggested: 10). 0 keeps it until you click or close it. Hovering pauses the timer.", L"10", {}, 0, 300, 3, L"Timing and motion"},
+{K::Check, L"animations", L"Slide in", L"Notices slide in from the edge and fade their border on hover.", L"1", {}, 0, 100, 3, L"Timing and motion"},
+{K::Number, L"hoverMs", L"Hover fade (ms)", L"0 to 600 (Suggested: 140).", L"140", {}, 0, 600, 3, L"Timing and motion"},
+{K::Check, L"playSound", L"Play a sound", L"The Windows error sound when a notice shows.", L"0", {}, 0, 100, 3, L"Timing and motion"},
+{K::Text, L"titleText", L"Title", L"{name} is the program, {pid} its process number, {code} the error code.", L"Process crashed: {name}", {}, 0, 100, 4, L"Text"},
+{K::Text, L"bodyText", L"Second line", L"Leave it empty for a one line notice.", L"Click to diagnose with AI", {}, 0, 100, 4, L"Text"},
+{K::Check, L"showDetails", L"Show the error", L"A third line with the error code and the part of the program that failed.", L"0", {}, 0, 100, 4, L"Text"},
+{K::Text, L"fontFamily", L"Font", L"Any installed font. Segoe UI is used when this one is missing.", L"FiraCode Nerd Font", {}, 0, 100, 4, L"Text"},
+{K::Number, L"titleSize", L"Title size", L"9 to 32 (Suggested: 14).", L"14", {}, 9, 32, 4, L"Text"},
+{K::Choice, L"titleWeight", L"Title weight", L"", L"600", {{L"300", L"Light"}, {L"400", L"Regular"}, {L"500", L"Medium"}, {L"600", L"Semibold"}, {L"700", L"Bold"}, {L"800", L"Extra bold"}}, 0, 100, 4, L"Text"},
+{K::Number, L"bodySize", L"Second line size", L"8 to 28 (Suggested: 12).", L"12", {}, 8, 28, 4, L"Text"},
+{K::Choice, L"bodyWeight", L"Second line weight", L"", L"400", {{L"300", L"Light"}, {L"400", L"Regular"}, {L"500", L"Medium"}, {L"600", L"Semibold"}, {L"700", L"Bold"}, {L"800", L"Extra bold"}}, 0, 100, 4, L"Text"},
+{K::Check, L"showIcon", L"Icon", L"The robot icon from Omarchy, on the left.", L"1", {}, 0, 100, 4, L"Text"},
+{K::Number, L"iconSize", L"Icon size", L"12 to 48 (Suggested: 24).", L"24", {}, 12, 48, 4, L"Text"},
+{K::Color, L"textColor", L"Title color", L"In hexadecimal, like #CDD6F4.", L"#CDD6F4", {}, 0, 100, 4, L"Colors"},
+{K::Color, L"bodyColor", L"Second line color", L"In hexadecimal, like #A6ADC8.", L"#A6ADC8", {}, 0, 100, 4, L"Colors"},
+{K::Color, L"iconColor", L"Icon color", L"In hexadecimal, like #F38BA8.", L"#F38BA8", {}, 0, 100, 4, L"Colors"},
+{K::Color, L"backgroundColor", L"Background color", L"In hexadecimal, like #1E1E2E.", L"#1E1E2E", {}, 0, 100, 4, L"Colors"},
+{K::Color, L"borderColor", L"Border color", L"The edge at rest. In hexadecimal, like #45475A.", L"#45475A", {}, 0, 100, 4, L"Colors"},
+{K::Color, L"hoverColor1", L"Hover gradient start", L"In hexadecimal, like #89B4FA.", L"#89B4FA", {}, 0, 100, 4, L"Colors"},
+{K::Color, L"hoverColor2", L"Hover gradient end", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", {}, 0, 100, 4, L"Colors"},
+{K::Check, L"glass", L"Frosted glass", L"Blur what is behind the notice. Off, or with transparency effects off in Windows, it is solid.", L"1", {}, 0, 100, 4, L"Shape and glass"},
+{K::Number, L"tint", L"Glass tint (%)", L"50 to 100 (Suggested: 82). How much of the background color covers the blur.", L"82", {}, 50, 100, 4, L"Shape and glass"},
+{K::Choice, L"corners", L"Corners", L"", L"round", {{L"round", L"Round"}, {L"small", L"Slightly round"}, {L"square", L"Square"}}, 0, 100, 4, L"Shape and glass"},
+{K::Number, L"borderWidth", L"Border width", L"1 to 4 (Suggested: 2).", L"2", {}, 1, 4, 4, L"Shape and glass"},
+{K::Choice, L"agentTarget", L"Open the agent in", L"Where a click on a crash, freeze or disk notice opens the agent. If T3 Code does not answer, the terminal opens instead.", L"terminal", {{L"terminal", L"A terminal"}, {L"t3", L"A new T3 Code thread"}}, 0, 100, 5, L"Where it opens"},
+{K::Text, L"t3Project", L"T3 Code project", L"A folder inside a T3 Code project, or the project's ID, such as H:\\Projects\\Tools. Leave it empty for the folder in Start in, or T3 Code's No project list.", L"", {}, 0, 100, 5, L"Where it opens"},
+{K::Text, L"t3Provider", L"T3 Code provider", L"A provider instance ID from T3 Code. Fill in both provider and model, or leave both blank for T3 Code's defaults.", L"", {}, 0, 100, 5, L"Where it opens"},
+{K::Text, L"t3Model", L"T3 Code model", L"A model ID for the selected provider instance. Fill in both provider and model, or leave both blank for T3 Code's defaults.", L"", {}, 0, 100, 5, L"Where it opens"},
+{K::Choice, L"agent", L"AI agent", L"Which agent opens when you click a notice.", L"claude", {{L"claude", L"Claude Code"}, {L"codex", L"Codex"}, {L"opencode", L"OpenCode"}, {L"gemini", L"Gemini CLI"}, {L"custom", L"My own command (below)"}}, 0, 100, 5, L"Agent"},
+{K::Text, L"model", L"Model", L"Leave it empty for the agent's own default, or type a model name such as opus or gpt-5.", L"", {}, 0, 100, 5, L"Agent"},
+{K::Text, L"customCommand", L"Your own command", L"A PowerShell command for \"My own command\". {prompt} is the request, {report} the crash report file and {name} the program, such as aider --message {prompt}", L"", {}, 0, 100, 5, L"Agent"},
+{K::Text, L"extraPrompt", L"Extra instructions", L"Added to the request, such as \"Answer in Dutch\" or \"Keep it short\".", L"", {}, 0, 100, 5, L"Agent"},
+{K::Choice, L"terminal", L"Terminal", L"Where the agent runs.", L"wt", {{L"wt", L"Windows Terminal"}, {L"console", L"A PowerShell window"}}, 0, 100, 5, L"Terminal"},
+{K::Text, L"workingFolder", L"Start in", L"The folder the agent starts in. Leave it empty for the crash reports folder.", L"", {}, 0, 100, 5, L"Terminal"},
+{K::Number, L"keepReports", L"Crash reports to keep", L"5 to 500 (Suggested: 50). Each click writes a report the agent reads; older ones are removed.", L"50", {}, 5, 500, 5, L"Terminal"},
+{K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 4, L"Settings window"},
+{K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 4, L"Settings window"},
+{K::Check, L"settingsTrayIcon", L"Tray icon", L"Click it to open these settings. Right-click it to pause notices, see recent crashes or unmute a program. When off, change settings in Windhawk.", L"1", {}, 0, 100, 4, L"Settings window"},
+{K::Check, L"quietHelpers", L"Quiet idle helpers", L"A Windhawk helper that has done nothing for a while gives its memory back and runs gently until it has work again. Mods that listen for keys or the mouse stay as they are.", L"1", {}, 0, 100, 6, L"Idle helpers"},
+{K::Number, L"quietMinutes", L"Minutes idle before quieting", L"1 to 60 (Suggested: 5).", L"5", {}, 1, 60, 6, L"Idle helpers"},
+{K::Text, L"quietNever", L"Never quiet these mods", L"Mod names split with \";\", such as zoomit. * and ? work as wildcards.", L"seamless-window-manager; seamless-autoscroll; seamless-autoscroll-global; seamless-key-click; seamless-dictate; seamless-autoclicker; seamless-crosshair; seamless-borders; seamless-wobbly-windows; zoomit; seamless-snipper; fast-backspace; remap-copilot-key; force-kill-active-window; cursor-idle-fade; pointer-afterimage-plus; taskbar-hover-animations; parallax-wallpaper; halo-launcher; smart-process-priority-ram-optimizer", {}, 0, 100, 6, L"Idle helpers"},
+{K::Check, L"historyConfirm", L"Ask before removing", L"On, the trash button and \"Remove from history\" ask first. Off, a crash leaves the list at once.", L"1", {}, 0, 100, 7, L"History"}
     };
 }
 
@@ -5813,10 +7472,12 @@ struct SetPageInfo {
     WCHAR glyph;
 };
 static const SetPageInfo kSetPages[] = {
+{L"Notifications", L"Every app's pop-up shows here instead of the Windows one. The notification centre keeps its list.", 0xEA8F},
+{L"Low disk", L"A notice when a drive runs low on space. Click it and an agent looks at what fills it.", 0xEDA2},
 {L"Crashes", L"Which crashes and frozen programs show a notice, and which never do.", 0xE7BA},
 {L"Notice", L"Where the notice shows, how long it stays and how it moves.", 0xE8BD},
 {L"Look", L"Fonts, sizes, colors, the glass and this window.", 0xE790},
-{L"Diagnose", L"The AI agent that opens when you click a notice.", 0xE99A},
+{L"Diagnose", L"The AI agent that opens when you click a crash, freeze or disk notice, in a terminal or in T3 Code.", 0xE99A},
 {L"Helpers", L"Windhawk helpers with nothing to do give their memory back and run gently.", 0xE945},
 {L"History", L"Every crash it caught, kept after the notice goes. Click one to diagnose it with AI; right-click for more.", 0xE81C},
 {L"About", L"Version, credits, support and links.", 0xE946},
@@ -5855,8 +7516,8 @@ constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetDittoUrl = L"https://github.com/basecamp/omarchy";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Crash%20Watch%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Crash Watch";
+    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BImpeccable%20Notifier%5D%20";
+constexpr PCWSTR kSetTitle = L"Impeccable Notifier";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -5899,7 +7560,7 @@ struct SetWindow {
     bool nativeButtons = false;  // Own title bar, but Windows draws minimize, maximize and close.
     bool glass = false;        // Acrylic behind the window; the page is drawn see-through.
     ULONGLONG lastTick = 0;
-    int page = 0, recording = -1, editing = -1, focus = -1, openSel = -1;
+    int page = 0, recording = -1, editing = -1, focus = -1000, openSel = -1;
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first option shown when the dropdown scrolls.
@@ -6951,7 +8612,7 @@ static void Set_AddCaretFields(SetWindow& w) {
     struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
     static const Row rows[] = {
         {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"0", 0, 100},
-        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"1", 0, 100},
+        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"0", 0, 100},
         {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
         {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
         {SetField::Number, L"typingCaretWidth", L"Typing cursor width", L"1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling.", L"2", 1, 4},
@@ -8797,7 +10458,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     }
     float x = mark.right + 20;
     float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
-    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Crash Watch", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
+    ay = Set_FlowText(p, w.fBig.get(), L"Impeccable Notifier", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  MIT license  \u00B7  A Windhawk mod";
 #else
@@ -9919,7 +11580,7 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
         return RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
     };
     o.on = on(L"typingCaret", false);
-    o.gradient = on(L"typingCaretGradient", true);
+    o.gradient = on(L"typingCaretGradient", false);
     o.top = col(L"typingCaretTop", o.top);
     o.bottom = col(L"typingCaretBottom", o.bottom);
     o.width = num(L"typingCaretWidth", 2, 1, 4);
@@ -10064,7 +11725,7 @@ static void Set_GoPage(SetWindow& w, int page) {
     w.page = page;
     if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
-    w.focus = -1;
+    w.focus = -1000;  // No control selected. Reset uses -1.
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
     Set_BuildAndClamp(w);
 }
@@ -10620,7 +12281,7 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             if (!w.render) DestroyWindow(w.hwnd);
             return true;
         default:
-            if (ctrl && vk >= '1' && vk <= '6') {
+            if (ctrl && vk >= '1' && vk < '1' + kSetPageCount) {
                 Set_GoPage(w, (int)(vk - '1'));
                 return true;
             }
