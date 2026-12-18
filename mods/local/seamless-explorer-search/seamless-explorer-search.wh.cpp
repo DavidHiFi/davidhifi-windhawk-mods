@@ -2,7 +2,7 @@
 // @id              seamless-explorer-search
 // @name            Seamless Explorer Search
 // @description     File Explorer's search box searches the Seamless File Indexer, plus a quick search pop-up for any folder or Open and Save window
-// @version         2.3.11
+// @version         2.3.12
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -53,6 +53,13 @@ on your drives.
 - Files open as you, without admin rights, even though Windhawk runs elevated.
 - Catppuccin Mocha look with frosted glass and a blue to mauve gradient on the
   selected row. Every option is in the settings window: click the tray icon.
+
+## What's new in 2.3.12
+
+- Results show straight away again on a big index. The search inside the open
+  folder can take about a second, and it used to run first and use up the wait,
+  so the box said "The index took too long to answer" with nothing listed. The
+  whole-index results now show first and this folder's matches join them.
 
 ## What's new in 2.3.11
 
@@ -1021,38 +1028,45 @@ static int EvQuery(const std::wstring& search, DWORD searchFlags, DWORD max, DWO
     return ParseReply(data.data(), data.size(), max, local, out) ? kEvOk : kEvError;
 }
 
-static void EvRun(const EvRequest& req) {
+// Junction views (L:\ and H:\) are indexed twice, and a local hit comes back again from the
+// global search: fold by full path, keeping the first, then hand the list to the pop-up.
+static void EvPost(HWND to, DWORD gen, int status, std::vector<EvItem> items) {
     auto* reply = new EvReply;
-    reply->gen = req.gen;
-    if (!IndexerRunning()) {
-        reply->status = kEvNoEverything;
-    } else {
-        // One budget for both queries of a keystroke.
-        ULONGLONG deadline = GetTickCount64() + (ULONGLONG)req.timeoutMs * 2;
-        DWORD flags = req.matchPath ? kSfiPathFlag : 0;
-        int st = kEvOk;
-        if (!req.folder.empty()) {
-            // A quoted term with a backslash matches the full path, so "C:\x\" keeps the
-            // search inside that folder and every folder below it.
-            std::wstring f = req.folder;
-            if (f.back() != L'\\') f += L'\\';
-            st = EvQuery(L"\"" + f + L"\" " + req.query, flags, kEvLocalMax, kEvSortDateModifiedDesc, deadline, true,
-                         reply->items);
-        }
-        if (st == kEvOk && !g_evStop)
-            st = EvQuery(req.query, flags, (DWORD)req.limit, kEvSortDateModifiedDesc, deadline, false, reply->items);
-        // A slow global search still shows what this folder already gave.
-        reply->status = (st == kEvTimeout && !reply->items.empty()) ? kEvOk : st;
-    }
-    // Junction views (L:\ and H:\) are indexed twice, and a local hit comes back again from
-    // the global search: fold by full path, keeping the first.
+    reply->gen = gen;
+    reply->status = status;
     std::set<std::wstring> seen;
-    std::vector<EvItem> unique;
-    unique.reserve(reply->items.size());
-    for (auto& it : reply->items)
-        if (seen.insert(Lower(it.dir + L"\\" + it.name)).second) unique.push_back(std::move(it));
-    reply->items.swap(unique);
-    if (!PostMessageW(req.replyWnd, WM_LS_RESULTS, 0, (LPARAM)reply)) delete reply;
+    reply->items.reserve(items.size());
+    for (auto& it : items)
+        if (seen.insert(Lower(it.dir + L"\\" + it.name)).second) reply->items.push_back(std::move(it));
+    if (!PostMessageW(to, WM_LS_RESULTS, 0, (LPARAM)reply)) delete reply;
+}
+
+static void EvRun(const EvRequest& req) {
+    if (!IndexerRunning()) {
+        EvPost(req.replyWnd, req.gen, kEvNoEverything, {});
+        return;
+    }
+    // One budget for both queries of a keystroke.
+    ULONGLONG deadline = GetTickCount64() + (ULONGLONG)req.timeoutMs * 2;
+    DWORD flags = req.matchPath ? kSfiPathFlag : 0;
+    // The whole-index search goes first and shows at once: it answers in about a tenth of a
+    // second, while a search inside one folder matches full paths and can take a second on a
+    // big index (it used to run first and use up the budget, so nothing showed at all).
+    std::vector<EvItem> global;
+    int st = EvQuery(req.query, flags, (DWORD)req.limit, kEvSortDateModifiedDesc, deadline, false, global);
+    bool more = st == kEvOk && !req.folder.empty() && !g_evStop;
+    if (!more || !global.empty()) EvPost(req.replyWnd, req.gen, st, global);
+    if (!more || g_evPending.load()) return;
+    // A quoted term with a backslash matches the full path, so "C:\x\" keeps the search
+    // inside that folder and every folder below it. This folder's hits then list first.
+    std::wstring f = req.folder;
+    if (f.back() != L'\\') f += L'\\';
+    std::vector<EvItem> items;
+    int lst = EvQuery(L"\"" + f + L"\" " + req.query, flags, kEvLocalMax, kEvSortDateModifiedDesc, deadline, true, items);
+    if (items.empty() && !global.empty()) return;  // Nothing to add to what already shows.
+    for (auto& it : global) items.push_back(std::move(it));
+    (void)lst;  // The whole-index search answered, so a slow folder search is no failure.
+    EvPost(req.replyWnd, req.gen, kEvOk, std::move(items));
 }
 
 static LRESULT CALLBACK EvWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
