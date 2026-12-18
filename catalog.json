@@ -795,20 +795,18 @@
     {
       "id": "local@coast",
       "name": "Coast",
-      "tagline": "Smooth scrolling in old apps, middle-click autoscroll, and Alt plus arrow keys to scroll.",
+      "tagline": "Smooth scrolling in old apps and middle-click autoscroll.",
       "accent": "#94E2D5",
       "glyph": "EC8F",
       "kind": "mod",
       "settingsKit": "native",
       "members": [
         "local@seamless-middle-click-autoscroll",
-        "local@seamless-smooth-scrolling",
-        "local@seamless-keyboard-scrolling"
+        "local@seamless-smooth-scrolling"
       ],
       "replaces": [
         "local@seamless-middle-click-autoscroll",
-        "local@seamless-smooth-scrolling",
-        "local@seamless-keyboard-scrolling"
+        "local@seamless-smooth-scrolling"
       ],
       "includes": [
         "explorer.exe",
@@ -850,7 +848,24 @@
         "wordpad.exe",
         "taskmgr.exe"
       ],
-      "why": "All the ways to scroll. Keyboard scrolling is already live alone under the same id as its off suite copy; both fold in here.",
+      "why": "Groups smooth scrolling for older apps with middle-click autoscroll.",
+      "state": "on"
+    },
+    {
+      "id": "local@seamless-scrawling",
+      "name": "Seamless Scrawling",
+      "tagline": "Smooth mouse-wheel scrolling with momentum and Alt plus arrow-key scrolling.",
+      "accent": "#94E2D5",
+      "glyph": "EC8F",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-scrawling"
+      ],
+      "includes": [
+        "windhawk.exe"
+      ],
+      "why": "Combines Glide Smooth Scrolling and Seamless Keyboard Scrolling.",
       "state": "on"
     },
     {
@@ -1553,6 +1568,14 @@
     }
   ],
   "retired": [
+    {
+      "id": "local@seamless-keyboard-scrolling",
+      "why": "Merged into Seamless Scrawling."
+    },
+    {
+      "id": "glide-smooth-scrolling",
+      "why": "Merged into Seamless Scrawling."
+    },
     {
       "id": "local@seamless-workshop",
       "why": "Retired on the owner's order: the Workshop is removed, its job moves to Nest's Extra tab (today's Windhawk Enhanced Styler), and its repo is now DavidHiFi/davidhifi-windhawk-mods."
