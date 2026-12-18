@@ -60,7 +60,6 @@
     "local@seamless-icons": "Icons",
     "local@seamless-input": "Input",
     "local@seamless-key-click": "Input",
-    "local@seamless-keyboard-scrolling": "Input",
     "local@seamless-launchpad": "Programs",
     "local@seamless-settings-styler": "Apps",
     "local@seamless-snipper": "Programs",
@@ -80,6 +79,7 @@
     "local@startup-control": "Programs",
     "local@theme-tool-plus": "Look",
     "local@windhawk-enhanced-styler": "Programs",
-    "local@zoomit": "Tools"
+    "local@zoomit": "Tools",
+    "local@seamless-scrawling": "Input"
   }
 }

@@ -582,18 +582,6 @@
       "enabled": true
     },
     {
-      "id": "local@seamless-keyboard-scrolling",
-      "name": "Seamless Keyboard Scrolling",
-      "author": "DavidHiFi, rockinggreninja-bot",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.0.0",
-      "license": "GPL-3.0",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-keyboard-scrolling/seamless-keyboard-scrolling.wh.cpp",
-      "enabled": true
-    },
-    {
       "id": "local@seamless-scrawling",
       "name": "Seamless Scrawling",
       "author": "DavidHiFi, Asteski, rockinggreninja-bot",
