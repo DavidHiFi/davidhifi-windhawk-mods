@@ -2,7 +2,7 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.2.13
+// @version         2.2.14
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -2929,7 +2929,8 @@ const Theme g_themeSeamlessMocha = {{
         L"Background@PointerOverSelected:=<SolidColorBrush Color=\"$Btn\"/>",
         L"Background@PressedSelected:=<SolidColorBrush Color=\"$Mantle\"/>"}},
     ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem > Grid#NVIRootGrid > Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Grid#LayoutRoot > Grid#PresenterContentRootGrid > Grid#ContentGrid > ContentPresenter#ContentPresenter > TextBlock", {
-        L"Padding=2,0,0,0"}},
+        L"Padding=2,0,2,0",
+        L"TextTrimming=CharacterEllipsis"}},
     ThemeTargetStyles{L"Windows.UI.Xaml.Shapes.Rectangle#ProgressBarIndicator", {
         L"RadiusX=3",
         L"RadiusY=3",
@@ -3261,7 +3262,8 @@ const Theme g_themeSeamlessMochaSidebar = {{
         L"FocusVisualSecondaryThickness=0"}},
     ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem > Grid#NVIRootGrid > Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Grid#LayoutRoot > Grid#PresenterContentRootGrid > Grid#ContentGrid > Border#IconColumn", {
         L"Width=$IconW",
-        L"MinWidth=$IconW",
+        L"MinWidth=0",
+        L"MaxWidth=$IconW",
         L"Padding=0,0,0,0",
         L"Margin=0,0,0,0"}},
 }, {
@@ -3289,7 +3291,7 @@ const Theme g_themeSeamlessMochaIcons = {{
     ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem > Grid#NVIRootGrid > Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Grid#LayoutRoot@PointerStates > Grid#PresenterContentRootGrid > Grid#ContentGrid > Border#IconColumn > Viewbox#IconBox", {
         L"Stretch=Uniform",
         L"StretchDirection=DownOnly",
-        L"Width=28",
+        L"MaxWidth=28",
         L"Height=28",
         L"HorizontalAlignment=Center",
         L"VerticalAlignment=Center"}},
@@ -10327,9 +10329,9 @@ std::vector<std::wstring> BuildConstants() {
         L"CR=" + std::to_wstring(cr),
         L"PaneW=" + std::to_wstring(paneW),
         L"FoldW=" + std::to_wstring(foldW),
-        // A folded row is the strip less its 24 px of margins: 12 px of item
-        // margin, 8 px of presenter padding and 2 px of edge on each side.
-        L"IconW=" + std::to_wstring(foldW - 24),
+        // Leave the item's 12 DIPs of margin, 8 DIPs of presenter padding and
+        // the configured border on both sides of the compact icon column.
+        L"IconW=" + std::to_wstring(foldW - 20 - 2 * ew),
         L"Glass=" + glass,
         L"Grad=<LinearGradientBrush StartPoint=\"0,0\" EndPoint=\"1,1\">"
         L"<GradientStop Color=\"$Blue\" Offset=\"0\"/>"
@@ -10528,7 +10530,10 @@ bool PaneOpen(wux::FrameworkElement nav) {
     return winrt::unbox_value_or<bool>(nav.GetValue(g_isPaneOpenProp), true);
 }
 
-void ApplySavedFold(wux::FrameworkElement nav) {
+void ApplySavedFold(wux::FrameworkElement nav) try {
+    if (!g_isPaneOpenProp || g_navView.get() != nav || !nav.IsLoaded()) {
+        return;
+    }
     bool fold = g_startFolded;
     if (g_rememberFold) {
         int saved = Wh_GetIntValue(L"sidebarFolded", -1);
@@ -10543,10 +10548,30 @@ void ApplySavedFold(wux::FrameworkElement nav) {
         g_applyingFold = false;
     }
     UpdateFoldedExtras(nav, PaneOpen(nav));
+} catch (...) {
+    g_applyingFold = false;
+    Wh_Log(L"Seamless: could not restore sidebar fold %08X", winrt::to_hresult());
+}
+
+void OnPaneOpenChanged(wux::DependencyObject const& sender,
+                       DependencyProperty const&) try {
+    auto nav = sender.try_as<wux::FrameworkElement>();
+    if (!nav || g_navView.get() != nav) {
+        return;
+    }
+    bool open = PaneOpen(nav);
+    UpdateFoldedExtras(nav, open);
+    // The narrow layout closes the pane automatically. Only remember a fold
+    // in the wide layout, where it represents the user's choice.
+    if (!g_applyingFold && g_rememberFold && nav.ActualWidth() >= 1008) {
+        Wh_SetIntValue(L"sidebarFolded", open ? 0 : 1);
+    }
+} catch (...) {
+    Wh_Log(L"Seamless: could not update sidebar fold %08X", winrt::to_hresult());
 }
 
 void OnNavigationView(wux::FrameworkElement nav) {
-    if (!g_sidebarToggle || g_paneCallbackToken) {
+    if (!g_sidebarToggle || g_navView.get()) {
         return;
     }
     try {
@@ -10563,25 +10588,12 @@ void OnNavigationView(wux::FrameworkElement nav) {
 
     g_navView = winrt::make_weak(nav);
     g_paneCallbackToken = nav.RegisterPropertyChangedCallback(
-        g_isPaneOpenProp,
-        [](wux::DependencyObject const& sender, DependencyProperty const&) {
-            auto nav = sender.try_as<wux::FrameworkElement>();
-            if (!nav) {
-                return;
-            }
-            bool open = PaneOpen(nav);
-            UpdateFoldedExtras(nav, open);
-            // Only a fold the user made in the wide layout is remembered; the
-            // narrow layout closes the pane by itself.
-            if (!g_applyingFold && g_rememberFold && nav.ActualWidth() >= 1008) {
-                Wh_SetIntValue(L"sidebarFolded", open ? 0 : 1);
-            }
-        });
+        g_isPaneOpenProp, OnPaneOpenChanged);
 
     auto apply = [](wux::FrameworkElement nav) {
-        ApplySavedFold(nav);
         auto weak = winrt::make_weak(nav);
-        // The adaptive layout can reopen the pane right after loading.
+        // Let the adaptive layout and XAML's tree-add notification finish
+        // before changing the pane. Folding can replace that same template.
         auto queue = winrt::Windows::System::DispatcherQueue::GetForCurrentThread();
         if (!queue) {
             return;
@@ -11670,7 +11682,7 @@ void OnElementAdded(wux::FrameworkElement element) {
             WatchCard(element.as<wux::UIElement>());
         }
     }
-    if (g_sidebarToggle && !g_paneCallbackToken &&
+    if (g_sidebarToggle && !g_navView.get() &&
         element.Name() == L"PermanentNavigationView") {
         auto className = winrt::get_class_name(element);
         if (className == L"Microsoft.UI.Xaml.Controls.NavigationView") {
