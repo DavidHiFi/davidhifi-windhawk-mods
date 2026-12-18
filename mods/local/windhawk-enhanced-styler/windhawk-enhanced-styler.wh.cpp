@@ -2,7 +2,7 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.3.0
+// @version         2.3.1
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1916,11 +1916,17 @@ const model=()=>{
  if(cat&&Array.isArray(cat.apps))cat.apps.forEach(a=>{if(!a||typeof a.id!=='string')return;
   const e=S.apps.find(x=>norm(x.name)===norm(a.name)||norm(x.name)===norm(a.id))||null;
   const dir=e?null:S.dirs.find(n=>norm(n)===norm(a.name)||norm(n)===norm(a.id))||null;
-  const rel=d.releases&&d.releases[a.id]&&!d.releases[a.id].none?d.releases[a.id]:null;
+  const release=d.releases&&d.releases[a.id];
+  const assets=release&&Array.isArray(release.assets)?release.assets.filter(x=>x&&/^https:\/\/github\.com\/DavidHiFi\//i.test(x.url)):[];
+  const installers=assets.filter(x=>/^[A-Za-z0-9._ +-]+\.exe$/i.test(x.name));
+  const pick=installers.find(x=>a.asset&&x.name.toLowerCase()===String(a.asset).toLowerCase())||
+   installers.find(x=>/-setup\.exe$/i.test(x.name))||installers[0];
+  const rel=pick&&(/^sha256:[0-9a-f]{64}$/i.test(pick.digest)||
+   assets.some(x=>/(\.sha256(?:\.txt)?|^sha256sums(?:\.txt)?)$/i.test(x.name)))?release:null;
   const st=String(a.status||'').toLowerCase();
   const soon=!rel||!a.repo||st==='planned'||st==='parked'||st==='building'&&!rel;
   if(st==='parked'&&!e&&!dir)return;
-  apps.push({id:a.id,name:a.name||nice(a.id),text:a.tagline||'',acc:accent(a.accent,'Programs'),gl:glyph(a.glyph,a.name||a.id),e,dir,rel,soon:soon&&!e&&!dir});});
+  apps.push({id:a.id,name:a.name||nice(a.id),text:a.tagline||'',acc:accent(a.accent,'Programs'),gl:glyph(a.glyph,a.name||a.id),e,dir,rel,unavailable:st==='released'&&!rel,soon:soon&&!e&&!dir});});
  const retired=(cat&&Array.isArray(cat.retired)?cat.retired:[{id:'local@seamless-workshop',why:'The Extra tab does its job now.'}]).filter(x=>x&&typeof x.id==='string');
  const old=[];
  retired.forEach(x=>{if(S.mods[x.id])old.push({kind:'mod',id:x.id,name:(F[x.id]&&F[x.id].name)||nice(x.id),why:x.why||'',v:S.mods[x.id].v});
@@ -1960,7 +1966,7 @@ const pills=(u,s)=>{let p='';
  if(u.self&&s.inst)p+='<span class="wx-pill wx-p-self">This mod</span>';
  return'<span class="wx-pills">'+p+'</span>';};
 const verLine=(u,s)=>{if(u.old)return'Now part of '+u.parent+(u.inst?' \u00b7 '+u.inst.v:'');
- if(u.soon)return u.kids.length?'Brings together '+u.kids.length+(u.kids.length===1?' mod':' mods'):'Not out yet';
+ if(u.soon)return u.kids.length?(u.kids.length===1?'1 mod available':u.kids.length+' mods available'):'Not out yet';
  if(s.inst)return'Installed '+(u.inst.v||'?')+(s.upd?' \u00b7 '+u.feed.version+' ready':'');
  return u.feed&&u.feed.version?'Version '+u.feed.version:'';};
 const kidHtml=k=>{const s=state(k);return'<div class="wx-kid" style="--wx-acc:'+esc(k.acc)+'">'+gl(k.gl)+
@@ -1975,8 +1981,8 @@ const card=(u,kids)=>{const s=state(u);
 const appCard=a=>{const s=appState(a),id=esc(a.id),dis=S.busy;
  const k=a.e?' data-root="'+esc(a.e.root)+'" data-key="'+esc(a.e.key)+'"':a.dir?' data-root="dir" data-key="'+esc(a.dir)+'"':'';
  const at=' data-id="'+id+'"'+k;
- let p=a.soon?'<span class="wx-pill wx-p-soon">Coming soon</span>':s.upd?'<span class="wx-pill wx-p-upd">Update</span>':s.inst?'<span class="wx-pill wx-p-on">Installed</span>':'<span class="wx-pill wx-p-new">Not installed</span>';
- const ver=a.soon?'Not out yet':s.inst?'Installed '+((a.e&&a.e.ver)||'')+(s.upd?' \u00b7 '+a.rel.version+' ready':''):a.rel&&a.rel.version?'Version '+a.rel.version:'';
+ let p=a.soon&&!a.unavailable?'<span class="wx-pill wx-p-soon">Coming soon</span>':s.upd?'<span class="wx-pill wx-p-upd">Update</span>':s.inst?'<span class="wx-pill wx-p-on">Installed</span>':'<span class="wx-pill wx-p-new">Not installed</span>';
+ const ver=s.inst?'Installed '+((a.e&&a.e.ver)||'')+(s.upd?' \u00b7 '+a.rel.version+' ready':''):a.unavailable?'Installer unavailable':a.soon?'Not out yet':a.rel&&a.rel.version?'Version '+a.rel.version:'';
  let acts='';
  if(jobOn(a.id)){const v=VERB[S.job.act]||['Working\u2026'];acts=B(v[0],'none',at,true,'',true);}
  else if(S.confirm==='app:'+a.id)acts='';
@@ -2016,13 +2022,17 @@ const render=()=>{if(!page||!S.open)return;
  if(chips.dataset.k!==chipHtml){chips.innerHTML=chipHtml;chips.dataset.k=chipHtml;}
  let h='';
  if(S.busy&&S.job)h+='<div class="wx-note"><span>'+esc((VERB[S.job.act]||['Working\u2026'])[0]+' '+(m.rows.concat(...m.rows.map(r=>r.kids)).find(u=>u.id===S.job.id)?.name||m.apps.find(a=>a.id===S.job.id)?.name||''))+' Windows may ask for permission.</span></div>';
- const rows=m.rows.map(u=>{const kids=u.kids.filter(match);return(match(u)||kids.length)?card(u,S.filter==='all'&&!S.q?u.kids:kids):'';}).filter(Boolean);
+ const searching=!!S.q.trim();
+ const rows=m.rows.filter(u=>searching||!u.soon||u.kids.length)
+  .sort((a,b)=>Number(a.soon&&!a.kids.length)-Number(b.soon&&!b.kids.length))
+  .map(u=>{const kids=u.kids.filter(match);return(match(u)||kids.length)?card(u,S.filter==='all'&&!searching?u.kids:kids):'';}).filter(Boolean);
  const n=m.rows.filter(u=>!u.soon).length,soon=m.rows.filter(u=>u.soon).length;
  h+='<section class="wx-sec" aria-labelledby="wx-h-mods"><h3 id="wx-h-mods">Mods <small>'+n+(soon?' out, '+soon+' coming soon':'')+'</small></h3>';
  h+=rows.length?'<div class="wx-grid">'+rows.join('')+'</div>':'<div class="wx-empty">'+(m.rows.length?'No mods match. Clear the search or pick All.':'The list has no mods yet. Press Refresh to check again.')+'</div>';
  h+='</section>';
- if(m.apps.length){const ap=m.apps.filter(appMatch);
-  h+='<section class="wx-sec" aria-labelledby="wx-h-apps"><h3 id="wx-h-apps">Apps <small>'+m.apps.length+'</small></h3><p>Programs that run on their own, outside Windhawk.</p>';
+ const visibleApps=m.apps.filter(a=>searching||!a.soon||a.unavailable);
+ if(visibleApps.length){const ap=visibleApps.filter(appMatch);
+  h+='<section class="wx-sec" aria-labelledby="wx-h-apps"><h3 id="wx-h-apps">Apps <small>'+visibleApps.length+'</small></h3><p>Programs that run on their own, outside Windhawk.</p>';
   h+=ap.length?'<div class="wx-grid">'+ap.map(appCard).join('')+'</div>':'<div class="wx-empty">No apps match.</div>';h+='</section>';}
  if(m.old.length){h+='<section class="wx-sec" aria-labelledby="wx-h-old"><h3 id="wx-h-old">Retired <small>'+m.old.length+'</small></h3><p>These are still installed but no longer looked after. You can remove them.</p><div class="wx-grid">'+m.old.map(oldCard).join('')+'</div></section>';}
  const f=document.activeElement,fa=f&&page.contains(f)?[f.dataset.a,f.dataset.id]:null;
@@ -6074,24 +6084,34 @@ static constexpr wchar_t kExtraAppScript[] =
     L"if(-not $a){$code=7;return}\n"
     L"$r=$null;if($d.releases){$pp=$d.releases.PSObject.Properties[$id];if($pp){$r=$pp.Value}}\n"
     L"if(-not $r -or $r.none){$code=8;return}\n"
-    L"$as=@(@($r.assets)|Where-Object{$_ -and $_.name})\n"
+    L"$as=@(@($r.assets)|Where-Object{$_ -and $_.name -and ([string]$_.url) -match '^https://github\\.com/DavidHiFi/'})\n"
+    L"$installers=@($as|Where-Object{([string]$_.name) -match '^[A-Za-z0-9._ +-]+\\.exe$'})\n"
     L"$pick=$null\n"
-    L"if($a.asset){$pick=$as|Where-Object{$_.name -eq [string]$a.asset}|Select-Object -First 1}\n"
-    L"if(-not $pick){$pick=$as|Where-Object{$_.name -like '*-setup.exe'}|Select-Object -First 1}\n"
-    L"if(-not $pick){$pick=$as|Where-Object{$_.name -like '*.exe'}|Select-Object -First 1}\n"
+    L"if($a.asset){$pick=$installers|Where-Object{$_.name -eq [string]$a.asset}|Select-Object -First 1}\n"
+    L"if(-not $pick){$pick=$installers|Where-Object{$_.name -like '*-setup.exe'}|Select-Object -First 1}\n"
+    L"if(-not $pick){$pick=$installers|Select-Object -First 1}\n"
     L"if(-not $pick -or ([string]$pick.url) -notmatch '^https://github\\.com/DavidHiFi/' -or ([string]$pick.name) -notmatch '^[A-Za-z0-9._ +-]+\\.exe$'){$code=8;return}\n"
     L"$dir=Join-Path $env:TEMP ('wh-extra-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory -Path $dir -Force|Out-Null\n"
     L"$f=Join-Path $dir ([string]$pick.name)\n"
     L"try{\n"
     L" try{Invoke-WebRequest -UseBasicParsing -Uri ([string]$pick.url) -Headers $ua -OutFile $f -TimeoutSec 600}catch{$code=3;return}\n"
     L" $want=$null\n"
-    L" $sa=$as|Where-Object{$_.name -eq ($pick.name+'.sha256')}|Select-Object -First 1\n"
-    L" if(-not $sa){$sa=$as|Where-Object{$_.name -like '*.sha256'}|Select-Object -First 1}\n"
-    L" if($sa){try{$t=(Invoke-WebRequest -UseBasicParsing -Uri ([string]$sa.url) -Headers $ua -TimeoutSec 60).Content;if($t -is [byte[]]){$t=[Text.Encoding]::UTF8.GetString($t)}\n"
-    L"  $ls=@(([string]$t) -split \"`n\");$ln=$ls|Where-Object{$_ -like ('*'+$pick.name+'*')}|Select-Object -First 1;if(-not $ln){$ln=$ls[0]}\n"
-    L"  if($ln -match '([0-9a-fA-F]{64})'){$want=$Matches[1].ToLower()}}catch{$code=3;return}}\n"
-    L" elseif(([string]$pick.digest) -match '^sha256:([0-9a-fA-F]{64})$'){$want=$Matches[1].ToLower()}\n"
-    L" if($want -and (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLower() -ne $want){$code=5;return}\n"
+    L" if(([string]$pick.digest) -match '^sha256:([0-9a-fA-F]{64})$'){$want=$Matches[1].ToLower()}\n"
+    L" else{\n"
+    L"  $exactNames=@(($pick.name+'.sha256'),($pick.name+'.sha256.txt'))\n"
+    L"  $assetName=[regex]::Escape([string]$pick.name)\n"
+    L"  $checksums=@($as|Where-Object{([string]$_.name) -match '(\\.sha256(?:\\.txt)?|^sha256sums(?:\\.txt)?)$'})\n"
+    L"  $hashes=@(foreach($sa in $checksums){\n"
+    L"   try{$t=(Invoke-WebRequest -UseBasicParsing -Uri ([string]$sa.url) -Headers $ua -TimeoutSec 60).Content}catch{$code=3;return}\n"
+    L"   if($t -is [byte[]]){$t=[Text.Encoding]::UTF8.GetString($t)}\n"
+    L"   foreach($ln in (([string]$t) -split '\\r?\\n')){\n"
+    L"    if($ln -cmatch ('^\\s*([0-9a-fA-F]{64})\\s+\\*?'+$assetName+'\\s*$')){$Matches[1].ToLower()}\n"
+    L"    elseif($sa.name -cin $exactNames -and $ln -match '^\\s*([0-9a-fA-F]{64})\\s*$'){$Matches[1].ToLower()}\n"
+    L"   }\n"
+    L"  })|Select-Object -Unique\n"
+    L"  if(@($hashes).Count -eq 1){$want=@($hashes)[0]}\n"
+    L" }\n"
+    L" if(-not $want -or (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLower() -ne $want){$code=5;return}\n"
     L" $fs=[IO.File]::OpenRead($f);$buf=New-Object byte[] 2097152;$n=$fs.Read($buf,0,$buf.Length);$fs.Close()\n"
     L" $inno=[Text.Encoding]::ASCII.GetString($buf,0,$n).Contains('Inno Setup')\n"
     L" $ia=if($inno){'/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-'}else{'--install'}\n"
