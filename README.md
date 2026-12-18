@@ -33,7 +33,7 @@
 <p>Every mod's source, my settings for it and the feed that keeps them updated live here. Windhawk Enhanced Styler's Extra tab installs and updates them for you.</p>
 
 <a href="#install"><img src="https://img.shields.io/badge/install-the%20mods-a6e3a1?style=for-the-badge&colorA=313244&logo=github&logoColor=cdd6f4" alt="Install the mods" height="40"></a>
-<a href="https://discord.gg/PETWgTfS9x"><img src="https://img.shields.io/badge/join%20the%20discord-Davey%20Jones'%20Locker-b4befe?style=for-the-badge&colorA=313244&logo=discord&logoColor=cdd6f4" alt="Join the Discord server" height="40"></a>
+<a href="https://discord.gg/PETWgTfS9x"><img src="https://img.shields.io/badge/join%20the%20discord-HaloCord-b4befe?style=for-the-badge&colorA=313244&logo=discord&logoColor=cdd6f4" alt="Join the Discord server" height="40"></a>
 
 <br><br>
 
