@@ -1383,6 +1383,24 @@
       "why": "Kept as a mod, switched off: the owner saw its orbs as oval smears and turned it off. Never switch it on unasked.",
       "state": "off",
       "stateNote": "Off by the owner. Stays off."
+    },
+    {
+      "id": "local@reaper",
+      "name": "Reaper",
+      "tagline": "Press Ctrl+Alt+F4 to end a frozen app or the biggest resource hog, picked from a live list.",
+      "accent": "#EBA0AC",
+      "glyph": "E74D",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@reaper"
+      ],
+      "replaces": [],
+      "includes": [
+        "windhawk.exe"
+      ],
+      "why": "Own take on Resource-Aware Task Terminator (Math Shamenson, MIT), owner's pick 18 Dec. studio: the live list of processes and their usage is real content.",
+      "state": "on"
     }
   ],
   "apps": [
