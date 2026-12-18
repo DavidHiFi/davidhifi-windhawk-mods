@@ -571,7 +571,11 @@
         "controlStyles[9].styles[9]": "BorderBrush@ActivePressed:=<SolidColorBrush Color=\"#FFCBA6F7\"/>",
         "controlStyles[9].target": "Grid#IconPanel@CommonStates > Border#BackgroundElement, Taskbar.TaskListLabeledButtonPanel#IconPanel@CommonStates > Border#BackgroundElement",
         "styleConstants[0]": "TaskbarMaterial=<WindhawkBlur BlurAmount=\"48\" TintColor=\"#181825\" TintOpacity=\"0.32\" TintLuminosityOpacity=\"0.45\" TintSaturation=\"1.4\" NoiseOpacity=\"0.04\" NoiseDensity=\"0.8\" FallbackColor=\"#F0181825\"/>",
-        "theme": ""
+        "theme": "",
+        "themeResourceVariables[0]": "SystemControlFocusVisualDefaultBrush@Dark:=<SolidColorBrush Color=\"#FF89B4FA\"/>",
+        "themeResourceVariables[1]": "SystemControlFocusVisualPrimaryBrush@Dark:=<SolidColorBrush Color=\"#FF89B4FA\"/>",
+        "themeResourceVariables[2]": "SystemControlFocusVisualSecondaryBrush@Dark:=<SolidColorBrush Color=\"#FF11111B\"/>",
+        "themeResourceVariables[3]": "FocusStrokeColorOuter@Dark:=<SolidColorBrush Color=\"#FF89B4FA\"/>"
       }
     }
   ]
