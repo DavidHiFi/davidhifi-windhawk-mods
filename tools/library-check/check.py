@@ -29,16 +29,23 @@ from pathlib import Path
 AUTHOR = 'DavidHiFi'
 AUTHOR_ID = '106938608'
 ROOT = Path(__file__).resolve().parents[2]
+CREATE_NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
 
 def mods(only):
+    matched = set()
     for path in sorted((ROOT / 'mods' / 'local').glob('*/*.wh.cpp')):
         text = path.read_text(encoding='utf-8', errors='replace')
         match = re.search(r'^//\s*@id\s+(\S+)', text, re.M)
         mod_id = (match.group(1) if match else path.name[:-7]).removeprefix('local@')
         if only and mod_id not in only and path.parent.name not in only:
             continue
+        matched.update((mod_id, path.parent.name))
         yield mod_id, path
+    if not matched:
+        raise SystemExit('No mods found for this check')
+    if only - matched:
+        raise SystemExit('Unknown mod selection: ' + ', '.join(sorted(only - matched)))
 
 
 def stage(work, mod_id, path):
@@ -51,7 +58,8 @@ def stage(work, mod_id, path):
 def run(cmd, cwd, timeout=1500):
     try:
         env = {**os.environ, 'PYTHONUTF8': '1'}
-        done = subprocess.run(cmd, cwd=cwd, capture_output=True, timeout=timeout, env=env)
+        done = subprocess.run(cmd, cwd=cwd, capture_output=True, timeout=timeout, env=env,
+                              creationflags=CREATE_NO_WINDOW)
     except subprocess.TimeoutExpired:
         return -1, '', f'timed out after {timeout} s'
     out = done.stdout.decode('utf-8', 'replace')
@@ -84,14 +92,17 @@ def validate(args, work):
 
 
 def diagnostics(text):
-    lines = [l for l in text.splitlines() if re.search(r'\b(error|warning)\b', l)]
-    return [l.strip()[:300] for l in lines[:12]]
+    # Classify every architecture before truncating the report. A long list of
+    # ARM64 errors must not hide an x64 error later in the same build.
+    lines = [line.strip() for line in text.splitlines()
+             if re.search(r'\b(error|warning|exception|crash|signal|stack dump)\b', line, re.I)]
+    return sorted(lines, key=lambda line: not re.search(r'\berror\b', line, re.I))
 
 
 def only_arm64(problems):
     """True when every compiler error line comes from the ARM64 build."""
     errors = [p for p in problems
-              if re.search(r'\berror\b', p) and not p.startswith('COMPILE_FAILED')]
+              if re.search(r'\berror\b', p, re.I) and not p.startswith('COMPILE_FAILED')]
     return bool(errors) and all(p.startswith('[compile:ARM64]') for p in errors)
 
 
@@ -111,6 +122,10 @@ def compile_mods(args, work):
     windhawk = Path(args.windhawk).resolve()
     cli = windhawk / 'windhawk-cli.exe'
     legacy = Path(args.upstream).resolve() / 'scripts' / 'compile_mod.py'
+    if args.gate:
+        header = windhawk / 'Compiler' / 'include' / 'windhawk_tool_mod.h'
+        if not cli.is_file() or not header.is_file() or 'WH_TOOL_MOD_HYBRID' not in header.read_text(encoding='utf-8'):
+            raise SystemExit('Windhawk 2.0 beta 1 or newer with development tools is required')
     for mod_id, path in mods(args.only):
         staged = stage(work, mod_id, path)
         if cli.exists():
@@ -124,11 +139,22 @@ def compile_mods(args, work):
                 data = json.loads(out)
             except ValueError:
                 data = {}
+            if not isinstance(data, dict):
+                data = {}
+            if code == 0 and data.get('success') is not True:
+                yield {'id': mod_id, 'result': 'FAIL', 'problems': ['Windhawk did not confirm the build']}
+                continue
             warned = bool((data.get('data') or {}).get('warnings'))
             if code != 0:
                 error = data.get('error') or {}
                 message = str(error.get('message', '')) or err.strip()[-300:]
-                problems.insert(0, f"{error.get('code', code)}: {message[:400]}")
+                detail = error.get('details') or {}
+                if isinstance(detail, dict) and 'exitCode' in detail:
+                    message += f" ({detail.get('target', 'compiler')} exited with {detail['exitCode']})"
+                # Put the compiler's actual error ahead of the generic CLI summary.
+                index = int(bool(problems) and error.get('code') == 'COMPILE_FAILED'
+                            and bool(re.search(r'\berror\b', problems[0], re.I)))
+                problems.insert(index, f"{error.get('code', code)}: {message[:400]}")
             elif warned:
                 problems.insert(0, 'compiled with warnings')
         else:
@@ -142,8 +168,11 @@ def compile_mods(args, work):
             problems = []
             if code != 0:
                 problems = diagnostics(out + '\n' + err) or [(err or out).strip()[-600:]]
+        if code == -1:
+            yield {'id': mod_id, 'result': 'FAIL', 'problems': [err]}
+            continue
         result = grade(args, code == 0, warned, problems)
-        yield {'id': mod_id, 'result': result, 'problems': problems}
+        yield {'id': mod_id, 'result': result, 'problems': [p[:500] for p in problems[:16]]}
 
 
 SHOWN = {'pass': 'pass', 'warn': 'warn: not ready to submit', 'FAIL': 'FAIL'}

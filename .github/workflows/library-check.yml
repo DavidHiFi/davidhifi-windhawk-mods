@@ -49,6 +49,7 @@ jobs:
         with:
           python-version: '3.x'
       - run: python -m pip install pyyaml
+      - run: python -m unittest discover -s tools/library-check
       - run: python tools/library-check/check.py validate --upstream upstream --only "$ONLY"
 
   compile:
@@ -57,7 +58,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['1.6.1', '1.7.3', '2.0.0-alpha.8']
+        # Hybrid tool callbacks first shipped in beta 1. Keep these in sync
+        # with ramensoftware/windhawk-mods' mod_compatibility_check.yml.
+        version: ['1.6.1', '1.7.3', '2.0.0-beta.1']
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
@@ -79,8 +82,15 @@ jobs:
             release_tag="${{ matrix.version }}"
             installer_args='/DEVTOOLS'
           fi
+          case "${{ matrix.version }}" in
+            1.6.1) installer_sha256=a37f8d5be2216f55c9c624fed32272b6baab68a67c2b8c2f5f1d5e86b889d244 ;;
+            1.7.3) installer_sha256=5116cc1703384aac88b8d7a3b57f172aea5da32b6df7355fb2f8247d23813c8f ;;
+            2.0.0-beta.1) installer_sha256=c1b437e0a4684966aafa19a61f74994d069f72d602df273d7ebf7b6bc0fce4f4 ;;
+            *) echo "::error::No installer checksum for ${{ matrix.version }}"; exit 1 ;;
+          esac
           installer_path="${{ runner.temp }}/windhawk_setup.exe"
-          curl -L "https://github.com/ramensoftware/windhawk/releases/download/$release_tag/windhawk_setup.exe" -o "$installer_path"
+          curl --fail --location --retry 2 --max-time 180 "https://github.com/ramensoftware/windhawk/releases/download/$release_tag/windhawk_setup.exe" -o "$installer_path"
+          (cd "${{ runner.temp }}" && echo "$installer_sha256  windhawk_setup.exe" | sha256sum -c)
           MSYS_NO_PATHCONV=1 "$installer_path" /S /PORTABLE $installer_args '/D=${{ runner.temp }}\windhawk'
       - name: Compile every mod
         run: |
