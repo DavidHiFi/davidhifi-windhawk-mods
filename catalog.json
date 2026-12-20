@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-18",
+  "updated": "2026-12-20",
   "mods": [
     {
       "id": "local@harbour",
@@ -100,8 +100,7 @@
         "local@seamless-taskbar#activeHighlight",
         "local@seamless-taskbar#panelsUp",
         "local@seamless-taskbar#trayHotkey"
-      ],
-      "stateNote": "Live taskbar is off since 8:47 pm on 17 Dec for the AI usage reload; switch-on is waiting on the live load hold. Not the owner's choice. Treat as on."
+      ]
     },
     {
       "id": "local@tailor",
@@ -388,8 +387,7 @@
         "rundll32.exe"
       ],
       "why": "The whole-system look in one switch. Theme Tool Plus joins because it loads the theme this look is built on.",
-      "state": "on",
-      "stateNote": "Live mod is off since 3:11 am on 17 Dec after a refused install, not by the owner; thread 03289ae1 has its switch-on queued. Treat as on."
+      "state": "on"
     },
     {
       "id": "local@masthead",
@@ -693,9 +691,7 @@
       "members": [
         "local@peek"
       ],
-      "replaces": [
-        "local@peek"
-      ],
+      "replaces": [],
       "includes": [
         "windhawk-mod.exe"
       ],
@@ -852,9 +848,9 @@
     {
       "id": "local@seamless-scrawling",
       "name": "Seamless Scrawling",
-      "tagline": "Smooth mouse-wheel scrolling with momentum and Alt plus arrow-key scrolling.",
-      "accent": "#94E2D5",
-      "glyph": "EC8F",
+      "tagline": "Scroll smoothly with the mouse wheel or your choice of arrow-key shortcuts.",
+      "accent": "#89B4FA",
+      "glyph": "E74B",
       "kind": "mod",
       "settingsKit": "native",
       "members": [
@@ -864,7 +860,8 @@
         "windhawk.exe"
       ],
       "why": "Combines Glide Smooth Scrolling and Seamless Keyboard Scrolling.",
-      "state": "on"
+      "state": "on",
+      "replaces": []
     },
     {
       "id": "local@comet",
@@ -1315,7 +1312,7 @@
     {
       "id": "local@nest",
       "name": "Nest",
-      "tagline": "Theme Windhawk itself, and find every app and extra in one place on its Extra tab.",
+      "tagline": "Change how Windhawk looks and manage mods and apps on the Extra tab.",
       "accent": "#F5E0DC",
       "glyph": "E80F",
       "kind": "mod",
@@ -1330,7 +1327,7 @@
         "windhawk-ui.exe",
         "windhawk.exe"
       ],
-      "why": "The home base: takes over the old Workshop and hub jobs through its Extra tab (helper 3). Renamed from Windhawk Enhanced Styler because a bare 'Styler' clashes with the store's Taskbar, Start menu and Notification Center Stylers.",
+      "why": "The Extra tab is part of Windhawk Enhanced Styler.",
       "state": "on"
     },
     {
@@ -1357,9 +1354,9 @@
       "state": "on"
     },
     {
-      "id": "local@medic",
+      "id": "local@seamless-crash-watch",
       "name": "Impeccable Notifier",
-      "tagline": "Every app's notification, crash and low-disk warning in one Mocha notice, with an AI agent a click away.",
+      "tagline": "See app notifications, crashes and low disk space warnings in one place.",
       "accent": "#F38BA8",
       "glyph": "E9D9",
       "kind": "mod",
@@ -1367,13 +1364,11 @@
       "members": [
         "local@seamless-crash-watch"
       ],
-      "replaces": [
-        "local@seamless-crash-watch"
-      ],
+      "replaces": [],
       "includes": [
         "windhawk-mod.exe"
       ],
-      "why": "studio: shows the crash history. Renamed from Medic on 18 Dec (owner order); replaces Windows slide-in banners, so Perch's banner placement does nothing while it is on.",
+      "why": "Keeps the crash history. While it handles notifications, Perch cannot move Windows banners.",
       "state": "on"
     },
     {
@@ -1400,9 +1395,9 @@
     {
       "id": "local@reaper",
       "name": "Reaper",
-      "tagline": "Press Ctrl+Alt+F4 to end a frozen app or the biggest resource hog, picked from a live list.",
+      "tagline": "Press Ctrl+Alt+F4 to see which apps are busy, then choose one to close.",
       "accent": "#EBA0AC",
-      "glyph": "E74D",
+      "glyph": "E711",
       "kind": "mod",
       "settingsKit": "studio",
       "members": [
@@ -1413,6 +1408,151 @@
         "windhawk.exe"
       ],
       "why": "Own take on Resource-Aware Task Terminator (Math Shamenson, MIT), owner's pick 18 Dec. studio: the live list of processes and their usage is real content.",
+      "state": "on"
+    },
+    {
+      "id": "local@seamless-apps",
+      "name": "Seamless Apps",
+      "tagline": "Choose dark themes and small fixes for individual apps and browsers.",
+      "accent": "#F9E2AF",
+      "glyph": "ECAA",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [
+        "local@seamless-apps"
+      ],
+      "replaces": [],
+      "includes": [
+        "Ableton Live 12 Suite.exe",
+        "ShellExperienceHost.exe",
+        "brave.exe",
+        "chrome.exe",
+        "chromium.exe",
+        "firefox.exe",
+        "msedge.exe",
+        "msedgewebview*.exe",
+        "opera.exe",
+        "notepad++.exe",
+        "comet.exe",
+        "Maxthon.exe",
+        "whale.exe",
+        "aloha.exe",
+        "thorium.exe",
+        "onedrive.exe",
+        "XboxGameBarWidgets.exe",
+        "mmc.exe",
+        "cmd.exe",
+        "NanaZip.Modern.FileManager.exe",
+        "NanaZip.Universal.Windows.exe",
+        "NanaZip.Windows.exe",
+        "NVCleanstall.exe",
+        "nvcplui.exe",
+        "qbittorrent.exe",
+        "UniGetUI.exe"
+      ],
+      "why": "Keep this suite available while its individual features move to their planned groups.",
+      "state": "on"
+    },
+    {
+      "id": "local@seamless-explorer",
+      "name": "Seamless Explorer",
+      "tagline": "Customise File Explorer tabs, menus, file copying and folder views.",
+      "accent": "#89B4FA",
+      "glyph": "E8DA",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@seamless-explorer"
+      ],
+      "replaces": [],
+      "includes": [
+        "explorer.exe",
+        "windhawk-mod.exe"
+      ],
+      "why": "Keep this suite available while its individual features move to their planned groups.",
+      "state": "on"
+    },
+    {
+      "id": "local@seamless-gaming",
+      "name": "Seamless Gaming",
+      "tagline": "Play in borderless windows, limit frame rates and see game performance.",
+      "accent": "#CBA6F7",
+      "glyph": "E990",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@seamless-gaming"
+      ],
+      "replaces": [],
+      "includes": [
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "windhawk-mod-elevated.exe"
+      ],
+      "why": "Keep this suite available while its individual features move to their planned groups.",
+      "state": "on"
+    },
+    {
+      "id": "local@seamless-input",
+      "name": "Seamless Input",
+      "tagline": "Change mouse and keyboard behaviour, shortcuts and text entry.",
+      "accent": "#94E2D5",
+      "glyph": "E961",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@seamless-input"
+      ],
+      "replaces": [],
+      "includes": [
+        "*",
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "windhawk-mod-elevated.exe"
+      ],
+      "why": "Keep this suite available while its individual features move to their planned groups.",
+      "state": "on"
+    },
+    {
+      "id": "local@seamless-tools",
+      "name": "Seamless Tools",
+      "tagline": "Choose tray tools, window borders, automatic clean-up and shutdown timers.",
+      "accent": "#FAB387",
+      "glyph": "E8B8",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@seamless-tools"
+      ],
+      "replaces": [],
+      "includes": [
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "explorer.exe",
+        "RuntimeBroker.exe",
+        "CredentialUIBroker.exe"
+      ],
+      "why": "Keep this suite available while its individual features move to their planned groups.",
+      "state": "on"
+    },
+    {
+      "id": "local@windfall",
+      "name": "Windfall",
+      "tagline": "Speak a request and read the replies in a small window. Requires the Windfall companion.",
+      "accent": "#89DCEB",
+      "glyph": "E8D4",
+      "kind": "mod",
+      "settingsKit": "studio",
+      "members": [
+        "local@windfall"
+      ],
+      "replaces": [],
+      "includes": [
+        "windhawk.exe",
+        "windhawk-mod.exe",
+        "windhawk-mod-elevated.exe"
+      ],
+      "why": "Windfall shows spoken requests and replies. Dictate types what you say.",
       "state": "on"
     }
   ],
@@ -1576,31 +1716,11 @@
     },
     {
       "id": "local@seamless-workshop",
-      "why": "Retired on the owner's order: the Workshop is removed, its job moves to Nest's Extra tab (today's Windhawk Enhanced Styler), and its repo is now DavidHiFi/davidhifi-windhawk-mods."
+      "why": "Manage mods and apps on the Extra tab in Windhawk Enhanced Styler."
     },
     {
       "id": "local@seamless-hub",
-      "why": "Retired on the owner's order: the hub moves into Nest's Extra tab."
-    },
-    {
-      "id": "local@seamless-gaming",
-      "why": "Suite split: its 5 parts now live in Frameless and Pace."
-    },
-    {
-      "id": "local@seamless-tools",
-      "why": "Suite split: its 15 parts now live in Keysmith, Snipper, Butler, Scout, Pry, Perch and Wrangler."
-    },
-    {
-      "id": "local@seamless-input",
-      "why": "Suite split: its 20 parts now live in Coast, Comet, Chime, Keysmith, Wrangler and Fader."
-    },
-    {
-      "id": "local@seamless-apps",
-      "why": "Suite split: its 15 parts now live in Wardrobe and Cog."
-    },
-    {
-      "id": "local@seamless-explorer",
-      "why": "Suite split: its 39 parts now live in Facelift, Menu Maker, Scout, Iconic, Pry and Ferret."
+      "why": "Manage mods and apps on the Extra tab in Windhawk Enhanced Styler."
     }
   ]
 }

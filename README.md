@@ -43,10 +43,16 @@
 
 ## Install
 
-1. Install [Windhawk](https://windhawk.net).
+1. Install [Windhawk 2](https://github.com/ramensoftware/windhawk/releases). The mods here are tested with 2.0.0 beta 1.
 2. Copy [windhawk-enhanced-styler.wh.cpp](mods/local/windhawk-enhanced-styler/windhawk-enhanced-styler.wh.cpp) into a new mod in Windhawk and compile it.
 3. Open the **Extra** tab, right of Explore in Windhawk's top bar.
 4. Install, update, turn on or remove any mod from there.
+
+## Choose a release
+
+[Stable](https://github.com/DavidHiFi/davidhifi-windhawk-mods/releases/latest) has the latest tested release. [Nightly](https://github.com/DavidHiFi/davidhifi-windhawk-mods/releases) previews appear under **Pre-release** when a change is ready to try. Each release lists the mods it covers.
+
+For a specific version, download the mod's `.wh.cpp` file from that release. Open its source in Windhawk, paste in the new version and compile. Save a copy of your previous source first so you can switch back. The two source archives GitHub adds automatically contain the whole repository.
 
 ## Features
 
