@@ -1,7 +1,7 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-20T11:33:53+08:00",
+  "generatedAt": "2026-12-20T11:47:08+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 50,
@@ -323,7 +323,7 @@
       "name": "Seamless Snipper",
       "author": "DavidHiFi, Jaex, ShareX contributors, Rono",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.10.0",
+      "version": "0.10.5",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",

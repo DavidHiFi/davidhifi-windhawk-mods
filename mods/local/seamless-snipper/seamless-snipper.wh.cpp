@@ -1,12 +1,14 @@
 // ==WindhawkMod==
 // @id              seamless-snipper
 // @name            Seamless Snipper
-// @description     Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. Plus Magic Pointer: shake the mouse, point at anything and ask AI about it
-// @version         0.10.0
+// @description     Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. With Magic Pointer, shake the mouse and ask about anything on screen
+// @version         0.10.5
 // @author          DavidHiFi, Jaex, ShareX contributors, Rono
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @include         windhawk.exe
+// @include         windhawk-mod.exe
+// @include         windhawk-mod-elevated.exe
 // @architecture    x86-64
 // @compilerOptions -lgdi32 -luser32 -lshell32 -lshlwapi -lole32 -loleaut32 -luuid -ld2d1 -ldwrite -lwindowscodecs -ldwmapi -lcomctl32 -luxtheme -lcomdlg32 -limm32 -ladvapi32 -lshcore -lversion -lwinmm -lwinhttp -lcrypt32
 // @license         GPL-3.0
@@ -16,6 +18,15 @@
 // ==WindhawkModReadme==
 /*
 # Seamless Snipper
+
+## What's new in 0.10.5
+
+- The tray menu uses Windows icons if FiraCode Nerd Font is missing.
+- Windhawk starts Snipper directly, without a second launch prompt.
+
+- GIFs record the live screen. Snipper now blocks recording on a snip with drawings or blur, or on a snip inside another snip.
+- You can discard a recording while the last frame finishes. If you stop before the first frame, Snipper tells you why there's no file.
+- Text boxes use a plain typing cursor by default.
 
 ## What's new in 0.10.0
 
@@ -312,7 +323,7 @@ restyled to match the rest of Snipper.
   $name: "Pin a region on screen"
   $description: "Drag a region and it floats above your windows, so you can keep it in view while you work. Click the box and press the keys. Leave it empty to turn it off."
 - takeOverSnippingKey: true
-  $name: "Win + Shift + S opens Snipper"
+  $name: "Use Win + Shift + S"
   $description: "Takes the key from the Windows Snipping Tool, so it opens the region screen here instead. Off, the key goes back to Windows."
 - catchKeys: true
   $name: "Keys work over every window"
@@ -410,7 +421,7 @@ restyled to match the rest of Snipper.
   - grow: "Grow from the corner"
   - none: "None"
 - toastAnimationMs: 220
-  $name: "Animation time (ms)"
+  $name: "Animation time in milliseconds"
   $description: "80 to 800 (Suggested: 220)."
 - toastGlass: true
   $name: "Glass"
@@ -587,7 +598,7 @@ restyled to match the rest of Snipper.
   $name: "Arrow size"
   $description: "1 to 24 (Suggested: 8). Sets the line and the head together. The [ and ] keys and the bar change it while you draw."
 - arrowHeadSize: 100
-  $name: "Head size next to the line (%)"
+  $name: "Arrowhead size (%)"
   $description: "50 to 250 (Suggested: 100). How big the head is for its line. The arrow size grows both."
 - arrowCurved: false
   $name: "Curved arrow"
@@ -617,18 +628,18 @@ restyled to match the rest of Snipper.
 - textOutline: true
   $name: "Outline"
   $description: "A thin edge around the letters, in a color that stands out, so text stays readable on any picture."
-- caretGradient: true
+- caretGradient: false
   $name: Gradient caret
-  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone."
-- caretTop: "#89B4FA"
+  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the ordinary Windows cursor."
+- caretTop: "#CDD6F4"
   $name: Caret top color
   $description: "In hexadecimal, like #89B4FA (Catppuccin blue)."
-- caretBottom: "#CBA6F7"
+- caretBottom: "#CDD6F4"
   $name: Caret bottom color
   $description: "In hexadecimal, like #CBA6F7 (Catppuccin mauve)."
-- caretWidth: 2
+- caretWidth: 1
   $name: Caret width
-  $description: "1 to 4 pixels (Suggested: 2)."
+  $description: "1 to 4 pixels (Suggested: 1)."
 - caretGap: 3
   $name: Caret gap
   $description: "2 to 4 pixels (Suggested: 3). The space between the caret and the text, so it never touches a letter."
@@ -726,10 +737,10 @@ restyled to match the rest of Snipper.
 - settingsGlass: true
   $name: "Blurred settings window"
   $description: "Off gives this window a solid background."
-- typingCaret: true
+- typingCaret: false
   $name: Gradient typing cursor
   $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
-- typingCaretGradient: true
+- typingCaretGradient: false
   $name: Typing cursor gradient
   $description: On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).
 - typingCaretTop: "#89B4FA"
@@ -1431,7 +1442,7 @@ static Config g_cfg;
 // Needs <d2d1.h>, <windows.h>, <wchar.h>. Settings keys: caretGradient, caretTop, caretBottom,
 // caretWidth, caretGap, caretBlink (see RiceCaret_Load).
 struct RiceCaretCfg {
-    bool grad = true, blink = true;
+    bool grad = false, blink = true;
     UINT32 top = 0x89B4FA, bot = 0xCBA6F7;  // 0xRRGGBB
     int width = 2, gap = 3;
 };
@@ -1461,6 +1472,7 @@ static void RiceCaret_Load() {
     c.grad = Wh_GetIntSetting(L"caretGradient") != 0;
     c.blink = Wh_GetIntSetting(L"caretBlink") != 0;
     c.width = Wh_GetIntSetting(L"caretWidth");
+    if (!c.grad) c.width = 1;  // The ordinary Windows cursor.
     c.gap = Wh_GetIntSetting(L"caretGap");
     if (c.width < 1) c.width = 1;
     if (c.width > 4) c.width = 4;
@@ -1472,12 +1484,13 @@ static void RiceCaret_Load() {
     RiceCaret_ParseHex(b, c.bot);
     Wh_FreeStringSetting(t);
     Wh_FreeStringSetting(b);
+    if (!c.grad) c.top = c.bot = 0xCDD6F4;
     g_rcCfg = c;
 }
 
 static bool RiceCaret_BlinkOn() { return g_rcCfg.blink; }
 // Width of the bar and the gap, scaled (scale = 1 for DIPs, the DPI factor for pixels).
-static float RiceCaret_W(float scale = 1) { return (float)g_rcCfg.width * scale; }
+static float RiceCaret_W(float scale = 1) { return g_rcCfg.grad ? (float)g_rcCfg.width * scale : 1.0f; }
 static float RiceCaret_Gap(float scale = 1) { return (float)g_rcCfg.gap * scale; }
 // How far text and placeholder start from the caret's left edge in an empty box: bar + gap.
 static float RiceCaret_Indent(float scale = 1) { return RiceCaret_W(scale) + RiceCaret_Gap(scale); }
@@ -1495,6 +1508,12 @@ static void RiceCaret_Span(float midY, float fontPx, float lineH, float& top, fl
 static void RiceCaret_Draw(ID2D1RenderTarget* rt, float x, float top, float bottom, float scale = 1, float opacity = 1) {
     if (!rt || bottom <= top || opacity <= 0) return;
     float w = RiceCaret_W(scale);
+    if (!g_rcCfg.grad) {
+        float dx = 96.0f, dy = 96.0f;
+        rt->GetDpi(&dx, &dy);
+        w = 96.0f / std::max(1.0f, dx);
+        x = std::round(x / w) * w;
+    }
     D2D1_RECT_F r{x, top, x + w, bottom};
     auto argb = [](UINT32 rgb) { return D2D1::ColorF(rgb, 1.0f); };
     ID2D1Brush* br = nullptr;
@@ -1515,7 +1534,7 @@ static void RiceCaret_Draw(ID2D1RenderTarget* rt, float x, float top, float bott
     }
     if (br) {
         br->SetOpacity(opacity);
-        float rad = w / 2;
+        float rad = g_rcCfg.grad ? w / 2 : 0;  // Square ends, like the Windows cursor.
         rt->FillRoundedRectangle(D2D1::RoundedRect(r, rad, rad), br);
     }
     if (grad) grad->Release();
@@ -1528,7 +1547,7 @@ static void RiceCaret_DrawSolid(ID2D1RenderTarget* rt, float x, float top, float
     float w = RiceCaret_W(scale);
     ID2D1SolidColorBrush* br = nullptr;
     if (SUCCEEDED(rt->CreateSolidColorBrush(D2D1::ColorF(rgb, opacity), &br)) && br) {
-        float rad = w / 2;
+        float rad = g_rcCfg.grad ? w / 2 : 0;  // Square ends, like the Windows cursor.
         rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x, top, x + w, bottom), rad, rad), br);
         br->Release();
     }
@@ -1924,6 +1943,7 @@ enum : UINT {
     WM_SNP_GIF_DONE,
     WM_SNP_CAPTURE_ACTION,
     WM_SNP_NOTE,     // A message card from a worker thread: lParam is a SaveJob (msgOnly), put its text on the clipboard first if it has some.
+    WM_SNP_GIF_READY,  // Recording reached a limit. Let the tray resolve any pending Discard first.
 };
 
 constexpr UINT kTrayId = 1;
@@ -4048,7 +4068,10 @@ static void StopCaret() {
 
 static void StartCaret() {
     g.caretOn = true;
-    if (g_ov.hwnd) SetTimer(g_ov.hwnd, kCaretTimer, 530, nullptr);
+    const UINT blink = GetCaretBlinkTime();
+    if (g_ov.hwnd && RiceCaret_BlinkOn() && blink != INFINITE)
+        SetTimer(g_ov.hwnd, kCaretTimer, blink ? blink : 530, nullptr);
+    else StopCaret();
 }
 
 static void CommitText() {
@@ -6080,6 +6103,16 @@ static void Shutdown() {
 
 }  // namespace wss
 
+static bool OvNested();
+
+// GIF frames come from the live desktop. Drawing on the frozen shot cannot hide anything there.
+static PCWSTR GifSelectionWarning() {
+    if (OvNested()) return L"Close the other snips before recording a GIF";
+    if (!mk::g.shapes.empty() || mk::g.drawing || mk::g.moving || mk::g.typing >= 0)
+        return L"GIFs can't keep edits. Start with a plain snip";
+    return nullptr;
+}
+
 static void OvRender() {
     Overlay& o = g_ov;
     if (!o.hwnd || !OvEnsureTarget()) return;
@@ -6145,6 +6178,11 @@ static void OvRender() {
         mk::EnsureLayout(o.haveKept ? &o.kept : nullptr);
         mk::DrawBar(rt, b);
     }
+    if (g_ovHow == kGifSelection) {
+        if (PCWSTR warning = GifSelectionWarning()) {
+            DrawPill(rt, b, mon.r.left + 16 * ui, mon.r.bottom - 90 * ui, warning, ui, mon.r, true);
+        }
+    }
     if (rt->EndDraw() == (HRESULT)D2DERR_RECREATE_TARGET) {
         mk::ReleaseTarget();
         OvReleaseTarget();
@@ -6179,6 +6217,10 @@ struct ParkedSnip {
 static std::vector<std::unique_ptr<ParkedSnip>> g_parked;
 static Shot g_nestShot;  // The picture the next snip screen opens on.
 static bool g_haveNestShot;
+
+static bool OvNested() {
+    return g_haveNestShot || !g_parked.empty();
+}
 
 static void FreeParked(ParkedSnip& p) {
     if (p.ov.brush) p.ov.brush->Release();
@@ -6237,6 +6279,10 @@ static void OvFinish(RECT r, int how = 0, bool whole = false) {
     Overlay& o = g_ov;
     if (how == 0 && g_ovHow) how = g_ovHow;
     if (how == kGifSelection) {
+        if (GifSelectionWarning()) {
+            InvalidateRect(o.hwnd, nullptr, FALSE);
+            return;
+        }
         r.left = std::clamp(r.left, 0L, static_cast<LONG>(o.shot.w));
         r.right = std::clamp(r.right, r.left, static_cast<LONG>(o.shot.w));
         r.top = std::clamp(r.top, 0L, static_cast<LONG>(o.shot.h));
@@ -6313,7 +6359,7 @@ static void OvSetCursor(POINT p) {
 // A region was picked (dragged or clicked): snip it, or keep it up for drawing when "Draw after picking" is on.
 static void OvPicked(RECT r) {
     Overlay& o = g_ov;
-    if (mk::g.on && g_cfg.keepRegionOpen) {
+    if (g_ovHow != kGifSelection && mk::g.on && g_cfg.keepRegionOpen) {
         o.kept = r;
         o.haveKept = true;
         o.haveHover = false;
@@ -10219,6 +10265,9 @@ static constexpr unsigned kMaxBytes = 64 * 1024 * 1024;
 static HANDLE g_stop;
 static std::atomic<bool> g_discard{false};
 static bool g_finishing;
+static bool g_ready;
+static unsigned g_menuDepth;
+static unsigned g_recordingId;
 
 struct Recording {
     RECT region;
@@ -10341,7 +10390,14 @@ static std::wstring Save(Encoder& encoder, const Recording& job, const std::wstr
 }
 
 static void Record(const Recording& job, SaveJob& result) {
-    if (WaitForSingleObject(job.stop, 250) != WAIT_TIMEOUT) return;
+    const DWORD first = WaitForSingleObject(job.stop, 250);
+    if (first != WAIT_TIMEOUT) {
+        if (!g_discard) {
+            result.error = first == WAIT_OBJECT_0 ? L"Stopped before the first frame" : L"Couldn't start recording";
+            result.sub = L"Let the recording run a little longer.";
+        }
+        return;
+    }
     Encoder encoder;
     if (!encoder.Open()) {
         result.error = L"Couldn't start the GIF encoder";
@@ -10360,10 +10416,19 @@ static void Record(const Recording& job, SaveJob& result) {
         const ULONGLONG current = GetTickCount64();
         const ULONGLONG nextAt = std::min(end, prevTime + period);
         const DWORD wait = nextAt > current ? static_cast<DWORD>(nextAt - current) : 0;
-        bool finished = WaitForSingleObject(job.stop, wait) != WAIT_TIMEOUT;
+        const DWORD signal = WaitForSingleObject(job.stop, wait);
         if (g_discard) return;
+        if (signal == WAIT_FAILED) {
+            result.error = L"Couldn't check whether to stop recording";
+            return;
+        }
         const ULONGLONG now = std::min(end, GetTickCount64());
-        finished = finished || now >= end || !CaptureRect(job.region, job.cursor, next);
+        const bool finished = signal == WAIT_OBJECT_0 || now >= end;
+        if (!finished && !CaptureRect(job.region, job.cursor, next)) {
+            result.error = L"Lost access to the screen while recording";
+            result.sub = L"No GIF was saved. Try recording again.";
+            return;
+        }
         if (!encoder.Add(previous, static_cast<int>(std::max<ULONGLONG>(1, now - prevTime)))) {
             result.error = L"Couldn't encode the GIF";
             return;
@@ -10377,6 +10442,16 @@ static void Record(const Recording& job, SaveJob& result) {
         result.error = L"Couldn't finish the GIF";
         return;
     }
+    // A manual stop already has a decision. At a limit, let the UI close any
+    // open tray menu before writing. Only the worker waits, never the UI.
+    if (WaitForSingleObject(job.stop, 0) != WAIT_OBJECT_0 &&
+        (!PostMessageW(job.notify, WM_SNP_GIF_READY, 0, 0) ||
+         WaitForSingleObject(job.stop, 30000) != WAIT_OBJECT_0)) {
+        result.error = L"Couldn't confirm whether to save the GIF";
+        result.sub = L"No file was written. Try recording again.";
+        return;
+    }
+    if (g_discard) return;
     result.path = Save(encoder, job, job.folder);
     if (result.path.empty() && job.fallback) {
         result.path = Save(encoder, job, DefaultSnipFolder());
@@ -10413,10 +10488,17 @@ static void Stop(bool discard) {
     SetEvent(g_stop);
 }
 
+static void FinishIfReady() {
+    if (!g_ready || g_menuDepth || !Active() || Finishing()) return;
+    Stop(false);
+    UpdateTray(false);
+}
+
 static void Reset() {
     if (g_stop) CloseHandle(g_stop);
     g_stop = nullptr;
     g_finishing = false;
+    g_ready = false;
 }
 
 static bool Start(const RECT& region) {
@@ -10449,6 +10531,7 @@ static bool Start(const RECT& region) {
         return false;
     }
     CloseHandle(thread);
+    ++g_recordingId;
     return true;
 }
 
@@ -10660,7 +10743,24 @@ static void ShowTrayMenu(POINT pt) {
     items.push_back(sep);
     items.push_back(row(IDM_FOLDER, L"Open the snips folder", 0xEAF7));  // folder_opened
     items.push_back(row(IDM_SETTINGS, L"Settings", 0xEB51));             // settings_gear
+    const bool recording = gifcapture::Active();
+    const unsigned recordingId = gifcapture::g_recordingId;
+    ++gifcapture::g_menuDepth;
     UINT cmd = (UINT)snpset::ShowTrayMenu(g_msgWnd, items, pt);
+    --gifcapture::g_menuDepth;
+    if (cmd == IDM_GIF || cmd == IDM_DISCARD_GIF) {
+        // An old Stop item must never start or stop a different recording.
+        if (recordingId == gifcapture::g_recordingId && recording == gifcapture::Active()) {
+            if (cmd == IDM_GIF) ToggleGif();
+            else if (recording) {
+                gifcapture::Stop(true);
+                UpdateTray(false);
+            }
+        }
+        gifcapture::FinishIfReady();
+        return;
+    }
+    gifcapture::FinishIfReady();
     int mode = cmd == IDM_REGION ? MODE_REGION : cmd == IDM_WINDOW ? MODE_WINDOW : cmd == IDM_MONITOR ? MODE_MONITOR
                : cmd == IDM_FULL ? MODE_FULL : -1;
     if (mode >= 0) {
@@ -10680,11 +10780,6 @@ static void ShowTrayMenu(POINT pt) {
     } else if (cmd == IDM_REPEAT) {
         g_deferredMode = kDeferredRepeat;
         SetTimer(g_msgWnd, kTimerDeferred, 250, nullptr);
-    } else if (cmd == IDM_GIF) {
-        ToggleGif();
-    } else if (cmd == IDM_DISCARD_GIF) {
-        gifcapture::Stop(true);
-        UpdateTray(false);
     } else if (cmd == IDM_PIN || cmd == IDM_TEXT) {
         g_deferredMode = cmd == IDM_PIN ? kDeferredPin : kDeferredText;
         SetTimer(g_msgWnd, kTimerDeferred, 250, nullptr);
@@ -10850,6 +10945,10 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 SetTimer(g_msgWnd, kTimerDeferred, 250, nullptr);
             }
             return 0;
+        case WM_SNP_GIF_READY:
+            gifcapture::g_ready = true;
+            gifcapture::FinishIfReady();
+            return 0;
         case WM_SNP_GIF_DONE: {
             gifcapture::Reset();
             UpdateTray(false);
@@ -10858,7 +10957,7 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 hist::NotifySaved();
                 if (g_cfg.toast) ShowToast(result.release());
             } else if (!result->error.empty()) {
-                ShowMessage(result->error, L"Check the region and save folder, then try again.", true);
+                ShowMessage(result->error, result->sub.empty() ? L"Check the region and save folder, then try again." : result->sub, true);
             }
             return 0;
         }
@@ -12226,59 +12325,7 @@ static VOID Uninit()
 
 static HANDLE g_singleInstance;
 
-// After the elevated relaunch, Windhawk can load this mod a moment late when
-// the PC is busy. windhawk-mod.exe then shows a false "Running the tool mod
-// failed" box although the mod loads and works. Close that box, only in this
-// process, during the first 15 seconds.
-static BOOL CALLBACK CloseFalseFailureBox(HWND hwnd, LPARAM) {
-    DWORD pid = 0;
-    GetWindowThreadProcessId(hwnd, &pid);
-    if (pid != GetCurrentProcessId()) return TRUE;
-    WCHAR cls[16]{};
-    WCHAR title[32]{};
-    GetClassNameW(hwnd, cls, ARRAYSIZE(cls));
-    GetWindowTextW(hwnd, title, ARRAYSIZE(title));
-    if (wcscmp(cls, L"#32770") == 0 && wcscmp(title, L"Windhawk") == 0) {
-        PostMessageW(hwnd, WM_CLOSE, 0, 0);
-        Wh_Log(L"Closed false tool-mod failure box");
-    }
-    return TRUE;
-}
-
-static DWORD WINAPI FalseFailureBoxThreadProc(LPVOID) {
-    for (int i = 0; i < 60; i++) {
-        EnumWindows(CloseFalseFailureBox, 0);
-        Sleep(250);
-    }
-    return 0;
-}
-
 BOOL WhTool_ModInit() {
-    // Always run elevated so the PrintScreen hotkey strikes over elevated windows.
-    HANDLE token;
-    TOKEN_ELEVATION elevation{};
-    DWORD bytes = 0;
-    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) return FALSE;
-    bool queried = GetTokenInformation(token, TokenElevation, &elevation, sizeof(elevation), &bytes);
-    CloseHandle(token);
-    if (!queried) return FALSE;
-    if (!elevation.TokenIsElevated) {
-        SHELLEXECUTEINFOW launch{sizeof(launch)};
-        launch.fMask = SEE_MASK_FLAG_NO_UI;
-        launch.lpVerb = L"runas";
-        WCHAR self[MAX_PATH];
-        if (!GetModuleFileNameW(nullptr, self, MAX_PATH)) return FALSE;
-        launch.lpFile = self;
-        launch.lpParameters = L"-windhawk-tool-mod \"" WH_MOD_ID L"\"";
-        launch.nShow = SW_HIDE;
-        // Exiting with 0 hands over to the elevated copy. Windhawk reports a
-        // failed tool mod on any other exit, so bail out quietly otherwise.
-        if (ShellExecuteExW(&launch)) ExitProcess(0);
-        return FALSE;
-    }
-    if (HANDLE boxThread = CreateThread(nullptr, 0, FalseFailureBoxThreadProc, nullptr, 0, nullptr)) {
-        CloseHandle(boxThread);
-    }
     g_singleInstance = CreateMutexW(nullptr, FALSE, L"Local\\SeamlessSnipperRunning");
     if (!g_singleInstance || GetLastError() == ERROR_ALREADY_EXISTS) {
         if (g_singleInstance) CloseHandle(g_singleInstance);
@@ -23763,14 +23810,16 @@ class AskCard {
             }
         }
         if (focused_ && !answerFocused_) {
-            const double blink = std::max<double>(GetCaretBlinkTime(), 200);
+            const UINT interval = GetCaretBlinkTime();
+            const bool steady = interval == INFINITE || !RiceCaret_BlinkOn();
+            const double blink = interval ? interval : 530;
             const double phase = fmod(now - caretStart_, blink * 2);
-            const bool on = phase < blink;
+            const bool on = steady || phase < blink;
             if (on != caretOn_) {
                 caretOn_ = on;
                 render = true;
             }
-            next = std::min(next, blink - fmod(phase, blink) + 1);
+            if (!steady) next = std::min(next, blink - fmod(phase, blink) + 1);
         }
         if (chipsLoading_) {
             const double waited = now - suggestionsStart_;
@@ -25882,7 +25931,7 @@ class AskCard {
                 const UINT32 tc = g_rcCfg.top, bc = g_rcCfg.bot;
                 const Color top = Rgb((tc >> 16) & 255, (tc >> 8) & 255, tc & 255);
                 const Color bottom = Rgb((bc >> 16) & 255, (bc >> 8) & 255, bc & 255);
-                FillRoundRectGradient(surface_, x, capT, x + cw, capB, cw * 0.5f, top, g_rcCfg.grad ? bottom : top);
+                FillRoundRectGradient(surface_, x, capT, x + cw, capB, g_rcCfg.grad ? cw * 0.5f : 0.0f, top, g_rcCfg.grad ? bottom : top);
             }
         }
 
@@ -30672,6 +30721,7 @@ struct SetMenuLevel {
 
 // A running tray menu. It owns its factories, so it runs on whatever thread owns the tray icon.
 struct SetMenuSession {
+    bool windowsIcons = false;
     SetCom<ID2D1Factory> d2d;
     SetCom<IDWriteFactory> dw;
     SetCom<IDWriteTextFormat> fText, fHint, fGlyph, fGlyphS;
@@ -30697,8 +30747,8 @@ struct SetMenuSession {
 // The typing caret every engine edit box draws (gradient bar, calm blink, gap to the text).
 // One source: rice-caret-win32.h.txt. Settings: the "Typing cursor" rows.
 struct SetCaretOpts {
-    bool on = true;             // false: leave the system caret alone
-    bool gradient = true;       // false: solid `top`
+    bool on = false;            // false: leave the system caret alone
+    bool gradient = false;      // false: solid `top`
     COLORREF top = RGB(0x89, 0xB4, 0xFA);
     COLORREF bottom = RGB(0xCB, 0xA6, 0xF7);
     int width = 2;              // DIPs, 1 to 4
@@ -30768,7 +30818,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Hotkey, L"historyHotkey", L"Open the history", L"Every snip in your folder, newest first. Type to search, drag one into a chat, right-click to copy or delete it. Press the key again to put it away. Click the box and press the keys. Leave it empty to turn it off.", L"Ctrl+Shift+H", {}, 0, 100, 0, L"More keys"},
 {K::Hotkey, L"textHotkey", L"Snip and copy the text", L"Drag a region and Windows reads the words in it and copies them as text. Nothing is saved as a picture. Click the box and press the keys. Leave it empty to turn it off.", L"", {}, 0, 100, 0, L"More keys"},
 {K::Hotkey, L"pinHotkey", L"Pin a region on screen", L"Drag a region and it floats above your windows, so you can keep it in view while you work. Click the box and press the keys. Leave it empty to turn it off.", L"", {}, 0, 100, 0, L"More keys"},
-{K::Check, L"takeOverSnippingKey", L"Win + Shift + S opens Snipper", L"Takes the key from the Windows Snipping Tool, so it opens the region screen here instead. Off, the key goes back to Windows.", L"1", {}, 0, 100, 0, L"More keys"},
+{K::Check, L"takeOverSnippingKey", L"Use Win + Shift + S", L"Takes the key from the Windows Snipping Tool, so it opens the region screen here instead. Off, the key goes back to Windows.", L"1", {}, 0, 100, 0, L"More keys"},
 {K::Check, L"catchKeys", L"Keys work over every window", L"Catches the snip keys before any app sees them, so games, remote desktops and apps that grab the keyboard cannot block them. Off, Windows hands the keys out and some windows can swallow them.", L"1", {}, 0, 100, 0, L"More keys"},
 {K::Check, L"histPeek", L"Space previews with Peek", L"In the history, Space shows the picked snip in Peek, and the arrow keys step through the others. Needs the Peek mod turned on; without it, the picture opens instead.", L"1", {}, 0, 100, 0, L"More keys"},
 {K::Check, L"captureCursor", L"Include the mouse pointer", L"Draws the pointer into snips of every screen, one screen or a window.", L"1", {}, 0, 100, 1, L"Taking a snip"},
@@ -30794,7 +30844,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"toastShowText", L"Show the file name", L"The name and size under the picture.", L"1", {}, 0, 100, 2, L"Card"},
 {K::Check, L"toastPauseOnHover", L"Stay while hovered", L"The card waits while the mouse is on it, and starts counting again when it leaves.", L"1", {}, 0, 100, 2, L"Card"},
 {K::Choice, L"toastAnimation", L"Animation", L"How the card comes in and goes away.", L"slide", {{L"slide", L"Slide in from the edge"}, {L"fade", L"Fade"}, {L"grow", L"Grow from the corner"}, {L"none", L"None"}}, 0, 100, 2, L"Motion"},
-{K::Number, L"toastAnimationMs", L"Animation time (ms)", L"80 to 800 (Suggested: 220).", L"220", {}, 80, 800, 2, L"Motion"},
+{K::Number, L"toastAnimationMs", L"Animation time in milliseconds", L"80 to 800 (Suggested: 220).", L"220", {}, 80, 800, 2, L"Motion"},
 {K::Check, L"toastGlass", L"Glass", L"Frosted glass behind the card. Off, it is solid.", L"1", {}, 0, 100, 2, L"Look"},
 {K::Check, L"toastHoverGlow", L"Hover edge", L"The blue to mauve edge when the mouse is on the card.", L"1", {}, 0, 100, 2, L"Look"},
 {K::Text, L"uiFont", L"Card and pill font", L"The font on the preview card, the countdown and the history. If it isn't installed, Segoe UI Variable is used.", L"FiraCode Nerd Font", {}, 0, 100, 2, L"Look"},
@@ -30833,7 +30883,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"arrowHeads", L"Heads", L"Which ends of the arrow get a head.", L"end", {{L"end", L"At the end"}, {L"start", L"At the start"}, {L"both", L"Both ends"}}, 0, 100, 4, L"Arrows"},
 {K::Choice, L"arrowStyle", L"Head style", L"The shape of the arrow head.", L"filled", {{L"filled", L"Filled triangle"}, {L"notched", L"Notched triangle"}, {L"open", L"Open triangle"}, {L"line", L"Two lines"}}, 0, 100, 4, L"Arrows"},
 {K::Number, L"arrowWidth", L"Arrow size", L"1 to 24 (Suggested: 8). Sets the line and the head together. The [ and ] keys and the bar change it while you draw.", L"8", {}, 1, 24, 4, L"Arrows"},
-{K::Number, L"arrowHeadSize", L"Head size next to the line (%)", L"50 to 250 (Suggested: 100). How big the head is for its line. The arrow size grows both.", L"100", {}, 50, 250, 4, L"Arrows"},
+{K::Number, L"arrowHeadSize", L"Arrowhead size (%)", L"50 to 250 (Suggested: 100). How big the head is for its line. The arrow size grows both.", L"100", {}, 50, 250, 4, L"Arrows"},
 {K::Check, L"arrowCurved", L"Curved arrow", L"The arrow bows along the drag instead of running straight.", L"0", {}, 0, 100, 4, L"Arrows"},
 {K::Text, L"textFont", L"Font", L"The name of an installed font. If it is missing, Segoe UI is used.", L"FiraCode Nerd Font", {}, 0, 100, 4, L"Text"},
 {K::Number, L"textSize", L"Text size (%)", L"50 to 300 (Suggested: 100). Grows with the pen size too.", L"100", {}, 50, 300, 4, L"Text"},
@@ -30842,10 +30892,10 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"textBackground", L"Background", L"A box behind the text makes it easy to read on any picture.", L"none", {{L"none", L"None, with a shadow or outline"}, {L"pen", L"The pen color"}, {L"dark", L"Dark"}}, 0, 100, 4, L"Text"},
 {K::Color, L"textColor", L"Text color", L"In hexadecimal. The color of the words you type on the snip.", L"#FFFFFF", {}, 0, 100, 4, L"Text"},
 {K::Check, L"textOutline", L"Outline", L"A thin edge around the letters, in a color that stands out, so text stays readable on any picture.", L"1", {}, 0, 100, 4, L"Text"},
-{K::Check, L"caretGradient", L"Gradient caret", L"The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone.", L"1", {}, 0, 100, 4, L"Typing caret"},
-{K::Color, L"caretTop", L"Caret top color", L"In hexadecimal, like #89B4FA (Catppuccin blue).", L"#89B4FA", {}, 0, 100, 4, L"Typing caret"},
-{K::Color, L"caretBottom", L"Caret bottom color", L"In hexadecimal, like #CBA6F7 (Catppuccin mauve).", L"#CBA6F7", {}, 0, 100, 4, L"Typing caret"},
-{K::Number, L"caretWidth", L"Caret width", L"1 to 4 pixels (Suggested: 2).", L"2", {}, 1, 4, 4, L"Typing caret"},
+{K::Check, L"caretGradient", L"Gradient caret", L"The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the ordinary Windows cursor.", L"0", {}, 0, 100, 4, L"Typing caret"},
+{K::Color, L"caretTop", L"Caret top color", L"In hexadecimal, like #89B4FA (Catppuccin blue).", L"#CDD6F4", {}, 0, 100, 4, L"Typing caret"},
+{K::Color, L"caretBottom", L"Caret bottom color", L"In hexadecimal, like #CBA6F7 (Catppuccin mauve).", L"#CDD6F4", {}, 0, 100, 4, L"Typing caret"},
+{K::Number, L"caretWidth", L"Caret width", L"1 to 4 pixels (Suggested: 1).", L"1", {}, 1, 4, 4, L"Typing caret"},
 {K::Number, L"caretGap", L"Caret gap", L"2 to 4 pixels (Suggested: 3). The space between the caret and the text, so it never touches a letter.", L"3", {}, 2, 4, 4, L"Typing caret"},
 {K::Check, L"caretBlink", L"Blinking caret", L"Off, the caret stays on.", L"1", {}, 0, 100, 4, L"Typing caret"},
 {K::Check, L"caretAdaptive", L"Adaptive caret", L"On, the caret on a text note takes the note's own color instead of the gradient. Off, every typing caret is the blue to mauve bar.", L"0", {}, 0, 100, 4, L"Typing caret"},
@@ -31286,6 +31336,35 @@ static float Set_MenuTextW(SetMenuSession& s, IDWriteTextFormat* f, const std::w
     return m.widthIncludingTrailingWhitespace;
 }
 
+// The menu uses Codicons. The same codes mean different things in Windows fonts.
+static wchar_t Set_MenuGlyph(const SetMenuSession& s, wchar_t value) {
+    if (!s.windowsIcons) return value;
+    switch (value) {
+        case 0xEC7F: return 0xE8C6;  // cut
+        case 0xEB7F: return 0xE8A7;  // window
+        case 0xEB4D: return 0xE7F4;  // screen
+        case 0xEB23: return 0xE7F8;  // task view
+        case 0xEB37: return 0xE72C;  // refresh
+        case 0xEA81: return 0xE714;  // camera
+        case 0xEA76: return 0xE711;  // close
+        case 0xEB2B: return 0xE718;  // pin
+        case 0xEB7E: return 0xE8C8;  // select text
+        case 0xEB7C: return 0xE916;  // timer
+        case 0xEA7B: return 0xE8A5;  // document
+        case 0xEA82: return 0xE81C;  // history
+        case 0xEC10: return 0xE7C9;  // pointer
+        case 0xEB51: return 0xE713;  // settings
+        case 0xEAF7: return 0xE838;  // folder
+        case 0xEBCC: return 0xE8C8;  // copy
+        case 0xEB4B: return 0xE74E;  // save
+        case 0xEB14: return 0xE8A7;  // open
+        case 0xEAB6: return 0xE76C;  // submenu
+        case 0xEAB2: return 0xE73E;  // check
+        case 0xE769: return 0xE769;  // pause
+        default: return 0;
+    }
+}
+
 static bool Set_MenuFormats(SetMenuSession& s) {
     if (!s.d2d && FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, __uuidof(ID2D1Factory), nullptr,
                                            (void**)s.d2d.put())))
@@ -31304,6 +31383,7 @@ static bool Set_MenuFormats(SetMenuSession& s) {
             }
         }
     }
+    s.windowsIcons = family == L"Segoe UI";
     auto make = [&](float size, DWRITE_TEXT_ALIGNMENT align, SetCom<IDWriteTextFormat>& out) {
         if (FAILED(s.dw->CreateTextFormat(family.c_str(), nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL,
                                           DWRITE_FONT_STRETCH_NORMAL, size, L"en-us", out.put())))
@@ -31317,8 +31397,10 @@ static bool Set_MenuFormats(SetMenuSession& s) {
         if (SUCCEEDED(s.dw->CreateEllipsisTrimmingSign(out.get(), sign.put()))) out->SetTrimming(&trim, sign.get());
         return true;
     };
-    return make(13.5f, DWRITE_TEXT_ALIGNMENT_LEADING, s.fText) && make(12.5f, DWRITE_TEXT_ALIGNMENT_TRAILING, s.fHint) &&
-           make(15, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyph) && make(12, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyphS);
+    if (!make(13.5f, DWRITE_TEXT_ALIGNMENT_LEADING, s.fText) ||
+        !make(12.5f, DWRITE_TEXT_ALIGNMENT_TRAILING, s.fHint)) return false;
+    if (s.windowsIcons) family = L"Segoe MDL2 Assets";
+    return make(15, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyph) && make(12, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyphS);
 }
 
 static void Set_MenuLayout(SetMenuSession& s, SetMenuLevel& lv) {
@@ -31413,8 +31495,8 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             if (ring) rt->DrawRoundedRectangle(rr, ring.get(), ringW);
         }
         UINT32 col = m.disabled ? mocha::overlay0 : mocha::text;
-        if (!m.glyph.empty())
-            rt->DrawText(m.glyph.c_str(), (UINT32)m.glyph.size(), s.fGlyph.get(),
+        if (wchar_t glyph = m.glyph.empty() ? 0 : Set_MenuGlyph(s, m.glyph.front()))
+            rt->DrawText(&glyph, 1, s.fGlyph.get(),
                          {r.left + 8, r.top, r.left + 8 + kSetMenuIconW, r.bottom}, solid(col, 1));
         float textX = r.left + 8 + kSetMenuIconW + 10;
         float hintRight = slotLeft - 10, hintLeft = hintRight - lv.hintW;
@@ -31426,9 +31508,11 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             rt->DrawText(m.hint.c_str(), (UINT32)m.hint.size(), s.fHint.get(), {hintLeft, r.top, hintRight, r.bottom},
                          solid(m.disabled ? mocha::overlay0 : mocha::subtext0, 1));
         if (!m.sub.empty()) {
-            rt->DrawText(L"", 1, s.fGlyphS.get(), {slotLeft, r.top, slotRight, r.bottom}, solid(col, 1));  // chevron_right
+            const wchar_t symbol = Set_MenuGlyph(s, 0xEAB6);
+            rt->DrawText(&symbol, 1, s.fGlyphS.get(), {slotLeft, r.top, slotRight, r.bottom}, solid(col, 1));  // chevron_right
         } else if (m.checked) {
-            rt->DrawText(L"", 1, s.fGlyph.get(), {slotLeft, r.top, slotRight, r.bottom},  // check
+            const wchar_t symbol = Set_MenuGlyph(s, 0xEAB2);
+            rt->DrawText(&symbol, 1, s.fGlyph.get(), {slotLeft, r.top, slotRight, r.bottom},  // check
                          solid(m.disabled ? mocha::overlay0 : mocha::blue, 1));
         }
     }
@@ -32056,8 +32140,8 @@ static void Set_AddCaretFields(SetWindow& w) {
         if (w.fields[i].page == page) at = i + 1;
     struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
     static const Row rows[] = {
-        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"1", 0, 100},
-        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"1", 0, 100},
+        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"0", 0, 100},
+        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"0", 0, 100},
         {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
         {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
         {SetField::Number, L"typingCaretWidth", L"Typing cursor width", L"1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling.", L"2", 1, 4},
@@ -33378,7 +33462,22 @@ static void Set_AddUpdateItems(SetWindow& w) {
     w.contentH += y - start;
 }
 
+// True unless "Gradient typing cursor" is on: the box then draws the ordinary Windows cursor.
+static bool Set_PlainCaret(const SetWindow& w) {
+    bool custom = false, gradient = false;
+    for (const auto& f : w.fields) {
+        if (Set_KeyEnds(f.key, L"typingCaret")) custom = f.cur == L"1";
+        else if (Set_KeyEnds(f.key, L"typingCaretGradient")) gradient = f.cur == L"1";
+    }
+    return !custom || !gradient;
+}
+
 static float Set_CaretAlpha(const SetWindow& w) {
+    if (Set_PlainCaret(w)) {  // On, off, at the speed set in Windows; solid when blinking is off there.
+        UINT ms = GetCaretBlinkTime();
+        if (!ms) ms = 530;
+        return ms == INFINITE || (GetTickCount64() - w.editTick) / ms % 2 == 0 ? 1.0f : 0.0f;
+    }
     if (!Set_Anim(w)) return 1;
     float t = std::fmod((float)(GetTickCount64() - w.editTick), kSetCaretBlink) / kSetCaretBlink;
     auto ease = [](float x) { return x * x * (3 - 2 * x); };
@@ -33453,6 +33552,14 @@ static void Set_DrawEditText(SetPaint& p, SetWindow& w, const D2D1_RECT_F& area,
         if (w.editCaret == 0) x = x0 - kSetCaretGap - kSetCaretW;  // The gap before the first letter.
         else if (w.editCaret >= s.size()) x = x0 + cx + kSetCaretGap;  // And after the last.
         float mid = (area.top + area.bottom) / 2, ch = std::min(h - 4, 13 * 1.3f);
+        if (Set_PlainCaret(w)) {  // One whole pixel wide, square, in the colour of the words.
+            float dx = 96, dy = 96;
+            p.rt->GetDpi(&dx, &dy);
+            const float px = 96 / std::max(dx, 1.0f), left = std::round((x0 + cx) / px) * px;
+            p.Fill({left, mid - ch / 2, left + px, mid + ch / 2}, mocha::text, ca);
+            p.rt->PopAxisAlignedClip();
+            return;
+        }
         D2D1_RECT_F bar{x, mid - ch / 2, x + kSetCaretW, mid + ch / 2};
         SetCom<ID2D1GradientStopCollection> stops;
         D2D1_GRADIENT_STOP gs[2] = {{0, D2DColor(mocha::blue, ca * p.fade)}, {1, D2DColor(mocha::mauve, ca * p.fade)}};
@@ -34931,7 +35038,7 @@ static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
     s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
     if (!SetWindowSubclass(h, Set_CaretProc, kSetCaretSub, (DWORD_PTR)s)) { delete s; return false; }
     Set_CaretUpdate(h, &s->o);
-    if (GetFocus() == h) {  // Attached while the box already has focus.
+    if (s->o.on && GetFocus() == h) {  // Attached while the box already has focus.
         HideCaret(h);
         Set_CaretFocus(h, s, true);
     }
@@ -34973,8 +35080,8 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
         if (!f || !Set_ParseHex(f->cur, rgb)) return def;
         return RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
     };
-    o.on = on(L"typingCaret", true);
-    o.gradient = on(L"typingCaretGradient", true);
+    o.on = on(L"typingCaret", false);
+    o.gradient = on(L"typingCaretGradient", false);
     o.top = col(L"typingCaretTop", o.top);
     o.bottom = col(L"typingCaretBottom", o.bottom);
     o.width = num(L"typingCaretWidth", 2, 1, 4);
@@ -34986,7 +35093,7 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
 
 static void Set_CaretOnEdit(SetWindow& w) {
     SetCaretOpts o = Set_CaretOptsOf(w);
-    Set_CaretAttach(w.edit, &o);
+    if (o.on) Set_CaretAttach(w.edit, &o);
 }
 
 static LRESULT CALLBACK Set_EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR) {
