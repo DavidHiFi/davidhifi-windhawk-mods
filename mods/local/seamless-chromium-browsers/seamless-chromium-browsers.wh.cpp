@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.14
+// @version         1.4.15
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,10 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.4.15
+
+- The title bar matches the rest of the window. Turning the title colour off left a darker band on current Windows, so the title bar now uses the same window colour as the toolbar and the side panel.
 
 ## What's new in 1.4.14
 
@@ -1322,6 +1326,10 @@ static const unsigned kHoverTag = 0xFF45475Bu;
 
 // 1.3.9: glass tint of the main window (accent colour, AABBGGRR).
 static std::atomic<DWORD> g_mainTint{0xC22E1E1Eu};
+// 1.4.15: caption colour as a COLORREF (0x00BBGGRR). "None" paints a darker
+// band on this Windows build, so the title strip uses the same base colour
+// as the toolbar.
+static std::atomic<DWORD> g_captionColor{0x002E1E1Eu};
 static void LoadSettings() {
     Settings s;
     s.acrylic = Wh_GetIntSetting(L"acrylicEnabled") != 0;
@@ -1380,6 +1388,9 @@ static void LoadSettings() {
         g_mainTint.store((a << 24) | ((rgb & 0xFF) << 16) | (rgb & 0xFF00) |
                              ((rgb >> 16) & 0xFF),
                          std::memory_order_relaxed);
+        g_captionColor.store(((rgb & 0xFF) << 16) | (rgb & 0xFF00) |
+                                 ((rgb >> 16) & 0xFF),
+                             std::memory_order_relaxed);
     }
     // 1.4.9: the frame is extended over the whole window, so these fills sit
     // on the frosted glass. The surface is read as premultiplied, so give it
@@ -3055,17 +3066,17 @@ static HWND WINAPI HeliumCreateWindowExW_Hook(DWORD exStyle, LPCWSTR cls, LPCWST
                                        inst, param);
 }
 
-// 1.4.14: Helium sets its native title strip to the theme's frame colour
-// (Mocha crust) through DWMWA_CAPTION_COLOR, which paints a solid band over
-// the glass sheet. Keep the caption colour at "none" on main glass windows.
+// 1.4.15: Helium sets its native title strip to Mocha crust. "None" then
+// paints a darker band on this Windows build, so the strip is forced to the
+// same base colour as the toolbar whenever the glass look is on.
 typedef HRESULT(WINAPI* HeliumDwmSetAttr_t)(HWND, DWORD, LPCVOID, DWORD);
 static HeliumDwmSetAttr_t g_heliumDwmSetAttrOrig = nullptr;
 static HRESULT WINAPI HeliumDwmSetAttr_Hook(HWND hwnd, DWORD attr, LPCVOID value, DWORD size) {
     if (attr == 35 /* DWMWA_CAPTION_COLOR */ && value && size == sizeof(COLORREF) &&
-        g_set.acrylic && !g_set.systemBackdrop && IsHeliumMainGlassWindow(hwnd)) {
-        static const COLORREF none = 0xFFFFFFFEu;
-        if (*(const COLORREF*)value != none) MTRACE_EARLY("glass: title colour kept clear");
-        return g_heliumDwmSetAttrOrig(hwnd, attr, &none, sizeof(none));
+        g_set.acrylic && IsHeliumMainGlassWindow(hwnd)) {
+        COLORREF match = (COLORREF)g_captionColor.load(std::memory_order_relaxed);
+        if (*(const COLORREF*)value != match) MTRACE_EARLY("glass: title colour matched the window");
+        return g_heliumDwmSetAttrOrig(hwnd, attr, &match, sizeof(match));
     }
     return g_heliumDwmSetAttrOrig(hwnd, attr, value, size);
 }
@@ -3166,6 +3177,15 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
         SetPropW(hwnd, L"HeliumWholeFrame", (HANDLE)1);
         MTRACE_EARLY("glass: frame extended over the whole window");
     }
+    // 1.4.15: put the title colour back on every pass. Helium can paint over
+    // the once-per-window set, and "none" comes back as a darker band.
+    if (!bubble && !(exStyle & WS_EX_TOOLWINDOW) &&
+        GetAncestor(hwnd, GA_ROOT) == hwnd && (style & WS_CAPTION)) {
+        COLORREF caption = g_set.acrylic
+            ? (COLORREF)g_captionColor.load(std::memory_order_relaxed)
+            : 0xFFFFFFFFu;
+        DwmSetWindowAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof(caption));
+    }
     if (GetPropW(hwnd, L"HeliumBackdropGen") == (HANDLE)gen) {
         return TRUE;
     }
@@ -3187,16 +3207,21 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
                 : ACCENTPOLICY{ 0, 0, 0, 0 };
             WINDOWCOMPOSITIONATTRDATA data = { 19, &policy, sizeof(policy) };
             wca(hwnd, &data);
-            // 1.4.13: no caption colour, so the native title strip shows the
-            // same sheet. Seamless Title Bars used to do this; without it
-            // Windows painted the strip solid dark over the glass.
-            COLORREF caption = g_set.acrylic ? 0xFFFFFFFEu : 0xFFFFFFFFu;
+            // 1.4.15: the title strip uses the window's base colour. "None"
+            // left a darker band on current Windows.
+            COLORREF caption = g_set.acrylic
+                ? (COLORREF)g_captionColor.load(std::memory_order_relaxed)
+                : 0xFFFFFFFFu;
             DwmSetWindowAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof(caption));
             MTRACE_EARLY("glass: original accent sheet set");
         } else if (mainWin) {
             ACCENTPOLICY off = { 0, 0, 0, 0 };  // ACCENT_DISABLED
             WINDOWCOMPOSITIONATTRDATA d0 = { 19, &off, sizeof(off) };
             wca(hwnd, &d0);
+            COLORREF caption = g_set.acrylic
+                ? (COLORREF)g_captionColor.load(std::memory_order_relaxed)
+                : 0xFFFFFFFFu;
+            DwmSetWindowAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof(caption));
         } else {
             DWORD tint = 0x992E1E1Eu;  // 60% Mocha #1E1E2E
             ACCENTPOLICY policy = g_set.acrylic
