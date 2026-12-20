@@ -16,7 +16,7 @@
         "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTitleButtons": "native",
-        "settingsTrayIcon": 0,
+        "settingsTrayIcon": 1,
         "typingCaret": 0,
         "typingCaretBlink": 1,
         "typingCaretBlinkMs": 1060,

@@ -21,7 +21,7 @@
         "scanWmi": 1,
         "settingsAutoApply": 0,
         "settingsGlass": 1,
-        "settingsTrayIcon": 0,
+        "settingsTrayIcon": 1,
         "showViewOnly": 1,
         "typingCaret": 0,
         "typingCaretBlink": 1,

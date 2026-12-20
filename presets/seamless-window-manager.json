@@ -312,6 +312,7 @@
         "tiling.floatApps[1]": "steamwebhelper.exe",
         "tiling.floatApps[2]": "yapfast.exe",
         "tiling.floatApps[3]": "etcher.exe",
+        "tiling.floatApps[4]": "chrome.exe",
         "tiling.innerGap": 20,
         "tiling.offMonitors": "",
         "tiling.resizeStep": 5,
