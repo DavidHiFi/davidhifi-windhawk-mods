@@ -651,7 +651,6 @@
         "moonlight.path": "",
         "moonlight.showNames": 1,
         "moonlight.statusDot": 1,
-        "moonlight.tvs": "Master bedroom TV=192.168.0.20:5555; Living room TV=192.168.0.17:5555",
         "networkToggle.adapter": "",
         "networkToggle.clickToToggle": 0,
         "networkToggle.moduleOn": 0,

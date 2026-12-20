@@ -3443,7 +3443,7 @@ The whole mod is published under GPL-3.0.
   - path: ''
     $name: Moonlight location
     $description: Full path to Moonlight.exe. Leave it empty and the mod finds it by itself.
-  - tvs: 'Master bedroom TV=192.168.0.20:5555; Living room TV=192.168.0.17:5555'
+  - tvs: 'none'
     $name: TVs to connect
     $description: 'Name=address pairs, split by semicolons. The TVs show your screen through scrcpy. Type none to hide them.'
   $name: Moonlight
@@ -8368,7 +8368,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"moonlight.edgeWhileLive", L"Light the edge while streaming", L"Keeps the blue-to-mauve edge on while a stream is live. Off, the edge lights only on hover.", L"0", {}, 0, 100, 11, L"Remote connect"},
 {K::Check, L"moonlight.hideTip", L"Hide the hover tip", L"Stops the little tip that says what a click will do.", L"0", {}, 0, 100, 11, L"Remote connect"},
 {K::Text, L"moonlight.path", L"Moonlight location", L"Full path to Moonlight.exe. Leave it empty and the mod finds it by itself.", L"", {}, 0, 260, 11, L"Remote connect"},
-{K::Text, L"moonlight.tvs", L"TVs to connect", L"Name=address pairs, split by semicolons. The TVs show your screen through scrcpy. Type none to hide them.", L"Master bedroom TV=192.168.0.20:5555; Living room TV=192.168.0.17:5555", {}, 0, 1440, 11, L"Remote connect"},
+{K::Text, L"moonlight.tvs", L"TVs to connect", L"Name=address pairs, split by semicolons. The TVs show your screen through scrcpy. Type none to hide them.", L"none", {}, 0, 1440, 11, L"Remote connect"},
 {K::Check, L"logitechBattery.showPercentage", L"Show the percent", L"The charge as a number under each device.", L"1", {}, 0, 100, 11, L"Battery dock"},
 {K::Check, L"logitechBattery.openGHubOnClick", L"A click opens G HUB", L"Click a device to open Logitech G HUB.", L"1", {}, 0, 100, 11, L"Battery dock"},
 {K::Check, L"logitechBattery.showNewDevices", L"Show new devices", L"Devices with no rule of their own show up by themselves.", L"1", {}, 0, 100, 11, L"Battery dock"},
@@ -115422,7 +115422,7 @@ constexpr wchar_t kHostCls[] = L"SeamlessTaskbarMoonlightHost";
 constexpr wchar_t kBoxName[] = L"SeamlessMoonlightDock";
 constexpr wchar_t kHostsKey[] = L"Software\\Moonlight Game Streaming Project\\Moonlight\\hosts";
 // A new setting reads empty on an existing install, so the two TVs live here as the default too.
-constexpr wchar_t kDefaultTvs[] = L"Master bedroom TV=192.168.0.20:5555; Living room TV=192.168.0.17:5555";
+constexpr wchar_t kDefaultTvs[] = L"none";
 
 struct Cfg {
     std::wstring app = L"Desktop";
