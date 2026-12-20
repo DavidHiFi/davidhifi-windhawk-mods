@@ -5471,7 +5471,7 @@
         "nativeFrames.steamToolFrames": 1,
         "nativeSettingsTitleBar": 1,
         "perApp.enabled": 1,
-        "perApp.list": "VSCodium.exe uptime=off;windhawk-ui.exe uptime=off;explorer.exe uptime=off",
+        "perApp.list": "discorddevelopment.exe@Zed::Window dock=on; VSCodium.exe uptime=off; windhawk-ui.exe uptime=off; explorer.exe uptime=off",
         "settingsGlass": 1,
         "settingsTrayIcon": 0,
         "spotify.allowuntested": 0,
