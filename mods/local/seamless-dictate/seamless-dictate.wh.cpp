@@ -3,13 +3,13 @@
 // @name            Seamless Dictate
 // @name:pt-BR      Seamless Dictate
 // @name:es         Seamless Dictate
-// @description     Press a shortcut, speak, and your words are typed where the cursor is, in any app: transcribed and cleaned up by AI in your style (natural, professional, prompt) or translated, with a free key (Groq). It also polishes text you typed, reads selected text aloud.
+// @description     Press a shortcut to type by voice. Use Groq to transcribe, translate or rewrite text, or listen to a selection read aloud.
 // @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq). Também pole o texto que você digitou, lê em voz alta o texto selecionado.
 // @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq). También pule el texto que escribiste, lee en voz alta el texto seleccionado.
-// @version         1.5.1
+// @version         1.5.2
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
-// @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
+// @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
 // @include         windhawk.exe
 // @include         windhawk-mod.exe
@@ -34,7 +34,7 @@ cursor is, in any app. An AI transcribes what you said and cleans it up in the
 style you choose, or translates it. It uses a cloud provider you set up with
 your own key: **Groq** is recommended (very fast, and its key is free).
 
-![Seamless Dictate settings in Catppuccin Mocha](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dictate.png)
+![Seamless Dictate settings in Catppuccin Mocha](https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/media/previews/seamless-dictate.png)
 
 ## What it does
 
@@ -171,7 +171,7 @@ mod, makes [FlowVoice](https://flowvoice.caliberda.com.br).
 
 Seamless Dictate is made by **DavidHiFi**
 ([GitHub](https://github.com/DavidHiFi)). Bugs: please open
-[an issue on GitHub](https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Dictate%5D%20&body=Mod%20author%3A%20%40DavidHiFi%0A%0A).
+[an issue on GitHub](https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new?title=%5BSeamless%20Dictate%5D%20&body=Mod%20author%3A%20%40DavidHiFi%0A%0A).
 If the mod helps you, you can support it on
 [Ko-fi](https://ko-fi.com/DavidHiFi).
 
@@ -308,7 +308,7 @@ faz o [FlowVoice](https://flowvoice.caliberda.com.br).
 
 O Seamless Dictate é feito por **DavidHiFi**
 ([GitHub](https://github.com/DavidHiFi)). Bugs: abra
-[uma issue no GitHub](https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Dictate%5D%20&body=Mod%20author%3A%20%40DavidHiFi%0A%0A).
+[uma issue no GitHub](https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new?title=%5BSeamless%20Dictate%5D%20&body=Mod%20author%3A%20%40DavidHiFi%0A%0A).
 Se o mod te ajuda, dá para apoiar pelo [Ko-fi](https://ko-fi.com/DavidHiFi).
 
 Crédito ao **caliberda** ([GitHub](https://github.com/cesarkali)), autor do
@@ -382,33 +382,33 @@ los 12 minutos.
 - settingsGlass: true
   $name: Blurred settings window
   $description: Off gives this window a solid background.
-- typingCaret: true
+- typingCaret: false
   $name: Gradient typing cursor
   $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
-- typingCaretGradient: true
+- typingCaretGradient: false
   $name: Typing cursor gradient
   $description: On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).
 - typingCaretTop: "#89B4FA"
-  $name: Typing cursor top color
-  $description: In hexadecimal, like #89B4FA.
+  $name: "Typing cursor top colour"
+  $description: "Use a colour code such as #89B4FA for blue."
 - typingCaretBottom: "#CBA6F7"
-  $name: Typing cursor bottom color
-  $description: In hexadecimal, like #CBA6F7.
+  $name: "Typing cursor bottom colour"
+  $description: "Use a colour code such as #CBA6F7 for mauve."
 - typingCaretWidth: 2
   $name: Typing cursor width
-  $description: "1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling."
+  $description: "1 to 4 pixels at 100% display scale (Suggested: 2). Sets the width of the typing cursor."
 - typingCaretGap: 3
   $name: Typing cursor gap
-  $description: "2 to 4 (Suggested: 3). The space between the typing cursor and the text, in DIP at 100% scaling. Centered boxes ignore it."
+  $description: "2 to 4 pixels at 100% display scale (Suggested: 3). Sets the gap between the cursor and the text. Centred boxes ignore this."
 - typingCaretBlink: true
   $name: Typing cursor blink
   $description: On, the typing cursor fades in and out calmly. Off, it stays solid. It stays solid when Windows animation effects are off.
 - typingCaretBlinkMs: 1150
   $name: Typing cursor blink time
   $description: "400 to 3000 (Suggested: 1150). Milliseconds for one full fade in and out."
-- caretGradient: true
+- caretGradient: false
   $name: Gradient caret
-  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone."
+  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, Windows draws its usual typing cursor."
 - caretTop: "#89B4FA"
   $name: Caret top color
   $description: "In hexadecimal, like #89B4FA (Catppuccin blue)."
@@ -510,8 +510,8 @@ los 12 minutos.
 // If a mod draws its own text boxes (not EDIT controls), use the same numbers, not this block.
 
 struct DictateCaretOpts {
-    bool on = true;             // false: leave the system caret alone
-    bool gradient = true;       // false: solid `top`
+    bool on = false;            // false: leave the system caret alone
+    bool gradient = false;      // false: solid `top`
     COLORREF top = RGB(0x89, 0xB4, 0xFA);
     COLORREF bottom = RGB(0xCB, 0xA6, 0xF7);
     int width = 2;              // DIPs, 1 to 4
@@ -859,6 +859,7 @@ static bool DictateCaret_ParseHex(PCWSTR s, COLORREF& rgb) {
 static void DictateCaret_Load() {
     DictateCaretOpts o;
     o.gradient = Wh_GetIntSetting(L"caretGradient") != 0;
+    o.on = o.gradient;
     o.blink = Wh_GetIntSetting(L"caretBlink") != 0;
     o.width = Wh_GetIntSetting(L"caretWidth");
     o.gap = Wh_GetIntSetting(L"caretGap");
@@ -3077,6 +3078,7 @@ std::vector<std::wstring> ForeignTerms(std::wstring_view out,
         }
     };
     addWords(input);
+    addWords(ApplySoundFixes(std::wstring(input), dictionary));
     // "ear trumpet" spoken also knows "EarTrumpet".
     {
         std::vector<std::wstring> seq;
@@ -5036,6 +5038,8 @@ struct ProviderError {
     // The service refused this network, not the key (a VPN exit, a region, a
     // firewall page): the key window stays shut.
     bool blocked = false;
+    bool canceled = false;
+    bool accountLimit = false;
     // The key itself was refused: the key window opens.
     bool badKey = false;
     // The model id was retired or is unknown.
@@ -5171,6 +5175,8 @@ ProviderError FriendlyError(int status,
         e.message = T(L"the key isn't allowed to do this", L"a chave não tem permissão para isso");
         e.keyProblem = e.badKey = true;
     } else if (status == 429 && (has("credit") || has("billing") || has("quota"))) {
+        // A model-specific limit still has a useful alternative on this key.
+        e.accountLimit = has("billing") || has("credit") || has("account") || has("organization");
         e.message = T(L"no credits, or the quota is used up on this account",
                       L"sem créditos ou cota esgotada nesta conta");
         e.keyProblem = true;
@@ -5234,6 +5240,7 @@ ProviderError NetError(DWORD error) {
                           L"sem conexão com a internet");
             break;
         case ERROR_WINHTTP_OPERATION_CANCELLED:
+            e.canceled = true;
             e.message = T(L"canceled", L"cancelado");
             break;
         default:
@@ -5607,6 +5614,7 @@ struct Transcript {
     std::wstring text;
     // The code of the language Whisper heard ("" = not asked or unknown).
     std::string language;
+    std::string model;
     ProviderError error;
     // Set when an earlier provider failed and a later one answered:
     std::wstring fallbackNote;
@@ -5630,7 +5638,7 @@ ChatReply PostChat(std::string_view provider,
     std::wstring headers = L"Content-Type: application/json\r\n" + AuthHeader(key);
     if (provider == "openrouter") {
         // (OpenRouter's app attribution.)
-        headers += L"HTTP-Referer: https://github.com/DavidHiFi/davids-windhawk-mods\r\n"
+        headers += L"HTTP-Referer: https://github.com/DavidHiFi/davidhifi-windhawk-mods\r\n"
                    L"X-Title: AI Voice Typing\r\n";
     }
     const HttpResult http =
@@ -5746,6 +5754,7 @@ Transcript TranscribeOnce(const std::string& wav,
         return t;
     }
     t.ok = true;
+    t.model = model;
     // When Groq returns verbose_json segments, drop silence/hallucination
     // segments (e.g. a trailing "Thanks for watching!" with high
     // no_speech_prob or low avg_logprob) before joining the real speech.
@@ -6159,18 +6168,20 @@ Transcript TranscribeGroq(const std::string& wav,
     }
     // Rate limited (often by the live preview a moment ago): a short wait,
     // or the other Whisper model (it has its own limit).
-    if (!t.ok && t.error.status == 429) {
+    if (!t.ok && t.error.status == 429 && !t.error.accountLimit) {
         if (t.error.retryAfter >= 0 && t.error.retryAfter <= 3) {
             Log(L"Rate limited, retrying in %.1f s", t.error.retryAfter);
             const DWORD waitMs =
                 (DWORD)(std::max(t.error.retryAfter, 0.3f) * 1000);
-            if (WaitForSingleObject(g_stopEvent, waitMs) == WAIT_TIMEOUT) {
+            if (TimeLeft(deadline) >= waitMs + 1500 &&
+                WaitForSingleObject(g_stopEvent, waitMs) == WAIT_TIMEOUT) {
                 t = TranscribeOnce(wav, model, language, key, deadline, cancel, true, "groq",
                                    "", hint);
             }
         }
     }
-    if (!t.ok && (t.error.status == 429 || t.error.modelGone)) {
+    if (!t.ok && !t.error.accountLimit && TimeLeft(deadline) &&
+        (t.error.status == 429 || t.error.modelGone)) {
         const std::string alt = model == "whisper-large-v3"
                                     ? "whisper-large-v3-turbo"
                                     : "whisper-large-v3";
@@ -6297,8 +6308,8 @@ std::wstring FirstProviderName(const Config& c, bool speech) {
 }
 
 // "Groq · whisper-large-v3", for the card and the history.
-std::wstring ProviderLabel(const ProviderUse& use) {
-    return ProviderName(use.id) + L" · " + Utf8ToWide(use.model);
+std::wstring ProviderLabel(const ProviderUse& use, const std::string& actual = {}) {
+    return ProviderName(use.id) + L" · " + Utf8ToWide(actual.empty() ? use.model : actual);
 }
 
 // Explain the earlier failed attempts when a later key answered.
@@ -6309,6 +6320,9 @@ std::wstring FallbackNote(const std::vector<std::pair<std::wstring, std::wstring
     }
     const size_t dot = answeredBy.find(L" · ");
     const std::wstring who = dot == std::wstring::npos ? answeredBy : answeredBy.substr(0, dot);
+    if (failures.size() == 1 && failures.front().first == who) {
+        return who + T(L" used another key.", L" usou outra chave.");
+    }
     std::wstring note;
     for (const auto& f : failures) {
         if (!note.empty()) {
@@ -6352,12 +6366,16 @@ Transcript TranscribeAny(const std::string& wav,
                 : TranscribeOnce(wav, p.model, language, p.key, deadline, cancel, false, p.id,
                                  p.base);
         if (t.ok) {
-            *used = ProviderLabel(p);
+            *used = ProviderLabel(p, t.model);
             t.fallbackNote = FallbackNote(failures, *used);
             return t;
         }
         Log(L"%s: %s (%s)", ProviderName(p.id).c_str(), t.error.message.c_str(),
                t.error.detail.c_str());
+        if (t.error.canceled) {
+            *used = ProviderName(p.id);
+            return t;
+        }
         RestKeyIfSpent(p.key, t.error);
         if (!failed) {
             first = t;
@@ -6367,9 +6385,7 @@ Transcript TranscribeAny(const std::string& wav,
         if (failures.empty() || failures.back().first != ProviderName(p.id)) {
             failures.push_back({ProviderName(p.id), t.error.message});
         }
-        // Canceled or out of time: no point in the next one.
-        if (t.error.detail == L"WinHTTP error " + std::to_wstring(ERROR_WINHTTP_OPERATION_CANCELLED) ||
-            !TimeLeft(deadline)) {
+        if (!TimeLeft(deadline)) {
             break;
         }
     }
@@ -6408,7 +6424,7 @@ ChatReply ChatAny(const std::string& system,
                                  cancel);
             }
         }
-        if (!r.ok && (r.error.status == 429 || r.error.modelGone)) {
+        if (!r.ok && !r.error.accountLimit && (r.error.status == 429 || r.error.modelGone)) {
             for (const char* alternate : kGroqSpareChatModels) {
                 if (!TimeLeft(deadline)) {
                     break;
@@ -6418,7 +6434,7 @@ ChatReply ChatAny(const std::string& system,
                 }
                 ChatReply next = GroqChat(alternate, system, user, maxTokens, p.key, deadline,
                                           cancel);
-                if (next.ok || next.error.keyProblem) {
+                if (next.ok || next.error.keyProblem || next.error.canceled) {
                     r = std::move(next);
                     break;
                 }
@@ -6434,6 +6450,10 @@ ChatReply ChatAny(const std::string& system,
         }
         Log(L"%s: %s (%s)", ProviderName(p.id).c_str(), r.error.message.c_str(),
                r.error.detail.c_str());
+        if (r.error.canceled) {
+            *used = ProviderName(p.id);
+            return r;
+        }
         RestKeyIfSpent(p.key, r.error);
         if (!failed) {
             first = r;
@@ -6443,8 +6463,7 @@ ChatReply ChatAny(const std::string& system,
         if (failures.empty() || failures.back().first != ProviderName(p.id)) {
             failures.push_back({ProviderName(p.id), r.error.message});
         }
-        if (r.error.detail == L"WinHTTP error " + std::to_wstring(ERROR_WINHTTP_OPERATION_CANCELLED) ||
-            !TimeLeft(deadline)) {
+        if (!TimeLeft(deadline)) {
             break;
         }
     }
@@ -6553,13 +6572,13 @@ Refined Refine(const std::wstring& raw,
                 }
             }
         }
-        // Drift guard: names the speaker never said (an unrelated app or
-        // platform) get one retry that names them; the retry is kept only
-        // when it drifts less.
-        if (r.ok && builder && TimeLeft(deadline)) {
+        // Check the last answer even when there is no time left to retry.
+        bool unexplainedNames = false;
+        if (r.ok && builder) {
             const std::wstring firstOut = CleanLlmOutput(r.text);
             const auto drift = ForeignTerms(firstOut, source, config.dictionary);
-            if (!firstOut.empty() && !drift.empty()) {
+            unexplainedNames = !firstOut.empty() && !drift.empty();
+            if (unexplainedNames && TimeLeft(deadline)) {
                 std::string list;
                 for (const auto& w : drift) {
                     list += (list.empty() ? "" : ", ") + WideToUtf8(w);
@@ -6579,11 +6598,18 @@ Refined Refine(const std::wstring& raw,
                 const std::wstring retryOut = retry.ok ? CleanLlmOutput(retry.text) : L"";
                 if (!retryOut.empty() && !IsPromptRefusal(retryOut) &&
                     !SameWords(retryOut, source) &&
-                    ForeignTerms(retryOut, source, config.dictionary).size() < drift.size()) {
+                    ForeignTerms(retryOut, source, config.dictionary).empty()) {
+                    unexplainedNames = false;
                     r = retry;
                     used = usedRetry;
                 }
             }
+        }
+        if (unexplainedNames) {
+            result.warning =
+                T(L"Prompt builder added unfamiliar names. Kept your words.",
+                  L"O Prompt builder incluiu nomes desconhecidos. Mantivemos suas palavras.");
+            return result;
         }
         if (r.ok) {
             const std::wstring out = CleanLlmOutput(r.text);
@@ -17877,7 +17903,7 @@ void SettingsWindow::AddEdit(float x, float y, float w, float h, const std::stri
     SendMessage(edit, EM_SETCUEBANNER, TRUE, (LPARAM)placeholder.c_str());
     SendMessage(edit, EM_SETLIMITTEXT, multiline ? 3000 : 400, 0);
     SetWindowSubclass(edit, SettingsEditProc, 0, 0);
-    DictateCaret_Attach(edit, &g_dictateCaretOpts);
+    if (g_dictateCaretOpts.on) DictateCaret_Attach(edit, &g_dictateCaretOpts);
     m_edits.push_back({key, edit, multiline, true});
 }
 
@@ -19893,7 +19919,7 @@ std::wstring FeedbackUrl(bool withLog) {
                               WH_MOD_VERSION + L"\nWindows: " + WindowsVersionText() +
                               L"\n\nWhat happened:\n\nWhat I expected:\n\nSteps to reproduce:\n";
     auto url = [&](const std::wstring& body) {
-        return L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=" +
+        return L"https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new?title=" +
                UrlEncode(L"[Seamless Dictate] ") + L"&body=" + UrlEncode(body);
     };
     // Some of Windows' and the browsers' paths cut a URL past 2083
@@ -20037,7 +20063,7 @@ void SettingsWindow::BuildAbout(float x, float w, float& y) {
     const float px = x + colW + 12;
     AddSection(px + 16, colW, right, T(L"Project", L"Projeto"));
     linkRow(px, right, T(L"Project page", L"Página do projeto"),
-            "https://github.com/DavidHiFi/davids-windhawk-mods");
+            "https://github.com/DavidHiFi/davidhifi-windhawk-mods");
     linkRow(px, right, T(L"Original mod", L"Mod original"),
             "https://windhawk.net/mods/ai-voice-typing");
     right += 6;
@@ -20066,9 +20092,9 @@ void SettingsWindow::BuildAbout(float x, float w, float& y) {
         y += AddText(x + 16, y, w - 32, T(L"Feedback", L"Feedback"), 16,
                      DWRITE_FONT_WEIGHT_SEMI_BOLD) + 4;
         y += AddText(x + 16, y, w - 32,
-                     T(L"Opens a form on GitHub (github.com/DavidHiFi/davids-windhawk-mods) with the "
+                     T(L"Opens a form on GitHub (github.com/DavidHiFi/davidhifi-windhawk-mods) with the "
                        L"mod and Windows versions already filled in. Nothing you dictated is sent.",
-                       L"Abre um formulário no GitHub (github.com/DavidHiFi/davids-windhawk-mods) "
+                       L"Abre um formulário no GitHub (github.com/DavidHiFi/davidhifi-windhawk-mods) "
                        L"com a versão do mod e do Windows já preenchidas. Nada do que você ditou "
                        L"é enviado."),
                      13.5f, DWRITE_FONT_WEIGHT_NORMAL, 1) + 12;
@@ -22460,8 +22486,8 @@ struct SetMenuSession {
 // The typing caret every engine edit box draws (gradient bar, calm blink, gap to the text).
 // One source: rice-caret-win32.h.txt. Settings: the "Typing cursor" rows.
 struct SetCaretOpts {
-    bool on = true;             // false: leave the system caret alone
-    bool gradient = true;       // false: solid `top`
+    bool on = false;            // false: leave the system caret alone
+    bool gradient = false;      // false: solid `top`
     COLORREF top = RGB(0x89, 0xB4, 0xFA);
     COLORREF bottom = RGB(0xCB, 0xA6, 0xF7);
     int width = 2;              // DIPs, 1 to 4
@@ -22636,9 +22662,9 @@ constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetDittoUrl = L"https://windhawk.net/mods/ai-voice-typing";
 constexpr PCWSTR kSetFlowUrl = L"https://flowvoice.caliberda.com.br";
-constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
+constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davidhifi-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Dictate%5D%20";
+    L"https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new?title=%5BSeamless%20Dictate%5D%20";
 constexpr PCWSTR kSetTitle = kToolTitle;
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
@@ -22704,7 +22730,7 @@ struct SetWindow {
     bool nativeButtons = false;  // Own title bar, but Windows draws minimize, maximize and close.
     bool glass = false;        // Acrylic behind the window; the page is drawn see-through.
     ULONGLONG lastTick = 0;
-    int page = 0, recording = -1, editing = -1, focus = -1, openSel = -1;
+    int page = 0, recording = -1, editing = -1, focus = -1000, openSel = -1;
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first visible option.
@@ -23760,8 +23786,8 @@ static void Set_AddCaretFields(SetWindow& w) {
         if (w.fields[i].page == page) at = i + 1;
     struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
     static const Row rows[] = {
-        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"1", 0, 100},
-        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"1", 0, 100},
+        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"0", 0, 100},
+        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"0", 0, 100},
         {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
         {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
         {SetField::Number, L"typingCaretWidth", L"Typing cursor width", L"1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling.", L"2", 1, 4},
@@ -24182,7 +24208,7 @@ static void Set_BuildPage(SetWindow& w) {
         add(SetItem::Link, 56, L"Based on AI Voice Typing by caliberda", L"The original Windhawk mod", kSetDittoUrl);
         add(SetItem::Link, 56, L"FlowVoice by caliberda", L"The standalone app with more options", kSetFlowUrl);
         group(L"Project");
-        add(SetItem::Link, 56, L"Project page on GitHub", L"github.com/DavidHiFi/davids-windhawk-mods", kSetRepoUrl);
+        add(SetItem::Link, 56, L"Project page on GitHub", L"github.com/DavidHiFi/davidhifi-windhawk-mods", kSetRepoUrl);
         add(SetItem::Link, 56, L"Report a problem", L"Opens a new issue on GitHub, with the mod's name filled in", kSetBugUrl);
     }
     w.contentH = y + Set_FootClear();
@@ -24731,7 +24757,7 @@ static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
             using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
             if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
                 WCHAR url[200];
-                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/feed.json?t=%llu",
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/feed.json?t=%llu",
                            Set_UpdNowSec());
                 std::wstring part = file + L".part";
                 std::vector<std::pair<std::wstring, std::wstring>> probe;
@@ -25015,12 +25041,20 @@ static void Set_AddUpdateItems(SetWindow& w) {
 }
 
 static bool Set_PlainCaret(const SetWindow& w) {
-    for (const auto& f : w.fields)
-        if (Set_KeyEnds(f.key, L"typingCaret")) return f.cur.empty() || f.cur == L"0";
-    return true;
+    bool custom = false, gradient = false;
+    for (const auto& f : w.fields) {
+        if (Set_KeyEnds(f.key, L"typingCaret")) custom = f.cur == L"1";
+        else if (Set_KeyEnds(f.key, L"typingCaretGradient")) gradient = f.cur == L"1";
+    }
+    return !custom || !gradient;
 }
 
 static float Set_CaretAlpha(const SetWindow& w) {
+    if (Set_PlainCaret(w)) {  // On, off, at the speed set in Windows; solid when blinking is off there.
+        UINT ms = GetCaretBlinkTime();
+        if (!ms) ms = 530;
+        return ms == INFINITE || (GetTickCount64() - w.editTick) / ms % 2 == 0 ? 1.0f : 0.0f;
+    }
     if (!Set_Anim(w)) return 1;
     float t = std::fmod((float)(GetTickCount64() - w.editTick), kSetCaretBlink) / kSetCaretBlink;
     auto ease = [](float x) { return x * x * (3 - 2 * x); };
@@ -25095,6 +25129,14 @@ static void Set_DrawEditText(SetPaint& p, SetWindow& w, const D2D1_RECT_F& area,
         if (w.editCaret == 0) x = x0 - kSetCaretGap - kSetCaretW;  // The gap before the first letter.
         else if (w.editCaret >= s.size()) x = x0 + cx + kSetCaretGap;  // And after the last.
         float mid = (area.top + area.bottom) / 2, ch = std::min(h - 4, 13 * 1.3f);
+        if (Set_PlainCaret(w)) {  // One whole pixel wide, square, in the colour of the words.
+            float dx = 96, dy = 96;
+            p.rt->GetDpi(&dx, &dy);
+            const float px = 96 / std::max(dx, 1.0f), left = std::round((x0 + cx) / px) * px;
+            p.Fill({left, mid - ch / 2, left + px, mid + ch / 2}, mocha::text, ca);
+            p.rt->PopAxisAlignedClip();
+            return;
+        }
         D2D1_RECT_F bar{x, mid - ch / 2, x + kSetCaretW, mid + ch / 2};
         SetCom<ID2D1GradientStopCollection> stops;
         D2D1_GRADIENT_STOP gs[2] = {{0, D2DColor(mocha::blue, ca * p.fade)}, {1, D2DColor(mocha::mauve, ca * p.fade)}};
@@ -26606,7 +26648,7 @@ static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
     s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
     if (!SetWindowSubclass(h, Set_CaretProc, kSetCaretSub, (DWORD_PTR)s)) { delete s; return false; }
     Set_CaretUpdate(h, &s->o);
-    if (GetFocus() == h) {  // Attached while the box already has focus.
+    if (s->o.on && GetFocus() == h) {  // Attached while the box already has focus.
         HideCaret(h);
         Set_CaretFocus(h, s, true);
     }
@@ -26648,8 +26690,8 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
         if (!f || !Set_ParseHex(f->cur, rgb)) return def;
         return RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
     };
-    o.on = on(L"typingCaret", true);
-    o.gradient = on(L"typingCaretGradient", true);
+    o.on = on(L"typingCaret", false);
+    o.gradient = on(L"typingCaretGradient", false);
     o.top = col(L"typingCaretTop", o.top);
     o.bottom = col(L"typingCaretBottom", o.bottom);
     o.width = num(L"typingCaretWidth", 2, 1, 4);
@@ -26661,7 +26703,7 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
 
 static void Set_CaretOnEdit(SetWindow& w) {
     SetCaretOpts o = Set_CaretOptsOf(w);
-    Set_CaretAttach(w.edit, &o);
+    if (o.on) Set_CaretAttach(w.edit, &o);
 }
 
 static LRESULT CALLBACK Set_EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR) {
@@ -26794,7 +26836,7 @@ static void Set_GoPage(SetWindow& w, int page) {
     w.page = page;
     if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
-    w.focus = -1;
+    w.focus = -1000;
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
     Set_BuildAndClamp(w);
 }
@@ -27288,8 +27330,7 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             return true;
         case VK_SPACE:
         case VK_RETURN: {
-            // Footer buttons answer only after Tab reached them: focus -1 is both "nothing yet"
-            // and Reset, so a first Enter used to reset every setting.
+            // Tab selects the footer. No selection (-1000) must never mean Reset (-1).
             bool wasKbd = w.kbd;
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
@@ -29939,7 +29980,7 @@ static void Dict_PageAction(PCWSTR url) {
         if (w.page != kDictProvidersPage) Set_GoPage(w, kDictProvidersPage);
         g_dictProv = rest == L"back" ? "" : after(L"prov:");
         w.scrollY = w.scrollTarget = 0;
-        w.focus = -1;
+        w.focus = -1000;
         Set_BuildAndClamp(w);
     } else if (rest.starts_with(L"goto:")) {
         Set_GoPage(w, _wtoi(rest.c_str() + 5));
@@ -30212,7 +30253,7 @@ constexpr const char* kStrengths[] = {"light", "medium", "strong"};
 constexpr const char* kThemes[] = {"system", "light", "dark"};
 
 constexpr PCWSTR kIssueUrl =
-    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20"
+    L"https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new?title=%5BSeamless%20"
     L"Dictate%5D%20&body=Mod%20author%3A%20%40DavidHiFi%0A%0A";
 
 // The icon's id. Windows 11 keeps each icon by its program and id, and this
@@ -33241,7 +33282,7 @@ void Island::OpenTypeBox() {
     SendMessage(m_edit, EM_SETCUEBANNER, TRUE, (LPARAM)T(L"Type instead", L"Digite em vez de falar"));
     SendMessage(m_edit, EM_SETLIMITTEXT, 2000, 0);
     SetWindowSubclass(m_edit, EditProc, kIslandEditSubclass, (DWORD_PTR)this);
-    DictateCaret_Attach(m_edit, &g_dictateCaretOpts);
+    if (g_dictateCaretOpts.on) DictateCaret_Attach(m_edit, &g_dictateCaretOpts);
     PlaceTypeBox();
     ShowWindow(m_type, SW_SHOW);
     SetForegroundWindow(m_type);
