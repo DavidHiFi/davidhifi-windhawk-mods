@@ -2,7 +2,7 @@
 // @id              reaper
 // @name            Reaper
 // @description     Press Ctrl+Alt+F4 to open a live list of busy apps and pick one to end
-// @version         1.0.1
+// @version         1.0.2
 // @author          DavidHiFi, Math Shamenson
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
@@ -24,10 +24,10 @@ to end, then check your choice before you confirm.
 ## Features
 - **App in front.** Choose this in settings to go straight to the current app. Reaper can find the real app behind a frozen window.
 - **Or finds the heaviest app.** Measure every app for a moment and list the busiest by processor, memory paging, reading and writing, or all of them at once.
-- **A live list.** The list keeps measuring while it is open. Click a column to sort it.
+- **A live list.** The list keeps measuring while it is open. Click a column to sort it, drag column dividers to resize, right-click the column header bar to show or hide columns, or click **Auto-fit** to size every column cleanly.
 - **Checks twice.** Reaper only ends the exact process you picked. If it closed and something else took its number, Reaper leaves it alone.
 - **Windows stays safe.** Core Windows parts and the apps you list are never offered or ended.
-- **Your look.** Dark glass, your accent color, text size and row height, and a gentle fade that follows your motion setting.
+- **Your look.** Dark glass, Catppuccin Mocha blue-to-mauve gradient border and hover edges, text size and row height, and a gentle fade that follows your motion setting.
 
 ## How to use
 
@@ -38,6 +38,7 @@ to end, then check your choice before you confirm.
 | Enter | End the picked app |
 | F5 | Measure again |
 | L | Keep the list updating, on or off |
+| A | Auto-fit all columns to the window |
 | Esc | Go back or close |
 
 ## Notes
@@ -98,9 +99,24 @@ Based on [Resource-Aware Task Terminator](https://windhawk.net/mods/resource-awa
 - protected_apps: "explorer.exe, windhawk.exe, taskmgr.exe, conhost.exe, lsass.exe, csrss.exe, wininit.exe, services.exe, winlogon.exe, dwm.exe"
   $name: Apps never to end
   $description: "File names split by commas, like explorer.exe, My App.exe. Core Windows parts are always kept safe, listed or not."
-- accentColor: "#EBA0AC"
+- accentColor: "#89B4FA"
   $name: Accent color
-  $description: "Hex like #EBA0AC, or red, green, blue like 235, 160, 172 (Suggested #EBA0AC). Used for the picked row, hover edges and switches."
+  $description: "Hex like #89B4FA, or red, green, blue like 137, 180, 250 (Suggested #89B4FA). Used for active switches and highlights."
+- borderWidth: 2
+  $name: Window border width
+  $description: "1 to 4 pixels (Suggested 2). Thickness of the rounded border around Reaper."
+- borderRestColor: "#585B70"
+  $name: Border resting color
+  $description: "Hex color shown when Reaper is unfocused and not hovered (Suggested #585B70)."
+- borderGradStart: "#89B4FA"
+  $name: Border gradient start
+  $description: "First color of the 45-degree gradient border and hover edges (Suggested #89B4FA, Catppuccin Mocha Blue)."
+- borderGradEnd: "#CBA6F7"
+  $name: Border gradient end
+  $description: "Second color of the 45-degree gradient border and hover edges (Suggested #CBA6F7, Catppuccin Mocha Mauve)."
+- borderAlwaysGradient: false
+  $name: Always show gradient border
+  $description: "When on, the blue-to-mauve gradient border stays on even when Reaper is unfocused and not hovered."
 - glassStrength: 55
   $name: Glass darkness
   $description: "20 to 100 (Suggested 55). How dark the frosted glass is. 100 is solid, with no glass."
@@ -181,9 +197,11 @@ using std::min;
 #define TIMER_LIVE 1
 #define TIMER_ANIM 2
 #define TIMER_HOTKEY_RETRY 3
+#define TIMER_BORDER_FADE 4
 
 static const wchar_t kWindowClass[] = L"Reaper_Window";
 static const wchar_t kHotkeyClass[] = L"Reaper_HotkeyHost";
+static const wchar_t kColMenuClass[] = L"Reaper_ColMenu";
 
 HWND g_hHiddenWindow = nullptr;
 HANDLE g_hThread = nullptr;
@@ -191,6 +209,7 @@ DWORD g_dwThreadId = 0;
 HANDLE g_hStopEvent = nullptr;
 ULONG_PTR g_gdiplusToken = 0;
 bool g_windowClassRegistered = false;
+bool g_colMenuClassRegistered = false;
 
 // ------------------------ Settings ------------------------
 
@@ -218,8 +237,13 @@ struct Settings {
     bool confirm = true;
     bool showResult = true;
     std::vector<std::wstring> protectedNames;
-    COLORREF accent = RGB(0xEB, 0xA0, 0xAC);
+    COLORREF accent = RGB(0x89, 0xB4, 0xFA);
     bool accentIsDefault = true;
+    int borderWidth = 2;
+    COLORREF borderRest = RGB(0x58, 0x5B, 0x70);
+    COLORREF borderGradStart = RGB(0x89, 0xB4, 0xFA);
+    COLORREF borderGradEnd = RGB(0xCB, 0xA6, 0xF7);
+    bool borderAlwaysGradient = false;
     int glassStrength = 55;
     int fontScale = 100;
     int rowHeight = 34;
@@ -477,8 +501,25 @@ static void LoadSettings() {
         auto accent = WindhawkUtils::StringSetting::make(L"accentColor");
         COLORREF parsed = c.accent;
         if (accent.get() && ParseColor(accent.get(), parsed)) c.accent = parsed;
-        c.accentIsDefault = c.accent == RGB(0xEB, 0xA0, 0xAC);
+        c.accentIsDefault = c.accent == RGB(0x89, 0xB4, 0xFA);
     }
+    c.borderWidth = num(Wh_GetIntSetting(L"borderWidth"), 1, 4, 2);
+    {
+        auto br = WindhawkUtils::StringSetting::make(L"borderRestColor");
+        COLORREF parsed = c.borderRest;
+        if (br.get() && ParseColor(br.get(), parsed)) c.borderRest = parsed;
+    }
+    {
+        auto bs = WindhawkUtils::StringSetting::make(L"borderGradStart");
+        COLORREF parsed = c.borderGradStart;
+        if (bs.get() && ParseColor(bs.get(), parsed)) c.borderGradStart = parsed;
+    }
+    {
+        auto be = WindhawkUtils::StringSetting::make(L"borderGradEnd");
+        COLORREF parsed = c.borderGradEnd;
+        if (be.get() && ParseColor(be.get(), parsed)) c.borderGradEnd = parsed;
+    }
+    c.borderAlwaysGradient = Wh_GetIntSetting(L"borderAlwaysGradient") != 0;
     c.glassStrength = num(Wh_GetIntSetting(L"glassStrength"), 20, 100, 55);
     {
         int fs = Wh_GetIntSetting(L"fontScale");
@@ -1260,6 +1301,7 @@ static KillOutcome ExecuteKill(const KillDecision& decision, const std::vector<s
 struct Pal {
     bool dark = true;
     COLORREF base, mantle, crust, s0, s1, s2, text, sub, red, green, yellow, peach, accent;
+    COLORREF blue, mauve, lavender, borderRest, borderGradStart, borderGradEnd;
 };
 
 static Pal MakePal(const Settings& c) {
@@ -1272,7 +1314,12 @@ static Pal MakePal(const Settings& c) {
         p.text = RGB(0xCD, 0xD6, 0xF4); p.sub = RGB(0xA6, 0xAD, 0xC8);
         p.red = RGB(0xF3, 0x8B, 0xA8); p.green = RGB(0xA6, 0xE3, 0xA1);
         p.yellow = RGB(0xF9, 0xE2, 0xAF); p.peach = RGB(0xFA, 0xB3, 0x87);
+        p.blue = RGB(0x89, 0xB4, 0xFA); p.mauve = RGB(0xCB, 0xA6, 0xF7);
+        p.lavender = RGB(0xB4, 0xBE, 0xFE);
         p.accent = c.accent;
+        p.borderRest = c.borderRest;
+        p.borderGradStart = c.borderGradStart;
+        p.borderGradEnd = c.borderGradEnd;
     } else {
         // Catppuccin Latte, the light sister of Mocha.
         p.base = RGB(0xEF, 0xF1, 0xF5); p.mantle = RGB(0xE6, 0xE9, 0xEF);
@@ -1281,9 +1328,29 @@ static Pal MakePal(const Settings& c) {
         p.text = RGB(0x4C, 0x4F, 0x69); p.sub = RGB(0x6C, 0x6F, 0x85);
         p.red = RGB(0xD2, 0x0F, 0x39); p.green = RGB(0x40, 0xA0, 0x2B);
         p.yellow = RGB(0xDF, 0x8E, 0x1D); p.peach = RGB(0xFE, 0x64, 0x0B);
-        p.accent = c.accentIsDefault ? RGB(0xE6, 0x45, 0x53) : c.accent;
+        p.blue = RGB(0x1E, 0x66, 0xF5); p.mauve = RGB(0x88, 0x39, 0xEF);
+        p.lavender = RGB(0x72, 0x87, 0xFD);
+        p.accent = c.accentIsDefault ? p.blue : c.accent;
+        p.borderRest = p.s2;
+        p.borderGradStart = p.blue;
+        p.borderGradEnd = p.mauve;
     }
     return p;
+}
+
+static int ReadLiveCornerRadius() {
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-borders\\Settings",
+                      0, KEY_READ, &key) == ERROR_SUCCESS) {
+        DWORD val = 0, size = sizeof(val), type = 0;
+        if (RegQueryValueExW(key, L"radius", nullptr, &type, reinterpret_cast<BYTE*>(&val), &size) == ERROR_SUCCESS &&
+            type == REG_DWORD && val >= 4 && val <= 32) {
+            RegCloseKey(key);
+            return static_cast<int>(val);
+        }
+        RegCloseKey(key);
+    }
+    return 16;
 }
 
 static COLORREF Mix(COLORREF a, COLORREF b, double t) {
@@ -1372,7 +1439,8 @@ static void ApplyFrameLook(HWND hwnd, const Pal& p) {
     DwmSetWindowAttribute(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &darkMode, sizeof(darkMode));
     int corner = 2; /* DWMWCP_ROUND */
     DwmSetWindowAttribute(hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &corner, sizeof(corner));
-    COLORREF border = p.s2;
+    // Turn off the thin 1px DWM border so Reaper's own 2px gradient border is the sole frame owner.
+    COLORREF border = 0xFFFFFFFE; /* DWMWA_COLOR_NONE */
     DwmSetWindowAttribute(hwnd, 34 /* DWMWA_BORDER_COLOR */, &border, sizeof(border));
     COLORREF caption = 0xFFFFFFFE; /* no caption colour */
     DwmSetWindowAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof(caption));
@@ -1415,11 +1483,13 @@ enum HitId {
     H_LIVE,
     H_POLL_MINUS,
     H_POLL_PLUS,
+    H_AUTOFIT,
     H_END,
     H_CANCEL,
     H_BACK,
     H_OK,
     H_COL = 100,
+    H_COL_DIV = 150,
     H_ROW = 200,
 };
 
@@ -1440,7 +1510,8 @@ struct Hit {
 };
 
 constexpr int kColumns = 9;
-static const int kColWidth[kColumns] = {34, 200, 76, 120, 74, 90, 100, 104, 0};
+static const int kColWidthDefault[kColumns] = {38, 210, 104, 92, 116, 86, 138, 112, 236};
+static const int kColWidthMin[kColumns] = {32, 96, 62, 64, 72, 62, 84, 78, 96};
 static const DWORD kPollSteps[] = {1000, 1500, 2000, 3000, 5000, 10000, 15000, 30000, 60000};
 
 struct Session {
@@ -1449,6 +1520,7 @@ struct Session {
     Settings cfg;
     Pal pal;
     UINT dpi = 96;
+    int cornerRadius = 16;
     bool compact = false;
     bool noActivate = false;
     HMONITOR monitor{};
@@ -1468,6 +1540,25 @@ struct Session {
     bool closing = false;
     HANDLE cancelEvent{};
     HANDLE refreshThread{};
+
+    // Column visibility and user-resized widths (logical 96-DPI pixels; 0 = default).
+    bool colVisible[kColumns] = {true, true, true, true, true, true, true, true, true};
+    int colCustomW[kColumns] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+    float colLayoutX[kColumns] = {};
+    float colLayoutW[kColumns] = {};
+    int dragCol = -1;
+    int dragStartX = 0;
+    float dragStartW = 0.0f;
+    HWND colMenuHwnd{};
+
+    // Window hover/focus state for smooth 2px gradient border transition.
+    bool windowHovered = false;
+    bool windowFocused = false;
+    float borderBlend = 1.0f;
+    ULONGLONG borderFadeStart = 0;
+    float borderFadeFrom = 1.0f;
+    float borderFadeTo = 1.0f;
+    bool borderFadeActive = false;
 
     KillDecision chosen;
     std::vector<std::wstring> preSkips;
@@ -1578,14 +1669,14 @@ static int HeaderHeight(const Session* s) {
     return std::max(s->S(76), s->S(24) + static_cast<int>(std::ceil(s->Fs(50))));
 }
 static int FooterHeight(const Session* s) { return s->S(64); }
-static int ColumnHeaderHeight(const Session* s) { return std::max(s->S(30), static_cast<int>(s->Fs(28))); }
+static int ColumnHeaderHeight(const Session* s) { return std::max(s->S(34), static_cast<int>(s->Fs(32))); }
 static int RowHeight(const Session* s) {
     return std::max(s->S(s->cfg.rowHeight), static_cast<int>(s->Fs(26)));
 }
 static int StatusHeight(const Session* s) { return static_cast<int>(s->Fs(26)); }
 
 static int ListPageHeight(const Session* s) {
-    return HeaderHeight(s) + ColumnHeaderHeight(s) + RowHeight(s) * s->cfg.candidateCount +
+    return HeaderHeight(s) + ColumnHeaderHeight(s) + s->S(6) + RowHeight(s) * s->cfg.candidateCount +
            s->S(8) + StatusHeight(s) + FooterHeight(s);
 }
 
@@ -1613,7 +1704,7 @@ static int InfoPageHeight(Session* s, int width) {
     return static_cast<int>(y) + s->S(12) + FooterHeight(s);
 }
 
-static int PageWidth(const Session* s) { return s->S(s->compact ? 640 : 1120); }
+static int PageWidth(const Session* s) { return s->S(s->compact ? 640 : 1200); }
 
 static SIZE DesiredClientSize(Session* s, bool growOnly) {
     int w = PageWidth(s);
@@ -1658,16 +1749,91 @@ static void AddHit(Session* s, int id, float x, float y, float w, float h, bool 
     s->hits.push_back({id, Gdiplus::RectF(x, y, w, h), enabled});
 }
 
+static std::vector<int> VisibleColumns(const Session* s) {
+    std::vector<int> vis;
+    for (int c = 0; c < kColumns; c++) {
+        if (c == 1 || s->colVisible[c]) vis.push_back(c);
+    }
+    return vis;
+}
+
+static void LoadColumnState(Session* s) {
+    int mask = Wh_GetIntValue(L"colVisibleMask", (1 << kColumns) - 1);
+    if (mask <= 0) mask = (1 << kColumns) - 1;
+    mask |= (1 << 1);  // App column is always visible
+    for (int c = 0; c < kColumns; c++) {
+        s->colVisible[c] = (mask & (1 << c)) != 0;
+        WCHAR key[32]{};
+        swprintf(key, ARRAYSIZE(key), L"colWidth_%d", c);
+        int w = Wh_GetIntValue(key, 0);
+        s->colCustomW[c] = (w >= kColWidthMin[c] && w <= 900) ? w : 0;
+    }
+}
+
+static void SaveColumnState(const Session* s) {
+    int mask = 0;
+    for (int c = 0; c < kColumns; c++) {
+        if (c == 1 || s->colVisible[c]) mask |= (1 << c);
+        WCHAR key[32]{};
+        swprintf(key, ARRAYSIZE(key), L"colWidth_%d", c);
+        Wh_SetIntValue(key, s->colCustomW[c]);
+    }
+    Wh_SetIntValue(L"colVisibleMask", mask);
+}
+
+static void ComputeColumnLayout(Session* s, float width) {
+    for (int c = 0; c < kColumns; c++) {
+        s->colLayoutX[c] = 0.0f;
+        s->colLayoutW[c] = 0.0f;
+    }
+    std::vector<int> vis = VisibleColumns(s);
+    if (vis.empty()) return;
+    float left = s->Sf(12);
+    float totalW = std::max(s->Sf(200), width - s->Sf(24));
+    int lastCol = vis.back();
+
+    // Base widths for all columns except the last visible column (which absorbs remaining room).
+    float used = 0.0f;
+    for (size_t i = 0; i < vis.size(); i++) {
+        int c = vis[i];
+        float base = s->Fs(static_cast<float>(s->colCustomW[c] > 0 ? s->colCustomW[c] : kColWidthDefault[c]));
+        float minW = s->Fs(static_cast<float>(kColWidthMin[c]));
+        s->colLayoutW[c] = std::max(minW, base);
+        if (c != lastCol) used += s->colLayoutW[c];
+    }
+
+    float lastMin = s->Fs(static_cast<float>(kColWidthMin[lastCol]));
+    float remain = totalW - used;
+    if (remain < lastMin && vis.size() > 1) {
+        // Scale down non-last columns proportionally so everything fits inside the window.
+        float availForOthers = std::max(s->Sf(80), totalW - lastMin);
+        float scale = used > 0.0f ? (availForOthers / used) : 1.0f;
+        used = 0.0f;
+        for (size_t i = 0; i + 1 < vis.size(); i++) {
+            int c = vis[i];
+            float minW = s->Fs(static_cast<float>(kColWidthMin[c]));
+            s->colLayoutW[c] = std::max(minW * 0.7f, s->colLayoutW[c] * scale);
+            used += s->colLayoutW[c];
+        }
+        remain = std::max(lastMin * 0.7f, totalW - used);
+    }
+    s->colLayoutW[lastCol] = remain;
+
+    float x = left;
+    for (int c : vis) {
+        s->colLayoutX[c] = x;
+        x += s->colLayoutW[c];
+    }
+}
+
 static float ColumnX(const Session* s, int col, float width) {
-    float x = s->Sf(16);
-    for (int c = 0; c < col; c++) x += s->Fs(static_cast<float>(kColWidth[c]));
     (void)width;
-    return x;
+    return s->colLayoutX[col];
 }
 
 static float ColumnW(const Session* s, int col, float width) {
-    if (col == kColumns - 1) return std::max(s->Sf(40), width - s->Sf(16) - ColumnX(s, col, width) - s->Sf(8));
-    return s->Fs(static_cast<float>(kColWidth[col]));
+    (void)width;
+    return s->colLayoutW[col];
 }
 
 static void Layout(Session* s, int w, int h) {
@@ -1695,22 +1861,34 @@ static void Layout(Session* s, int w, int h) {
             rightButtons({{H_CANCEL, 110}});
             break;
         case Page::List: {
+            ComputeColumnLayout(s, fw);
             float y = static_cast<float>(HeaderHeight(s));
-            for (int c = 1; c < kColumns; c++) {
-                AddHit(s, H_COL + c, ColumnX(s, c, fw), y, ColumnW(s, c, fw), static_cast<float>(ColumnHeaderHeight(s)), true);
+            float ch = static_cast<float>(ColumnHeaderHeight(s));
+            std::vector<int> vis = VisibleColumns(s);
+            // Add divider hit targets first so HitTest prioritizes resize handles over sort clicks.
+            float divHitW = s->Sf(10);
+            for (size_t i = 0; i + 1 < vis.size(); i++) {
+                int c = vis[i];
+                float rightEdge = s->colLayoutX[c] + s->colLayoutW[c];
+                AddHit(s, H_COL_DIV + c, rightEdge - divHitW / 2.0f, y, divHitW, ch, true);
             }
-            y += ColumnHeaderHeight(s);
+            for (int c : vis) {
+                AddHit(s, H_COL + c, s->colLayoutX[c], y, s->colLayoutW[c], ch, true);
+            }
+            y += ch + s->Sf(6);
             for (int r = 0; r < static_cast<int>(s->candidates.size()); r++) {
                 AddHit(s, H_ROW + r, s->Sf(10), y + r * RowHeight(s), fw - s->Sf(20), static_cast<float>(RowHeight(s)), true);
             }
             float x = s->Sf(20);
             AddHit(s, H_REFRESH, x, footY, s->Fs(104), btnH, !s->refreshing);
             x += s->Fs(104) + s->Sf(14);
-            AddHit(s, H_LIVE, x, footY, s->Fs(150), btnH, true);
-            x += s->Fs(150) + s->Sf(6);
+            AddHit(s, H_LIVE, x, footY, s->Fs(186), btnH, true);
+            x += s->Fs(186) + s->Sf(8);
             AddHit(s, H_POLL_MINUS, x, footY, btnH, btnH, s->pollMs > kPollSteps[0]);
-            x += btnH + s->Fs(84);
+            x += btnH + s->Fs(88);
             AddHit(s, H_POLL_PLUS, x, footY, btnH, btnH, s->pollMs < kPollSteps[ARRAYSIZE(kPollSteps) - 1]);
+            x += btnH + s->Sf(14);
+            AddHit(s, H_AUTOFIT, x, footY, s->Fs(106), btnH, true);
             rightButtons({{H_CANCEL, 110}, {H_END, 130}});
             break;
         }
@@ -2159,12 +2337,12 @@ static void OnRefreshed(Session* s, std::unique_ptr<RefreshResult> result) {
             PlaceWindow(s, true, false);
             return;
         }
-        s->candidates = std::move(result->build.candidates);
         s->status = DiagnosticsStatus(result->build, s->windowList);
+        s->candidates = std::move(result->build.candidates);
 
         s->page = Page::List;
         s->title = s->windowList ? L"Pick a window to end" : L"Pick an app to end";
-        s->subtitle = L"Click a column to sort. Enter ends the picked app. Esc closes.";
+        s->subtitle = L"Click a column to sort. Drag dividers to resize. Right-click headers for columns.";
         s->selKey.clear();
         ApplySortAndSelection(s, false);
         ScheduleLive(s);
@@ -2174,9 +2352,9 @@ static void OnRefreshed(Session* s, std::unique_ptr<RefreshResult> result) {
 
     if (s->page != Page::List) return;  // the person moved on; drop the old numbers
     if (!result->build.cancelled) {
+        s->status = DiagnosticsStatus(result->build, s->windowList);
         s->candidates = std::move(result->build.candidates);
         s->diag = result->build.diagnostics;
-        s->status = DiagnosticsStatus(result->build, s->windowList);
         ApplySortAndSelection(s, true);
     } else {
         s->status = L"Stopped.";
@@ -2217,6 +2395,42 @@ static void EdgeRound(Gdiplus::Graphics& g, Gdiplus::RectF r, float rad, Gdiplus
     g.DrawPath(&pen, &path);
 }
 
+// 45-degree linear gradient rounded edge (Catppuccin Mocha Blue -> Mauve by default).
+static void EdgeRoundGrad(Gdiplus::Graphics& g, Gdiplus::RectF r, float rad,
+                          Gdiplus::Color c1, Gdiplus::Color c2, float width, float angleDeg = 45.0f) {
+    if (r.Width <= width || r.Height <= width) return;
+    Gdiplus::RectF in(r.X + width / 2, r.Y + width / 2, r.Width - width, r.Height - width);
+    Gdiplus::GraphicsPath path;
+    RoundPath(path, in, std::max(0.0f, rad - width / 2));
+    Gdiplus::RectF gradRect(r.X - 1.0f, r.Y - 1.0f, r.Width + 2.0f, r.Height + 2.0f);
+    Gdiplus::LinearGradientBrush brush(gradRect, c1, c2, angleDeg, FALSE);
+    Gdiplus::Pen pen(&brush, width);
+    g.DrawPath(&pen, &path);
+}
+
+static void FillRoundGrad(Gdiplus::Graphics& g, Gdiplus::RectF r, float rad,
+                          Gdiplus::Color c1, Gdiplus::Color c2, float angleDeg = 0.0f) {
+    if (r.Width < 1.0f || r.Height < 1.0f) return;
+    Gdiplus::GraphicsPath path;
+    RoundPath(path, r, rad);
+    Gdiplus::RectF gradRect(r.X - 1.0f, r.Y - 1.0f, r.Width + 2.0f, r.Height + 2.0f);
+    Gdiplus::LinearGradientBrush brush(gradRect, c1, c2, angleDeg, FALSE);
+    g.FillPath(&brush, &path);
+}
+
+// Outer rounded window border: blends smoothly between Surface 2 at rest and 45-degree
+// Catppuccin Mocha Blue -> Mauve gradient when focused or hovered.
+static void DrawWindowBorder(Gdiplus::Graphics& g, const Session* s, int w, int h) {
+    const Pal& p = s->pal;
+    float bw = s->Sf(static_cast<float>(s->cfg.borderWidth));
+    float rad = s->Sf(static_cast<float>(s->cornerRadius));
+    Gdiplus::RectF full(0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h));
+    float t = s->cfg.borderAlwaysGradient ? 1.0f : std::clamp(s->borderBlend, 0.0f, 1.0f);
+    COLORREF c1 = Mix(p.borderRest, p.borderGradStart, t);
+    COLORREF c2 = Mix(p.borderRest, p.borderGradEnd, t);
+    EdgeRoundGrad(g, full, rad, Col(c1), Col(c2), bw, 45.0f);
+}
+
 enum TextAlign { A_LEFT, A_CENTER, A_RIGHT };
 
 static void DrawTextIn(Gdiplus::Graphics& g, const std::wstring& text, const Gdiplus::Font* font,
@@ -2239,6 +2453,25 @@ static void DrawTextIn(Gdiplus::Graphics& g, const std::wstring& text, const Gdi
     g.SetPixelOffsetMode(previousOffset);
 }
 
+static void DrawGradTextIn(Gdiplus::Graphics& g, const std::wstring& text, const Gdiplus::Font* font,
+                           Gdiplus::RectF r, Gdiplus::Color c1, Gdiplus::Color c2, TextAlign align) {
+    Gdiplus::StringFormat sf;
+    sf.SetAlignment(align == A_LEFT ? Gdiplus::StringAlignmentNear
+                    : align == A_CENTER ? Gdiplus::StringAlignmentCenter
+                                        : Gdiplus::StringAlignmentFar);
+    sf.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+    sf.SetTrimming(Gdiplus::StringTrimmingEllipsisCharacter);
+    sf.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+    r.X = std::round(r.X);
+    r.Y = std::round(r.Y);
+    Gdiplus::RectF gradRect(r.X, r.Y, std::max(1.0f, r.Width), std::max(1.0f, r.Height));
+    Gdiplus::LinearGradientBrush brush(gradRect, c1, c2, 0.0f, FALSE);
+    const auto previousOffset = g.GetPixelOffsetMode();
+    g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeNone);
+    g.DrawString(text.c_str(), static_cast<INT>(text.size()), font, r, &sf, &brush);
+    g.SetPixelOffsetMode(previousOffset);
+}
+
 enum ButtonKind { B_NORMAL, B_DANGER };
 
 static void DrawButton(Gdiplus::Graphics& g, Session* s, int id, const std::wstring& label, ButtonKind kind) {
@@ -2248,12 +2481,19 @@ static void DrawButton(Gdiplus::Graphics& g, Session* s, int id, const std::wstr
     bool hot = h->enabled && (s->hover == id || s->focus == id);
     bool down = h->enabled && s->pressed == id && s->hover == id;
     float rad = h->rc.Height / 2;
-    COLORREF edge = hot ? (kind == B_DANGER ? p.red : p.accent) : p.s1;
-    COLORREF fill = down ? Mix(p.s0, kind == B_DANGER ? p.red : p.accent, 0.22) : hot ? p.s0 : p.mantle;
-    BYTE fillAlpha = s->glassOn && !hot && !down ? 0xB0 : 0xFF;
+    // Rice standard: rest fill never changes to a grey wash on hover; the 2px gradient edge shows state.
+    BYTE fillAlpha = s->glassOn ? 0xB8 : 0xFF;
     BYTE alpha = h->enabled ? 0xFF : 0x66;
-    FillRound(g, h->rc, rad, Col(fill, static_cast<BYTE>(fillAlpha * alpha / 255)));
-    EdgeRound(g, h->rc, rad, Col(edge, alpha), s->Sf(2));
+    FillRound(g, h->rc, rad, Col(p.mantle, static_cast<BYTE>(fillAlpha * alpha / 255)));
+    if (down) {
+        EdgeRound(g, h->rc, rad, Col(kind == B_DANGER ? p.red : p.mauve, alpha), s->Sf(2));
+    } else if (hot) {
+        COLORREF g1 = kind == B_DANGER ? p.red : p.borderGradStart;
+        COLORREF g2 = p.borderGradEnd;
+        EdgeRoundGrad(g, h->rc, rad, Col(g1, alpha), Col(g2, alpha), s->Sf(2), 45.0f);
+    } else {
+        EdgeRound(g, h->rc, rad, Col(p.s1, alpha), s->Sf(2));
+    }
     COLORREF text = kind == B_DANGER ? p.red : p.text;
     DrawTextIn(g, label, s->fBody.get(), h->rc, Col(text, alpha), A_CENTER);
 }
@@ -2261,13 +2501,20 @@ static void DrawButton(Gdiplus::Graphics& g, Session* s, int id, const std::wstr
 static void DrawCloseButton(Gdiplus::Graphics& g, Session* s) {
     const Hit* h = FindHit(s, H_CLOSE);
     if (!h) return;
+    const Pal& p = s->pal;
     bool hot = s->hover == H_CLOSE || s->focus == H_CLOSE;
-    if (hot) {
-        FillRound(g, h->rc, h->rc.Height / 2, Col(s->pal.s0));
-        EdgeRound(g, h->rc, h->rc.Height / 2, Col(s->pal.red), s->Sf(2));
+    bool down = s->pressed == H_CLOSE && s->hover == H_CLOSE;
+    float rad = h->rc.Height / 2;
+    FillRound(g, h->rc, rad, Col(p.mantle, s->glassOn ? 0xB8 : 0xFF));
+    if (down) {
+        EdgeRound(g, h->rc, rad, Col(p.red), s->Sf(2));
+    } else if (hot) {
+        EdgeRoundGrad(g, h->rc, rad, Col(p.red), Col(p.borderGradEnd), s->Sf(2), 45.0f);
+    } else {
+        EdgeRound(g, h->rc, rad, Col(p.s1), s->Sf(2));
     }
     float cx = h->rc.X + h->rc.Width / 2, cy = h->rc.Y + h->rc.Height / 2, k = s->Sf(5);
-    Gdiplus::Pen pen(Col(hot ? s->pal.red : s->pal.sub), s->Sf(1.6f));
+    Gdiplus::Pen pen(Col(hot ? p.red : p.sub), s->Sf(1.8f));
     pen.SetStartCap(Gdiplus::LineCapRound);
     pen.SetEndCap(Gdiplus::LineCapRound);
     g.DrawLine(&pen, cx - k, cy - k, cx + k, cy + k);
@@ -2279,21 +2526,26 @@ static void DrawLiveSwitch(Gdiplus::Graphics& g, Session* s) {
     if (!h) return;
     const Pal& p = s->pal;
     bool hot = s->hover == H_LIVE || s->focus == H_LIVE;
-    float tw = s->Sf(38), th = s->Sf(22);
+    float tw = s->Sf(40), th = s->Sf(22);
     Gdiplus::RectF track(h->rc.X, h->rc.Y + (h->rc.Height - th) / 2, tw, th);
     if (s->live) {
-        FillRound(g, track, th / 2, Col(p.accent));
+        FillRoundGrad(g, track, th / 2, Col(p.borderGradStart), Col(p.borderGradEnd), 0.0f);
+        if (hot) EdgeRound(g, track, th / 2, Col(p.text, 0xCC), s->Sf(2));
     } else {
-        FillRound(g, track, th / 2, Col(p.mantle));
-        EdgeRound(g, track, th / 2, Col(hot ? p.accent : p.s1), s->Sf(2));
+        FillRound(g, track, th / 2, Col(p.mantle, s->glassOn ? 0xB8 : 0xFF));
+        if (hot) EdgeRoundGrad(g, track, th / 2, Col(p.borderGradStart), Col(p.borderGradEnd), s->Sf(2), 45.0f);
+        else EdgeRound(g, track, th / 2, Col(p.s1), s->Sf(2));
     }
-    if (hot && s->live) EdgeRound(g, track, th / 2, Col(p.text, 0x80), s->Sf(2));
     float knob = th - s->Sf(8);
     float kx = s->live ? track.X + tw - s->Sf(4) - knob : track.X + s->Sf(4);
     Gdiplus::SolidBrush kb(Col(s->live ? p.crust : p.sub));
     g.FillEllipse(&kb, kx, track.Y + s->Sf(4), knob, knob);
     Gdiplus::RectF label(track.X + tw + s->Sf(8), h->rc.Y, h->rc.Width - tw - s->Sf(8), h->rc.Height);
-    DrawTextIn(g, L"Keep updating", s->fBody.get(), label, Col(p.text), A_LEFT);
+    if (hot) {
+        DrawGradTextIn(g, L"Keep updating", s->fBody.get(), label, Col(p.borderGradStart), Col(p.borderGradEnd), A_LEFT);
+    } else {
+        DrawTextIn(g, L"Keep updating", s->fBody.get(), label, Col(p.text), A_LEFT);
+    }
 }
 
 static void DrawPollStepper(Gdiplus::Graphics& g, Session* s) {
@@ -2309,17 +2561,112 @@ static void DrawPollStepper(Gdiplus::Graphics& g, Session* s) {
 }
 
 static void DrawSortArrow(Gdiplus::Graphics& g, Session* s, Gdiplus::RectF cell, bool descending) {
-    float w = s->Sf(8), h = s->Sf(5);
-    float x = cell.X + cell.Width - w - s->Sf(4);
+    float w = s->Sf(7), h = s->Sf(4);
+    float x = cell.X + cell.Width - w - s->Sf(8);
     float y = cell.Y + (cell.Height - h) / 2;
+    Gdiplus::Pen pen(Col(s->pal.mauve), s->Sf(1.8f));
+    pen.SetStartCap(Gdiplus::LineCapRound);
+    pen.SetEndCap(Gdiplus::LineCapRound);
+    pen.SetLineJoin(Gdiplus::LineJoinRound);
     Gdiplus::PointF pts[3];
     if (descending) {
-        pts[0] = {x, y}; pts[1] = {x + w, y}; pts[2] = {x + w / 2, y + h};
+        pts[0] = {x, y}; pts[1] = {x + w / 2, y + h}; pts[2] = {x + w, y};
     } else {
-        pts[0] = {x, y + h}; pts[1] = {x + w, y + h}; pts[2] = {x + w / 2, y};
+        pts[0] = {x, y + h}; pts[1] = {x + w / 2, y}; pts[2] = {x + w, y + h};
     }
-    Gdiplus::SolidBrush brush(Col(s->pal.accent));
-    g.FillPolygon(&brush, pts, 3);
+    g.DrawLines(&pen, pts, 3);
+}
+
+// Measure natural width of a single column (header + longest visible row cell) in 96-DPI units.
+static int MeasureColumnNaturalLogical(Session* s, int col) {
+    if (!s->fBody || !s->fBold) return kColWidthDefault[col];
+    HDC screen = GetDC(nullptr);
+    float maxPx = 0.0f;
+    {
+        Gdiplus::Graphics g(screen);
+        Gdiplus::StringFormat sf;
+        sf.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+        Gdiplus::RectF layout(0, 0, 2000.0f, 100.0f), bounds;
+        std::wstring hdr = ColumnTitle(s, col);
+        g.MeasureString(hdr.c_str(), static_cast<INT>(hdr.size()), s->fBold.get(), layout, &sf, &bounds);
+        // Header needs padding + sort chevron room.
+        maxPx = std::max(maxPx, bounds.Width + s->Sf(34));
+        for (int r = 0; r < static_cast<int>(s->candidates.size()); r++) {
+            std::wstring cellText = CandidateTextForColumn(s->candidates[r], r, col);
+            if (col == 8 && cellText.size() > 38) {
+                cellText = cellText.substr(0, 38);
+            }
+            const Gdiplus::Font* font = (col == 1) ? s->fBold.get() : s->fBody.get();
+            g.MeasureString(cellText.c_str(), static_cast<INT>(cellText.size()), font, layout, &sf, &bounds);
+            maxPx = std::max(maxPx, bounds.Width + s->Sf(20));
+        }
+    }
+    ReleaseDC(nullptr, screen);
+    float scale = (static_cast<float>(s->dpi) / 96.0f) * (static_cast<float>(s->cfg.fontScale) / 100.0f);
+    int logical = scale > 0.0f ? static_cast<int>(std::ceil(maxPx / scale)) : kColWidthDefault[col];
+    return std::clamp(logical, kColWidthMin[col], col == 8 ? 460 : 340);
+}
+
+static void AutoFitSingleColumn(Session* s, int col) {
+    if (col < 0 || col >= kColumns) return;
+    s->colCustomW[col] = MeasureColumnNaturalLogical(s, col);
+    SaveColumnState(s);
+    InvalidateRect(s->hwnd, nullptr, FALSE);
+}
+
+static void AutoFitColumns(Session* s) {
+    RECT rc{};
+    if (s->hwnd) GetClientRect(s->hwnd, &rc);
+    float fw = rc.right > 0 ? static_cast<float>(rc.right) : static_cast<float>(PageWidth(s));
+    float totalW = std::max(s->Sf(240), fw - s->Sf(24));
+    float scale = (static_cast<float>(s->dpi) / 96.0f) * (static_cast<float>(s->cfg.fontScale) / 100.0f);
+    float totalLogical = scale > 0.0f ? (totalW / scale) : 1150.0f;
+
+    std::vector<int> vis = VisibleColumns(s);
+    if (vis.empty()) return;
+    std::vector<int> nat(kColumns, 0);
+    float sumNat = 0.0f;
+    for (int c : vis) {
+        nat[c] = MeasureColumnNaturalLogical(s, c);
+        sumNat += static_cast<float>(nat[c]);
+    }
+    if (sumNat <= 0.0f) return;
+
+    // Distribute available width cleanly: if everything fits, give extra breathing room to App & Location.
+    if (sumNat <= totalLogical) {
+        float extra = totalLogical - sumNat;
+        bool hasLoc = std::find(vis.begin(), vis.end(), 8) != vis.end();
+        bool hasApp = std::find(vis.begin(), vis.end(), 1) != vis.end();
+        for (int c : vis) {
+            int w = nat[c];
+            if (hasLoc && hasApp) {
+                if (c == 8) w += static_cast<int>(std::round(extra * 0.65f));
+                else if (c == 1) w += static_cast<int>(std::round(extra * 0.35f));
+            } else if (c == vis.back()) {
+                w += static_cast<int>(std::round(extra));
+            }
+            s->colCustomW[c] = std::clamp(w, kColWidthMin[c], 900);
+        }
+    } else {
+        float ratio = totalLogical / sumNat;
+        for (int c : vis) {
+            int w = static_cast<int>(std::floor(nat[c] * ratio));
+            s->colCustomW[c] = std::clamp(w, kColWidthMin[c], 900);
+        }
+    }
+    SaveColumnState(s);
+    s->status = L"Columns auto-fitted to window.";
+    InvalidateRect(s->hwnd, nullptr, FALSE);
+}
+
+static void ResetColumns(Session* s) {
+    for (int c = 0; c < kColumns; c++) {
+        s->colVisible[c] = true;
+        s->colCustomW[c] = 0;
+    }
+    SaveColumnState(s);
+    s->status = L"Columns reset to default.";
+    InvalidateRect(s->hwnd, nullptr, FALSE);
 }
 
 static double ColumnMax(const Session* s, int column) {
@@ -2335,21 +2682,63 @@ static void PaintList(Gdiplus::Graphics& g, Session* s, int w) {
     float fw = static_cast<float>(w);
     float y = static_cast<float>(HeaderHeight(s));
     float ch = static_cast<float>(ColumnHeaderHeight(s));
+    std::vector<int> vis = VisibleColumns(s);
 
-    for (int c = 0; c < kColumns; c++) {
+    // Seamless Music Player .tbl-head dock: rounded mantle bar with 2px surface1 outer edge.
+    Gdiplus::RectF headDock(s->Sf(12), y, fw - s->Sf(24), ch);
+    float headRad = s->Sf(10);
+    FillRound(g, headDock, headRad, Col(p.mantle, s->glassOn ? 0xD8 : 0xFF));
+    EdgeRound(g, headDock, headRad, Col(p.s1), s->Sf(2));
+
+    float edgeInset = s->Sf(2);
+    for (size_t idx = 0; idx < vis.size(); idx++) {
+        int c = vis[idx];
         Gdiplus::RectF cell(ColumnX(s, c, fw), y, ColumnW(s, c, fw), ch);
-        bool sorted = s->sortCol == c && c != 0;
-        bool hot = s->hover == H_COL + c;
-        Gdiplus::RectF text(cell.X + s->Sf(6), cell.Y, cell.Width - s->Sf(22), cell.Height);
-        DrawTextIn(g, ColumnTitle(s, c), s->fBold.get(), text, Col(sorted || hot ? p.text : p.sub),
-                   c >= 4 && c <= 7 ? A_RIGHT : A_LEFT);
+        bool sortable = (c != 0);
+        bool sorted = (s->sortCol == c && sortable);
+        bool divHot = (s->dragCol == c) || (s->hover == H_COL_DIV + c);
+        bool hot = sortable && (s->hover == H_COL + c) && (s->dragCol < 0);
+        bool rightAlign = (c >= 4 && c <= 7);
+
+        float padL = s->Sf(10);
+        float padR = sorted ? s->Sf(22) : s->Sf(10);
+        Gdiplus::RectF textRc(cell.X + padL, cell.Y, std::max(4.0f, cell.Width - padL - padR), cell.Height);
+        if (sorted || hot) {
+            DrawGradTextIn(g, ColumnTitle(s, c), s->fBold.get(), textRc,
+                           Col(p.borderGradStart), Col(p.borderGradEnd), rightAlign ? A_RIGHT : A_LEFT);
+        } else {
+            DrawTextIn(g, ColumnTitle(s, c), s->fBold.get(), textRc, Col(p.sub),
+                       rightAlign ? A_RIGHT : A_LEFT);
+        }
         if (sorted) DrawSortArrow(g, s, cell, s->sortDesc);
+
+        // Music Player sortable hover underline: 2px horizontal Blue -> Mauve gradient divider-to-divider.
+        if (hot) {
+            float uLeft = cell.X + (idx == 0 ? s->Sf(8) : s->Sf(1));
+            float uRight = cell.X + cell.Width - (idx + 1 == vis.size() ? s->Sf(8) : s->Sf(1));
+            if (uRight > uLeft + 2.0f) {
+                Gdiplus::RectF uRect(uLeft, cell.Y + ch - edgeInset - s->Sf(2), uRight - uLeft, s->Sf(2));
+                FillRoundGrad(g, uRect, s->Sf(1), Col(p.borderGradStart), Col(p.borderGradEnd), 0.0f);
+            }
+        }
+
+        // Full-height column separator line (.col-resizer::after), except on the last visible column.
+        if (idx + 1 < vis.size()) {
+            float divX = cell.X + cell.Width;
+            float topY = y + edgeInset;
+            float botY = y + ch - edgeInset;
+            if (divHot) {
+                Gdiplus::RectF dr(divX - s->Sf(1), topY, s->Sf(2), botY - topY);
+                Gdiplus::LinearGradientBrush db(dr, Col(p.borderGradStart), Col(p.borderGradEnd), 90.0f, FALSE);
+                g.FillRectangle(&db, dr);
+            } else {
+                Gdiplus::Pen sep(Col(p.s1), s->Sf(1));
+                g.DrawLine(&sep, divX, topY, divX, botY);
+            }
+        }
     }
-    {
-        Gdiplus::Pen divider(Col(p.s0), s->Sf(1));
-        g.DrawLine(&divider, s->Sf(16), y + ch - s->Sf(1), fw - s->Sf(16), y + ch - s->Sf(1));
-    }
-    y += ch;
+
+    y += ch + s->Sf(6);
 
     double maxima[kColumns]{};
     for (int c = 3; c <= 7; c++) maxima[c] = ColumnMax(s, c);
@@ -2360,12 +2749,16 @@ static void PaintList(Gdiplus::Graphics& g, Session* s, int w) {
         float rad = std::min(s->Sf(12), row.Height / 2);
         bool selected = r == s->sel;
         bool hot = s->hover == H_ROW + r;
-        if (hot && !selected) FillRound(g, row, rad, Col(p.s0, s->glassOn ? 0x99 : 0xFF));
-        if (selected) EdgeRound(g, row, rad, Col(p.accent), s->Sf(2));
-        else if (hot) EdgeRound(g, row, rad, Col(p.s1), s->Sf(2));
+        // Rice standard: no grey fill wash on hover; 2px gradient ring on hover, 2px lavender on selected.
+        if (hot) {
+            EdgeRoundGrad(g, row, rad, Col(p.borderGradStart), Col(p.borderGradEnd), s->Sf(2), 45.0f);
+        } else if (selected) {
+            EdgeRound(g, row, rad, Col(p.lavender), s->Sf(2));
+        }
 
-        for (int c = 0; c < kColumns; c++) {
-            Gdiplus::RectF cell(ColumnX(s, c, fw) + s->Sf(6), row.Y, ColumnW(s, c, fw) - s->Sf(12), row.Height);
+        for (int c : vis) {
+            Gdiplus::RectF cell(ColumnX(s, c, fw) + s->Sf(10), row.Y,
+                                std::max(4.0f, ColumnW(s, c, fw) - s->Sf(20)), row.Height);
             std::wstring text = CandidateTextForColumn(d, r, c);
             COLORREF color = c == 0 || c == 2 || c == 8 ? p.sub : p.text;
             const Gdiplus::Font* font = c == 1 ? s->fBold.get() : s->fBody.get();
@@ -2378,7 +2771,7 @@ static void PaintList(Gdiplus::Graphics& g, Session* s, int w) {
                 // A short bar under the number shows its share of the biggest one.
                 float bw = std::max(s->Sf(2), static_cast<float>(cell.Width * std::clamp(share, 0.0, 1.0)));
                 Gdiplus::RectF bar(align == A_RIGHT ? cell.X + cell.Width - bw : cell.X,
-                                   cell.Y + cell.Height - s->Sf(7), bw, s->Sf(3));
+                                   cell.Y + cell.Height - s->Sf(6), bw, s->Sf(3));
                 FillRound(g, bar, s->Sf(1.5f), Col(color, 0xB0));
             }
             DrawTextIn(g, text, font, cell, Col(color), align, c == 8);
@@ -2465,6 +2858,7 @@ static void Paint(Session* s, Gdiplus::Graphics& g, int w, int h) {
             DrawButton(g, s, H_REFRESH, s->refreshing ? L"Measuring" : L"Refresh", B_NORMAL);
             DrawLiveSwitch(g, s);
             DrawPollStepper(g, s);
+            DrawButton(g, s, H_AUTOFIT, L"Auto-fit", B_NORMAL);
             DrawButton(g, s, H_CANCEL, L"Cancel", B_NORMAL);
             DrawButton(g, s, H_END, L"End app", B_DANGER);
             break;
@@ -2485,6 +2879,8 @@ static void Paint(Session* s, Gdiplus::Graphics& g, int w, int h) {
             DrawButton(g, s, H_OK, L"OK", B_NORMAL);
             break;
     }
+    // Outer 2px rounded Catppuccin Mocha Blue -> Mauve gradient border (drawn last so nothing overlaps it).
+    DrawWindowBorder(g, s, w, h);
 }
 
 static void OnPaint(Session* s) {
@@ -2505,6 +2901,378 @@ static void OnPaint(Session* s) {
         BitBlt(hdc, 0, 0, w, h, s->memDC, 0, 0, SRCCOPY);
     }
     EndPaint(s->hwnd, &ps);
+}
+
+// ---- Custom glass column context menu ----
+
+struct ColMenuState {
+    Session* owner{};
+    HWND hwnd{};
+    int hover = -1;
+    bool tracking = false;
+    bool glassOn = false;
+    int itemCount = 0;  // 0..kColumns-1 = columns, kColumns = Auto-fit, kColumns+1 = Reset
+    int rowH = 30;
+    int sepH = 10;
+    int pad = 8;
+    int winW = 240;
+    int winH = 360;
+    HDC memDC{};
+    HBITMAP dib{};
+    HGDIOBJ oldBmp{};
+    void* bits{};
+    int dibW = 0, dibH = 0;
+};
+
+static void FreeMenuDib(ColMenuState* m) {
+    if (m->memDC) {
+        if (m->oldBmp) SelectObject(m->memDC, m->oldBmp);
+        DeleteDC(m->memDC);
+    }
+    if (m->dib) DeleteObject(m->dib);
+    m->memDC = nullptr;
+    m->dib = nullptr;
+    m->oldBmp = nullptr;
+    m->bits = nullptr;
+    m->dibW = m->dibH = 0;
+}
+
+static void CloseColumnMenu(Session* s) {
+    if (s && s->colMenuHwnd && IsWindow(s->colMenuHwnd)) {
+        DestroyWindow(s->colMenuHwnd);
+    }
+    if (s) s->colMenuHwnd = nullptr;
+}
+
+static Gdiplus::RectF ColMenuRowRect(const ColMenuState* m, int idx) {
+    float y = static_cast<float>(m->pad + idx * m->rowH);
+    if (idx >= kColumns) y += static_cast<float>(m->sepH);
+    return Gdiplus::RectF(static_cast<float>(m->pad), y,
+                          static_cast<float>(m->winW - m->pad * 2), static_cast<float>(m->rowH));
+}
+
+static int ColMenuHit(const ColMenuState* m, int x, int y) {
+    for (int i = 0; i < m->itemCount; i++) {
+        Gdiplus::RectF r = ColMenuRowRect(m, i);
+        if (r.Contains(static_cast<float>(x), static_cast<float>(y))) return i;
+    }
+    return -1;
+}
+
+static void ColMenuActivate(ColMenuState* m, int idx) {
+    Session* s = m->owner;
+    if (!s || !IsWindow(s->hwnd) || idx < 0 || idx >= m->itemCount) return;
+    if (idx < kColumns) {
+        if (idx == 1) return;  // App column is always visible
+        s->colVisible[idx] = !s->colVisible[idx];
+        // If we hid the active sort column, fall back to App.
+        if (!s->colVisible[idx] && s->sortCol == idx) {
+            s->sortCol = 1;
+            s->sortDesc = false;
+            ApplySortAndSelection(s, true);
+        }
+        SaveColumnState(s);
+        InvalidateRect(s->hwnd, nullptr, FALSE);
+        InvalidateRect(m->hwnd, nullptr, FALSE);
+        return;
+    }
+    if (idx == kColumns) {
+        AutoFitColumns(s);
+        DestroyWindow(m->hwnd);
+    } else if (idx == kColumns + 1) {
+        ResetColumns(s);
+        DestroyWindow(m->hwnd);
+    }
+}
+
+static void PaintColMenu(ColMenuState* m) {
+    Session* s = m->owner;
+    if (!s || !s->fBody) return;
+    PAINTSTRUCT ps;
+    HDC hdc = BeginPaint(m->hwnd, &ps);
+    RECT rc{};
+    GetClientRect(m->hwnd, &rc);
+    int w = rc.right, h = rc.bottom;
+    if (!m->dib || m->dibW != w || m->dibH != h) {
+        FreeMenuDib(m);
+        if (w > 0 && h > 0) {
+            BITMAPINFO bi{};
+            bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+            bi.bmiHeader.biWidth = w;
+            bi.bmiHeader.biHeight = -h;
+            bi.bmiHeader.biPlanes = 1;
+            bi.bmiHeader.biBitCount = 32;
+            bi.bmiHeader.biCompression = BI_RGB;
+            m->memDC = CreateCompatibleDC(hdc);
+            m->dib = CreateDIBSection(hdc, &bi, DIB_RGB_COLORS, &m->bits, nullptr, 0);
+            if (m->memDC && m->dib && m->bits) {
+                m->oldBmp = SelectObject(m->memDC, m->dib);
+                m->dibW = w;
+                m->dibH = h;
+            } else {
+                FreeMenuDib(m);
+            }
+        }
+    }
+    if (m->memDC && m->bits) {
+        const Pal& p = s->pal;
+        {
+            Gdiplus::Bitmap bmp(w, h, w * 4, PixelFormat32bppPARGB, static_cast<BYTE*>(m->bits));
+            Gdiplus::Graphics g(&bmp);
+            g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+            g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
+            g.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAliasGridFit);
+            g.Clear(Gdiplus::Color(0, 0, 0, 0));
+
+            if (m->glassOn) {
+                Gdiplus::SolidBrush tint(Col(p.crust, static_cast<BYTE>(std::max(65, s->cfg.glassStrength) * 255 / 100)));
+                g.FillRectangle(&tint, 0, 0, w, h);
+            } else {
+                Gdiplus::SolidBrush solid(Col(p.base));
+                g.FillRectangle(&solid, 0, 0, w, h);
+            }
+
+            float rad = s->Sf(10);
+            for (int i = 0; i < m->itemCount; i++) {
+                Gdiplus::RectF r = ColMenuRowRect(m, i);
+                bool locked = (i == 1);
+                bool hot = (i == m->hover) && !locked;
+                if (hot) {
+                    EdgeRoundGrad(g, r, rad, Col(p.borderGradStart), Col(p.borderGradEnd), s->Sf(2), 45.0f);
+                }
+                if (i < kColumns) {
+                    bool checked = locked || s->colVisible[i];
+                    float boxSz = s->Sf(16);
+                    Gdiplus::RectF box(r.X + s->Sf(10), r.Y + (r.Height - boxSz) / 2.0f, boxSz, boxSz);
+                    if (checked) {
+                        FillRoundGrad(g, box, s->Sf(4),
+                                      Col(locked ? p.s2 : p.borderGradStart),
+                                      Col(locked ? p.s2 : p.borderGradEnd), 45.0f);
+                        // Crisp checkmark inside the box.
+                        Gdiplus::Pen tick(Col(p.crust), s->Sf(2.0f));
+                        tick.SetStartCap(Gdiplus::LineCapRound);
+                        tick.SetEndCap(Gdiplus::LineCapRound);
+                        tick.SetLineJoin(Gdiplus::LineJoinRound);
+                        Gdiplus::PointF pts[3] = {
+                            {box.X + boxSz * 0.24f, box.Y + boxSz * 0.54f},
+                            {box.X + boxSz * 0.44f, box.Y + boxSz * 0.74f},
+                            {box.X + boxSz * 0.78f, box.Y + boxSz * 0.30f},
+                        };
+                        g.DrawLines(&tick, pts, 3);
+                    } else {
+                        EdgeRound(g, box, s->Sf(4), Col(p.s2), s->Sf(1.6f));
+                    }
+                    Gdiplus::RectF lbl(box.X + boxSz + s->Sf(10), r.Y,
+                                       r.Width - (boxSz + s->Sf(26)), r.Height);
+                    std::wstring title = ColumnTitle(s, i);
+                    if (locked) title += L" (always on)";
+                    DrawTextIn(g, title, s->fSmall.get(), lbl, Col(locked ? p.sub : p.text), A_LEFT);
+                } else {
+                    Gdiplus::RectF lbl(r.X + s->Sf(12), r.Y, r.Width - s->Sf(24), r.Height);
+                    std::wstring label = (i == kColumns) ? L"Auto-fit all columns" : L"Reset columns to default";
+                    if (hot) {
+                        DrawGradTextIn(g, label, s->fBold.get(), lbl,
+                                       Col(p.borderGradStart), Col(p.borderGradEnd), A_LEFT);
+                    } else {
+                        DrawTextIn(g, label, s->fBold.get(), lbl,
+                                   Col(i == kColumns ? p.blue : p.sub), A_LEFT);
+                    }
+                }
+            }
+
+            // Separator above Auto-fit / Reset
+            float sepY = static_cast<float>(m->pad + kColumns * m->rowH + m->sepH / 2);
+            Gdiplus::Pen sep(Col(p.s1), s->Sf(1));
+            g.DrawLine(&sep, static_cast<float>(m->pad + s->S(6)), sepY,
+                       static_cast<float>(w - m->pad - s->S(6)), sepY);
+
+            // 2px Catppuccin Mocha Blue -> Mauve gradient outer border
+            float bw = s->Sf(static_cast<float>(s->cfg.borderWidth));
+            EdgeRoundGrad(g, Gdiplus::RectF(0, 0, static_cast<float>(w), static_cast<float>(h)),
+                          s->Sf(12), Col(p.borderGradStart), Col(p.borderGradEnd), bw, 45.0f);
+            g.Flush(Gdiplus::FlushIntentionSync);
+        }
+        GdiFlush();
+        BitBlt(hdc, 0, 0, w, h, m->memDC, 0, 0, SRCCOPY);
+    }
+    EndPaint(m->hwnd, &ps);
+}
+
+static LRESULT CALLBACK ColMenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    ColMenuState* m = reinterpret_cast<ColMenuState*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+    switch (msg) {
+        case WM_NCCREATE: {
+            auto cs = reinterpret_cast<CREATESTRUCTW*>(lParam);
+            m = static_cast<ColMenuState*>(cs->lpCreateParams);
+            m->hwnd = hwnd;
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(m));
+            break;
+        }
+        case WM_CREATE:
+            if (m && m->owner) {
+                ApplyFrameLook(hwnd, m->owner->pal);
+                if (WantGlass(m->owner)) {
+                    ApplyGlass(hwnd, true);
+                    m->glassOn = true;
+                }
+            }
+            return 0;
+        case WM_ERASEBKGND:
+            return 1;
+        case WM_PAINT:
+            if (m) {
+                PaintColMenu(m);
+                return 0;
+            }
+            break;
+        case WM_MOUSEMOVE:
+            if (m) {
+                if (!m->tracking) {
+                    TRACKMOUSEEVENT tme{sizeof(tme), TME_LEAVE, hwnd, 0};
+                    m->tracking = TrackMouseEvent(&tme) != FALSE;
+                }
+                int idx = ColMenuHit(m, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+                if (idx != m->hover) {
+                    m->hover = idx;
+                    InvalidateRect(hwnd, nullptr, FALSE);
+                }
+                return 0;
+            }
+            break;
+        case WM_MOUSELEAVE:
+            if (m) {
+                m->tracking = false;
+                if (m->hover != -1) {
+                    m->hover = -1;
+                    InvalidateRect(hwnd, nullptr, FALSE);
+                }
+                return 0;
+            }
+            break;
+        case WM_SETCURSOR:
+            if (LOWORD(lParam) == HTCLIENT) {
+                SetCursor(LoadCursorW(nullptr, IDC_HAND));
+                return TRUE;
+            }
+            break;
+        case WM_LBUTTONUP:
+            if (m) {
+                int idx = ColMenuHit(m, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+                if (idx >= 0) ColMenuActivate(m, idx);
+                return 0;
+            }
+            break;
+        case WM_KEYDOWN:
+            if (m) {
+                if (wParam == VK_ESCAPE) {
+                    DestroyWindow(hwnd);
+                    return 0;
+                }
+                if (wParam == VK_DOWN || wParam == VK_UP) {
+                    int step = (wParam == VK_DOWN) ? 1 : -1;
+                    int next = m->hover < 0 ? 0 : (m->hover + step + m->itemCount) % m->itemCount;
+                    if (next == 1) next = (next + step + m->itemCount) % m->itemCount;
+                    m->hover = next;
+                    InvalidateRect(hwnd, nullptr, FALSE);
+                    return 0;
+                }
+                if (wParam == VK_RETURN || wParam == VK_SPACE) {
+                    if (m->hover >= 0) ColMenuActivate(m, m->hover);
+                    return 0;
+                }
+            }
+            break;
+        case WM_ACTIVATE:
+            if (LOWORD(wParam) == WA_INACTIVE) {
+                DestroyWindow(hwnd);
+                return 0;
+            }
+            break;
+        case WM_DESTROY:
+            if (m) {
+                if (m->owner && m->owner->colMenuHwnd == hwnd) m->owner->colMenuHwnd = nullptr;
+                if (m->glassOn) SetAccent(hwnd, 0, 0);
+                FreeMenuDib(m);
+            }
+            return 0;
+        case WM_NCDESTROY:
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+            delete m;
+            return DefWindowProcW(hwnd, msg, wParam, lParam);
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+static void OpenColumnMenu(Session* s, POINT screenPt) {
+    if (!s || !s->hwnd || s->page != Page::List) return;
+    CloseColumnMenu(s);
+    auto* m = new ColMenuState();
+    m->owner = s;
+    m->itemCount = kColumns + 2;
+    m->rowH = std::max(s->S(30), static_cast<int>(s->Fs(28)));
+    m->sepH = s->S(12);
+    m->pad = s->S(8);
+    m->winW = s->S(250);
+    m->winH = m->pad * 2 + m->itemCount * m->rowH + m->sepH;
+
+    MONITORINFO mi{sizeof(mi)};
+    HMONITOR mon = MonitorFromPoint(screenPt, MONITOR_DEFAULTTONEAREST);
+    GetMonitorInfoW(mon, &mi);
+    RECT work = mi.rcWork;
+    int x = std::clamp<int>(screenPt.x, work.left + 4, std::max<int>(work.left + 4, work.right - m->winW - 4));
+    int y = std::clamp<int>(screenPt.y, work.top + 4, std::max<int>(work.top + 4, work.bottom - m->winH - 4));
+
+    HWND hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, kColMenuClass, L"Columns",
+                                WS_POPUP, x, y, m->winW, m->winH, s->hwnd, nullptr,
+                                GetModuleHandleW(nullptr), m);
+    if (!hwnd) {
+        delete m;
+        return;
+    }
+    s->colMenuHwnd = hwnd;
+    ShowWindow(hwnd, s->noActivate ? SW_SHOWNOACTIVATE : SW_SHOW);
+    if (!s->noActivate) SetForegroundWindow(hwnd);
+    UpdateWindow(hwnd);
+}
+
+// ---- Border hover/focus fade ----
+
+static void UpdateBorderTarget(Session* s) {
+    if (!s || !s->hwnd) return;
+    float target = (s->cfg.borderAlwaysGradient || s->windowFocused || s->windowHovered) ? 1.0f : 0.0f;
+    if (std::fabs(target - s->borderFadeTo) < 0.001f && (s->borderFadeActive || std::fabs(target - s->borderBlend) < 0.001f)) {
+        return;
+    }
+    if (!s->anim.on) {
+        s->borderBlend = target;
+        s->borderFadeTo = target;
+        s->borderFadeActive = false;
+        KillTimer(s->hwnd, TIMER_BORDER_FADE);
+        InvalidateRect(s->hwnd, nullptr, FALSE);
+        return;
+    }
+    s->borderFadeFrom = s->borderBlend;
+    s->borderFadeTo = target;
+    s->borderFadeStart = GetTickCount64();
+    s->borderFadeActive = true;
+    SetTimer(s->hwnd, TIMER_BORDER_FADE, 15, nullptr);
+}
+
+static void BorderFadeTick(Session* s) {
+    if (!s || !s->borderFadeActive) {
+        if (s && s->hwnd) KillTimer(s->hwnd, TIMER_BORDER_FADE);
+        return;
+    }
+    DWORD dur = std::max<DWORD>(40, static_cast<DWORD>(150 * s->anim.scale));
+    double t = std::min(1.0, static_cast<double>(GetTickCount64() - s->borderFadeStart) / dur);
+    double e = 1.0 - std::pow(1.0 - t, 2.0);
+    s->borderBlend = static_cast<float>(s->borderFadeFrom + (s->borderFadeTo - s->borderFadeFrom) * e);
+    if (t >= 1.0) {
+        s->borderBlend = s->borderFadeTo;
+        s->borderFadeActive = false;
+        KillTimer(s->hwnd, TIMER_BORDER_FADE);
+    }
+    InvalidateRect(s->hwnd, nullptr, FALSE);
 }
 
 // ---- Motion ----
@@ -2668,6 +3436,9 @@ static void DoAction(Session* s, int id) {
             InvalidateRect(s->hwnd, nullptr, FALSE);
             break;
         }
+        case H_AUTOFIT:
+            AutoFitColumns(s);
+            break;
         case H_END:
             ChooseCandidate(s, s->sel);
             break;
@@ -2731,6 +3502,9 @@ static void OnKey(Session* s, WPARAM key) {
         case 'L':
             if (s->page == Page::List) DoAction(s, H_LIVE);
             return;
+        case 'A':
+            if (s->page == Page::List) AutoFitColumns(s);
+            return;
     }
     if (s->page != Page::List || s->candidates.empty()) return;
     int last = static_cast<int>(s->candidates.size()) - 1;
@@ -2778,17 +3552,68 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
         case WM_CREATE:
             s->dpi = GetDpiForWindow(hwnd);
             if (!s->dpi) s->dpi = 96;
+            s->cornerRadius = ReadLiveCornerRadius();
+            s->windowFocused = !s->noActivate;
+            s->borderBlend = (s->cfg.borderAlwaysGradient || s->windowFocused) ? 1.0f : 0.0f;
+            s->borderFadeTo = s->borderBlend;
             ApplyFrameLook(hwnd, s->pal);
             BuildFonts(s);
             return 0;
+
+        case WM_GETMINMAXINFO: {
+            if (!s) break;
+            auto mmi = reinterpret_cast<MINMAXINFO*>(lParam);
+            mmi->ptMinTrackSize.x = s->S(680);
+            mmi->ptMinTrackSize.y = s->S(320);
+            return 0;
+        }
 
         case WM_NCHITTEST: {
             if (!s) break;
             POINT pt{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
             ScreenToClient(hwnd, &pt);
+            RECT rc{};
+            GetClientRect(hwnd, &rc);
+            int grip = s->S(6);
+            bool left = pt.x >= 0 && pt.x < grip;
+            bool right = pt.x >= rc.right - grip && pt.x <= rc.right;
+            bool top = pt.y >= 0 && pt.y < grip;
+            bool bottom = pt.y >= rc.bottom - grip && pt.y <= rc.bottom;
+            if (top && left) return HTTOPLEFT;
+            if (top && right) return HTTOPRIGHT;
+            if (bottom && left) return HTBOTTOMLEFT;
+            if (bottom && right) return HTBOTTOMRIGHT;
+            if (left) return HTLEFT;
+            if (right) return HTRIGHT;
+            if (top) return HTTOP;
+            if (bottom) return HTBOTTOM;
             if (pt.y >= 0 && pt.y < HeaderHeight(s) && HitTest(s, pt.x, pt.y) == H_NONE) return HTCAPTION;
             return HTCLIENT;
         }
+
+        case WM_SETCURSOR: {
+            if (!s || LOWORD(lParam) != HTCLIENT) break;
+            if (s->dragCol >= 0 || (s->hover >= H_COL_DIV && s->hover < H_COL_DIV + kColumns)) {
+                SetCursor(LoadCursorW(nullptr, IDC_SIZEWE));
+                return TRUE;
+            }
+            if (s->hover != H_NONE) {
+                const Hit* h = FindHit(s, s->hover);
+                if (h && h->enabled && s->hover != H_COL) {
+                    SetCursor(LoadCursorW(nullptr, IDC_HAND));
+                    return TRUE;
+                }
+            }
+            SetCursor(LoadCursorW(nullptr, IDC_ARROW));
+            return TRUE;
+        }
+
+        case WM_ACTIVATE:
+            if (s) {
+                s->windowFocused = (LOWORD(wParam) != WA_INACTIVE);
+                UpdateBorderTarget(s);
+            }
+            return 0;
 
         case WM_ERASEBKGND:
             return 1;
@@ -2802,11 +3627,26 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
 
         case WM_MOUSEMOVE: {
             if (!s) break;
-            int id = HitTest(s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+            int mx = GET_X_LPARAM(lParam);
+            int my = GET_Y_LPARAM(lParam);
             if (!s->tracking) {
                 TRACKMOUSEEVENT tme{sizeof(tme), TME_LEAVE, hwnd, 0};
                 s->tracking = TrackMouseEvent(&tme) != FALSE;
             }
+            if (!s->windowHovered) {
+                s->windowHovered = true;
+                UpdateBorderTarget(s);
+            }
+            if (s->dragCol >= 0 && s->dragCol < kColumns) {
+                float delta = static_cast<float>(mx - s->dragStartX);
+                float scale = (static_cast<float>(s->dpi) / 96.0f) * (static_cast<float>(s->cfg.fontScale) / 100.0f);
+                float newPx = std::max(s->Fs(static_cast<float>(kColWidthMin[s->dragCol])), s->dragStartW + delta);
+                int logical = scale > 0.0f ? static_cast<int>(std::round(newPx / scale)) : kColWidthDefault[s->dragCol];
+                s->colCustomW[s->dragCol] = std::clamp(logical, kColWidthMin[s->dragCol], 900);
+                InvalidateRect(hwnd, nullptr, FALSE);
+                return 0;
+            }
+            int id = HitTest(s, mx, my);
             if (id != s->hover) {
                 s->hover = id;
                 InvalidateRect(hwnd, nullptr, FALSE);
@@ -2816,6 +3656,10 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
         case WM_MOUSELEAVE:
             if (s) {
                 s->tracking = false;
+                if (s->windowHovered) {
+                    s->windowHovered = false;
+                    UpdateBorderTarget(s);
+                }
                 if (s->hover != H_NONE) {
                     s->hover = H_NONE;
                     InvalidateRect(hwnd, nullptr, FALSE);
@@ -2826,9 +3670,25 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
         case WM_LBUTTONDOWN:
         case WM_LBUTTONDBLCLK: {
             if (!s || s->animPhase == 2) return 0;
-            int id = HitTest(s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+            CloseColumnMenu(s);
+            int mx = GET_X_LPARAM(lParam);
+            int my = GET_Y_LPARAM(lParam);
+            int id = HitTest(s, mx, my);
             const Hit* h = FindHit(s, id);
             if (!h || !h->enabled) return 0;
+            if (id >= H_COL_DIV && id < H_COL_DIV + kColumns) {
+                int col = id - H_COL_DIV;
+                if (message == WM_LBUTTONDBLCLK) {
+                    AutoFitSingleColumn(s, col);
+                    return 0;
+                }
+                s->dragCol = col;
+                s->dragStartX = mx;
+                s->dragStartW = s->colLayoutW[col];
+                SetCapture(hwnd);
+                InvalidateRect(hwnd, nullptr, FALSE);
+                return 0;
+            }
             if (id >= H_ROW) {
                 SelectRow(s, id - H_ROW);
                 if (message == WM_LBUTTONDBLCLK) ChooseCandidate(s, id - H_ROW);
@@ -2841,6 +3701,13 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
         }
         case WM_LBUTTONUP: {
             if (!s) break;
+            if (s->dragCol >= 0) {
+                s->dragCol = -1;
+                if (GetCapture() == hwnd) ReleaseCapture();
+                SaveColumnState(s);
+                InvalidateRect(hwnd, nullptr, FALSE);
+                return 0;
+            }
             int pressed = s->pressed;
             s->pressed = H_NONE;
             if (GetCapture() == hwnd) ReleaseCapture();
@@ -2852,8 +3719,29 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
             }
             return 0;
         }
+        case WM_RBUTTONUP: {
+            if (!s || s->animPhase == 2 || s->page != Page::List) break;
+            int mx = GET_X_LPARAM(lParam);
+            int my = GET_Y_LPARAM(lParam);
+            int hdrTop = HeaderHeight(s);
+            int hdrBot = hdrTop + ColumnHeaderHeight(s);
+            if (my >= hdrTop && my <= hdrBot) {
+                POINT pt{mx, my};
+                ClientToScreen(hwnd, &pt);
+                OpenColumnMenu(s, pt);
+                return 0;
+            }
+            break;
+        }
         case WM_CAPTURECHANGED:
-            if (s) s->pressed = H_NONE;
+            if (s) {
+                s->pressed = H_NONE;
+                if (s->dragCol >= 0) {
+                    s->dragCol = -1;
+                    SaveColumnState(s);
+                    InvalidateRect(hwnd, nullptr, FALSE);
+                }
+            }
             return 0;
 
         case WM_KEYDOWN:
@@ -2874,6 +3762,10 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
             }
             if (wParam == TIMER_ANIM) {
                 AnimTick(s);
+                return 0;
+            }
+            if (wParam == TIMER_BORDER_FADE) {
+                BorderFadeTick(s);
                 return 0;
             }
             break;
@@ -2925,8 +3817,10 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
         case WM_DESTROY:
             if (s) {
                 s->closing = true;
+                CloseColumnMenu(s);
                 KillTimer(hwnd, TIMER_LIVE);
                 KillTimer(hwnd, TIMER_ANIM);
+                KillTimer(hwnd, TIMER_BORDER_FADE);
                 if (s->cancelEvent) SetEvent(s->cancelEvent);
                 if (s->refreshThread) {
                     // Bounded: the worker owns its own copy of the cancel event and frees
@@ -3016,6 +3910,7 @@ static Session* NewSession(const Settings& cfg) {
     s->mode = cfg.mode;
     s->live = cfg.liveDefault;
     s->pollMs = cfg.pollMs;
+    LoadColumnState(s);
     if (cfg.rememberSort) {
         int col = Wh_GetIntValue(L"sortColumn", 3);
         s->sortCol = col >= 1 && col < kColumns ? col : 3;
@@ -3290,6 +4185,13 @@ BOOL WhTool_ModInit() {
         return FALSE;
     }
 
+    WNDCLASSEXW mwc{sizeof(mwc)};
+    mwc.lpfnWndProc = ColMenuProc;
+    mwc.hInstance = GetModuleHandleW(nullptr);
+    mwc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+    mwc.lpszClassName = kColMenuClass;
+    g_colMenuClassRegistered = RegisterClassExW(&mwc) != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS;
+
     g_hStopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     if (!g_hStopEvent) {
         Wh_Log(L"Failed to create stop event (error=%lu).", GetLastError());
@@ -3358,6 +4260,8 @@ void WhTool_ModUninit() {
     }
     // Only tear down shared drawing state when no thread can still be using it.
     if (clean) {
+        if (g_colMenuClassRegistered) UnregisterClassW(kColMenuClass, GetModuleHandleW(nullptr));
+        g_colMenuClassRegistered = false;
         if (g_windowClassRegistered) UnregisterClassW(kWindowClass, GetModuleHandleW(nullptr));
         g_windowClassRegistered = false;
         if (g_gdiplusToken) Gdiplus::GdiplusShutdown(g_gdiplusToken);
