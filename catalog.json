@@ -5,7 +5,7 @@
     {
       "id": "local@harbour",
       "name": "Harbour",
-      "tagline": "Your taskbar as rounded docks: apps, media, clock, system info, AI usage and the tray drawer.",
+      "tagline": "Arrange apps, music controls, the clock, system stats and tray icons in separate taskbar sections.",
       "accent": "#89B4FA",
       "glyph": "E90E",
       "kind": "mod",
@@ -105,7 +105,7 @@
     {
       "id": "local@tailor",
       "name": "Tailor",
-      "tagline": "Fine-tune the taskbar and Start: icon and preview sizes, click actions, hover motion, no web results in search.",
+      "tagline": "Resize taskbar icons and previews, choose what clicks do and hide web results in Start.",
       "accent": "#FAB387",
       "glyph": "E70F",
       "kind": "mod",
@@ -172,7 +172,7 @@
     {
       "id": "local@perch",
       "name": "Perch",
-      "tagline": "Choose where notifications, flyouts and the volume pill appear, and close old banners on their own.",
+      "tagline": "Choose where notifications and volume controls appear and when old banners close.",
       "accent": "#A6E3A1",
       "glyph": "E7E7",
       "kind": "mod",
@@ -221,7 +221,7 @@
     {
       "id": "local@pocket",
       "name": "Pocket",
-      "tagline": "Handy tray buttons: Logitech battery, power options, Recycle Bin, stay awake, network on or off and a speed test.",
+      "tagline": "Add tray buttons for power, network speed, the Recycle Bin and Logitech battery levels.",
       "accent": "#F5C2E7",
       "glyph": "E90F",
       "kind": "mod",
@@ -262,7 +262,7 @@
     {
       "id": "local@fader",
       "name": "Fader",
-      "tagline": "A tray volume mixer with per-app volume, scroll on the taskbar to change volume, and screen brightness.",
+      "tagline": "Adjust the volume of each app and your screen brightness from the taskbar.",
       "accent": "#CBA6F7",
       "glyph": "E767",
       "kind": "mod",
@@ -299,7 +299,7 @@
     {
       "id": "local@chime",
       "name": "Chime",
-      "tagline": "Change every Windows sound with a scheme, add typing sounds, and play a sound when an app flashes.",
+      "tagline": "Choose Windows sounds and add a sound when you type or an app flashes.",
       "accent": "#F9E2AF",
       "glyph": "EC4F",
       "kind": "mod",
@@ -329,7 +329,7 @@
     {
       "id": "local@scenery",
       "name": "Scenery",
-      "tagline": "Parallax wallpapers with snow and rain, live video, lock screen pictures and a wallpaper picker.",
+      "tagline": "Pick a wallpaper or lock screen picture. Add movement, video, snow or rain.",
       "accent": "#94E2D5",
       "glyph": "E91B",
       "kind": "mod",
@@ -352,7 +352,7 @@
     {
       "id": "local@mocha",
       "name": "Mocha",
-      "tagline": "Rounded Mocha buttons, blurred menus, your own font, rounded selection boxes and accent highlights everywhere.",
+      "tagline": "Choose fonts, button shapes, menu blur and highlight colours.",
       "accent": "#CBA6F7",
       "glyph": "E790",
       "kind": "mod",
@@ -392,7 +392,7 @@
     {
       "id": "local@masthead",
       "name": "Masthead",
-      "tagline": "One title bar look on every window: colours, caption buttons, a glass title dock and centred titles.",
+      "tagline": "Centre window titles and choose the colours, buttons and background of the title bar.",
       "accent": "#74C7EC",
       "glyph": "E8A7",
       "kind": "mod",
@@ -416,7 +416,7 @@
     {
       "id": "local@wrangler",
       "name": "Wrangler",
-      "tagline": "Move, snap, pin, switch and arrange windows, with borders, Alt+Tab, a force-quit key and close-all on Alt+F4.",
+      "tagline": "Arrange windows, pin them on top, switch with Alt+Tab and choose what Alt+F4 closes.",
       "accent": "#F38BA8",
       "glyph": "E7C4",
       "kind": "mod",
@@ -461,7 +461,7 @@
     {
       "id": "local@jelly",
       "name": "Jelly",
-      "tagline": "Windows that wobble when you drag them, animate when they open and close, and desktops that turn as a cube.",
+      "tagline": "Add movement when windows open, close or move. Turn a cube to switch desktops.",
       "accent": "#F9E2AF",
       "glyph": "E7AD",
       "kind": "mod",
@@ -487,7 +487,7 @@
     {
       "id": "local@scout",
       "name": "Scout",
-      "tagline": "A smarter File Explorer: reopen closed tabs, pinned items, tags, folder sizes, real paths and a copy queue.",
+      "tagline": "Reopen closed tabs, pin folders, tag files and queue copies in File Explorer.",
       "accent": "#A6E3A1",
       "glyph": "E8B7",
       "kind": "mod",
@@ -567,7 +567,7 @@
     {
       "id": "local@facelift",
       "name": "Facelift",
-      "tagline": "File Explorer in the Mocha look: styler themes, classic menu bar, a tidy folder tree and a modern copy window.",
+      "tagline": "Change File Explorer’s colours, folder tree, menu bar and copy window.",
       "accent": "#F2CDCD",
       "glyph": "E771",
       "kind": "mod",
@@ -606,7 +606,7 @@
     {
       "id": "local@menu-maker",
       "name": "Menu Maker",
-      "tagline": "Trim, rename and add right-click menu items, uninstall apps, copy a file's text or hash, and open menus faster.",
+      "tagline": "Add, rename or hide right-click options and uninstall apps from the menu.",
       "accent": "#FAB387",
       "glyph": "E8FD",
       "kind": "mod",
@@ -639,7 +639,7 @@
     {
       "id": "local@glide",
       "name": "Glide",
-      "tagline": "Faster File Explorer views drawn on the graphics card, with smooth scrolling and quicker submenus.",
+      "tagline": "Use your graphics card to draw File Explorer and scroll smoothly through folders.",
       "accent": "#89DCEB",
       "glyph": "E7C3",
       "kind": "mod",
@@ -659,7 +659,7 @@
     {
       "id": "local@ferret",
       "name": "Ferret",
-      "tagline": "Finds any file by name in a blink, knows every folder's size, and answers Explorer's search box from that index.",
+      "tagline": "Search by file name in File Explorer and see how much space each folder uses.",
       "accent": "#B4BEFE",
       "glyph": "E721",
       "kind": "mod",
@@ -701,7 +701,7 @@
     {
       "id": "local@pry",
       "name": "Pry",
-      "tagline": "Find what is holding a file, folder or USB drive, then let go of it, move it or delete it.",
+      "tagline": "Find which app is using a file, folder or USB drive and release it.",
       "accent": "#EBA0AC",
       "glyph": "E785",
       "kind": "mod",
@@ -730,7 +730,7 @@
     {
       "id": "local@seamless-bulk-rename",
       "name": "Recast",
-      "tagline": "Rename many files at once with a stack of rules and a live before and after list.",
+      "tagline": "Rename files together and preview each new name before you apply the changes.",
       "accent": "#CBA6F7",
       "glyph": "E8AC",
       "kind": "mod",
@@ -749,7 +749,7 @@
     {
       "id": "local@iconic",
       "name": "Iconic",
-      "tagline": "Icon themes, swaps for built-in icons, file type and project folder icons, an icon viewer, and no shortcut arrows.",
+      "tagline": "Browse icons, change the icons for folders or file types and hide shortcut arrows.",
       "accent": "#F5E0DC",
       "glyph": "ECA5",
       "kind": "mod",
@@ -789,7 +789,7 @@
     {
       "id": "local@coast",
       "name": "Coast",
-      "tagline": "Smooth scrolling in old apps and middle-click autoscroll.",
+      "tagline": "Scroll smoothly in older apps or click the middle button to scroll automatically.",
       "accent": "#94E2D5",
       "glyph": "EC8F",
       "kind": "mod",
@@ -866,7 +866,7 @@
     {
       "id": "local@comet",
       "name": "Comet",
-      "tagline": "A motion trail for the mouse pointer, sharp pointers in browsers, and a pointer that hides when idle.",
+      "tagline": "Add a pointer trail, sharpen the pointer in browsers or hide it when it’s still.",
       "accent": "#F5C2E7",
       "glyph": "E962",
       "kind": "mod",
@@ -899,7 +899,7 @@
     {
       "id": "local@keysmith",
       "name": "Keysmith",
-      "tagline": "Remap and block keys, global shortcuts, faster Backspace, lock key cards, text replace and an auto clicker.",
+      "tagline": "Change or block keys, set shortcuts and replace text as you type.",
       "accent": "#B4BEFE",
       "glyph": "E765",
       "kind": "mod",
@@ -956,7 +956,7 @@
     {
       "id": "local@stash",
       "name": "Stash",
-      "tagline": "Everything you copy, text and pictures, kept in a list you can search on Win+V.",
+      "tagline": "Press Win+V to search text and pictures you’ve copied.",
       "accent": "#89B4FA",
       "glyph": "E77F",
       "kind": "mod",
@@ -976,7 +976,7 @@
     {
       "id": "local@parrot",
       "name": "Parrot",
-      "tagline": "Press a shortcut, speak, and your words are typed where the cursor is.",
+      "tagline": "Press a shortcut and speak to type where the cursor is.",
       "accent": "#A6E3A1",
       "glyph": "E720",
       "kind": "mod",
@@ -998,7 +998,7 @@
     {
       "id": "local@snipper",
       "name": "Snipper",
-      "tagline": "Take a snip, record a GIF, copy text from an image, pick a colour or ask about what you point at.",
+      "tagline": "Capture part of the screen, record a GIF, copy text from a picture or pick a colour.",
       "accent": "#FAB387",
       "glyph": "E7A8",
       "kind": "mod",
@@ -1026,7 +1026,7 @@
     {
       "id": "local@clipper",
       "name": "Clipper",
-      "tagline": "Instant replay and screen recording on the ShadowPlay keys, with a glass overlay.",
+      "tagline": "Record your screen or save a replay using the ShadowPlay shortcuts.",
       "accent": "#F38BA8",
       "glyph": "E714",
       "kind": "mod",
@@ -1046,7 +1046,7 @@
     {
       "id": "local@loupe",
       "name": "Loupe",
-      "tagline": "Zoom in, draw on the screen and read small text under the mouse on a hotkey.",
+      "tagline": "Zoom in, draw on the screen or magnify text under the pointer.",
       "accent": "#A6E3A1",
       "glyph": "E71E",
       "kind": "mod",
@@ -1068,7 +1068,7 @@
     {
       "id": "local@pace",
       "name": "Pace",
-      "tagline": "Cap your games' frame rate and watch FPS, frame times and temperatures in an overlay, with a crosshair.",
+      "tagline": "Limit frame rates and see frame times and temperatures while you play.",
       "accent": "#FAB387",
       "glyph": "E7FC",
       "kind": "mod",
@@ -1095,7 +1095,7 @@
     {
       "id": "local@frameless",
       "name": "Frameless",
-      "tagline": "Games in a window play like fullscreen: no border, the whole screen and the low-latency display path.",
+      "tagline": "Use the whole screen for a windowed game, without its title bar or border.",
       "accent": "#89B4FA",
       "glyph": "E740",
       "kind": "mod",
@@ -1121,7 +1121,7 @@
     {
       "id": "local@butler",
       "name": "Butler",
-      "tagline": "Chores Windows should do itself: clear temp files, sync the clock, keep Bluetooth awake, count down shutdowns.",
+      "tagline": "Clear temporary files, keep the clock in sync and schedule shutdowns.",
       "accent": "#F9E2AF",
       "glyph": "E895",
       "kind": "mod",
@@ -1161,7 +1161,7 @@
     {
       "id": "local@bouncer",
       "name": "Bouncer",
-      "tagline": "Block or let through any app's internet in one click, from the tray or a shortcut.",
+      "tagline": "Allow or block an app’s internet access from the tray or with a shortcut.",
       "accent": "#F38BA8",
       "glyph": "EA18",
       "kind": "mod",
@@ -1207,7 +1207,7 @@
     {
       "id": "local@wardrobe",
       "name": "Wardrobe",
-      "tagline": "Dark looks and small fixes for your apps and browsers: Ableton, NanaZip, NVIDIA, UniGetUI, Helium and more.",
+      "tagline": "Choose a dark theme and adjust individual apps, including Ableton, NanaZip and Helium.",
       "accent": "#CBA6F7",
       "glyph": "E7F4",
       "kind": "mod",
@@ -1278,7 +1278,7 @@
     {
       "id": "local@cog",
       "name": "Cog",
-      "tagline": "Mocha glass for Windows Settings, About Windows, the share window, system consoles and the ver command.",
+      "tagline": "Change how Windows Settings, About Windows and the Share window look.",
       "accent": "#74C7EC",
       "glyph": "E713",
       "kind": "mod",
@@ -1333,7 +1333,7 @@
     {
       "id": "local@halo",
       "name": "Halo",
-      "tagline": "Press a key and type to open apps, files, sums and web searches, or open a full-screen grid of all your apps.",
+      "tagline": "Type to open an app, find a file, do a sum or search the web. Switch to a grid to browse your apps.",
       "accent": "#B4BEFE",
       "glyph": "E945",
       "kind": "mod",
@@ -1560,7 +1560,7 @@
     {
       "id": "seamless-music-player",
       "name": "Seamless Music Player",
-      "tagline": "A light music player with Soulseek and YouTube download, in the Mocha look.",
+      "tagline": "Play music and download tracks from Soulseek or YouTube.",
       "accent": "#CBA6F7",
       "glyph": "E8D6",
       "repo": "DavidHiFi/seamless-music-player",
@@ -1570,7 +1570,7 @@
     {
       "id": "seamless-download-manager",
       "name": "Seamless Download Manager",
-      "tagline": "A fast download manager with its own browser extension, in the Mocha look.",
+      "tagline": "Manage downloads from the app or send files to it from your browser.",
       "accent": "#89B4FA",
       "glyph": "E896",
       "repo": "DavidHiFi/seamless-download-manager",
@@ -1580,19 +1580,18 @@
     {
       "id": "freedictate",
       "name": "FreeDictate",
-      "tagline": "Hold Ctrl+Win, speak, let go: local speech to text with no account and no limit.",
+      "tagline": "FreeDictate has retired. Use Seamless Dictate to type by voice.",
       "accent": "#A6E3A1",
       "glyph": "EC71",
       "repo": "DavidHiFi/freedictate",
       "replacesMod": null,
-      "status": "released",
-      "pairedMod": "local@parrot",
-      "note": "Overlaps the Parrot mod (both type what you say); see open risks."
+      "status": "parked",
+      "note": "Existing installations can still open FreeDictate."
     },
     {
       "id": "etcher",
       "name": "Etcher Audio Router",
-      "tagline": "Low-delay audio routing and effects for Windows.",
+      "tagline": "Choose where sound plays and add effects.",
       "accent": "#FAB387",
       "glyph": "E7F5",
       "repo": "DavidHiFi/etcher",
@@ -1602,7 +1601,7 @@
     {
       "id": "seamless-task-manager",
       "name": "Seamless Task Manager",
-      "tagline": "A fast, light task manager in the house look.",
+      "tagline": "See which apps are running and how much memory and processing power they use.",
       "accent": "#94E2D5",
       "glyph": "E9D2",
       "repo": null,
@@ -1612,7 +1611,7 @@
     {
       "id": "seamless-deck",
       "name": "Seamless Deck",
-      "tagline": "A fast, private Stream Deck controller that runs the official profiles and plugins.",
+      "tagline": "Use Stream Deck profiles and plugins on your own PC.",
       "accent": "#F9E2AF",
       "glyph": "E8A9",
       "repo": "DavidHiFi/seamless-deck",
@@ -1622,7 +1621,7 @@
     {
       "id": "window-ring",
       "name": "Window Ring",
-      "tagline": "A smooth coloured ring around every window, with the focused one in your accent colour.",
+      "tagline": "Add a coloured border to windows and highlight the one you're using.",
       "accent": "#F5C2E7",
       "glyph": "E91F",
       "repo": "DavidHiFi/window-ring",
@@ -1634,7 +1633,7 @@
     {
       "id": "ditto-enhanced",
       "name": "Ditto Enhanced",
-      "tagline": "The Ditto clipboard manager in the Mocha look, with a frosted backdrop.",
+      "tagline": "Search your clipboard history in Ditto with a frosted background.",
       "accent": "#89DCEB",
       "glyph": "E8C8",
       "repo": "DavidHiFi/Ditto-Enhanced",
@@ -1646,7 +1645,7 @@
     {
       "id": "seamless-file-indexer",
       "name": "Seamless File Indexer",
-      "tagline": "The Rust file index engine behind Ferret, as a stand-alone program.",
+      "tagline": "Find files by name and check folder sizes without opening Ferret.",
       "accent": "#B4BEFE",
       "glyph": "E8F1",
       "repo": "DavidHiFi/seamless-file-indexer",
@@ -1658,13 +1657,13 @@
     {
       "id": "seamless-converter",
       "name": "Seamless Converter",
-      "tagline": "Convert files to another format from the right-click menu, in the Mocha look.",
+      "tagline": "Right-click files to convert them together. Pick a format and where to save the results.",
       "accent": "#EBA0AC",
       "glyph": "E8AB",
       "repo": null,
       "replacesMod": null,
       "status": "building",
-      "note": "Rust app being built to replace the File Converter program (not a mod). No repo yet."
+      "note": "Available for local testing. Some formats still need File Converter."
     }
   ],
   "stock": [
