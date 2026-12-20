@@ -2,7 +2,7 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.3.3
+// @version         2.3.5
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
@@ -21,6 +21,11 @@
 Choose Windhawk's colors, gradients, font, transparency and background blur.
 
 ![Windhawk Enhanced Styler preview](https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/media/previews/windhawk-enhanced-styler.png)
+
+## What's new in 2.3.5
+
+- Extra checks whether a slow change is still running before starting another one.
+- It now tells you when Windows still lists an app after a removal attempt.
 
 ## What's new in 2.3.3
 
@@ -270,14 +275,14 @@ The original window frame work was adapted from [Titlebar For Everyone](https://
   $name: Style the title bar
   $description: "Apply the theme to the title bar and keep the normal Windows buttons"
 - titleBarAcrylic: true
-  $name: Match the title bar to the background
-  $description: "Same colour and see-through as the background. Off gives a solid title bar"
+  $name: "Match title bar and background"
+  $description: "Use the window's colour and transparency for the title bar. Turn this off for a solid colour."
 - centerTitle: false
   $name: Centre the title
   $description: "Put the icon and window name in the middle of the title bar"
 - titleBarColor: "#403a45"
   $name: Solid title bar colour
-  $description: "Used when Match the title bar to the background is off. As #RRGGBB"
+  $description: "When the title bar has a solid colour, use a colour code such as #403A45."
 - extraTab: true
   $name: Extra tab
   $description: "On shows an Extra tab after Explore in the top bar, where you install, update and remove DavidHiFi mods and apps. Off hides it"
@@ -289,6 +294,7 @@ The original window frame work was adapted from [Titlebar For Everyone](https://
   $description: "Fade and slide menus, drop-downs, tooltips and the Extra page in and out. They stay still when Windows animations are off"
 - animationSpeed: global
   $name: Animation speed
+  $description: "Choose how fast menus, tips and the Extra page open and close when animations are on."
   $options:
   - global: Follow the global speed
   - veryQuick: Very quick
@@ -1883,15 +1889,24 @@ const WHY=c=>c===3?'The download failed. Check your internet connection, then tr
  c===6?'Another change is still running. Try again when it finishes.':
  c===7?'This is no longer in the list. Press Refresh, then try again.':
  c===8?'No installer was found in the latest release.':
- c===9?'That took too long and was stopped. Try again.':
- 'That did not finish (code '+c+'). Try again.';
+ c===9?'This mod change is taking too long. Wait for Windhawk to finish.':
+ c===10?'Windows is still removing an app. Wait for it to finish.':
+ c===11?'The Windhawk CLI is missing. Repair Windhawk to change mods.':
+ c===12?'Windows has no valid removal command for this app.':
+ c===13?'The app is still listed in Windows. Refresh to check again.':
+ c===14?'Windows is still installing an app. Wait for it to finish.':
+ c===15?'Extra could not check the status of the last change. Check Windows before trying again.':
+ c===16?'The mod change failed. Check the mod in Windhawk.':
+ c===17?'The installer failed. Check Installed apps in Windows Settings.':
+ c===18?'App removal failed. Check Installed apps in Windows Settings.':
+ 'Extra could not finish the change. Check Windows before trying again.';
 const take=r=>{
  if(typeof r.data==='string'&&r.data){try{S.data=JSON.parse(r.data);S.stamp=String(r.stamp||'');}catch(e){}}
  if(r.mods&&typeof r.mods==='object')S.mods=r.mods;
  if(Array.isArray(r.apps))S.apps=r.apps;if(Array.isArray(r.dirs))S.dirs=r.dirs;
  if(r.hours)S.hours=r.hours;
  const job=r.job||null;
- if(S.wasBusy&&!r.busy&&job&&job.id){const v=VERB[job.act]||['',''];const code=job.result|0;
+ if(S.wasBusy&&!r.busy&&job&&job.id){const v=VERB[job.act]||['',''];const code=Number.isInteger(job.result)?job.result:15;
   S.msgs[job.id]=code===0?{t:v[1]+(job.id===SELF&&job.act==='update'?' Windhawk reloads this page in a moment.':''),c:'good'}:{t:WHY(code),c:'bad'};}
  S.busy=!!r.busy;S.job=job;S.wasBusy=S.busy;
  S.refreshResult=typeof r.refreshResult==='number'?r.refreshResult:-1;
@@ -2078,9 +2093,11 @@ const render=()=>{if(!page||!S.open)return;
  body.innerHTML=h;
  if(fa){const g=body.querySelector('[data-a="'+fa[0]+'"][data-id="'+CSS.escape(fa[1]||'')+'"]')||body.querySelector('[data-a="no"]');if(g&&!g.disabled)g.focus({preventScroll:true});}};
 // ---- actions ----
-const startJob=async(op,act,id,root,key,msgId)=>{S.confirm='';S.msgs[msgId||id]={t:(VERB[act]||['Working\u2026'])[0]+' Windows may ask for permission.',c:''};render();
+const startJob=async(op,act,id,root,key,msgId)=>{if(S.busy||S.submitting)return;
+ S.submitting=true;S.confirm='';S.msgs[msgId||id]={t:(VERB[act]||['Working\u2026'])[0]+' Windows may ask for permission.',c:''};render();
  const r=await ask(op,act,id,root,key);
- if(!r){S.msgs[msgId||id]={t:'Windhawk Enhanced Styler did not answer. Try again.',c:'bad'};render();return;}
+ S.submitting=false;
+ if(!r){S.msgs[msgId||id]={t:WHY(15),c:'bad'};render();return;}
  if(!r.started){S.msgs[msgId||id]={t:r.busy?WHY(6):'That could not start. Try again.',c:'bad'};render();}};
 const goSettings=async id=>{close(false);location.hash='#/mods/'+(id.startsWith('local@')?'local/':'')+id;
  for(let i=0;i<60;i++){await new Promise(f=>setTimeout(f,100));const t=document.querySelector('[data-testid="mod-details-tab-settings"]');if(t){t.click();return;}}};
@@ -6003,7 +6020,38 @@ static constexpr wchar_t kExtraPsHead[] =
     L"try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}catch{}\n"
     L"function Get-ExtraHash($path){$sha=[Security.Cryptography.SHA256]::Create();try{$stream=[IO.File]::OpenRead($path);try{return [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','').ToLowerInvariant()}finally{$stream.Dispose()}}finally{$sha.Dispose()}}\n"
     L"$ua=@{'User-Agent'='windhawk-enhanced-styler'}\n"
-    L"$admin=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)\n";
+    L"$admin=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)\n"
+    // The job mutex protects this record. A timeout releases the mutex but leaves
+    // the child running. Check its start time too, in case Windows reused the PID.
+    L"function Get-ExtraPending {\n"
+    L" if(-not $data){return 15}\n"
+    L" $path=$data+'.pending'\n"
+    L" try{\n"
+    L"  if(-not (Test-Path -LiteralPath $path)){return 0}\n"
+    L"  $record=[IO.File]::ReadAllText($path)\n"
+    L"  if($record -notmatch '^([1-9][0-9]*),([0-9]+),(9|10|14)$'){return 15}\n"
+    L"  $number=[int]$Matches[1];$ticks=[long]$Matches[2];$busy=[int]$Matches[3]\n"
+    L"  try{$owner=Get-Process -Id $number -ErrorAction Stop}catch{if($_.FullyQualifiedErrorId -notlike 'NoProcessFoundForGivenId,*'){return 15};$owner=$null}\n"
+    L"  if($owner -and (!$ticks -or !$owner.StartTime -or $owner.StartTime.Ticks -eq $ticks)){return $busy}\n"
+    L"  [IO.File]::Delete($path);return 0\n"
+    L" }catch{return 15}\n"
+    L"}\n"
+    L"function Invoke-ExtraAction($options,$ms,$busy,$failed){\n"
+    L" $path=$data+'.pending'\n"
+    L" try{[IO.File]::WriteAllText($path,'starting')}catch{return 15}\n"
+    L" try{$child=Start-Process @options -WindowStyle Hidden -PassThru -ErrorAction Stop}catch{[IO.File]::Delete($path);return 4}\n"
+    L" try{\n"
+    L"  $ticks=0;try{if($child.StartTime){$ticks=$child.StartTime.Ticks}}catch{}\n"
+    L"  [IO.File]::WriteAllText($path,($child.Id.ToString()+','+$ticks+','+$busy))\n"
+    L"  $null=$child.Handle\n"
+    L"  if(-not $child.WaitForExit($ms)){return $busy}\n"
+    L"  $result=$child.ExitCode\n"
+    L"  [IO.File]::Delete($path)\n"
+    L"  if($null -eq $result){return 15}\n"
+    L"  if($result -ne 0){return $failed}\n"
+    L"  return 0\n"
+    L" }catch{return 15}finally{$child.Dispose()}\n"
+    L"}\n";
 
 // Downloads the catalog and the mod list (the new repo first, then the old
 // name), plus the latest release of each app, into extra-data.json.
@@ -6042,8 +6090,9 @@ static constexpr wchar_t kExtraRefreshScript[] =
 // One mod: install or update from the cached list after checking its
 // fingerprint, or turn on, turn off or remove through windhawk-cli.
 static constexpr wchar_t kExtraModScript[] =
-    L"function Run-Cli($a){try{if($admin){$p=Start-Process -FilePath $cli -ArgumentList $a -WindowStyle Hidden -PassThru -Wait}else{$p=Start-Process -FilePath $cli -ArgumentList $a -Verb RunAs -WindowStyle Hidden -PassThru -Wait}}catch{return 4};return [int]$p.ExitCode}\n"
-    L"if(-not (Test-Path -LiteralPath $cli)){$code=8;return}\n"
+    L"$code=Get-ExtraPending;if($code){return};$code=1\n"
+    L"function Run-Cli($a){$sp=@{FilePath=$cli;ArgumentList=$a};if(-not $admin){$sp.Verb='RunAs'};Invoke-ExtraAction $sp 900000 9 16}\n"
+    L"if(-not (Test-Path -LiteralPath $cli)){$code=11;return}\n"
     L"if($act -eq 'enable' -or $act -eq 'disable'){$code=Run-Cli \"mod $act $id\";return}\n"
     L"if($act -eq 'remove'){$code=Run-Cli \"mod remove $id --yes\";return}\n"
     L"try{$d=[IO.File]::ReadAllText($data)|ConvertFrom-Json}catch{$code=7;return}\n"
@@ -6064,23 +6113,22 @@ static constexpr wchar_t kExtraModScript[] =
 // One app: install or update from its latest GitHub release (sha256 checked
 // when the release has one), or run its own uninstaller quietly.
 static constexpr wchar_t kExtraAppScript[] =
+    L"$code=Get-ExtraPending;if($code){return};$code=1\n"
     L"if($act -eq 'remove'){\n"
     L" $rk=@{hkcu='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\';hklm='HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\';hklm32='HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\'}[$root]\n"
     L" if(-not $rk){$code=7;return}\n"
     L" try{$e=Get-ItemProperty -LiteralPath ($rk+$key)}catch{$code=7;return}\n"
     L" if(([string]$e.Publisher) -notmatch 'DavidHiFi'){$code=7;return}\n"
-    L" $cmd=[string]$e.QuietUninstallString;$quiet=[bool]$cmd;if(-not $cmd){$cmd=[string]$e.UninstallString};if(-not $cmd){$code=8;return}\n"
-    L" if($cmd -match '^\\s*\"([^\"]+)\"\\s*(.*)$'){$exe=$Matches[1];$rest=$Matches[2]}elseif($cmd -match '^\\s*(.+?\\.exe)(\\s+(.*))?$'){$exe=$Matches[1];$rest=[string]$Matches[3]}elseif($cmd -match '^\\s*(\\S+)\\s*(.*)$'){$exe=$Matches[1];$rest=$Matches[2]}else{$code=8;return}\n"
+    L" $cmd=[string]$e.QuietUninstallString;$quiet=[bool]$cmd;if(-not $cmd){$cmd=[string]$e.UninstallString};if(-not $cmd){$code=12;return}\n"
+    L" if($cmd -match '^\\s*\"([^\"]+)\"\\s*(.*)$'){$exe=$Matches[1];$rest=$Matches[2]}elseif($cmd -match '^\\s*(.+?\\.exe)(\\s+(.*))?$'){$exe=$Matches[1];$rest=[string]$Matches[3]}elseif($cmd -match '^\\s*(\\S+)\\s*(.*)$'){$exe=$Matches[1];$rest=$Matches[2]}else{$code=12;return}\n"
     L" $leaf=[IO.Path]::GetFileName($exe).ToLower()\n"
     L" if($leaf -like 'unins*.exe'){if(-not $quiet){$rest=($rest+' /VERYSILENT /SUPPRESSMSGBOXES /NORESTART').Trim()}}\n"
     L" elseif($leaf -eq 'msiexec.exe' -or $leaf -eq 'msiexec'){if($rest -notmatch '/q'){$rest=($rest+' /qn').Trim()}}\n"
     L" elseif($leaf -notmatch '^(powershell|pwsh)(\\.exe)?$' -and -not $quiet -and $rest -notmatch '--uninstall'){$rest=($rest+' --uninstall').Trim()}\n"
-    L" $sp=@{FilePath=$exe;WindowStyle='Hidden';PassThru=$true};if($rest){$sp.ArgumentList=$rest}\n"
+    L" $sp=@{FilePath=$exe};if($rest){$sp.ArgumentList=$rest}\n"
     L" if($root -ne 'hkcu' -and -not $admin){$sp.Verb='RunAs'}\n"
-    L" try{$p=Start-Process @sp;$null=$p.Handle}catch{$code=4;return}\n"
-    L" if(-not $p.WaitForExit(900000)){$code=9;return}\n"
-    L" $code=[int]$p.ExitCode\n"
-    L" if($code -eq 0){for($i=0;$i -lt 60 -and (Test-Path -LiteralPath ($rk+$key));$i++){Start-Sleep -Seconds 1}}\n"
+    L" $code=Invoke-ExtraAction $sp 900000 10 18\n"
+    L" if($code -eq 0){for($i=0;$i -lt 60 -and (Test-Path -LiteralPath ($rk+$key));$i++){Start-Sleep -Seconds 1};if(Test-Path -LiteralPath ($rk+$key)){$code=13}}\n"
     L" return\n"
     L"}\n"
     L"try{$d=[IO.File]::ReadAllText($data)|ConvertFrom-Json}catch{$code=7;return}\n"
@@ -6119,9 +6167,7 @@ static constexpr wchar_t kExtraAppScript[] =
     L" $fs=[IO.File]::OpenRead($f);$buf=New-Object byte[] 2097152;$n=$fs.Read($buf,0,$buf.Length);$fs.Close()\n"
     L" $inno=[Text.Encoding]::ASCII.GetString($buf,0,$n).Contains('Inno Setup')\n"
     L" $ia=if($inno){'/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-'}else{'--install'}\n"
-    L" try{$p=Start-Process -FilePath $f -ArgumentList $ia -WindowStyle Hidden -PassThru;$null=$p.Handle}catch{$code=4;return}\n"
-    L" if(-not $p.WaitForExit(1800000)){try{$p.Kill()}catch{};$code=9;return}\n"
-    L" $code=[int]$p.ExitCode\n"
+    L" $code=Invoke-ExtraAction @{FilePath=$f;ArgumentList=$ia} 1800000 14 17\n"
     L"}finally{Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue}\n";
 
 // Scripts run inside a script block so `return` ends them and the mutex
