@@ -939,10 +939,10 @@
   },
   "local@seamless-file-indexer": {
     "disabled": false,
-    "include": "windhawk.exe",
+    "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "",
-    "version": "2.0.5"
+    "version": "2.0.9"
   },
   "local@explorer-details-better-file-sizes-plus": {
     "disabled": false,
