@@ -5,11 +5,11 @@
 // ==WindhawkMod==
 // @id              seamless-launchpad
 // @name            Seamless Launchpad
-// @description     A fullscreen GPU rendered grid of all your apps in place of Start, with instant search, adjustable blur, wiggle edit mode and power buttons
-// @version         2.8.5
+// @description     Browse your apps in a grid, search by name and organise shortcuts into folders.
+// @version         2.8.8
 // @author          DavidHiFi, Rafael Mendes
 // @github          https://github.com/DavidHiFi
-// @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
+// @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
 // @include         explorer.exe
 // @architecture    x86-64
 // @compilerOptions -lgdi32 -lshell32 -lshcore -ldwmapi -ld2d1 -ldwrite -ld3d11 -ldxgi -lole32 -luuid -lcomdlg32 -luxtheme -lpropsys -lpowrprof -lwindowscodecs -lole32 -limm32 -lcomctl32
@@ -24,7 +24,7 @@
 Replaces the Start menu with a fullscreen grid of all your apps, in the style
 of the macOS Launchpad, with instant search and a blurred background.
 
-![Seamless Launchpad preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-launchpad.png)
+![Seamless Launchpad preview](https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/media/previews/seamless-launchpad.png)
 
 ## Features
 - **Fullscreen.** Fills the monitor the mouse is on, or one monitor you pick.
@@ -46,7 +46,7 @@ of the macOS Launchpad, with instant search and a blurred background.
 - **Adjustable blur.** Pick the blur type, strength, opacity and color of the
   background. The search bar, folder glass, dots and power bar use the
   Catppuccin Mocha palette.
-- **Hover that feels alive.** A hovered icon glows softly and lifts a little.
+- **Hover that feels alive.** A hovered icon lifts a little and its name brightens.
   Pick a soft glow, the crisp ring or a quiet fill, and how fast it fades.
 - **Opens like Start.** The Start button of the taskbar or the Standalone Dock
   always opens it. From the keyboard, pick the **Shortcut**: Shift + Windows
@@ -235,7 +235,7 @@ by [Rafael Mendes](https://github.com/RafaelMendes1407). MIT.
   $description: "4 to 40 (Suggested: 14). How far a glow spreads, in DIP at 100% scaling."
 - hoverStyle: aura
   $name: Hover look
-  $description: How a hovered tile or button shows. Aura lifts the icon with a soft shadow, Ring is the crisp outline, Fill is a quiet tint.
+  $description: Soft glow lights buttons and lets icons lift. Outline ring adds an edge. Quiet fill adds a tint.
   $options:
   - aura: Soft glow
   - ring: Outline ring
@@ -319,21 +319,21 @@ by [Rafael Mendes](https://github.com/RafaelMendes1407). MIT.
 - typingCaret: false
   $name: Gradient typing cursor
   $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
-- typingCaretGradient: true
+- typingCaretGradient: false
   $name: Typing cursor gradient
   $description: On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).
 - typingCaretTop: "#89B4FA"
-  $name: Typing cursor top color
-  $description: In hexadecimal, like #89B4FA.
+  $name: "Typing cursor top colour"
+  $description: "Use a colour code such as #89B4FA for blue."
 - typingCaretBottom: "#CBA6F7"
-  $name: Typing cursor bottom color
-  $description: In hexadecimal, like #CBA6F7.
+  $name: "Typing cursor bottom colour"
+  $description: "Use a colour code such as #CBA6F7 for mauve."
 - typingCaretWidth: 2
   $name: Typing cursor width
-  $description: "1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling."
+  $description: "1 to 4 pixels at 100% display scale (Suggested: 2). Sets the width of the typing cursor."
 - typingCaretGap: 3
   $name: Typing cursor gap
-  $description: "2 to 4 (Suggested: 3). The space between the typing cursor and the text, in DIP at 100% scaling. Centered boxes ignore it."
+  $description: "2 to 4 pixels at 100% display scale (Suggested: 3). Sets the gap between the cursor and the text. Centred boxes ignore this."
 - typingCaretBlink: true
   $name: Typing cursor blink
   $description: On, the typing cursor fades in and out calmly. Off, it stays solid. It stays solid when Windows animation effects are off.
@@ -938,7 +938,7 @@ void NotifyHalo() {
 // Needs <d2d1.h>, <windows.h>, <wchar.h>. Settings keys: caretGradient, caretTop, caretBottom,
 // caretWidth, caretGap, caretBlink (see RiceCaret_Load).
 struct RiceCaretCfg {
-    bool grad = true, blink = true;
+    bool grad = false, blink = true;
     UINT32 top = 0x89B4FA, bot = 0xCBA6F7;  // 0xRRGGBB
     int width = 2, gap = 3;
 };
@@ -980,12 +980,13 @@ static void RiceCaret_Load() {
     RiceCaret_ParseHex(b, c.bot);
     Wh_FreeStringSetting(t);
     Wh_FreeStringSetting(b);
+    if (!c.grad) c.top = c.bot = 0xCDD6F4;
     g_rcCfg = c;
 }
 
 static bool RiceCaret_BlinkOn() { return g_rcCfg.blink; }
 // Width of the bar and the gap, scaled (scale = 1 for DIPs, the DPI factor for pixels).
-static float RiceCaret_W(float scale = 1) { return (float)g_rcCfg.width * scale; }
+static float RiceCaret_W(float scale = 1) { return g_rcCfg.grad ? (float)g_rcCfg.width * scale : 1.0f; }
 static float RiceCaret_Gap(float scale = 1) { return (float)g_rcCfg.gap * scale; }
 // How far text and placeholder start from the caret's left edge in an empty box: bar + gap.
 static float RiceCaret_Indent(float scale = 1) { return RiceCaret_W(scale) + RiceCaret_Gap(scale); }
@@ -1003,6 +1004,12 @@ static void RiceCaret_Span(float midY, float fontPx, float lineH, float& top, fl
 static void RiceCaret_Draw(ID2D1RenderTarget* rt, float x, float top, float bottom, float scale = 1, float opacity = 1) {
     if (!rt || bottom <= top || opacity <= 0) return;
     float w = RiceCaret_W(scale);
+    if (!g_rcCfg.grad) {
+        float dx = 96.0f, dy = 96.0f;
+        rt->GetDpi(&dx, &dy);
+        w = 96.0f / std::max(1.0f, dx);
+        x = std::round(x / w) * w;
+    }
     D2D1_RECT_F r{x, top, x + w, bottom};
     auto argb = [](UINT32 rgb) { return D2D1::ColorF(rgb, 1.0f); };
     ID2D1Brush* br = nullptr;
@@ -1107,6 +1114,12 @@ void LoadSettings() {
 // Start), the desktop, or Start's pins, depending on the setting. It's read on
 // a separate thread, with the icons, and handed ready to the window.
 
+// Only the grid thread updates this, once the app list has arrived.
+struct TileHover {
+    UINT frame = 0;
+    float amount = 0;
+};
+
 struct App {
     std::wstring name;
     std::wstring target;  // shell:AppsFolder\... or a path, opened with ShellExecute.
@@ -1115,6 +1128,7 @@ struct App {
     int iconSize = 0;
     ComPtr<ID2D1Bitmap> bitmap;
     UINT generation = 0;
+    TileHover hover;
 };
 using AppList = std::vector<std::shared_ptr<App>>;
 
@@ -1808,6 +1822,7 @@ using Tiles = std::vector<Tile>;
 struct Folder {
     std::wstring name;
     Tiles apps;
+    TileHover hover;
 };
 
 [[clang::no_destroy]] Tiles g_tiles;
@@ -3090,128 +3105,37 @@ Cell CellAt(int index) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Hover glow
-//
-// A soft halo in the accent colour behind the icon of the hovered or
-// keyboard-selected tile. Blurring is expensive, so one bitmap per icon size
-// and spread is built once and reused; each tile only fades its opacity,
-// eased over ~150 ms. Built outside the frame's BeginDraw, in Render.
-
-struct GlowCache {
-    ComPtr<ID2D1Bitmap1> bitmap;
-    int size = 0;         // Device pixels the halo bitmap covers.
-    UINT generation = 0;  // g_targetGeneration it was built for.
-};
-[[clang::no_destroy]] GlowCache g_glow;
+// Tile hover
 
 void StartFrames();
 float Ease(float t);
 
-ID2D1Bitmap1* EnsureGlowBitmap(int icon, float scale) {
-    int spread = (int)std::round(g_settings.glowSize * scale);
-    int size = icon + spread * 2;
-    if (g_glow.bitmap && g_glow.size == size &&
-        g_glow.generation == g_targetGeneration) {
-        return g_glow.bitmap.Get();
-    }
-    int f = 4;  // The source renders at a quarter size; the blur smooths it.
-    int small = std::max(16, size / f);
-    D2D1_BITMAP_PROPERTIES1 props = D2D1::BitmapProperties1(
-        D2D1_BITMAP_OPTIONS_TARGET,
-        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
-                          D2D1_ALPHA_MODE_PREMULTIPLIED),
-        96, 96);
-    ComPtr<ID2D1Bitmap1> source;
-    if (FAILED(g_target->CreateBitmap(D2D1::SizeU(small, small), nullptr, 0,
-                                      props, &source))) {
-        return nullptr;
-    }
-    g_target->BeginDraw();
-    g_target->SetTarget(source.Get());
-    g_target->Clear(D2D1::ColorF(0, 0));
-    float margin = (float)spread / f;
-    // The solid rect reaches a few pixels past the icon, so the halo is at
-    // full strength right at the icon's edge instead of half.
-    float overhang = 4.0f / f;
-    D2D1_RECT_F rect = D2D1::RectF(margin - overhang, margin - overhang,
-                                   small - margin + overhang,
-                                   small - margin + overhang);
-    float radius = std::max(2.0f, icon * 0.28f / f + overhang);
-    g_brush->SetColor(Alpha(g_settings.accent, 1.0f));
-    g_target->FillRoundedRectangle(D2D1::RoundedRect(rect, radius, radius),
-                                   g_brush.Get());
-    if (FAILED(g_target->EndDraw())) {
-        return nullptr;
-    }
-    // The sigma is in small-bitmap pixels; drawn back up it blurs like
-    // 0.35 * spread device pixels would - tight enough to stay bright at the
-    // icon's edge on the dark backdrop.
-    g_glow.bitmap = BlurToBitmap(
-        source.Get(), D2D1::RectF(0, 0, (float)small, (float)small), 1,
-        0.35f * spread / f, small, small);
-    g_glow.size = size;
-    g_glow.generation = g_targetGeneration;
-    return g_glow.bitmap ? g_glow.bitmap.Get() : nullptr;
-}
+UINT g_hoverFrame;
+bool g_hoverAnimating;
 
-struct GlowFade {
-    const void* key = nullptr;  // The tile's app or folder.
-    float alpha = 0;            // 0..1, eased when drawn.
-    double last = 0;
-};
-constexpr int kGlowSlots = 4;
-[[clang::no_destroy]] GlowFade g_glowFades[kGlowSlots];
-bool g_glowAnimating;  // A fade is under way; OnFrame keeps rendering.
-
-// How long a hover takes to fade in or out, from the Hover speed setting.
 float HoverSeconds() {
     return std::clamp((float)g_settings.hoverMs, 60.0f, 400.0f) / 1000.0f;
 }
 
-// Advances the tile's fade and returns the eased alpha to draw with.
-float GlowAlpha(const void* key, bool on) {
-    GlowFade* slot = nullptr;
-    for (auto& s : g_glowFades) {
-        if (s.key == key) {
-            slot = &s;
-            break;
-        }
+// The icon owns its fade. A quick sweep cannot evict a neighbour that is
+// still settling. Skip a frame (hidden page, folder, drag) and start at rest.
+float TileHoverAlpha(const Tile& tile, bool on, float step) {
+    auto& fade = tile.folder ? tile.folder->hover : tile.app->hover;
+    if (fade.frame + 1 != g_hoverFrame) {
+        fade.amount = 0;
     }
-    if (!slot && on) {
-        for (auto& s : g_glowFades) {
-            if (!s.key) {
-                slot = &s;
-                break;
-            }
-        }
-        if (!slot) {
-            for (auto& s : g_glowFades) {
-                if (!slot || s.alpha < slot->alpha) {
-                    slot = &s;
-                }
-            }
-        }
-        slot->key = key;
-        slot->alpha = 0;
-        slot->last = Now();
+    fade.frame = g_hoverFrame;
+    float target = on ? 1.0f : 0.0f;
+    if (fade.amount == target) {
+        return target;
     }
-    if (!slot) {
-        return 0;
-    }
-    double now = Now();
-    float dt = (float)std::clamp(now - slot->last, 0.0, 0.1);
-    if (!Animate()) {
-        dt = 1.0f;
-    }
-    slot->last = now;
-    slot->alpha = std::clamp(slot->alpha + (on ? dt : -dt) / HoverSeconds(), 0.0f, 1.0f);
-    if (slot->alpha > 0 && slot->alpha < 1) {
-        g_glowAnimating = true;
+    fade.amount = on ? std::min(1.0f, fade.amount + step)
+                     : std::max(0.0f, fade.amount - step);
+    if (fade.amount != target) {
+        g_hoverAnimating = true;
         StartFrames();
-    } else if (!on) {
-        slot->key = nullptr;  // Faded out: freed for the next tile.
     }
-    return Ease(slot->alpha);
+    return Ease(fade.amount);
 }
 
 bool InRect(const D2D1_RECT_F& r, float x, float y) {
@@ -3802,7 +3726,7 @@ void DrawPowerBar() {
 // pair so characters outside the basic plane stay whole.
 
 void QueryChanged();
-void Render();
+void Render(float hoverStep = -1.0f);
 
 // The field the editor works on: the search box, or a folder's name while
 // its folder is open.
@@ -3958,7 +3882,8 @@ void RedoEdit() {
 
 bool CaretVisible() {
     UINT blink = GetCaretBlinkTime();
-    if (!blink || blink > 5000) {
+    if (blink == INFINITE || !RiceCaret_BlinkOn()) return true;
+    if (!blink) {
         blink = 530;  // The Windows default.
     }
     return (GetTickCount64() - g_caretTick) / blink % 2 == 0;
@@ -4360,30 +4285,7 @@ void CaptureTileMotion() {
     StartFrames();
 }
 
-// The hover of one app icon: a soft dark shadow under a lifted icon, never a
-// light ring. The icon itself grows (see DrawTile), so the hover reads as the
-// tile rising off the grid.
-void DrawTileAura(const D2D1_RECT_F& icon, float alpha) {
-    if (alpha <= 0.001f) {
-        return;
-    }
-    float s = g_layout.scale;
-    float radius = (icon.right - icon.left) * 0.22f;
-    int layers = 5;
-    float spread = 10 * s, step = spread / layers;
-    for (int i = layers; i >= 1; --i) {
-        float t = (float)i / layers;  // 0 near the icon, 1 at the edge.
-        float off = spread * t;
-        auto r = D2D1::RectF(icon.left - off, icon.top - off + 3 * s,
-                            icon.right + off, icon.bottom + off + 3 * s);
-        g_brush->SetColor(D2D1::ColorF(0x000000, alpha * 0.20f * (1 - t) * (1 - t)));
-        g_target->DrawRoundedRectangle(
-            D2D1::RoundedRect(r, radius + off, radius + off), g_brush.Get(),
-            1.0f + step * 2.0f);
-    }
-}
-
-void DrawTile(const Tile& tile, const Cell& c, int i, bool live) {
+void DrawTile(const Tile& tile, const Cell& c, int i, bool live, float hoverStep) {
     if (IsDragged(tile)) {
         return;  // Its place stays empty; the icon follows the pointer.
     }
@@ -4405,18 +4307,11 @@ void DrawTile(const Tile& tile, const Cell& c, int i, bool live) {
     }
     float hover = 0;
     if (live) {
-        const void* key = tile.folder ? (const void*)tile.folder.get()
-                                      : (const void*)tile.app.get();
-        hover = GlowAlpha(key, i == g_selected || i == g_hover);
-        if (hover > 0.001f) {
-            if (g_settings.hoverStyle == HoverStyle::Aura) {
-                DrawTileAura(c.icon, hover);
-            } else {
-                // Ring keeps the old outline; Fill tints the tile's own box.
-                auto box = c.highlight;
-                box.bottom = std::max(box.bottom, c.label.bottom + 6 * s);
-                DrawHoverBox(box, 7 * s, hover);
-            }
+        hover = TileHoverAlpha(tile, i == g_selected || i == g_hover, hoverStep);
+        if (hover > 0.001f && g_settings.hoverStyle != HoverStyle::Aura) {
+            auto box = c.highlight;
+            box.bottom = std::max(box.bottom, c.label.bottom + 6 * s);
+            DrawHoverBox(box, 7 * s, hover);
         }
     }
     if (live && i == g_drag.target) {
@@ -4428,7 +4323,8 @@ void DrawTile(const Tile& tile, const Cell& c, int i, bool live) {
     // A hovered icon lifts: it grows a little around its own middle.
     D2D1_RECT_F icon = c.icon;
     if (hover > 0.001f && g_settings.hoverLift) {
-        float grow = (icon.right - icon.left) * 0.045f * hover;
+        // Leave space above the label even at the largest icon size.
+        float grow = std::min((icon.right - icon.left) * 0.045f, 6 * s) * hover;
         icon = D2D1::RectF(icon.left - grow, icon.top - grow,
                           icon.right + grow, icon.bottom + grow);
     }
@@ -4457,7 +4353,7 @@ void DrawTile(const Tile& tile, const Cell& c, int i, bool live) {
     }
 }
 
-void DrawFolder() {
+void DrawFolder(float hoverStep) {
     if (!g_openFolder) {
         return;
     }
@@ -4494,7 +4390,9 @@ void DrawFolder() {
     int last = std::min((int)apps.size(),
                         (g_folderRow + F.visibleRows) * F.columns);
     for (int i = first; i < last; i++) {
-        DrawTile(apps[i], AnimatedCell(apps[i], FolderCellAt(i)), i, true);
+        // A closing folder must not highlight the same index as the grid behind it.
+        DrawTile(apps[i], AnimatedCell(apps[i], FolderCellAt(i)), i,
+                 g_openFolder != g_closingFolder, hoverStep);
     }
     g_target->PopAxisAlignedClip();
 }
@@ -4509,7 +4407,7 @@ void DrawDragged() {
     DrawTileIcon(g_drag.tile, D2D1::RectF(x, y, x + size, y + size), 0.92f);
 }
 
-void DrawGrid() {
+void DrawGrid(float hoverStep) {
     const Layout& L = g_layout;
     float s = L.scale;
     if (!g_appsLoaded && g_apps.empty()) {
@@ -4541,7 +4439,8 @@ void DrawGrid() {
         last = std::min((int)g_visible.size(), (lastRow + 1) * L.columns);
     }
     for (int i = first; i < last; i++) {
-        DrawTile(g_visible[i], AnimatedCell(g_visible[i], CellAt(i)), i, !g_openFolder);
+        DrawTile(g_visible[i], AnimatedCell(g_visible[i], CellAt(i)), i,
+                 !g_openFolder, hoverStep);
     }
     g_target->PopAxisAlignedClip();
 
@@ -4582,7 +4481,7 @@ void DrawGrid() {
     }
 }
 
-void Render() {
+void Render(float hoverStep) {
     if (!g_shown || !EnsureTarget()) {
         return;
     }
@@ -4617,7 +4516,11 @@ void Render() {
     DrawSearchBox();
     DrawMenuButton();
     DrawClearButton();
-    DrawGrid();
+    // Input and caret redraws never charge idle time to a new transition.
+    // Only the frame timer advances it. Reduced motion still lands immediately.
+    ++g_hoverFrame;
+    if (hoverStep < 0) hoverStep = Animate() ? 0.0f : 1.0f;
+    DrawGrid(hoverStep);
     DrawPowerBar();
     // A closing folder keeps drawing until its fade ends.
     std::shared_ptr<Folder> realOpen = g_openFolder;
@@ -4668,7 +4571,7 @@ void Render() {
         DrawPanelBlur(dev, 24 * L.scale * m._11);
         g_target->SetTransform(m);
     }
-    DrawFolder();
+    DrawFolder(hoverStep);
     if (folderLayer) {
         g_target->PopLayer();
     }
@@ -4715,6 +4618,7 @@ void HideNow() {
     ShowWindow(wnd, SW_HIDE);
     ShowWindow(g_backdrop, SW_HIDE);
     g_shown = false;
+    ++g_hoverFrame;  // Invalidate the final visible frame before the next open.
     g_closing = false;
     g_appear = 0;
     g_backdropImage = {};
@@ -4848,10 +4752,10 @@ void OnFrame() {
         HideNow();
         animating = false;
     } else {
-        g_glowAnimating = false;
+        g_hoverAnimating = false;
         g_tileMotionAnimating = false;
-        Render();
-        animating |= g_glowAnimating || g_tileMotionAnimating;
+        Render(dt / HoverSeconds());
+        animating |= g_hoverAnimating || g_tileMotionAnimating;
     }
     if (!animating) {
         KillTimer(g_wnd, kTimerFrame);
@@ -4938,7 +4842,8 @@ void Open() {
     Render();
     ShowWindow(g_wnd, SW_SHOW);
     UINT blink = GetCaretBlinkTime();
-    SetTimer(g_wnd, kTimerCaret, blink ? blink : 530, nullptr);
+    if (blink != INFINITE && RiceCaret_BlinkOn()) SetTimer(g_wnd, kTimerCaret, blink ? blink : 530, nullptr);
+    else KillTimer(g_wnd, kTimerCaret);
     ForceForeground(g_wnd);
     PlaceWindows();
     StartFrames();
@@ -5158,8 +5063,8 @@ struct SetMenuSession {
 // The typing caret every engine edit box draws (gradient bar, calm blink, gap to the text).
 // One source: rice-caret-win32.h.txt. Settings: the "Typing cursor" rows.
 struct SetCaretOpts {
-    bool on = true;             // false: leave the system caret alone
-    bool gradient = true;       // false: solid `top`
+    bool on = false;            // false: leave the system caret alone
+    bool gradient = false;      // false: solid `top`
     COLORREF top = RGB(0x89, 0xB4, 0xFA);
     COLORREF bottom = RGB(0xCB, 0xA6, 0xF7);
     int width = 2;              // DIPs, 1 to 4
@@ -5238,7 +5143,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Color, L"accentColor", L"Accent color", L"In hexadecimal, like #89B4FA. Tints the glows and highlights.", L"#89B4FA", {}, 0, 100, 2, L"Appearance"},
 {K::Number, L"glowStrength", L"Glow strength", L"0 to 100 (Suggested: 60). How strongly hovered buttons glow.", L"60", {}, 0, 100, 2, L"Appearance"},
 {K::Number, L"glowSize", L"Glow size", L"4 to 40 (Suggested: 14). How far a glow spreads, in DIP at 100% scaling.", L"14", {}, 4, 40, 2, L"Appearance"},
-{K::Choice, L"hoverStyle", L"Hover look", L"How a hovered tile or button shows. Aura lifts the icon with a soft shadow, Ring is the crisp outline, Fill is a quiet tint.", L"aura", {{L"aura", L"Soft glow"}, {L"ring", L"Outline ring"}, {L"fill", L"Quiet fill"}}, 0, 100, 2, L"Appearance"},
+{K::Choice, L"hoverStyle", L"Hover look", L"Soft glow lights buttons and lets icons lift. Outline ring adds an edge. Quiet fill adds a tint.", L"aura", {{L"aura", L"Soft glow"}, {L"ring", L"Outline ring"}, {L"fill", L"Quiet fill"}}, 0, 100, 2, L"Appearance"},
 {K::Check, L"hoverLift", L"Lift on hover", L"On, a hovered icon grows a little and its name brightens.", L"1", {}, 0, 100, 2, L"Appearance"},
 {K::Number, L"hoverSpeed", L"Hover speed", L"60 to 400 (Suggested: 150). Milliseconds for a hover to fade in or out.", L"150", {}, 60, 400, 2, L"Appearance"},
 {K::Number, L"chromeOpacity", L"Search bar and dock opacity (%)", L"0 to 100 (Suggested: 90). How solid the search bar and the power dock are.", L"90", {}, 0, 100, 2, L"Appearance"},
@@ -5314,9 +5219,9 @@ constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Seamless Autoscrol
 constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetDittoUrl = L"https://windhawk.net/mods/fullscreen-start";
-constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
+constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davidhifi-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Launchpad%5D%20";
+    L"https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new?title=%5BSeamless%20Launchpad%5D%20";
 constexpr PCWSTR kSetTitle = L"Seamless Launchpad";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
@@ -5361,7 +5266,7 @@ struct SetWindow {
     bool nativeTitle = false;  // Windows draws the title bar and its buttons.
     bool glass = false;        // Acrylic behind the window; the page is drawn see-through.
     ULONGLONG lastTick = 0;
-    int page = 0, recording = -1, editing = -1, focus = -1, openSel = -1;
+    int page = 0, recording = -1, editing = -1, focus = -1000, openSel = -1;
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first option shown when the dropdown scrolls.
@@ -6416,7 +6321,7 @@ static void Set_AddCaretFields(SetWindow& w) {
     struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
     static const Row rows[] = {
         {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"0", 0, 100},
-        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"1", 0, 100},
+        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"0", 0, 100},
         {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
         {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
         {SetField::Number, L"typingCaretWidth", L"Typing cursor width", L"1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling.", L"2", 1, 4},
@@ -6887,7 +6792,7 @@ static void Set_BuildPage(SetWindow& w) {
         add(SetItem::Link, 56, L"Based on Fullscreen Start by Rafael Mendes", L"The original Windhawk mod", kSetDittoUrl);
         add(SetItem::Link, 56, L"Windhawk", L"The mod platform every Seamless mod runs on", L"https://windhawk.net");
         group(L"Project");
-        add(SetItem::Link, 56, L"Project page on GitHub", L"github.com/DavidHiFi/davids-windhawk-mods", kSetRepoUrl);
+        add(SetItem::Link, 56, L"Project page on GitHub", L"github.com/DavidHiFi/davidhifi-windhawk-mods", kSetRepoUrl);
         add(SetItem::Link, 56, L"Report a problem", L"Opens a new issue on GitHub, with the mod's name filled in", kSetBugUrl);
     }
     w.contentH = y + Set_FootClear();
@@ -7458,7 +7363,7 @@ static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
             using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
             if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
                 WCHAR url[200];
-                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/feed.json?t=%llu",
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/feed.json?t=%llu",
                            Set_UpdNowSec());
                 std::wstring part = file + L".part";
                 std::vector<std::pair<std::wstring, std::wstring>> probe;
@@ -7757,15 +7662,19 @@ static void Set_AddUpdateItems(SetWindow& w) {
 // again after every keystroke or move, and solid when motion is off.
 // True unless "Gradient typing cursor" is on: the box then draws the ordinary Windows cursor.
 static bool Set_PlainCaret(const SetWindow& w) {
-    for (const auto& f : w.fields)
-        if (Set_KeyEnds(f.key, L"typingCaret")) return f.cur.empty() || f.cur == L"0";
-    return true;
+    bool custom = false, gradient = false;
+    for (const auto& f : w.fields) {
+        if (Set_KeyEnds(f.key, L"typingCaret")) custom = f.cur == L"1";
+        else if (Set_KeyEnds(f.key, L"typingCaretGradient")) gradient = f.cur == L"1";
+    }
+    return !custom || !gradient;
 }
 
 static float Set_CaretAlpha(const SetWindow& w) {
     if (Set_PlainCaret(w)) {  // On, off, at the speed set in Windows; solid when blinking is off there.
-        const UINT ms = GetCaretBlinkTime();
-        return !ms || ms == INFINITE || (GetTickCount64() - w.editTick) / ms % 2 == 0 ? 1.0f : 0.0f;
+        UINT ms = GetCaretBlinkTime();
+        if (!ms) ms = 530;
+        return ms == INFINITE || (GetTickCount64() - w.editTick) / ms % 2 == 0 ? 1.0f : 0.0f;
     }
     if (!Set_Anim(w)) return 1;
     float t = std::fmod((float)(GetTickCount64() - w.editTick), kSetCaretBlink) / kSetCaretBlink;
@@ -9430,7 +9339,7 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
         return RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
     };
     o.on = on(L"typingCaret", false);
-    o.gradient = on(L"typingCaretGradient", true);
+    o.gradient = on(L"typingCaretGradient", false);
     o.top = col(L"typingCaretTop", o.top);
     o.bottom = col(L"typingCaretBottom", o.bottom);
     o.width = num(L"typingCaretWidth", 2, 1, 4);
@@ -9443,7 +9352,7 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
 // Gives the field edit box the caret. Called from Set_BeginEdit; the box is destroyed with its state.
 static void Set_CaretOnEdit(SetWindow& w) {
     SetCaretOpts o = Set_CaretOptsOf(w);
-    Set_CaretAttach(w.edit, &o);
+    if (o.on) Set_CaretAttach(w.edit, &o);
 }
 
 static LRESULT CALLBACK Set_EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR) {
@@ -9576,7 +9485,7 @@ static void Set_GoPage(SetWindow& w, int page) {
     w.page = page;
     if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
-    w.focus = -1;
+    w.focus = -1000;  // No control selected. Reset uses -1.
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
     Set_BuildAndClamp(w);
 }
