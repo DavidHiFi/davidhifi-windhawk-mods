@@ -207,10 +207,17 @@ foreach ($id in $installedIds) {
 }
 $settings | ConvertTo-Json -Depth 10 | Set-Content (Join-Path $repo 'settings\mods-settings.json')
 
+function Write-PublicProfile([string]$Path) {
+    $profileData = [IO.File]::ReadAllText($Path) | ConvertFrom-Json
+    if ($profileData.PSObject.Properties['id']) {
+        $profileData.id = [guid]::Empty.ToString('B')
+    }
+    $profileData | ConvertTo-Json -Depth 32 | Set-Content -LiteralPath (Join-Path $repo 'settings\windhawk-userprofile.json') -Encoding UTF8
+}
 if ($export) {
     Copy-Item -LiteralPath (Join-Path $export 'windhawk-app-settings.reg') (Join-Path $repo 'settings\windhawk-app-settings.reg') -Force
     Copy-Item -LiteralPath (Join-Path $export 'windhawk-engine-settings.reg') (Join-Path $repo 'settings\windhawk-engine-settings.reg') -Force
-    Copy-Item -LiteralPath (Join-Path $export 'windhawk-userprofile.json') (Join-Path $repo 'settings\windhawk-userprofile.json') -Force
+    Write-PublicProfile (Join-Path $export 'windhawk-userprofile.json')
     $lsFile = Join-Path $repo 'settings\quota-mod-localstorage.json'
     $ls = [ordered]@{}
     foreach ($id in 'taskbar-ai-quota', 'local@taskbar-ai-quota-opencode') {
@@ -220,7 +227,7 @@ if ($export) {
 } else {
     & reg.exe export 'HKLM\SOFTWARE\Windhawk\Settings' (Join-Path $repo 'settings\windhawk-app-settings.reg') /y | Out-Null
     & reg.exe export 'HKLM\SOFTWARE\Windhawk\Engine\Settings' (Join-Path $repo 'settings\windhawk-engine-settings.reg') /y | Out-Null
-    Copy-Item 'C:\ProgramData\Windhawk\userprofile.json' (Join-Path $repo 'settings\windhawk-userprofile.json') -Force
+    Write-PublicProfile 'C:\ProgramData\Windhawk\userprofile.json'
     $ls = [ordered]@{}
     foreach ($id in 'taskbar-ai-quota', 'local@taskbar-ai-quota-opencode') {
         $v = Get-ItemProperty "HKLM:\SOFTWARE\Windhawk\Engine\ModsWritable\$id\LocalStorage" -ErrorAction SilentlyContinue
@@ -347,8 +354,15 @@ Set-Content (Join-Path $repo 'mods\catalog\README.md') ($lines -join "`n")
 # Credentials, personal data and profile paths never reach the public repo. The publisher that also writes
 # presets/ and the mods feed (scripts\publish-mods.py next to this repo) scrubs the settings files.
 $publisher = Join-Path (Split-Path $repo -Parent) 'scripts\publish-mods.py'
-if (Test-Path -LiteralPath $publisher) { & python $publisher --scrub-settings }
-else { Write-Warning 'publish-mods.py not found: check settings\*.json for keys, tokens and locations before committing' }
+if (Test-Path -LiteralPath $publisher) {
+    & python $publisher --scrub-settings
+    if ($LASTEXITCODE) { throw 'Could not remove private settings. Keep the export local.' }
+} else { Write-Warning 'Automatic removal is unavailable. Check the export for private settings.' }
+Push-Location -LiteralPath $repo
+try {
+    & python -B 'tools\check-exports.py'
+    if ($LASTEXITCODE) { throw 'Review the listed files before publishing.' }
+} finally { Pop-Location }
 
 # --- sanity ---
 $catalogFiles = Get-ChildItem (Join-Path $repo 'mods\catalog') -File -Filter '*.wh.cpp'

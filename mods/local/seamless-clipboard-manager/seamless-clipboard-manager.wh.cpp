@@ -5540,8 +5540,7 @@ std::vector<ClipRow>& Samples() {
     add(104, ClipKind::Text, L"https://github.com/DavidHiFi/davids-windhawk-mods/pulls?q=is%3Aopen+clipboard");
     add(105, ClipKind::Image, L"CF_DIB");
     add(106, ClipKind::Files,
-        L"C:\\Users\\localuser\\Pictures\\wallpaper-mocha.png\nC:\\Users\\localuser\\Documents\\notes.txt\n"
-        L"D:\\Projects\\clipboard\\report-final.pdf");
+        L"C:\\Users\\Public\\Documents\\Notes.txt\nC:\\Users\\Public\\Pictures\\Photo.png\nC:\\Users\\Public\\Music\\Song.mp3");
     add(107, ClipKind::Group, L"Snippets");
     add(108, ClipKind::Text, L"Home address\n221B Baker Street\nLondon NW1 6XE").neverDelete = true;
     add(109, ClipKind::Text,
