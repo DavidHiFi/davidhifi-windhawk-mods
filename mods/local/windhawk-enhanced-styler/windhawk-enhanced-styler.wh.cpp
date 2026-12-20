@@ -2,7 +2,7 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.3.5
+// @version         2.3.6
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
@@ -21,6 +21,12 @@
 Choose Windhawk's colors, gradients, font, transparency and background blur.
 
 ![Windhawk Enhanced Styler preview](https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/media/previews/windhawk-enhanced-styler.png)
+
+## What's new in 2.3.6
+
+- If a check fails, Extra keeps your last list and tells you when it was saved.
+- You can open Seamless Converter from Apps if it's already installed.
+- Existing FreeDictate users can still open it. For new installations, use Seamless Dictate.
 
 ## What's new in 2.3.5
 
@@ -1946,7 +1952,7 @@ const model=()=>{
  if(cat&&Array.isArray(cat.apps))cat.apps.forEach(a=>{if(!a||typeof a.id!=='string')return;
   const e=S.apps.find(x=>norm(x.name)===norm(a.name)||norm(x.name)===norm(a.id))||null;
   const dir=e?null:S.dirs.find(n=>norm(n)===norm(a.name)||norm(n)===norm(a.id))||null;
-  const release=d.releases&&d.releases[a.id];
+  const release=String(a.status||'').toLowerCase()!=='parked'&&d.releases&&d.releases[a.id];
   const assets=release&&Array.isArray(release.assets)?release.assets.filter(x=>x&&/^https:\/\/github\.com\/DavidHiFi\//i.test(x.url)):[];
   const installers=assets.filter(x=>/^[A-Za-z0-9._ +-]+\.exe$/i.test(x.name));
   const pick=installers.find(x=>a.asset&&x.name.toLowerCase()===String(a.asset).toLowerCase())||
@@ -2045,7 +2051,7 @@ const render=()=>{if(!page||!S.open)return;
   body.innerHTML=S.refreshing||S.refreshResult<0?'<div class="wx-grid" aria-busy="true">'+'<div class="wx-skel"></div>'.repeat(6)+'</div>':
    '<div class="wx-note bad"><span>The list of mods could not be downloaded. Check your internet connection, then try again.</span>'+B('Try again','refresh','',true)+'</div>';return;}
  if(d.releaseLimited&&!failed&&!S.refreshing){
-  when.textContent+=' · GitHub limited app checks. Saved versions are shown where available.';
+  when.textContent+=' · Some app checks failed. Showing saved versions where available.';
   when.classList.add('bad');
  }
  const m=model();
@@ -5974,20 +5980,35 @@ static std::wstring ExtraProgramsDir() {
     return std::wstring(buf, n) + L"\\Programs";
 }
 
-// Folder names under %LOCALAPPDATA%\Programs, for apps with no uninstall entry.
+// Converter has a fixed per-user location and no uninstall entry.
+static std::wstring ExtraConverterExe() {
+    wchar_t buf[MAX_PATH];
+    DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", buf, ARRAYSIZE(buf));
+    if (!n || n >= ARRAYSIZE(buf)) return L"";
+    auto path = std::wstring(buf, n) + L"\\Seamless\\Converter\\seamless-converter.exe";
+    DWORD attr = GetFileAttributesW(path.c_str());
+    if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY)) return L"";
+    return path;
+}
+
+// Installed apps without an uninstall entry.
 static std::string ExtraDirsJson() {
     std::string json = "[";
+    bool first = true;
+    if (!ExtraConverterExe().empty()) {
+        json += "\"seamless-converter\"";
+        first = false;
+    }
     std::wstring base = ExtraProgramsDir();
-    if (base.empty()) return "[]";
+    if (base.empty()) return json + "]";
     WIN32_FIND_DATAW data;
     HANDLE find = FindFirstFileW((base + L"\\*").c_str(), &data);
-    if (find == INVALID_HANDLE_VALUE) return "[]";
-    bool first = true;
+    if (find == INVALID_HANDLE_VALUE) return json + "]";
     int count = 0;
     do {
         if (!(data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || data.cFileName[0] == L'.') continue;
         std::string name = ExtraUtf8(data.cFileName);
-        if (!ExtraFieldOk(name)) continue;
+        if (!ExtraFieldOk(name) || name == "seamless-converter") continue;
         if (!first) json += ",";
         first = false;
         json += "\"" + name + "\"";
@@ -6053,33 +6074,31 @@ static constexpr wchar_t kExtraPsHead[] =
     L" }catch{return 15}finally{$child.Dispose()}\n"
     L"}\n";
 
-// Downloads the catalog and the mod list (the new repo first, then the old
-// name), plus the latest release of each app, into extra-data.json.
+// Keep the previous list and its date if either download fails.
 static constexpr wchar_t kExtraRefreshScript[] =
     L"function Get-J($u){try{$r=Invoke-WebRequest -UseBasicParsing -Uri $u -Headers $ua -TimeoutSec 30;$t=$r.Content;if($t -is [byte[]]){$t=[Text.Encoding]::UTF8.GetString($t)};@{s=200;v=($t|ConvertFrom-Json)}}catch{$c=0;try{$c=[int]$_.Exception.Response.StatusCode}catch{};@{s=$c;v=$null}}}\n"
     L"$old=$null;try{if(Test-Path -LiteralPath $out){$old=[IO.File]::ReadAllText($out)|ConvertFrom-Json}}catch{}\n"
-    L"$bases='DavidHiFi/davidhifi-windhawk-mods','DavidHiFi/seamless-workshop'\n"
-    L"$cat=$null;$feed=$null;$catLost=$true;$feedLost=$true\n"
-    L"foreach($b in $bases){\n"
-    L" if(-not $cat){$r=Get-J \"https://raw.githubusercontent.com/$b/main/catalog.json\";if($r.s -eq 200 -and $r.v -and ($r.v.mods -or $r.v.apps)){$cat=$r.v}elseif($r.s -ne 404){$catLost=$false}}\n"
-    L" if(-not $feed){$r=Get-J \"https://raw.githubusercontent.com/$b/main/feed.json\";if($r.s -eq 200 -and $r.v -and $r.v.mods){$feed=$r.v}elseif($r.s -ne 404){$feedLost=$false}}\n"
-    L"}\n"
-    L"if(-not $cat -and -not $catLost -and $old -and $old.catalog){$cat=$old.catalog}\n"
+    L"$b='DavidHiFi/davidhifi-windhawk-mods'\n"
+    L"$r=Get-J \"https://raw.githubusercontent.com/$b/main/catalog.json\"\n"
+    L"if($r.s -ne 200 -or -not $r.v.mods -or -not $r.v.apps){$code=3;return}\n"
+    L"$cat=$r.v\n"
+    L"$r=Get-J \"https://raw.githubusercontent.com/$b/main/feed.json\"\n"
+    L"if($r.s -ne 200 -or -not $r.v.mods){$code=3;return}\n"
+    L"$feed=$r.v\n"
     L"$fm=$null\n"
     L"if($feed){$fm=@(@($feed.mods)|Where-Object{$_ -and $_.id}|ForEach-Object{$d=[string]$_.description;if($d.Length -gt 300){$d=$d.Substring(0,297)+'...'}\n"
     L" $e=$true;if($_.preset -and $null -ne $_.preset.enabled){$e=[bool]$_.preset.enabled}\n"
     L" [ordered]@{id=[string]$_.id;name=[string]$_.name;version=[string]$_.version;description=$d;url=[string]$_.url;sha256=([string]$_.sha256).ToLower();category=[string]$_.category;enabled=$e}})}\n"
-    L"elseif($old -and $old.feed -and -not $feedLost){$fm=@($old.feed.mods)}\n"
-    L"if($null -eq $fm -and -not $cat){$code=3;return}\n"
-    L"if($null -eq $fm){$fm=@()}\n"
+    L"if(-not $fm -or $fm.Count -ne @($feed.mods).Count){$code=3;return}\n"
     L"$rel=[ordered]@{};$limited=$false\n"
     L"if($old -and $old.releases){foreach($p in $old.releases.PSObject.Properties){$rel[$p.Name]=$p.Value}}\n"
     L"if($cat -and $cat.apps){foreach($a in @($cat.apps)){\n"
     L" $st=([string]$a.status).ToLower();$rp=[string]$a.repo;$id=[string]$a.id\n"
-    L" if(-not $id -or $st -eq 'planned' -or $st -eq 'parked' -or $rp -notmatch '^DavidHiFi/[A-Za-z0-9._-]+$'){continue}\n"
+    L" if($id -and $st -eq 'parked'){$rel.Remove($id);continue}\n"
+    L" if(-not $id -or $st -eq 'planned' -or $rp -notmatch '^DavidHiFi/[A-Za-z0-9._-]+$'){continue}\n"
     L" $r=Get-J \"https://api.github.com/repos/$rp/releases/latest\"\n"
     L" if($r.s -eq 200 -and $r.v){$v=$r.v;$rel[$id]=[ordered]@{tag=[string]$v.tag_name;version=(([string]$v.tag_name) -replace '^[vV]','');assets=@(@($v.assets)|Where-Object{$_}|ForEach-Object{[ordered]@{name=[string]$_.name;url=[string]$_.browser_download_url;size=[long]$_.size;digest=[string]$_.digest}})}}\n"
-    L" elseif($r.s -eq 404){$rel[$id]=@{none=$true}}elseif($r.s -eq 403 -or $r.s -eq 429){$limited=$true;break}\n"
+    L" elseif($r.s -eq 404){$rel[$id]=@{none=$true}}elseif($r.s -eq 403 -or $r.s -eq 429){$limited=$true;break}else{$limited=$true}\n"
     L"}}\n"
     L"$o=[ordered]@{fetched=[long]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds());catalog=$cat;feed=@{mods=$fm};releases=$rel;releaseLimited=$limited}\n"
     L"$j=ConvertTo-Json -InputObject $o -Depth 12 -Compress\n"
@@ -6264,7 +6283,9 @@ static std::wstring ExtraPickExe(const std::wstring& folder, const std::wstring&
 
 static bool ExtraOpen(const std::string& root, const std::string& key) {
     std::wstring target;
-    if (root == "dir") {
+    if (root == "dir" && key == "seamless-converter") {
+        target = ExtraConverterExe();
+    } else if (root == "dir") {
         if (key.empty() || key.find("..") != std::string::npos) return false;
         std::wstring base = ExtraProgramsDir();
         if (base.empty()) return false;
