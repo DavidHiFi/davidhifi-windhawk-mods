@@ -1,7 +1,7 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-20T09:22:00+08:00",
+  "generatedAt": "2026-12-20T09:32:00+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 49,
@@ -586,7 +586,7 @@
       "name": "Seamless Scrawling",
       "author": "DavidHiFi, Asteski, rockinggreninja-bot",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",

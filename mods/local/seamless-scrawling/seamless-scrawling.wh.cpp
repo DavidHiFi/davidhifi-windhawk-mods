@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              seamless-scrawling
 // @name            Seamless Scrawling
-// @description     Smooth mouse-wheel scrolling with momentum, plus Alt and arrow-key scrolling that glides to a stop.
-// @version         1.0.0
+// @description     Smooth mouse-wheel scrolling with momentum, plus Ctrl+Up and Ctrl+Down scrolling that glides to a stop.
+// @version         1.0.1
 // @author          DavidHiFi, Asteski, rockinggreninja-bot
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
@@ -29,7 +29,7 @@ be left alone in the exclusions list.
 
 ## Keyboard scrolling
 
-Hold Alt and an arrow key to scroll the window under the pointer. Let go and it
+Hold Ctrl+Up or Ctrl+Down to scroll the window under the pointer. Let go and it
 glides to a stop. Shortcut keys, speed, speed-up time, glide length, sideways
 scrolling, a hold-for-faster key, reversed direction, full-screen skip and the
 update rate are all in the settings.
@@ -107,10 +107,11 @@ Merged and shared under GPL-3.0 by DavidHiFi.
     $description: "Optional, e.g. Ctrl+Alt+G or Win+Shift+F9. Requires a modifier and A-Z, 0-9 or F1-F24."
   $name: Exclusions
 - keyboardWheel:
-  - modifier: alt
+  - modifier: ctrl
     $name: Shortcut keys
-    $description: Hold these with an arrow key to scroll. Alt with Left or Right is also Back and Forward in browsers and File Explorer, so pick another pair if you use those.
+    $description: Hold these with Up or Down to scroll. Turn on sideways scrolling to use Left and Right too.
     $options:
+    - ctrl: Ctrl + arrows
     - alt: Alt + arrows
     - ctrlAlt: Ctrl + Alt + arrows
     - altShift: Alt + Shift + arrows
@@ -128,9 +129,9 @@ Merged and shared under GPL-3.0 by DavidHiFi.
   - glide: 94
     $name: Glide length
     $description: Higher glides further (80 to 99).
-  - horizontal: true
+  - horizontal: false
     $name: Left and right scroll sideways
-    $description: Turn off to leave Left and Right alone.
+    $description: Leave off to keep your usual Left and Right shortcuts.
   - fastKey: none
     $name: Hold for faster
     $description: Hold this key too while scrolling to go faster. Ignored when it is already one of the shortcut keys.
@@ -154,7 +155,7 @@ Merged and shared under GPL-3.0 by DavidHiFi.
     $name: Update rate (ms)
     $description: Time between scroll steps. Lower is smoother and uses a little more processor (5 to 50).
   $name: 'Keyboard scrolling'
-  $description: 'Hold Alt and an arrow key to scroll, with a smooth glide when you let go.'
+  $description: 'Hold Ctrl+Up or Ctrl+Down to scroll with a smooth glide when you let go.'
 */
 // ==/WindhawkModSettings==
 
@@ -166,7 +167,6 @@ Merged and shared under GPL-3.0 by DavidHiFi.
 #include <vector>
 #include <dwmapi.h>
 #include <shellapi.h>
-#include <tlhelp32.h>
 #include <windhawk_api.h>
 #include <windows.h>
 #include <atomic>
@@ -441,12 +441,15 @@ std::wstring Normalize(const std::wstring& s) {
             out += std::towlower(c);
     return out;
 }
-bool PrefixMatch(const std::wstring& process, std::wstring pattern) {
-    pattern = Lower(Trim(pattern));
-    if (pattern.ends_with(L".exe"))
-        pattern.resize(pattern.size() - 4);
-    pattern = Normalize(pattern);
-    return !pattern.empty() && Normalize(process).starts_with(pattern);
+std::vector<std::wstring> ExamPrefixes(const std::wstring& text) {
+    auto prefixes = Split(text);  // Trims and lowercases each entry.
+    for (auto& prefix : prefixes) {
+        if (prefix.ends_with(L".exe"))
+            prefix.resize(prefix.size() - 4);
+        prefix = Normalize(prefix);
+    }
+    std::erase_if(prefixes, [](const auto& prefix) { return prefix.empty(); });
+    return prefixes;
 }
 }  // namespace Glide
 
@@ -535,7 +538,7 @@ Settings ReadSettings() {
     s.exams = Wh_GetIntSetting(L"exclusions.pauseDuringExams");
     s.antiCheat = Wh_GetIntSetting(L"exclusions.pauseDuringAntiCheat");
     s.excluded = Glide::Split(Setting(L"exclusions.excludedApps"));
-    s.examApps = Glide::Split(Setting(L"exclusions.examApps"));
+    s.examApps = Glide::ExamPrefixes(Setting(L"exclusions.examApps"));
     s.hotkey = Setting(L"exclusions.toggleHotkey");
     return s;
 }
@@ -631,25 +634,6 @@ BOOL CALLBACK CollectDockWindow(HWND window, LPARAM data) {
         search.pids.end())
         search.windows.push_back({window, pid});
     return TRUE;
-}
-
-// Discovery runs outside the input callback. Keep handles, not rectangles:
-// magnification, autohide and window regions change while the pointer moves.
-void RefreshDockWindows() {
-    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snapshot == INVALID_HANDLE_VALUE)
-        return;
-    DockWindowSearch search;
-    PROCESSENTRY32W entry{sizeof(entry)};
-    if (Process32FirstW(snapshot, &entry))
-        do {
-            if (!_wcsicmp(entry.szExeFile, L"WinMac.Dock.exe"))
-                search.pids.push_back(entry.th32ProcessID);
-        } while (Process32NextW(snapshot, &entry));
-    CloseHandle(snapshot);
-    EnumWindows(CollectDockWindow, reinterpret_cast<LPARAM>(&search));
-    std::lock_guard guard(g_dockLock);
-    g_dockWindows = std::move(search.windows);
 }
 
 bool DockWindowContains(const DockWindowRef& dock, POINT point) {
@@ -938,30 +922,87 @@ DWORD WINAPI HookThread(void*) {
     Cancel();
     return 0;
 }
-bool PauseRequired(const Settings& settings) {
-    if (!settings.exams && !settings.antiCheat)
+// Prefer the smaller process list on recent Windows. Fall back to the full
+// list when the running version does not provide it.
+template <class F>
+static bool WalkProcesses(F&& fn) {
+    struct Basic { ULONG next; ULONG_PTR pid, parent; ULONG64 seq; USHORT bytes, cap; wchar_t* name; };
+    struct Full { ULONG next, threads; BYTE gap[48]; USHORT bytes, cap; wchar_t* name; LONG prio; ULONG_PTR pid, parent; };
+    using Query = LONG(NTAPI*)(ULONG, void*, ULONG, ULONG*);
+    static const Query query = (Query)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQuerySystemInformation");
+    static SRWLOCK lock = SRWLOCK_INIT;
+    static std::vector<BYTE> kept;
+    static bool basicOk = true;
+    if (!query) return false;
+    std::vector<BYTE> buf;  // Taken out of the lock, so fn may call back in or take its time.
+    AcquireSRWLockExclusive(&lock);
+    buf.swap(kept);
+    bool basic = basicOk;
+    ReleaseSRWLockExclusive(&lock);
+    LONG st = -1;
+    for (int tries = 0; tries < 8; tries++) {
+        if (buf.size() < 0x10000) buf.resize(0x10000);
+        ULONG need = 0;
+        st = query(basic ? 252 : 5, buf.data(), (ULONG)buf.size(), &need);
+        if (st == (LONG)0xC0000004) buf.resize((need > buf.size() ? need : buf.size()) + 0x10000);
+        else if (st < 0 && basic) basic = false;
+        else break;
+    }
+    if (st >= 0) {
+        for (BYTE* p = buf.data();;) {
+            ULONG next = *(ULONG*)p;
+            auto visit = [&](auto* e) {
+                wchar_t name[260];
+                size_t n = e->name ? e->bytes / sizeof(wchar_t) : 0;
+                if (n > 259) n = 259;
+                if (n) memcpy(name, e->name, n * sizeof(wchar_t));
+                name[n] = 0;
+                return fn((DWORD)e->pid, (DWORD)e->parent, (const wchar_t*)name);
+            };
+            if (basic ? visit((Basic*)p) : visit((Full*)p)) break;
+            if (!next) break;
+            p += next;
+        }
+    }
+    AcquireSRWLockExclusive(&lock);
+    basicOk = basic;
+    if (buf.size() > kept.size()) kept.swap(buf);
+    ReleaseSRWLockExclusive(&lock);
+    return st >= 0;
+}
+
+bool PauseRequired(const Settings& settings, bool refreshDock = false) {
+    const bool checkPause = settings.exams || settings.antiCheat;
+    if (!checkPause && !refreshDock)
         return false;
-    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snapshot == INVALID_HANDLE_VALUE)
-        return true;  // fail closed until next scan
-    PROCESSENTRY32W entry{sizeof(entry)};
+
+    DockWindowSearch dock;
     bool paused = false;
-    auto matches = [&](const auto& list) {
-        for (const auto& p : list)
-            if (Glide::PrefixMatch(entry.szExeFile, p))
-                return true;
-        return false;
-    };
-    if (Process32FirstW(snapshot, &entry))
-        do {
-            if ((settings.exams &&
-                 (matches(kExams) || matches(settings.examApps))) ||
-                (settings.antiCheat && matches(kAntiCheat))) {
-                paused = true;
-                break;
-            }
-        } while (Process32NextW(snapshot, &entry));
-    CloseHandle(snapshot);
+    bool ok = WalkProcesses([&](DWORD pid, DWORD, const wchar_t* name) {
+        if (refreshDock && !_wcsicmp(name, L"WinMac.Dock.exe"))
+            dock.pids.push_back(pid);
+        if (checkPause && !paused) {
+            const auto process = Glide::Normalize(name);
+            auto matches = [&](const auto& prefixes) {
+                return std::any_of(prefixes.begin(), prefixes.end(),
+                                   [&](const auto& p) { return process.starts_with(p); });
+            };
+            paused = (settings.exams &&
+                      (matches(kExams) || matches(settings.examApps))) ||
+                     (settings.antiCheat && matches(kAntiCheat));
+        }
+        // A pause match can precede the dock or another dock instance.
+        return paused && !refreshDock;
+    });
+    if (!ok)
+        return checkPause;  // Keep the last dock list and pause until the next scan.
+
+    if (refreshDock) {
+        if (!dock.pids.empty())
+            EnumWindows(CollectDockWindow, reinterpret_cast<LPARAM>(&dock));
+        std::lock_guard guard(g_dockLock);
+        g_dockWindows = std::move(dock.windows);
+    }
     return paused;
 }
 DWORD WINAPI MonitorThread(void*) {
@@ -970,7 +1011,6 @@ DWORD WINAPI MonitorThread(void*) {
     auto events = g_events.load();
     unsigned strikes = 0;
     while (WaitForSingleObject(g_stop, 1000) == WAIT_TIMEOUT) {
-        RefreshDockWindows();
         Settings settings;
         unsigned revision;
         {
@@ -978,7 +1018,7 @@ DWORD WINAPI MonitorThread(void*) {
             settings = g_settings;
             revision = g_settingsRevision;
         }
-        bool paused = PauseRequired(settings);
+        bool paused = PauseRequired(settings, true);
         {
             std::lock_guard guard(g_lock);
             if (revision != g_settingsRevision)
@@ -1134,8 +1174,7 @@ BOOL Init() {
         return FALSE;
     g_settings = ReadSettings();
     g_engine = Glide::Engine(g_settings.params);
-    g_suspended = PauseRequired(g_settings);
-    RefreshDockWindows();
+    g_suspended = PauseRequired(g_settings, true);
     g_stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     g_wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     g_ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -1204,14 +1243,14 @@ constexpr double kStopVelocity = 12.0;
 enum Mod : int { kCtrl = 1, kAlt = 2, kShift = 4, kWin = 8 };
 
 // Settings, written by the settings thread and read by the hook thread.
-std::atomic<int> g_modMask{kAlt};
+std::atomic<int> g_modMask{kCtrl};
 std::atomic<int> g_fastMask{0};
 std::atomic<int> g_speed{120};
 std::atomic<int> g_rampMs{0};
 std::atomic<int> g_fastPercent{300};
 std::atomic<int> g_glide{94};
 std::atomic<int> g_tickMs{16};
-std::atomic<bool> g_horizontal{true};
+std::atomic<bool> g_horizontal{false};
 std::atomic<bool> g_momentum{true};
 std::atomic<bool> g_invert{false};
 std::atomic<bool> g_skipFullscreen{true};
@@ -1237,9 +1276,10 @@ bool g_consumed[256] = {};
 bool g_loggedFirst = false;  // one "first wheel" line per shortcut press, for the log
 
 int ModMaskFrom(PCWSTR s) {
-    if (!s) return kAlt;
-    int m = kAlt;
-    if (!wcscmp(s, L"ctrlAlt")) m = kCtrl | kAlt;
+    if (!s) return kCtrl;
+    int m = kCtrl;
+    if (!wcscmp(s, L"alt")) m = kAlt;
+    else if (!wcscmp(s, L"ctrlAlt")) m = kCtrl | kAlt;
     else if (!wcscmp(s, L"altShift")) m = kAlt | kShift;
     else if (!wcscmp(s, L"ctrlShift")) m = kCtrl | kShift;
     else if (!wcscmp(s, L"winAlt")) m = kWin | kAlt;
