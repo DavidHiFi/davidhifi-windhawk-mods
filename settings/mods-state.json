@@ -879,7 +879,7 @@
     "include": "SystemSettings.exe|ApplicationFrameHost.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.2.13"
+    "version": "2.2.18"
   },
   "local@seamless-file-unlocker": {
     "disabled": false,

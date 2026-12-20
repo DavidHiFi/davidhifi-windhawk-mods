@@ -2,10 +2,10 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.2.14
+// @version         2.2.18
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
-// @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
+// @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
 // @include         SystemSettings.exe
 // @include         ApplicationFrameHost.exe
@@ -2729,6 +2729,11 @@ const Theme g_themeOLED_variant_SystemAscent = {{
 }};
 
 const Theme g_themeSeamlessMocha = {{
+    // Let Windows supply light labels on Mocha cards even when apps use
+    // light mode. Keep the request on the Settings root so disabled and
+    // pressed states still come from each control.
+    ThemeTargetStyles{L"SystemSettings.View.RootPage > Grid#RootPageGrid", {
+        L"RequestedTheme=Dark"}},
     // 2.2.10: the page sits one pixel below the root border, so that row
     // showed dark where the title bar meets the body. Fill it with the glass.
     ThemeTargetStyles{L"ScrollViewer > ScrollContentPresenter > Border", {
@@ -3273,7 +3278,7 @@ const Theme g_themeSeamlessMochaSidebar = {{
 const Theme g_themeSeamlessMochaIcons = {{
     ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem > Grid#NVIRootGrid > Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Grid#LayoutRoot@PointerStates > Grid#PresenterContentRootGrid > Grid#ContentGrid > Border#IconColumn > Viewbox#IconBox > Border > ContentPresenter#Icon", {
         L"FontFamily=Segoe Fluent Icons",
-        L"FontSize=20",
+        L"FontSize=16",
         L"Width=Auto",
         L"Height=Auto",
         L"Margin=0,0,0,0",
@@ -3289,10 +3294,13 @@ const Theme g_themeSeamlessMochaIcons = {{
         L"Foreground@PointerOverSelected:=$Grad",
         L"Foreground@PressedSelected:=$Grad"}},
     ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem > Grid#NVIRootGrid > Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Grid#LayoutRoot@PointerStates > Grid#PresenterContentRootGrid > Grid#ContentGrid > Border#IconColumn > Viewbox#IconBox", {
+        // The template measures a 16 DIP glyph. Scale the whole glyph to
+        // 20 DIPs here, keeping its right edge inside the measured slot.
         L"Stretch=Uniform",
-        L"StretchDirection=DownOnly",
-        L"MaxWidth=28",
-        L"Height=28",
+        L"StretchDirection=Both",
+        L"Width=20",
+        L"MaxWidth=$IconW",
+        L"Height=20",
         L"HorizontalAlignment=Center",
         L"VerticalAlignment=Center"}},
     ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem > Grid#NVIRootGrid > Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Grid#LayoutRoot@PointerStates > Grid#PresenterContentRootGrid > Grid#ContentGrid > Border#IconColumn > Viewbox#IconBox > Border", {
@@ -3304,7 +3312,7 @@ const Theme g_themeSeamlessMochaIcons = {{
         L"CornerRadius=0"}},
     ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem > Grid#NVIRootGrid > Microsoft.UI.Xaml.Controls.Primitives.NavigationViewItemPresenter#NavigationViewItemPresenter > Grid#LayoutRoot@PointerStates > Grid#PresenterContentRootGrid > Grid#ContentGrid > Border#IconColumn > Viewbox#IconBox > Border > ContentPresenter#Icon > TextBlock", {
         L"FontFamily=Segoe Fluent Icons",
-        L"FontSize=20",
+        L"FontSize=16",
         L"Margin=0,0,0,0",
         L"Padding=0,0,0,0"}},
     ThemeTargetStyles{L"SystemSettings.View.SettingsNavigationViewItem[1]", {
@@ -4126,10 +4134,31 @@ struct CapturePropertyCustomizationState {
 };
 
 struct ElementCustomizationStateForVisualStateGroup {
+    bool retired = false;
     std::unordered_map<DependencyProperty, ElementPropertyCustomizationState>
         propertyCustomizationStates;
     winrt::event_token visualStateGroupCurrentStateChangedToken;
 };
+
+using StyleGroup = std::shared_ptr<ElementCustomizationStateForVisualStateGroup>;
+
+// A page can disappear during a property write. The dispatcher may already
+// have copied the delegate, so revoking its token alone is not enough.
+template <class Handler>
+auto GuardStyleHandler(const StyleGroup& group, Handler handler) {
+    return [weak = std::weak_ptr<ElementCustomizationStateForVisualStateGroup>(group),
+            handler = std::move(handler)](auto const& sender, auto const& args) noexcept {
+        auto current = weak.lock();
+        if (!current || current->retired) {
+            return;
+        }
+        try {
+            handler(*current, sender, args);
+        } catch (...) {
+            Wh_Log(L"Settings style callback failed %08X", winrt::to_hresult());
+        }
+    };
+}
 
 struct ElementCustomizationState {
     winrt::weak_ref<FrameworkElement> element;
@@ -4152,10 +4181,8 @@ struct ElementCustomizationState {
     // changes.
     winrt::event_token captureSizeChangedToken;
 
-    // Use list to avoid reallocations on insertion, as pointers to items are
-    // captured in callbacks and stored.
     std::list<std::pair<std::optional<winrt::weak_ref<VisualStateGroup>>,
-                        ElementCustomizationStateForVisualStateGroup>>
+                        StyleGroup>>
         perVisualStateGroup;
 };
 
@@ -4242,6 +4269,13 @@ StyleVariableState* GetStyleVariableState() {
 }
 
 bool g_elementPropertyModifying;
+
+// Nested XAML events and exceptions must restore the previous write guard.
+struct StylerQuiet {
+    bool was = g_elementPropertyModifying;
+    StylerQuiet() { g_elementPropertyModifying = true; }
+    ~StylerQuiet() { g_elementPropertyModifying = was; }
+};
 
 // An ImageBrush with a remote source fails to load when the process starts
 // before the network is up. Such brushes are tracked so that the load can be
@@ -8424,7 +8458,12 @@ void PropagateStyleVariableChangeCore(
                 ? nullptr
                 : consumer.fallbackClassName.c_str();
 
-        for (auto& [vsgWeak, vsgState] : elementState.perVisualStateGroup) {
+        for (auto& [vsgWeak, group] : elementState.perVisualStateGroup) {
+            auto current = group;
+            if (current->retired) {
+                continue;
+            }
+            auto& vsgState = *current;
             auto propIt =
                 vsgState.propertyCustomizationStates.find(consumer.property);
             if (propIt == vsgState.propertyCustomizationStates.end()) {
@@ -8452,12 +8491,16 @@ void PropagateStyleVariableChangeCore(
             }
             propState.customValue = *resolved;
 
-            bool wasModifying = g_elementPropertyModifying;
-            g_elementPropertyModifying = true;
+            StylerQuiet quiet;
             SetOrClearValue(element, consumer.property, *resolved);
+            if (current->retired) {
+                break;
+            }
             propState.lastAppliedValue =
                 ReadLocalValueWithWorkaround(element, consumer.property);
-            g_elementPropertyModifying = wasModifying;
+            if (current->retired) {
+                break;
+            }
         }
     }
 }
@@ -8727,8 +8770,7 @@ void ApplyCustomizationsForVisualStateGroup(
     VisualStateGroup visualStateGroup,
     PCWSTR fallbackClassName,
     PropertyOverrides propertyOverrides,
-    ElementCustomizationStateForVisualStateGroup*
-        elementCustomizationStateForVisualStateGroup) {
+    StyleGroup group) {
     auto elementDo = element.as<DependencyObject>();
 
     VisualState currentVisualState(
@@ -8739,8 +8781,7 @@ void ApplyCustomizationsForVisualStateGroup(
 
     for (const auto& [property, valuesPerVisualState] : propertyOverrides) {
         const auto [propertyCustomizationStatesIt, inserted] =
-            elementCustomizationStateForVisualStateGroup
-                ->propertyCustomizationStates.insert({property, {}});
+            group->propertyCustomizationStates.insert({property, {}});
         if (!inserted) {
             continue;
         }
@@ -8777,11 +8818,14 @@ void ApplyCustomizationsForVisualStateGroup(
             }
         }
 
+        if (group->retired) {
+            return;
+        }
         propertyCustomizationState.propertyChangedToken =
             elementDo.RegisterPropertyChangedCallback(
-                property,
-                [&propertyCustomizationState](DependencyObject sender,
-                                              DependencyProperty property) {
+                property, GuardStyleHandler(group, [](
+                    auto& current, DependencyObject sender,
+                    DependencyProperty property) {
                     if (g_elementPropertyModifying) {
                         return;
                     }
@@ -8791,6 +8835,8 @@ void ApplyCustomizationsForVisualStateGroup(
                         return;
                     }
 
+                    auto& propertyCustomizationState =
+                        current.propertyCustomizationStates.at(property);
                     if (!propertyCustomizationState.customValue) {
                         return;
                     }
@@ -8812,25 +8858,23 @@ void ApplyCustomizationsForVisualStateGroup(
                     Wh_Log(L"Re-applying style for %s",
                            winrt::get_class_name(element).c_str());
 
-                    g_elementPropertyModifying = true;
+                    StylerQuiet quiet;
                     SetOrClearValue(element, property,
                                     *propertyCustomizationState.customValue);
                     propertyCustomizationState.lastAppliedValue =
                         ReadLocalValueWithWorkaround(element, property);
-                    g_elementPropertyModifying = false;
-                });
+                }));
     }
 
-    if (visualStateGroup) {
+    if (visualStateGroup && !group->retired) {
         winrt::weak_ref<FrameworkElement> elementWeakRef = element;
         std::wstring fallbackClassNameStr =
             fallbackClassName ? fallbackClassName : L"";
-        elementCustomizationStateForVisualStateGroup
-            ->visualStateGroupCurrentStateChangedToken =
-            visualStateGroup.CurrentStateChanged(
-                [state, elementWeakRef, propertyOverrides, handle,
-                 fallbackClassNameStr,
-                 elementCustomizationStateForVisualStateGroup](
+        group->visualStateGroupCurrentStateChangedToken =
+            visualStateGroup.CurrentStateChanged(GuardStyleHandler(
+                group, [state, elementWeakRef, propertyOverrides, handle,
+                        fallbackClassNameStr](
+                    auto& current,
                     winrt::Windows::Foundation::IInspectable const& sender,
                     VisualStateChangedEventArgs const& e) {
                     auto element = elementWeakRef.get();
@@ -8841,11 +8885,9 @@ void ApplyCustomizationsForVisualStateGroup(
                     Wh_Log(L"Re-applying all styles for %s",
                            winrt::get_class_name(element).c_str());
 
-                    g_elementPropertyModifying = true;
-
+                    StylerQuiet quiet;
                     auto& propertyCustomizationStates =
-                        elementCustomizationStateForVisualStateGroup
-                            ->propertyCustomizationStates;
+                        current.propertyCustomizationStates;
 
                     PCWSTR fallbackClassNamePtr =
                         fallbackClassNameStr.empty()
@@ -8854,6 +8896,9 @@ void ApplyCustomizationsForVisualStateGroup(
 
                     for (const auto& [property, valuesPerVisualState] :
                          propertyOverrides) {
+                        if (current.retired) {
+                            return;
+                        }
                         auto& propertyCustomizationState =
                             propertyCustomizationStates.at(property);
 
@@ -8946,9 +8991,7 @@ void ApplyCustomizationsForVisualStateGroup(
                             propertyCustomizationState.customValue.reset();
                         }
                     }
-
-                    g_elementPropertyModifying = false;
-                });
+                }));
     }
 }
 
@@ -8958,8 +9001,25 @@ void RestoreCustomizationsForVisualStateGroup(
     FrameworkElement element,
     std::optional<winrt::weak_ref<VisualStateGroup>>
         visualStateGroupOptionalWeakPtr,
-    const ElementCustomizationStateForVisualStateGroup&
-        elementCustomizationStateForVisualStateGroup) {
+    StyleGroup group) {
+    // Disconnect before changing any property. Restoring a property can
+    // synchronously change the visual state or remove this element again.
+    group->retired = true;
+    auto& elementCustomizationStateForVisualStateGroup = *group;
+    auto visualStateGroupIter = visualStateGroupOptionalWeakPtr
+                                    ? visualStateGroupOptionalWeakPtr->get()
+                                    : nullptr;
+    if (visualStateGroupIter && elementCustomizationStateForVisualStateGroup
+                                    .visualStateGroupCurrentStateChangedToken) {
+        try {
+            visualStateGroupIter.CurrentStateChanged(
+                elementCustomizationStateForVisualStateGroup
+                    .visualStateGroupCurrentStateChangedToken);
+        } catch (winrt::hresult_error const& ex) {
+            Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
+        }
+    }
+
     if (element) {
         for (const auto& [property, propState] :
              elementCustomizationStateForVisualStateGroup
@@ -8996,20 +9056,6 @@ void RestoreCustomizationsForVisualStateGroup(
             }
         }
     }
-
-    auto visualStateGroupIter = visualStateGroupOptionalWeakPtr
-                                    ? visualStateGroupOptionalWeakPtr->get()
-                                    : nullptr;
-    if (visualStateGroupIter && elementCustomizationStateForVisualStateGroup
-                                    .visualStateGroupCurrentStateChangedToken) {
-        try {
-            visualStateGroupIter.CurrentStateChanged(
-                elementCustomizationStateForVisualStateGroup
-                    .visualStateGroupCurrentStateChangedToken);
-        } catch (winrt::hresult_error const& ex) {
-            Wh_Log(L"Error %08X: %s", ex.code(), ex.message().c_str());
-        }
-    }
 }
 
 void MergeResourceVariables();
@@ -9038,17 +9084,18 @@ void ApplyCustomizations(InstanceHandle handle,
 
     Wh_Log(L"Applying styles to %s", winrt::get_class_name(element).c_str());
 
-    auto& elementCustomizationState = g_elementsCustomizationState[handle];
-
-    for (const auto& [visualStateGroupOptionalWeakPtrIter, stateIter] :
-         elementCustomizationState.perVisualStateGroup) {
-        RestoreCustomizationsForVisualStateGroup(
-            state, handle, element, visualStateGroupOptionalWeakPtrIter,
-            stateIter);
+    // A re-added element needs the same cleanup as a removed one,
+    // including any captured variables and SizeChanged subscription.
+    if (g_elementsCustomizationState.contains(handle)) {
+        CleanupCustomizations(handle);
     }
-
+    auto [entry, inserted] = g_elementsCustomizationState.try_emplace(handle);
+    if (!inserted) {
+        // A synchronous add during cleanup already styled the new element.
+        return;
+    }
+    auto& elementCustomizationState = entry->second;
     elementCustomizationState.element = element;
-    elementCustomizationState.perVisualStateGroup.clear();
 
     // Elements that neither capture nor consume a variable pay nothing. The
     // rest get their spine now that the element has been matched; if it isn't
@@ -9076,15 +9123,17 @@ void ApplyCustomizations(InstanceHandle handle,
             visualStateGroupOptionalWeakPtr = visualStateGroup;
         }
 
-        elementCustomizationState.perVisualStateGroup.push_back(
-            {visualStateGroupOptionalWeakPtr, {}});
-        auto* elementCustomizationStateForVisualStateGroup =
-            &elementCustomizationState.perVisualStateGroup.back().second;
+        auto group =
+            std::make_shared<ElementCustomizationStateForVisualStateGroup>();
+        elementCustomizationState.perVisualStateGroup.emplace_back(
+            visualStateGroupOptionalWeakPtr, group);
 
         ApplyCustomizationsForVisualStateGroup(
             state, handle, element, visualStateGroup, fallbackClassName,
-            std::move(overridesForVisualStateGroup),
-            elementCustomizationStateForVisualStateGroup);
+            std::move(overridesForVisualStateGroup), group);
+        if (group->retired) {
+            return;
+        }
     }
 }
 
@@ -9172,11 +9221,13 @@ void CleanupCustomizations(InstanceHandle handle) {
         return;
     }
 
-    // A reference rather than the iterator: restoring a style below runs
-    // arbitrary XAML work that can re-enter ApplyCustomizations and rehash
-    // g_elementsCustomizationState, which invalidates iterators but not
-    // references to the mapped values.
-    auto& elementCustomizationState = it->second;
+    // Unlink before restoring. If XAML reuses this handle during cleanup,
+    // the nested add owns its own state and must survive this removal.
+    auto removed = g_elementsCustomizationState.extract(it);
+    auto& elementCustomizationState = removed.mapped();
+    for (auto& entry : elementCustomizationState.perVisualStateGroup) {
+        entry.second->retired = true;
+    }
 
     auto element = elementCustomizationState.element.get();
     auto* state = GetStyleVariableState();
@@ -9221,10 +9272,6 @@ void CleanupCustomizations(InstanceHandle handle) {
             state, handle, element, visualStateGroupOptionalWeakPtrIter,
             stateIter);
     }
-
-    // By handle, not by `it`: a re-entrant apply above may have rehashed the
-    // map since the lookup.
-    g_elementsCustomizationState.erase(handle);
 
     ReapElementTreeNodesIfNeeded();
 
@@ -11105,14 +11152,6 @@ wux::DependencyObject CardEdgePart(wux::UIElement el) {
     return self();
 }
 
-// The styler puts its own value back whenever a styled property changes. Hold its
-// "we are writing" flag while hover swaps brushes, so the gradient edge stays.
-struct StylerQuiet {
-    bool was = g_elementPropertyModifying;
-    StylerQuiet() { g_elementPropertyModifying = true; }
-    ~StylerQuiet() { g_elementPropertyModifying = was; }
-};
-
 void CardHoverOn(wux::UIElement el) {
     auto part = CardEdgePart(el);
     HoverTrace(part ? L"enter part" : L"enter nopart", el);
@@ -11663,6 +11702,80 @@ void HouseRestoreAll() {
 void StartDumpTimer();
 bool g_dumpStarted = false;
 
+// Settings extends the page under the system buttons. A dark XAML page
+// doesn't change the foreground of the separate Windows app title bar.
+using CaptionView = winrt::Windows::UI::ViewManagement::ApplicationView;
+using CaptionColour = winrt::Windows::Foundation::IReference<winrt::Windows::UI::Color>;
+
+struct SavedCaption {
+    int viewId;
+    CaptionColour normal;
+    CaptionColour inactive;
+};
+
+bool g_captionChecked = false;
+std::optional<SavedCaption> g_savedCaption;
+
+void RestoreCaptionColours() {
+    auto saved = g_savedCaption;
+    g_savedCaption.reset();
+    if (!saved) {
+        return;
+    }
+    try {
+        auto view = CaptionView::GetForCurrentView();
+        if (!view || view.Id() != saved->viewId) {
+            return;
+        }
+        auto bar = view.TitleBar();
+        if (!bar) {
+            return;
+        }
+        // Leave any later overrides alone. Null restores Windows defaults.
+        try {
+            auto current = bar.ButtonForegroundColor();
+            if (current && current.Value() == ToColor(g_textArgb)) {
+                bar.ButtonForegroundColor(saved->normal);
+            }
+        } catch (...) {
+            Wh_Log(L"Settings: could not restore active caption colour");
+        }
+        auto inactive = bar.ButtonInactiveForegroundColor();
+        if (inactive && inactive.Value() == ToColor(g_subArgb)) {
+            bar.ButtonInactiveForegroundColor(saved->inactive);
+        }
+    } catch (...) {
+        Wh_Log(L"Settings: could not restore caption colours %08X", winrt::to_hresult());
+    }
+}
+
+void ApplyCaptionColours() {
+    g_captionChecked = true;
+    HIGHCONTRASTW contrast{sizeof(HIGHCONTRASTW), 0, nullptr};
+    if (TitleBarTintPercent() >= 0 ||
+        !SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(contrast), &contrast, 0) ||
+        (contrast.dwFlags & HCF_HIGHCONTRASTON)) {
+        return;
+    }
+    try {
+        auto view = CaptionView::GetForCurrentView();
+        if (!view) {
+            return;
+        }
+        auto bar = view.TitleBar();
+        if (!bar) {
+            return;
+        }
+        g_savedCaption = SavedCaption{view.Id(), bar.ButtonForegroundColor(),
+                                      bar.ButtonInactiveForegroundColor()};
+        bar.ButtonForegroundColor(ToColor(g_textArgb));
+        bar.ButtonInactiveForegroundColor(ToColor(g_subArgb));
+    } catch (...) {
+        Wh_Log(L"Settings: could not set caption colours %08X", winrt::to_hresult());
+        RestoreCaptionColours();
+    }
+}
+
 void OnElementAdded(wux::FrameworkElement element) {
     if (!g_dumpStarted) {
         g_dumpStarted = true;
@@ -11690,6 +11803,9 @@ void OnElementAdded(wux::FrameworkElement element) {
         }
     }
     if (g_housePass) {
+        if (!g_captionChecked && element.Name() == L"RootPageGrid") {
+            ApplyCaptionColours();
+        }
         try {
             HouseOnElement(element);
         } catch (...) {
@@ -11862,6 +11978,8 @@ void Init() {
 }
 
 void Uninit() {
+    RestoreCaptionColours();
+    g_captionChecked = false;
     if (g_dumpTimer) {
         try {
             g_dumpTimer.Stop();
