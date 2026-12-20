@@ -1,12 +1,12 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-20T09:32:00+08:00",
+  "generatedAt": "2026-12-20T09:36:09+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
-    "mods": 49,
-    "enabled": 47,
-    "local": 43
+    "mods": 50,
+    "enabled": 48,
+    "local": 44
   },
   "mods": [
     {
@@ -615,6 +615,18 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/windfall/windfall.wh.cpp",
+      "enabled": true
+    },
+    {
+      "id": "local@seamless-menu-uninstaller",
+      "name": "Menu Uninstaller",
+      "author": "DavidHiFi, Piyush Das",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.0.0",
+      "license": "GPL-3.0",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/seamless-menu-uninstaller/seamless-menu-uninstaller.wh.cpp",
       "enabled": true
     }
   ]

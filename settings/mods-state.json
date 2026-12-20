@@ -999,5 +999,12 @@
     "exclude": "",
     "architecture": "x86-64",
     "version": "1.0.1"
+  },
+  "local@seamless-menu-uninstaller": {
+    "disabled": false,
+    "include": "explorer.exe",
+    "exclude": "",
+    "architecture": "x86-64",
+    "version": "1.0.0"
   }
 }

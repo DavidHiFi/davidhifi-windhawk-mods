@@ -9226,5 +9226,16 @@
     "typingCaretGradient": 1,
     "typingCaretTop": "#89B4FA",
     "typingCaretWidth": 2
+  },
+  "local@seamless-menu-uninstaller": {
+    "askFirst": 1,
+    "fontName": "FiraCode Nerd Font",
+    "leftovers": "recycle",
+    "protectedApps": "",
+    "quietUninstall": 0,
+    "showDesktop": 1,
+    "showIcon": 1,
+    "showOnFolders": 1,
+    "tellWhenClean": 1
   }
 }

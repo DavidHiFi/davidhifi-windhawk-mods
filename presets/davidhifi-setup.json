@@ -2962,6 +2962,21 @@
       }
     },
     {
+      "id": "local@seamless-menu-uninstaller",
+      "enabled": true,
+      "settings": {
+        "askFirst": 1,
+        "fontName": "FiraCode Nerd Font",
+        "leftovers": "recycle",
+        "protectedApps": "",
+        "quietUninstall": 0,
+        "showDesktop": 1,
+        "showIcon": 1,
+        "showOnFolders": 1,
+        "tellWhenClean": 1
+      }
+    },
+    {
       "id": "local@seamless-scrawling",
       "enabled": true,
       "settings": {
