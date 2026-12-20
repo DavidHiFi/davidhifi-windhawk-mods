@@ -2,7 +2,7 @@
 // @id              seamless-settings-styler
 // @name            Seamless Settings Styler
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
-// @version         2.2.18
+// @version         2.2.19
 // @author          DavidHiFi, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
@@ -28,6 +28,10 @@
 [Support on Ko-fi](https://ko-fi.com/DavidHiFi)
 
 A full Catppuccin Mocha look for the Windows Settings app (Win+I).
+
+## What's new in 2.2.19
+
+Names that were nearly black on the dark page are drawn in the light text colour. Writing on a bright button stays dark.
 
 ![Seamless Settings Styler preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-settings-styler.png)
 
@@ -10068,7 +10072,7 @@ DWORD g_blueArgb = 0xFF89B4FA;
 DWORD g_mauveArgb = 0xFFCBA6F7;
 int g_cardAlpha = 230;
 
-// House pass (2.2.0): every stock fill, edge, radius and white text the rules
+// House pass (2.2.0): every stock fill, edge, radius and label the rules
 // above miss is moved onto the house recipe as the element appears.
 bool g_housePass = false;
 bool g_houseWriting = false;
@@ -11559,15 +11563,77 @@ DWORD HouseTextColour(BYTE a) {
     return a >= 0xE0 ? g_textArgb : a >= 0xB0 ? g_subArgb : a >= 0x80 ? g_overlayArgb : g_dimArgb;
 }
 
-// Stock text is pure white. Text inside a button is set on the button, so its
-// pressed and disabled states (visual state setters) still win.
+// Near-black label ink. Coloured text such as links is left alone.
+bool HouseDarkInk(DWORD argb) {
+    BYTE r = (BYTE)(argb >> 16), g = (BYTE)(argb >> 8), b = (BYTE)argb;
+    return r <= 0x40 && g <= 0x40 && b <= 0x40;
+}
+
+// Opaque fill light enough that dark writing on it is there on purpose.
+// Mocha cards sit far under this. Accent blue and mauve sit far over it.
+bool HouseBrightColour(DWORD argb) {
+    if ((BYTE)(argb >> 24) < 0xC0) {
+        return false;
+    }
+    BYTE r = (BYTE)(argb >> 16), g = (BYTE)(argb >> 8), b = (BYTE)argb;
+    return r * 54 + g * 183 + b * 18 > 80 * 255;
+}
+
+bool HouseBrightBrush(Media::Brush const& brush) {
+    if (!brush) {
+        return false;
+    }
+    DWORD argb = 0;
+    if (SolidArgb(brush, argb)) {
+        return HouseBrightColour(argb);
+    }
+    if (auto fade = brush.try_as<Media::LinearGradientBrush>()) {
+        for (auto const& stop : fade.GradientStops()) {
+            auto c = stop.Color();
+            DWORD s = ((DWORD)c.A << 24) | ((DWORD)c.R << 16) | ((DWORD)c.G << 8) | c.B;
+            if (HouseBrightColour(s)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// Same parent walk HouseText uses when it looks for a button.
+bool HouseOnBright(wux::FrameworkElement const& el) {
+    DependencyObject cur = el;
+    for (int i = 0; i < 8 && cur; i++) {
+        cur = Media::VisualTreeHelper::GetParent(cur);
+        if (!cur) {
+            break;
+        }
+        if (auto fe = cur.try_as<wux::FrameworkElement>()) {
+            auto props = HouseProps(fe);
+            if (props.bg && HouseBrightBrush(fe.GetValue(props.bg).try_as<Media::Brush>())) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// Stock labels are pure white, or near-black when the page is still using
+// light-theme ink. Text inside a button is set on the button, so its pressed
+// and disabled states still win. Dark ink on a bright accent fill is left.
 void HouseText(wux::FrameworkElement const& el) {
     auto tb = el.try_as<Controls::TextBlock>();
     if (!tb) {
         return;
     }
     DWORD argb;
-    if (!SolidArgb(tb.Foreground(), argb) || (argb & 0xFFFFFF) != 0xFFFFFF || !(argb >> 24)) {
+    if (!SolidArgb(tb.Foreground(), argb) || !(argb >> 24)) {
+        return;
+    }
+    bool white = (argb & 0xFFFFFF) == 0xFFFFFF;
+    if (!white && !HouseDarkInk(argb)) {
+        return;
+    }
+    if (!white && HouseOnBright(el)) {
         return;
     }
     auto colour = Media::SolidColorBrush(ToColor(HouseTextColour(argb >> 24)));
@@ -11579,7 +11645,7 @@ void HouseText(wux::FrameworkElement const& el) {
             break;
         }
         if (auto btn = cur.try_as<Controls::Primitives::ButtonBase>()) {
-            // Colour the button when the white comes from it. When it does not
+            // Colour the button when this ink comes from it. When it does not
             // (a subtitle, a chevron, a state-driven label), the text is
             // coloured on its own below.
             winrt::Windows::Foundation::IInspectable local;

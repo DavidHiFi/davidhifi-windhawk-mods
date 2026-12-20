@@ -2,7 +2,7 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.3.6
+// @version         2.3.7
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
@@ -21,6 +21,10 @@
 Choose Windhawk's colors, gradients, font, transparency and background blur.
 
 ![Windhawk Enhanced Styler preview](https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/media/previews/windhawk-enhanced-styler.png)
+
+## What's new in 2.3.7
+
+- The Extra tab shows next to Explore again. It was looking for its connection before that connection was ready.
 
 ## What's new in 2.3.6
 
@@ -283,7 +287,7 @@ The original window frame work was adapted from [Titlebar For Everyone](https://
 - titleBarAcrylic: true
   $name: "Match title bar and background"
   $description: "Use the window's colour and transparency for the title bar. Turn this off for a solid colour."
-- centerTitle: false
+- centerTitle: true
   $name: Centre the title
   $description: "Put the icon and window name in the middle of the title bar"
 - titleBarColor: "#403a45"
@@ -460,7 +464,7 @@ struct Settings {
     std::uint32_t titleBarRgb = 0x403a45;  // RRGGBB
     bool titleBarColorSet = true;
     bool titleBarAcrylic = true;
-    bool centerTitle = false;
+    bool centerTitle = true;
     std::uint32_t selectionRgb = 0x89b4fa;
     bool selectionColorSet = false;
     int selectionOpacity = 40;
@@ -1854,7 +1858,7 @@ window.addEventListener('blur',close);window.addEventListener('resize',close);do
         // 2.3.0: the Extra tab after Explore. A full page over the content area that
         // installs, updates, turns on or off and removes DavidHiFi mods (and apps).
         js += R"WHX((()=>{
-if(window.whXInstalled)return;window.whXInstalled=1;
+if(window.whXBuild===237)return;window.whXBuild=237;
 const SELF='local@windhawk-enhanced-styler';
 const ICON='<svg viewBox="64 64 896 896" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false"><path d="M464 144H160c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V160c0-8.8-7.2-16-16-16zm-52 268H212V212h200v200zm452-268H560c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V160c0-8.8-7.2-16-16-16zm-52 268H612V212h200v200zM464 544H160c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V560c0-8.8-7.2-16-16-16zm-52 268H212V612h200v200zm452-268H560c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V560c0-8.8-7.2-16-16-16zm-52 268H612V612h200v200z"/></svg>';
 const CAT={Taskbar:'#89b4fa',Explorer:'#74c7ec',Icons:'#fab387',Windows:'#b4befe',Look:'#cba6f7',Apps:'#a6e3a1',Input:'#94e2d5',Wallpaper:'#f5c2e7',Tools:'#f9e2af',Gaming:'#f38ba8',Programs:'#89dceb'};
@@ -2163,7 +2167,7 @@ const install=()=>{
  const nav=document.querySelector('[data-testid="nav-explore"]');const anchor=nav?.closest('.ant-badge')||nav;
  const have=document.getElementById('wh-header-extra');
  if(have){if(anchor&&anchor.nextElementSibling!==have&&anchor.parentNode===have.parentNode)anchor.after(have);btn=have;return;}
- if(typeof window.whExtra!=='function'||!anchor)return;
+ if(!anchor)return;
  const tpl=[...document.querySelectorAll('[data-testid="nav-home"],[data-testid="nav-explore"],[data-testid="nav-settings"],[data-testid="nav-about"]')].find(b=>!b.classList.contains('ant-btn-primary'));
  if(!tpl)return;
  const b=tpl.cloneNode(true);b.id='wh-header-extra';
@@ -2176,9 +2180,10 @@ const install=()=>{
  if(S.open)setActive(true);
  let again=false;try{again=sessionStorage.getItem('wh-x-open')==='1';}catch(e){}
  if(again&&!S.open)setTimeout(open,0);};
-install();
-new MutationObserver(install).observe(document.getElementById('root'),{childList:true,subtree:true});
-let tries=0;const retry=()=>{install();if(!document.getElementById('wh-header-extra')&&++tries<40)setTimeout(retry,250);};retry();
+if(window.whXObs){window.whXObs.disconnect();window.whXObs=null;}
+const watch=()=>{const root=document.getElementById('root');if(!root||window.whXObs)return;window.whXObs=new MutationObserver(install);window.whXObs.observe(root,{childList:true,subtree:true});};
+install();watch();
+let tries=0;const retry=()=>{install();watch();if(!document.getElementById('wh-header-extra')&&++tries<480)setTimeout(retry,250);};retry();
 window.whExtraOpen=open;window.whExtraClose=()=>close(false);
 })();
 )WHX";
@@ -6431,6 +6436,22 @@ static std::string ExtraAnswer(const std::string& payload) {
     return json;
 }
 
+// A CDP reply's id. A longer id that only starts with the same digits does not count.
+static bool CdpHasId(const std::string& msg, int id) {
+    const std::string num = std::to_string(id);
+    const char* prefixes[] = {"\"id\":", "\"id\": "};
+    for (const char* prefix : prefixes) {
+        const std::string token = std::string(prefix) + num;
+        size_t pos = 0;
+        while ((pos = msg.find(token, pos)) != std::string::npos) {
+            size_t end = pos + token.size();
+            if (end >= msg.size() || msg[end] < '0' || msg[end] > '9') return true;
+            pos = end;
+        }
+    }
+    return false;
+}
+
 static void RunBrowserSession(SOCKET sock, const std::string& js) {
     static const char kProbe[] =
         "(()=>{const s=document.getElementById('wh-styler-style');"
@@ -6452,6 +6473,14 @@ static void RunBrowserSession(SOCKET sock, const std::string& js) {
     std::string pageSession;
     int probeId = 0;
     unsigned long long nextProbe = 0;
+    // Runtime.addBinding is refused until Runtime.enable has been answered.
+    // Sending the binding first left window.whExtra missing, so Extra never appeared.
+    struct PendingEnable {
+        int id;
+        std::string session;
+        int tries;
+    };
+    std::vector<PendingEnable> pendingEnable;
     while (!StopRequested()) {
         if (!g_pageReady && !pageSession.empty() && GetTickCount64() >= nextProbe) {
             probeId = nextId;
@@ -6466,16 +6495,34 @@ static void RunBrowserSession(SOCKET sock, const std::string& js) {
         int opcode = 0;
         if (!WsReadMessage(sock, &msg, &opcode)) return;
         if (opcode != 0x1) continue;
+        for (size_t i = 0; i < pendingEnable.size();) {
+            if (!CdpHasId(msg, pendingEnable[i].id)) {
+                ++i;
+                continue;
+            }
+            PendingEnable item = pendingEnable[i];
+            pendingEnable.erase(pendingEnable.begin() + static_cast<std::ptrdiff_t>(i));
+            bool failed = msg.find("\"error\"") != std::string::npos;
+            if (failed && item.tries < 2) {
+                int enableId = nextId;
+                if (!send(item.session, "\"method\":\"Runtime.enable\"")) return;
+                pendingEnable.push_back(PendingEnable{enableId, item.session, item.tries + 1});
+            } else if (SnapshotSettings().extraTab) {
+                if (!send(item.session, "\"method\":\"Runtime.addBinding\",\"params\":{\"name\":\"whExtra\"}")) return;
+                DebugNote("extra binding ready, ms", MsSinceStart());
+            }
+            break;
+        }
         if (msg.find("\"method\":\"Target.attachedToTarget\"") != std::string::npos) {
             std::string session, type;
             if (!JsonStringValue(msg, "\"sessionId\"", &session)) continue;
             JsonStringValue(msg, "\"type\"", &type);
             if (type == "page") {
                 if (SnapshotSettings().extraTab) {
-                    // The Extra tab talks to the mod through this binding;
-                    // it lasts across reloads of the page.
-                    send(session, "\"method\":\"Runtime.addBinding\",\"params\":{\"name\":\"whExtra\"}");
-                    send(session, "\"method\":\"Runtime.enable\"");
+                    int enableId = nextId;
+                    // A failed send still falls through so the paused page is released.
+                    if (send(session, "\"method\":\"Runtime.enable\""))
+                        pendingEnable.push_back(PendingEnable{enableId, session, 0});
                 }
                 // runImmediately also covers a document that is already up
                 // (the mod loading into a running interface).
