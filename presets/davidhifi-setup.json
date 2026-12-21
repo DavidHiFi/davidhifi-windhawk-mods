@@ -600,7 +600,7 @@
         "helium.stockHover": 0,
         "helium.stockMenus": 0,
         "helium.stockTooltips": 0,
-        "helium.systemBackdrop": 1,
+        "helium.systemBackdrop": 0,
         "helium.tabActiveOpacity": 85,
         "helium.tabInactiveHoverOpacity": 60,
         "helium.tabSelectedOpacity": 69,
