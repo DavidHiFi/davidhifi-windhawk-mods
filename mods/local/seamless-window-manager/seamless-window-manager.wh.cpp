@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.3.18
+// @version         3.3.20
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1725,14 +1725,51 @@ void WaitForActionGlides() {
     for (int i = 0; i < 200 && g_actionGlides > 0; i++) Sleep(10);
 }
 
+// Route minimize/restore/maximize through WM_SYSCOMMAND so the target process's
+// in-process animation hooks run (works for normal and elevated windows alike),
+// falling back to ShowWindowAsync only if the app ignores WM_SYSCOMMAND.
+void PostAnimatedSysCommand(HWND hWnd, UINT scCmd, int fallbackSwCmd, bool checkIconic, bool expectIconic) {
+    if (!hWnd || !IsWindow(hWnd)) return;
+    if (!IsWindowEnabled(hWnd) || !PostMessageW(hWnd, WM_SYSCOMMAND, scCmd, 0)) {
+        ShowWindowAsync(hWnd, fallbackSwCmd);
+        return;
+    }
+    if (!checkIconic) return;
+    struct FallbackJob { HWND wnd; int swCmd; bool expectIconic; };
+    auto* job = new (std::nothrow) FallbackJob{hWnd, fallbackSwCmd, expectIconic};
+    if (!job) return;
+    HANDLE th = CreateThread(nullptr, 0, [](void* p) WINAPI -> DWORD {
+        std::unique_ptr<FallbackJob> j(static_cast<FallbackJob*>(p));
+        Sleep(160);
+        if (!IsWindow(j->wnd)) return 0;
+        BOOL cloaked = FALSE;
+        if (SUCCEEDED(DwmGetWindowAttribute(j->wnd, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked) {
+            return 0;
+        }
+        const bool iconicNow = IsIconic(j->wnd) != FALSE;
+        if (iconicNow != j->expectIconic) {
+            ShowWindowAsync(j->wnd, j->swCmd);
+        }
+        return 0;
+    }, job, 0, nullptr);
+    if (th) CloseHandle(th);
+    else delete job;
+}
+
 bool RunWindowActionNow(HWND hWnd, WindowAction action, POINT pt) {
     if (action == WindowAction::DragMaximize && mover::QueueDragMaximize(hWnd)) {
         return true;
     }
     if (action == WindowAction::Maximize || action == WindowAction::DragMaximize) {
-        ShowWindowAsync(hWnd, IsZoomed(hWnd) ? SW_RESTORE : SW_MAXIMIZE);
+        if (IsIconic(hWnd)) {
+            PostAnimatedSysCommand(hWnd, SC_RESTORE, SW_RESTORE, true, false);
+        } else {
+            const bool zoomed = IsZoomed(hWnd) != FALSE;
+            PostAnimatedSysCommand(hWnd, zoomed ? SC_RESTORE : SC_MAXIMIZE,
+                                   zoomed ? SW_RESTORE : SW_MAXIMIZE, false, false);
+        }
     } else if (action == WindowAction::Minimize) {
-        ShowWindowAsync(hWnd, SW_MINIMIZE);
+        PostAnimatedSysCommand(hWnd, SC_MINIMIZE, SW_MINIMIZE, true, true);
     } else if (action == WindowAction::Close) {
         PostMessage(hWnd, WM_CLOSE, 0, 0);
     } else if (action == WindowAction::Topmost) {
@@ -6584,14 +6621,14 @@ static void SnapWindow(HWND hWnd, Action action, bool noResize) {
     SavePlacementIfNew(hWnd);
 
     if (action == Action::Minimize) {
-        ShowWindow(hWnd, SW_MINIMIZE);
+        altSnapDrag::PostAnimatedSysCommand(hWnd, SC_MINIMIZE, SW_MINIMIZE, true, true);
         return;
     }
 
     // Maximize fills the work area; with "don't resize" it instead keeps its
     // size and is centered in the work area (handled by the cell logic below).
     if (action == Action::Maximize && !noResize) {
-        ShowWindow(hWnd, SW_MAXIMIZE);
+        altSnapDrag::PostAnimatedSysCommand(hWnd, SC_MAXIMIZE, SW_MAXIMIZE, false, false);
         return;
     }
 
@@ -6610,7 +6647,9 @@ static void SnapWindow(HWND hWnd, Action action, bool noResize) {
         return;
     }
 
-    if (IsIconic(hWnd) || IsZoomed(hWnd)) {
+    if (IsIconic(hWnd)) {
+        altSnapDrag::PostAnimatedSysCommand(hWnd, SC_RESTORE, SW_RESTORE, true, false);
+    } else if (IsZoomed(hWnd)) {
         ShowWindow(hWnd, SW_RESTORE);
     }
 
@@ -12938,18 +12977,41 @@ void KeepInside(HWND hWnd, const RECT& target, RECT* frame) {
     if (frame->left + dx < work.left) dx = work.left - frame->left;
     if (frame->bottom > work.bottom) dy = work.bottom - frame->bottom;
     if (frame->top + dy < work.top) dy = work.top - frame->top;
-    if (!dx && !dy) return;
-    snapCommander::ApplyVisibleRect(hWnd, frame->left + dx, frame->top + dy, Width(*frame),
-                                    Height(*frame));
-    GetFrame(hWnd, frame);
+    if (dx || dy) {
+        snapCommander::ApplyVisibleRect(hWnd, frame->left + dx, frame->top + dy, Width(*frame),
+                                        Height(*frame));
+        GetFrame(hWnd, frame);
+    }
+    // Still bigger than the monitor: no corner fits it. SetWindowPos is not held to
+    // the app's smallest size, so size it down by force rather than leave it hanging
+    // off the right and bottom edges.
+    if (Width(*frame) > Width(work) || Height(*frame) > Height(work)) {
+        snapCommander::ApplyVisibleRect(hWnd, work.left, work.top,
+                                        std::min(Width(*frame), Width(work)),
+                                        std::min(Height(*frame), Height(work)));
+        GetFrame(hWnd, frame);
+    }
+}
+
+// The gapped work area of the monitor a rectangle sits on.
+RECT RoomFor(const RECT& rc) {
+    HMONITOR monitor = MonitorFromRect(&rc, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO mi{sizeof(mi)};
+    if (!GetMonitorInfoW(monitor, &mi)) return rc;
+    return snapCommander::GappedWorkArea(monitor, mi.rcWork);
 }
 
 // The tile, grown to the app's own smallest size once it showed one. Asking for less
-// only makes the app grow back, and the two then trade sizes for good.
+// only makes the app grow back, and the two then trade sizes for good. A smallest size
+// bigger than this monitor - one learned on a wider screen - cannot be honoured, so
+// the monitor wins: otherwise the window hangs off its right and bottom edges.
 RECT Wanted(const Node* leaf) {
     RECT t = leaf->target;
-    if (leaf->minW > Width(t)) t.right = t.left + leaf->minW;
-    if (leaf->minH > Height(t)) t.bottom = t.top + leaf->minH;
+    const RECT room = RoomFor(t);
+    const int roomW = std::max(1, static_cast<int>(room.right - t.left));
+    const int roomH = std::max(1, static_cast<int>(room.bottom - t.top));
+    if (leaf->minW > Width(t)) t.right = t.left + std::min(leaf->minW, roomW);
+    if (leaf->minH > Height(t)) t.bottom = t.top + std::min(leaf->minH, roomH);
     return t;
 }
 
@@ -14958,7 +15020,7 @@ void FocusWindow(HWND hWnd, bool walk) {
     // A minimized window already plays the restore animation.
     bool moved = root && !IsIconic(root) && GetAncestor(GetForegroundWindow(), GA_ROOT) != root;
     if (IsIconic(hWnd)) {
-        ShowWindow(hWnd, SW_RESTORE);
+        altSnapDrag::PostAnimatedSysCommand(hWnd, SC_RESTORE, SW_RESTORE, true, false);
     }
     bool animate = moved && g_focusAnimMs > 0 && !effects::IsFullscreen(root);
     // A window walked up from the pile (Alt+Space, Alt+Page Up or Down) comes
@@ -43422,6 +43484,22 @@ using SetWindowPos_t = BOOL (WINAPI*)(HWND, HWND, int, int, int, int, UINT);
 using DestroyWindow_t = BOOL (WINAPI*)(HWND);
 using RaiseDesktop_t = void (__cdecl*)(void*, int);
 DefWindowProcW_t DefWindowProcW_Original;
+DefWindowProcW_t DefWindowProcA_Original;
+DefWindowProcW_t DefDlgProcW_Original;
+DefWindowProcW_t DefDlgProcA_Original;
+UINT g_elevatedAnimActionMessage = 0;
+// DefWindowProcA and DefDlgProc forward inside Windows to another hooked
+// default proc, so the same message can arrive twice. The outer call owns it.
+struct DefProcAnimState { HWND hWnd; UINT msg; WPARAM wParam; LPARAM lParam; bool active; };
+static thread_local DefProcAnimState g_defProcAnim{};
+struct DefProcAnimScope {
+    DefProcAnimState saved;
+    DefProcAnimScope(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
+        : saved(g_defProcAnim) {
+        g_defProcAnim = {hWnd, msg, wParam, lParam, true};
+    }
+    ~DefProcAnimScope() { g_defProcAnim = saved; }
+};
 ShowWindow_t ShowWindow_Original;
 ShowWindowAsync_t ShowWindowAsync_Original;
 SetWindowPlacement_t SetWindowPlacement_Original;
@@ -57123,6 +57201,61 @@ static bool IsOurWindow(HWND hWnd) {
     return pid == GetCurrentProcessId();
 }
 
+static bool IsTokenElevated(HANDLE process, bool* known) {
+    *known = false;
+    HANDLE token = nullptr;
+    if (!OpenProcessToken(process, TOKEN_QUERY, &token)) return false;
+    TOKEN_ELEVATION elevation{};
+    DWORD size = 0;
+    const bool ok = GetTokenInformation(token, TokenElevation, &elevation,
+                                        sizeof(elevation), &size) != FALSE;
+    CloseHandle(token);
+    if (!ok) return false;
+    *known = true;
+    return elevation.TokenIsElevated != FALSE;
+}
+
+// Messages from a lower-integrity process are filtered out of a higher one, and
+// its pixels cannot be captured for a ghost animation. Ask the target's own copy
+// of the mod to run the animation instead.
+static bool IsWindowInHigherIntegrityProcess(HWND hWnd) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hWnd, &pid);
+    if (!pid || pid == GetCurrentProcessId()) return false;
+    HANDLE target = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!target) return true;
+    bool targetKnown = false, selfKnown = false;
+    const bool targetElevated = IsTokenElevated(target, &targetKnown);
+    CloseHandle(target);
+    if (!targetKnown || !targetElevated) return false;
+    const bool selfElevated = IsTokenElevated(GetCurrentProcess(), &selfKnown);
+    return !selfKnown || !selfElevated;
+}
+
+// If the target has no copy of the mod the posted action is never handled, so
+// put the plain native action back once no animation has claimed the window.
+static void ScheduleDelegatedFallback(HWND hWnd, int showCmd, bool expectIconic) {
+    struct FallbackJob { HWND hWnd; int showCmd; bool expectIconic; };
+    auto* job = new (std::nothrow) FallbackJob{hWnd, showCmd, expectIconic};
+    if (!job) return;
+    HANDLE thread = CreateThread(nullptr, 0, [](void* param) WINAPI -> DWORD {
+        std::unique_ptr<FallbackJob> j(static_cast<FallbackJob*>(param));
+        for (int i = 0; i < 8; ++i) {
+            Sleep(150);
+            if (!IsWindow(j->hWnd)) return 0;
+            if ((IsIconic(j->hWnd) != FALSE) == j->expectIconic) return 0;
+            if (GetPropW(j->hWnd, kPropAnimationSession)) return 0;
+        }
+        if (IsWindow(j->hWnd) && (IsIconic(j->hWnd) != FALSE) != j->expectIconic &&
+            !GetPropW(j->hWnd, kPropAnimationSession)) {
+            ShowWindowAsync_Original(j->hWnd, j->showCmd);
+        }
+        return 0;
+    }, job, 0, nullptr);
+    if (thread) CloseHandle(thread);
+    else delete job;
+}
+
 // Tauri/WRY may briefly show a hidden window, hide it again, and immediately
 // issue the final show while restoring startup or tray state. Track only a
 // completed hidden-to-visible transition. The scope covers all early-return
@@ -57318,6 +57451,14 @@ BOOL WINAPI ShowWindowAsync_Hook(HWND hWnd, int cmd) {
             CompleteNativeMinimizeBarrier(barrier, NativeMinimizeState::Cancelled);
             return TRUE;
         }
+        if (kick == MinimizeKick::None && !IsOurWindow(hWnd) &&
+            g_elevatedAnimActionMessage && ShouldAnimateWindow(hWnd) &&
+            IsWindowInHigherIntegrityProcess(hWnd) &&
+            PostMessageW(hWnd, g_elevatedAnimActionMessage, 1, 0)) {
+            ScheduleDelegatedFallback(hWnd, SW_MINIMIZE, true);
+            CompleteNativeMinimizeBarrier(barrier, NativeMinimizeState::Cancelled);
+            return TRUE;
+        }
         if (!BeginNativeMinimizeSubmission(barrier)) {
             CompleteNativeMinimizeBarrier(barrier, NativeMinimizeState::Cancelled);
             return TRUE;
@@ -57341,6 +57482,12 @@ BOOL WINAPI ShowWindowAsync_Hook(HWND hWnd, int cmd) {
     }
     if ((cmd == SW_RESTORE || cmd == SW_SHOWNORMAL) && IsIconic(hWnd) &&
         CanPrepareRestoreAnimation(hWnd)) {
+        if (!IsOurWindow(hWnd) && g_elevatedAnimActionMessage &&
+            IsWindowInHigherIntegrityProcess(hWnd) &&
+            PostMessageW(hWnd, g_elevatedAnimActionMessage, 2, 0)) {
+            ScheduleDelegatedFallback(hWnd, SW_RESTORE, false);
+            return TRUE;
+        }
         const LONG_PTR originalExStyle = GetWindowLongPtrW(hWnd, GWL_EXSTYLE);
         const BOOL restoreMaximized =
             cmd == SW_RESTORE && WindowRestoresMaximized(hWnd);
@@ -57525,22 +57672,42 @@ static void HandleSwsOwnerRestore(HWND hWnd, WPARAM wParam, LPARAM lParam) {
     }
 }
 
-LRESULT WINAPI DefWindowProcW_Hook(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+static LRESULT DefProcAnimCommon(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam,
+                                 DefWindowProcW_t origProc) {
+    if (g_defProcAnim.active && g_defProcAnim.hWnd == hWnd &&
+        g_defProcAnim.msg == msg && g_defProcAnim.wParam == wParam &&
+        g_defProcAnim.lParam == lParam) {
+        return origProc(hWnd, msg, wParam, lParam);
+    }
+    DefProcAnimScope animScope(hWnd, msg, wParam, lParam);
     const bool classicShowDesktopOwnerDispatchMessage =
         g_classicShowDesktopOwnerDispatchMessage &&
         msg == g_classicShowDesktopOwnerDispatchMessage;
     const bool swsOwnerRestoreMessage =
         g_swsOwnerRestoreMessage && msg == g_swsOwnerRestoreMessage;
+    const bool elevatedAnimActionMessage =
+        g_elevatedAnimActionMessage && msg == g_elevatedAnimActionMessage;
     const bool trayHideVisibilityMessage =
         msg == WM_WINDOWPOSCHANGED && lParam &&
         (reinterpret_cast<const WINDOWPOS*>(lParam)->flags & SWP_SHOWWINDOW);
     if (msg != WM_DESTROY && msg != WM_CLOSE && msg != WM_SYSCOMMAND &&
         !classicShowDesktopOwnerDispatchMessage &&
         !swsOwnerRestoreMessage &&
+        !elevatedAnimActionMessage &&
         !trayHideVisibilityMessage) {
-        return DefWindowProcW_Original(hWnd, msg, wParam, lParam);
+        return origProc(hWnd, msg, wParam, lParam);
     }
-    if (!IsOurWindow(hWnd)) return DefWindowProcW_Original(hWnd, msg, wParam, lParam);
+    if (!IsOurWindow(hWnd)) return origProc(hWnd, msg, wParam, lParam);
+    if (elevatedAnimActionMessage) {
+        if (wParam == 1) {
+            return DefProcAnimCommon(hWnd, WM_SYSCOMMAND, SC_MINIMIZE, 0, origProc);
+        }
+        if (wParam == 2 && IsIconic(hWnd)) {
+            ShowWindow_Hook(hWnd, SW_RESTORE);
+            return 0;
+        }
+        return 0;
+    }
     if (swsOwnerRestoreMessage) {
         HandleSwsOwnerRestore(hWnd, wParam, lParam);
         return 0;
@@ -57549,11 +57716,11 @@ LRESULT WINAPI DefWindowProcW_Hook(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lP
         ((wParam & 0xFFF0) == SC_MINIMIZE ||
          (wParam & 0xFFF0) == SC_RESTORE) &&
         IsNativeShowDesktopPassthroughActive()) {
-        return DefWindowProcW_Original(hWnd, msg, wParam, lParam);
+        return origProc(hWnd, msg, wParam, lParam);
     }
     if (trayHideVisibilityMessage) {
         const LRESULT result =
-            DefWindowProcW_Original(hWnd, msg, wParam, lParam);
+            origProc(hWnd, msg, wParam, lParam);
         const DWORD nativeError = GetLastError();
         ReleaseVisibleTrayHideCloak(hWnd);
         // Keep Windows' exit error, not the hook's entry error. Both absent
@@ -57647,7 +57814,7 @@ LRESULT WINAPI DefWindowProcW_Hook(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lP
                 if (RetargetLiveMinRestore(hWnd, false) == MinRestoreRetarget::Accepted) {
                     return 0;
                 }
-                return DefWindowProcW_Original(hWnd, msg, wParam, lParam);
+                return origProc(hWnd, msg, wParam, lParam);
             }
             AddRefNativeMinimizeBarrier(barrier);
             const MinimizeKick kick = KickMinimizeAnimation(
@@ -57661,7 +57828,7 @@ LRESULT WINAPI DefWindowProcW_Hook(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lP
                 CompleteNativeMinimizeBarrier(barrier, NativeMinimizeState::Cancelled);
                 return 0;
             }
-            const LRESULT result = DefWindowProcW_Original(hWnd, msg, wParam, lParam);
+            const LRESULT result = origProc(hWnd, msg, wParam, lParam);
             CompleteNativeMinimizeBarrier(barrier, NativeMinimizeState::SyncCompleted);
             return result;
         }
@@ -57680,13 +57847,25 @@ LRESULT WINAPI DefWindowProcW_Hook(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lP
                         hWnd,
                         static_cast<DWORD>(AnimConstants::MaximizedRestoreGuardMs));
                 }
-                LRESULT result = DefWindowProcW_Original(hWnd, msg, wParam, lParam);
+                LRESULT result = origProc(hWnd, msg, wParam, lParam);
                 CommitRestoreAnimation(hWnd, restoreMaximized);
                 return result;
             }
         }
     }
-    return DefWindowProcW_Original(hWnd, msg, wParam, lParam);
+    return origProc(hWnd, msg, wParam, lParam);
+}
+LRESULT WINAPI DefWindowProcW_Hook(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    return DefProcAnimCommon(hWnd, msg, wParam, lParam, DefWindowProcW_Original);
+}
+LRESULT WINAPI DefWindowProcA_Hook(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    return DefProcAnimCommon(hWnd, msg, wParam, lParam, DefWindowProcA_Original);
+}
+LRESULT WINAPI DefDlgProcW_Hook(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    return DefProcAnimCommon(hWnd, msg, wParam, lParam, DefDlgProcW_Original);
+}
+LRESULT WINAPI DefDlgProcA_Hook(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    return DefProcAnimCommon(hWnd, msg, wParam, lParam, DefDlgProcA_Original);
 }
 BOOL WINAPI SetWindowPlacement_Hook(HWND hWnd, const WINDOWPLACEMENT* placement) {
     NativeApiLastErrorScope lastError;
@@ -58092,6 +58271,14 @@ BOOL ModInit() {
     if (!g_swsOwnerRestoreMessage) {
         Wh_Log(L"SWS owner restore unavailable: message registration failed");
     }
+    g_elevatedAnimActionMessage = RegisterWindowMessageW(
+        L"Windhawk.WindowsAnimations.ElevatedAction.1");
+    if (g_swsOwnerRestoreMessage) {
+        ChangeWindowMessageFilter(g_swsOwnerRestoreMessage, MSGFLT_ADD);
+    }
+    if (g_elevatedAnimActionMessage) {
+        ChangeWindowMessageFilter(g_elevatedAnimActionMessage, MSGFLT_ADD);
+    }
     InitSharedMemory();
     const bool explorerProcess = IsShellExplorerProcess();
     if (explorerProcess &&
@@ -58121,6 +58308,9 @@ BOOL ModInit() {
         }
     }
     WindhawkUtils::SetFunctionHook(DefWindowProcW, DefWindowProcW_Hook, &DefWindowProcW_Original);
+    WindhawkUtils::SetFunctionHook(DefWindowProcA, DefWindowProcA_Hook, &DefWindowProcA_Original);
+    WindhawkUtils::SetFunctionHook(DefDlgProcW, DefDlgProcW_Hook, &DefDlgProcW_Original);
+    WindhawkUtils::SetFunctionHook(DefDlgProcA, DefDlgProcA_Hook, &DefDlgProcA_Original);
     WindhawkUtils::SetFunctionHook(ShowWindow, ShowWindow_Hook, &ShowWindow_Original);
     WindhawkUtils::SetFunctionHook(ShowWindowAsync, ShowWindowAsync_Hook, &ShowWindowAsync_Original);
     WindhawkUtils::SetFunctionHook(SetWindowPlacement, SetWindowPlacement_Hook, &SetWindowPlacement_Original);
