@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.15
+// @version         1.4.16
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,10 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.4.16
+
+- The little link preview at the bottom-left of the window keeps its own rounded pill. It no longer gets a second box round it.
 
 ## What's new in 1.4.15
 
@@ -2774,6 +2778,30 @@ static const LONG_PTR kMenuEx = WS_EX_TOPMOST | WS_EX_TOOLWINDOW |
 static const LONG_PTR kTipEx = WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW |
                                WS_EX_NOREDIRECTIONBITMAP | WS_EX_NOACTIVATE;
 
+// 1.4.16: the link preview at the bottom-left of the browser is Chromium's
+// StatusBubble: a TYPE_POPUP owned by the main frame with the same extended
+// style as a tooltip, so the tooltip look cut it and drew a second box round
+// its own rounded pill. It sits at the bottom-left corner of the browser view
+// (status_bubble_views.cc: popup at base_view bottom-left, slid up when the
+// mouse comes near). Leave it native.
+static bool IsLinkStatusPopup(HWND hwnd, const RECT& wr, UINT dpi) {
+    HWND owner = GetWindow(hwnd, GW_OWNER);
+    if (!owner) return false;
+    LONG_PTR st = GetWindowLongPtrW(owner, GWL_STYLE);
+    LONG_PTR ex = GetWindowLongPtrW(owner, GWL_EXSTYLE);
+    if (!(st & WS_CAPTION) || (ex & WS_EX_TOOLWINDOW)) return false;
+    RECT cr;
+    if (!GetClientRect(owner, &cr)) return false;
+    POINT o = {0, 0};
+    MapWindowPoints(owner, nullptr, &o, 1);  // client origin, screen coords
+    const int left = o.x + cr.left, bottom = o.y + cr.bottom;
+    const int slackX = MulDiv(24, dpi, 96);
+    const int slackUp = MulDiv(96, dpi, 96);
+    const int slackDown = MulDiv(16, dpi, 96);
+    if (wr.left < left - slackX || wr.left > left + slackX) return false;
+    return wr.bottom >= bottom - slackUp && wr.bottom <= bottom + slackDown;
+}
+
 static int ClassifyPopup(HWND hwnd, RECT* wr, bool log) {
     wchar_t cls[64];
     if (!GetClassNameW(hwnd, cls, 64) || wcscmp(cls, L"Chrome_WidgetWin_1") != 0)
@@ -2790,7 +2818,8 @@ static int ClassifyPopup(HWND hwnd, RECT* wr, bool log) {
     if (!dpi) dpi = 96;
     int kind = kPopNone;
     if ((ex & ~(LONG_PTR)WS_EX_LAYERED) == kTipEx) {
-        if (!g_set.stockTooltips && h > 4 && w > 8 && h <= MulDiv(g_set.tipMaxH, dpi, 96))
+        if (!g_set.stockTooltips && h > 4 && w > 8 && h <= MulDiv(g_set.tipMaxH, dpi, 96) &&
+            !IsLinkStatusPopup(hwnd, *wr, dpi))
             kind = kPopTip;
     } else if ((ex & ~(LONG_PTR)WS_EX_LAYERED) == kMenuEx) {
         if (!g_set.stockMenus && w > MulDiv(48 + 24, dpi, 96) && h > MulDiv(48 + 16, dpi, 96))
