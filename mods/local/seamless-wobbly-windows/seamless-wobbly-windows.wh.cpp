@@ -2,7 +2,7 @@
 // @id              seamless-wobbly-windows
 // @name            Seamless Wobbly Windows
 // @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
-// @version         1.2.32
+// @version         1.2.33
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -3356,11 +3356,15 @@ struct BordersSource {
 };
 
 static BordersSource FindBorders() {
+    const bool standaloneOn = ModEnabled(L"local@seamless-borders");
+    if (standaloneOn && FindWindowW(L"SeamlessBordersMain", nullptr)) {
+        return {L"local@seamless-borders", L""};
+    }
     if (ModEnabled(L"local@seamless-tools")) {
         ModSettingsKey k(L"local@seamless-tools");
         if (k.Int(L"borders.enabled", 0) != 0) return {L"local@seamless-tools", L"borders."};
     }
-    if (ModEnabled(L"local@seamless-borders")) return {L"local@seamless-borders", L""};
+    if (standaloneOn) return {L"local@seamless-borders", L""};
     return {};
 }
 
@@ -3709,19 +3713,52 @@ static bool BuildCanvas(HWND hwnd, const RingSpec& ring, Canvas& out, bool keepA
     if (!hbm) return false;
     HDC mem = CreateCompatibleDC(nullptr);
     HGDIOBJ old = SelectObject(mem, hbm);
-    const BOOL printed = PrintWindow(hwnd, mem, PW_RENDERFULLCONTENT);
-    SelectObject(mem, old);
-    DeleteDC(mem);
-    if (!printed) { DeleteObject(hbm); return false; }
+    auto looksBlank = [](const uint32_t* px, int bw, int bh, int sx, int sy, int sw, int sh) {
+        if (!px || sw < 8 || sh < 8) return false;
+        size_t total = 0, dark = 0;
+        const int yEnd = std::min(sy + sh, bh), xEnd = std::min(sx + sw, bw);
+        for (int y = sy + 4; y < yEnd - 4; y += 8) {
+            const uint32_t* row = &px[(size_t)y * bw];
+            for (int x = sx + 4; x < xEnd - 4; x += 8) {
+                const uint32_t p = row[x];
+                ++total;
+                if (((p >> 16) & 255) <= 2 && ((p >> 8) & 255) <= 2 && (p & 255) <= 2) ++dark;
+            }
+        }
+        return total >= 32 && dark * 100 >= total * 96;
+    };
 
+    const BOOL printed = PrintWindow(hwnd, mem, PW_RENDERFULLCONTENT);
     RECT o2{}, vis{};
     if (!ReadFramePair(hwnd, o2, vis) || !SameSize(o2, outer)) {
+        SelectObject(mem, old);
+        DeleteDC(mem);
         DeleteObject(hbm);
         return false;
     }
     const int dx = vis.left - o2.left, dy = vis.top - o2.top;
     const int vw = vis.right - vis.left, vh = vis.bottom - vis.top;
-    if (vw < 1 || vh < 1) { DeleteObject(hbm); return false; }
+    if (vw < 1 || vh < 1) {
+        SelectObject(mem, old);
+        DeleteDC(mem);
+        DeleteObject(hbm);
+        return false;
+    }
+    bool usedScreenFallback = false;
+    if (!printed || looksBlank((const uint32_t*)bits, ow, oh, dx, dy, vw, vh)) {
+        HDC scr = GetDC(nullptr);
+        if (scr) {
+            if (BitBlt(mem, dx, dy, vw, vh, scr, vis.left, vis.top, SRCCOPY)) {
+                if (!looksBlank((const uint32_t*)bits, ow, oh, dx, dy, vw, vh)) {
+                    usedScreenFallback = true;
+                }
+            }
+            ReleaseDC(nullptr, scr);
+        }
+    }
+    SelectObject(mem, old);
+    DeleteDC(mem);
+    if (!printed && !usedScreenFallback) { DeleteObject(hbm); return false; }
 
     const float scale = MonitorScale(vis);
     const int P = std::max(ring.on ? ring.pad : 0, shadow >= 0 ? ShadowReach(scale) : 0) + 2;
@@ -3736,7 +3773,7 @@ static bool BuildCanvas(HWND hwnd, const RingSpec& ring, Canvas& out, bool keepA
     out.px.assign((size_t)out.w * out.h, 0);
 
     const uint32_t* src = (const uint32_t*)bits;
-    out.realAlpha = keepAlpha && CaptureHasRealAlpha(src, ow, oh, dx, dy, vw, vh);
+    out.realAlpha = !usedScreenFallback && keepAlpha && CaptureHasRealAlpha(src, ow, oh, dx, dy, vw, vh);
     const uint32_t force = out.realAlpha ? 0u : 0xFF000000u;
     for (int y = 0; y < vh; ++y) {
         const int sy = y + dy;
@@ -6351,13 +6388,20 @@ static bool ParseFlyoutsHexAbgr(const std::wstring& hex, DWORD& abgr) {
 // Fallback for windows styled by Seamless Flyouts before this mod loaded into
 // the process (GetWindowCompositionAttribute returns FALSE on Windows 11).
 static void ReadFlyoutsGlassFallback(HWND hwnd, WindowGlass& out) {
-    // Seamless Flyouts lives inside Seamless Look now, its settings under "flyouts.".
-    const wchar_t* modId = L"local@seamless-controls";
-    const wchar_t* pre = L"flyouts.";
-    if (!ModEnabled(modId)) {
+    // Seamless Flyouts / app glass lives in Seamless Controls, Seamless Apps, or legacy Seamless Flyouts.
+    const wchar_t* modId = nullptr;
+    const wchar_t* pre = L"";
+    if (ModEnabled(L"local@seamless-controls")) {
+        modId = L"local@seamless-controls";
+        pre = L"flyouts.";
+    } else if (ModEnabled(L"local@seamless-apps")) {
+        modId = L"local@seamless-apps";
+        pre = L"flyouts.";
+    } else if (ModEnabled(L"local@seamless-flyouts")) {
         modId = L"local@seamless-flyouts";
         pre = L"";
-        if (!ModEnabled(modId)) return;
+    } else {
+        return;
     }
     wchar_t cls[64] = {};
     if (GetClassNameW(hwnd, cls, ARRAYSIZE(cls))) {
@@ -8031,6 +8075,7 @@ static BOOL WobbleInit() {
     LoadSettings();
 
     g_extMsg = RegisterWindowMessageW(L"SeamlessWobblyWindows_ExternalDrag");
+    if (g_extMsg) ChangeWindowMessageFilter(g_extMsg, MSGFLT_ADD);
     g_dragSignal = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     g_quitSignal = CreateEventW(nullptr, TRUE,  FALSE, nullptr);
     if (!g_dragSignal || !g_quitSignal) {
