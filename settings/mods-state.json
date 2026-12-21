@@ -802,7 +802,7 @@
     "include": "explorer.exe|windhawk-mod-elevated.exe|ShellHost.exe|ShellExperienceHost.exe|SystemSettings.exe|RuntimeBroker.exe|DSX.exe|SndVol.exe|StartMenuExperienceHost.exe|SearchHost.exe|SearchApp.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.5.89"
+    "version": "0.5.90"
   },
   "local@seamless-wobbly-windows": {
     "disabled": false,

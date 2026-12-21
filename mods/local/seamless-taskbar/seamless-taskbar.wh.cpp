@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.89
+// @version         0.5.90
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs, Fernweh2026
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -95,6 +95,12 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.90
+
+- Notes and to-do has a new clean panel: one outer edge instead of a box inside a box.
+- You can paste, drop or pick pictures and GIFs, and they stay with the note. GIFs play.
+- Notes has its own settings page, opened from the gear in the panel, with tabs or a stacked layout, picture size, GIF playback, accent colour and more.
 
 ## What's new in 0.5.89
 
@@ -3156,6 +3162,59 @@ The whole mod is published under GPL-3.0.
     - normal: Normal
     - relaxed: Relaxed
     - slow: Slow
+  - layout: tabs
+    $name: Layout
+    $description: Tabs gives notes and to-do a page each. Stacked shows both at once.
+    $options:
+    - tabs: Tabs
+    - stacked: Stacked
+  - showSearch: true
+    $name: Search box
+    $description: Shows the search box under the title. Ctrl+F still opens it when this is off.
+  - showTitle: true
+    $name: Note title line
+    $description: Shows the title line above the note. Off, a note is just its text.
+  - density: comfortable
+    $name: To-do row spacing
+    $description: How tall each to-do row is.
+    $options:
+    - compact: Compact
+    - comfortable: Comfortable
+  - showDone: true
+    $name: Show finished to-dos
+    $description: Keeps finished items in the list. Off, they are hidden but still counted.
+  - sortDone: true
+    $name: Finished to-dos at the bottom
+    $description: Moves finished items below the open ones without changing their saved order.
+  - confirmDelete: false
+    $name: Ask before deleting a to-do
+    $description: A second click on the same delete button removes it.
+  - mediaHeight: 64
+    $name: Picture height
+    $description: Height of the picture thumbnails in pixels. Range 40 to 140 (Suggested 64).
+  - animateMedia: true
+    $name: Play GIFs
+    $description: Animated GIFs move in the picture strip.
+  - mediaMaxMB: 20
+    $name: Largest picture
+    $description: Biggest picture you can add, in megabytes. Range 1 to 100 (Suggested 20).
+  - mediaMax: 12
+    $name: Most pictures per note
+    $description: How many pictures one note can hold. Range 1 to 24 (Suggested 12).
+  - mediaHint: true
+    $name: Show the picture hint
+    $description: The line that says you can paste or drop pictures.
+  - accent: house
+    $name: Accent
+    $description: Colour of the focus line, tabs and hovers.
+    $options:
+    - house: Blue to mauve
+    - blue: Blue
+    - mauve: Mauve
+    - grey: Grey
+  - autosaveMs: 600
+    $name: Save after typing
+    $description: Milliseconds after you stop typing before a note is saved. Range 200 to 5000 (Suggested 600).
   $name: Notes and to-do
   $description: A taskbar button with quick notes and a checklist in a glass popup. Needs AI usage turned on.
 - wintitle:
@@ -8360,6 +8419,20 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"notes.motion", L"Open and close animation", L"The popup fades and slides in and out.", L"1", {}, 0, 100, 11, L"Notes and to-do"},
 {K::Choice, L"notes.motionStyle", L"Animation style", L"How the popup moves when it opens and closes.", L"global", {{L"global", L"Follow global style"}, {L"fadeSlide", L"Fade + slide"}, {L"fade", L"Pure fade"}, {L"pop", L"Pop and fade"}, {L"slide", L"Slide only"}}, 0, 100, 11, L"Notes and to-do"},
 {K::Choice, L"notes.motionSpeed", L"Animation speed", L"How fast the popup opens and closes.", L"global", {{L"global", L"Follow global speed"}, {L"veryQuick", L"Very quick"}, {L"quick", L"Quick"}, {L"normal", L"Normal"}, {L"relaxed", L"Relaxed"}, {L"slow", L"Slow"}}, 0, 100, 11, L"Notes and to-do"},
+{K::Choice, L"notes.layout", L"Layout", L"Tabs gives notes and to-do a page each. Stacked shows both at once.", L"tabs", {{L"tabs", L"Tabs"}, {L"stacked", L"Stacked"}}, 0, 100, 11, L"Notes and to-do"},
+{K::Check, L"notes.showSearch", L"Search box", L"Shows the search box under the title. Ctrl+F still opens it when this is off.", L"1", {}, 0, 100, 11, L"Notes and to-do"},
+{K::Check, L"notes.showTitle", L"Note title line", L"Shows the title line above the note. Off, a note is just its text.", L"1", {}, 0, 100, 11, L"Notes and to-do"},
+{K::Choice, L"notes.density", L"To-do row spacing", L"How tall each to-do row is.", L"comfortable", {{L"compact", L"Compact"}, {L"comfortable", L"Comfortable"}}, 0, 100, 11, L"Notes and to-do"},
+{K::Check, L"notes.showDone", L"Show finished to-dos", L"Keeps finished items in the list. Off, they are hidden but still counted.", L"1", {}, 0, 100, 11, L"Notes and to-do"},
+{K::Check, L"notes.sortDone", L"Finished to-dos at the bottom", L"Moves finished items below the open ones without changing their saved order.", L"1", {}, 0, 100, 11, L"Notes and to-do"},
+{K::Check, L"notes.confirmDelete", L"Ask before deleting a to-do", L"A second click on the same delete button removes it.", L"0", {}, 0, 100, 11, L"Notes and to-do"},
+{K::Number, L"notes.mediaHeight", L"Picture height", L"Height of the picture thumbnails in pixels. Range 40 to 140 (Suggested: 64).", L"64", {}, 40, 140, 11, L"Notes and to-do"},
+{K::Check, L"notes.animateMedia", L"Play GIFs", L"Animated GIFs move in the picture strip.", L"1", {}, 0, 100, 11, L"Notes and to-do"},
+{K::Number, L"notes.mediaMaxMB", L"Largest picture", L"Biggest picture you can add, in megabytes. Range 1 to 100 (Suggested: 20).", L"20", {}, 1, 100, 11, L"Notes and to-do"},
+{K::Number, L"notes.mediaMax", L"Most pictures per note", L"How many pictures one note can hold. Range 1 to 24 (Suggested: 12).", L"12", {}, 1, 24, 11, L"Notes and to-do"},
+{K::Check, L"notes.mediaHint", L"Show the picture hint", L"The line that says you can paste or drop pictures.", L"1", {}, 0, 100, 11, L"Notes and to-do"},
+{K::Choice, L"notes.accent", L"Accent", L"Colour of the focus line, tabs and hovers.", L"house", {{L"house", L"Blue to mauve"}, {L"blue", L"Blue"}, {L"mauve", L"Mauve"}, {L"grey", L"Grey"}}, 0, 100, 11, L"Notes and to-do"},
+{K::Number, L"notes.autosaveMs", L"Save after typing", L"Milliseconds after you stop typing before a note is saved. Range 200 to 5000 (Suggested: 600).", L"600", {}, 200, 5000, 11, L"Notes and to-do"},
 {K::Choice, L"wintitle.placement", L"Where to show it", L"Beside the tray, or in the middle of the top bar. The top bar needs Dock at the screen edge turned on, with the taskbar at the top of the screen.", L"tray", {{L"tray", L"Beside the tray"}, {L"bar", L"Middle of the top bar"}}, 0, 100, 11, L"Window title"},
 {K::Number, L"wintitle.maxWidth", L"Longest width", L"Widest the title can get beside the tray, in pixels. Range 60 to 600 (Suggested: 220). The top bar title has its own width, Title width, in the dock settings.", L"220", {}, 60, 600, 11, L"Window title"},
 {K::Choice, L"wintitle.display", L"What to show", L"The window title, or only the app name. Works in both places.", L"title", {{L"title", L"Window title"}, {L"app", L"App name only"}}, 0, 100, 11, L"Window title"},
@@ -113176,7 +113249,7 @@ constexpr UINT WM_W_SAVE = WM_APP + 45;
 constexpr UINT WM_W_ENTER = WM_APP + 46;
 constexpr UINT WM_W_ESC = WM_APP + 47;
 constexpr UINT_PTR kTimerFocus = 1, kTimerTitle = 2;
-constexpr UINT_PTR kTimerAnim = 71, kTimerSave = 72, kTimerHover = 73, kTimerCardClose = 74;
+constexpr UINT_PTR kTimerAnim = 71, kTimerSave = 72, kTimerHover = 73, kTimerCardClose = 74, kTimerMedia = 75;
 constexpr wchar_t kHostCls[] = L"SeamlessTaskbarWidgetsHost";
 constexpr wchar_t kBackCls[] = L"SeamlessTaskbarWidgetsBack";
 constexpr wchar_t kContCls[] = L"SeamlessTaskbarWidgetsPopup";
@@ -113192,6 +113265,13 @@ struct Cfg {
     int notesW = 360, notesH = 420, notesFont = 13;
     bool showCount = true, notesMotion = true;
     std::wstring notesStyle = L"global", notesSpeed = L"global";
+    std::wstring notesLayout = L"tabs";
+    bool notesShowSearch = true, notesShowTitle = true;
+    std::wstring notesDensity = L"comfortable";
+    bool notesShowDone = true, notesSortDone = true, notesConfirmDelete = false;
+    int notesMediaH = 64, notesMediaMaxMb = 20, notesMediaMax = 12, notesAutosave = 600;
+    bool notesAnimateMedia = true, notesMediaHint = true;
+    std::wstring notesAccent = L"house";
     int maxW = 220;
     bool appOnly = false;
     std::wstring hide;
@@ -113226,6 +113306,23 @@ static Cfg LoadCfg() {
     if (c.notesStyle.empty()) c.notesStyle = L"global";
     c.notesSpeed = GS(L"notes.motionSpeed");
     if (c.notesSpeed.empty()) c.notesSpeed = L"global";
+    c.notesLayout = GS(L"notes.layout");
+    if (c.notesLayout != L"stacked") c.notesLayout = L"tabs";
+    c.notesShowSearch = GB(L"notes.showSearch");
+    c.notesShowTitle = GB(L"notes.showTitle");
+    c.notesDensity = GS(L"notes.density");
+    if (c.notesDensity != L"compact") c.notesDensity = L"comfortable";
+    c.notesShowDone = GB(L"notes.showDone");
+    c.notesSortDone = GB(L"notes.sortDone");
+    c.notesConfirmDelete = GB(L"notes.confirmDelete");
+    c.notesMediaH = GI(L"notes.mediaHeight", 64, 40, 140);
+    c.notesMediaMaxMb = GI(L"notes.mediaMaxMB", 20, 1, 100);
+    c.notesMediaMax = GI(L"notes.mediaMax", 12, 1, 24);
+    c.notesAnimateMedia = GB(L"notes.animateMedia");
+    c.notesMediaHint = GB(L"notes.mediaHint");
+    c.notesAccent = GS(L"notes.accent");
+    if (c.notesAccent.empty()) c.notesAccent = L"house";
+    c.notesAutosave = GI(L"notes.autosaveMs", 600, 200, 5000);
     c.maxW = GI(L"wintitle.maxWidth", 220, 60, 600);
     c.appOnly = GS(L"wintitle.display") == L"app";
     c.hide = GS(L"wintitle.hideApps");
@@ -113826,6 +113923,7 @@ struct Glass {
     float scale = 1.f;
     int x = 0, y = 0, w = 0, h = 0;
     bool shown = false, hover = false, closing = false, acrylic = false;
+    bool hold = false;    // a menu or file dialog is open: do not auto-close
     bool below = false;   // popup sits under its anchor (top taskbar)
     bool backUp = false;  // the glass layer is showing under the content
     int motionMsOpen = 0;
@@ -113841,7 +113939,9 @@ struct Glass {
     std::vector<RECT> cards;
     int hoverHit = -1;
     HFONT edFont = nullptr;
-    HBRUSH brNote = nullptr, brAdd = nullptr;
+    HBRUSH brNote = nullptr, brAdd = nullptr, brField = nullptr;
+    RECT mediaRect{};
+    bool mediaAnimated = false;
     ULONGLONG closedTick = 0;
     toast_slots::Ticket slot;  // the card's place in the shared pop-up table
 };
@@ -113852,8 +113952,24 @@ struct Todo {
     bool done = false;
     std::wstring text;
 };
+struct MediaItem {
+    std::wstring path;
+};
+struct MediaCache {
+    std::unique_ptr<gp::Image> image;
+    UINT frames = 1;
+    std::vector<int> delays;
+    ULONGLONG start = 0;
+};
 static std::vector<Todo> g_todos;
 static std::wstring g_noteText;
+static std::vector<MediaItem> g_media;
+static std::map<std::wstring, MediaCache> g_mediaCache;
+static int g_mediaScroll = 0;
+static int g_notesTab = 0;  // 0 notes, 1 to-do
+static int g_pendingDelete = -1;
+static ULONGLONG g_pendingDeleteTick = 0;
+static bool g_searchOpen = true;
 static int g_scroll = 0;
 static constexpr int kMaxNotes = 32;
 static int g_noteCount = 1, g_activeNote = 0, g_pinnedNote = -1;
@@ -113957,26 +114073,60 @@ static void NoDwmFrame(HWND hwnd) {
 static float CornerR() { return ::stset::Set_MenuCornerRadius(); }
 
 struct NL {
-    RECT hdr, notes, todo, close, noteEd, addField, addEd, list, title, search;
+    RECT hdr, tabs, tabNotes, tabTodo, notes, todo, close, noteEd, addField, addEd, list, title, search;
+    RECT media, mediaFooter, attach, footer, todoHeader, clearDone;
 };
 static RECT Rc(int l, int t, int r, int b) { return RECT{l, t, r, b}; }
 
 static NL NotesLayout(const Glass& g) {
+    Cfg c = Config();
     NL n{};
-    int M = S(g, 12), G = S(g, 8), H = g.h, W = g.w;
-    int hdrH = S(g, 100);
-    n.hdr = Rc(M, M, W - M, M + hdrH);
-    int rest = H - 2 * M - hdrH - 2 * G;
-    int notesH = std::clamp((int)(rest * 0.43f), S(g, 32), std::max(S(g, 32), rest - S(g, 106)));
-    n.notes = Rc(M, n.hdr.bottom + G, W - M, n.hdr.bottom + G + notesH);
-    n.todo = Rc(M, n.notes.bottom + G, W - M, H - M);
+    const int M = S(g, 12), G = S(g, 8), W = g.w, H = g.h;
+    n.hdr = Rc(M, M, W - M, M + S(g, 34));
     n.close = Rc(n.hdr.right - S(g, 28), n.hdr.top, n.hdr.right, n.hdr.top + S(g, 28));
-    n.search = Rc(M, M + S(g, 36), W - M, M + S(g, 64));
-    n.title = Rc(M, M + S(g, 72), W - M, M + S(g, 100));
-    n.noteEd = Rc(n.notes.left + S(g, 10), n.notes.top + S(g, 10), n.notes.right - S(g, 10), n.notes.bottom - S(g, 10));
-    n.addField = Rc(n.todo.left + S(g, 8), n.todo.top + S(g, 32), n.todo.right - S(g, 8), n.todo.top + S(g, 60));
-    n.addEd = n.addField;
-    n.list = Rc(n.todo.left + S(g, 8), n.addField.bottom + S(g, 6), n.todo.right - S(g, 8), n.todo.bottom - S(g, 8));
+    if (c.notesShowSearch || g_searchOpen) {
+        n.search = Rc(M, n.hdr.bottom + S(g, 6), W - M, n.hdr.bottom + S(g, 34));
+    }
+    int top = (n.search.bottom > n.search.top ? n.search.bottom : n.hdr.bottom) + G;
+    n.footer = Rc(M, H - M - S(g, 16), W - M, H - M);
+    int bottom = n.footer.top - S(g, 6);
+    const bool stacked = c.notesLayout == L"stacked";
+    if (stacked) {
+        int avail = std::max(0, bottom - top - G);
+        int todoH = std::clamp((int)(avail * 0.45f), S(g, 80), std::max(S(g, 80), avail - S(g, 100)));
+        n.notes = Rc(M, top, W - M, top + std::max(0, avail - todoH));
+        n.todo = Rc(M, n.notes.bottom + G, W - M, bottom);
+    } else {
+        n.tabs = Rc(M, top, W - M, top + S(g, 28));
+        int t = n.tabs.bottom + G;
+        n.tabNotes = Rc(M, top, M + (W - 2 * M) / 2, top + S(g, 28));
+        n.tabTodo = Rc(n.tabNotes.right, top, W - M, top + S(g, 28));
+        if (g_notesTab == 0) n.notes = Rc(M, t, W - M, bottom);
+        else n.todo = Rc(M, t, W - M, bottom);
+    }
+    if (n.notes.bottom > n.notes.top) {
+        const bool title = c.notesShowTitle;
+        n.title = title ? Rc(n.notes.left + S(g, 12), n.notes.top + S(g, 8), n.notes.right - S(g, 12), n.notes.top + S(g, 34))
+                        : RECT{};
+        int room = (n.notes.bottom - n.notes.top) - S(g, 130);
+        int mediaH = g_media.empty() ? 0 : std::clamp(S(g, (float)c.notesMediaH), 0, std::max(0, room));
+        n.mediaFooter = Rc(n.notes.left + S(g, 12), n.notes.bottom - S(g, 34), n.notes.right - S(g, 12), n.notes.bottom - S(g, 8));
+        n.media = mediaH > 0 ? Rc(n.notes.left + S(g, 12), n.mediaFooter.top - S(g, 6) - mediaH, n.notes.right - S(g, 12),
+                                  n.mediaFooter.top - S(g, 6))
+                            : RECT{};
+        n.attach = Rc(n.mediaFooter.left, n.mediaFooter.top + S(g, 3), n.mediaFooter.left + S(g, 86), n.mediaFooter.bottom - S(g, 3));
+        int noteTop = title ? n.title.bottom + S(g, 6) : n.notes.top + S(g, 10);
+        int noteBottom = (n.media.bottom > n.media.top ? n.media.top : n.mediaFooter.top) - S(g, 6);
+        if (noteBottom - noteTop < S(g, 40)) noteBottom = n.notes.bottom - S(g, 8);
+        n.noteEd = Rc(n.notes.left + S(g, 10), noteTop, n.notes.right - S(g, 10), noteBottom);
+    }
+    if (n.todo.bottom > n.todo.top) {
+        n.todoHeader = Rc(n.todo.left + S(g, 12), n.todo.top + S(g, 8), n.todo.right - S(g, 12), n.todo.top + S(g, 30));
+        n.clearDone = Rc(n.todoHeader.right - S(g, 92), n.todoHeader.top, n.todoHeader.right, n.todoHeader.bottom);
+        n.addField = Rc(n.todo.left + S(g, 8), n.todo.top + S(g, 36), n.todo.right - S(g, 8), n.todo.top + S(g, 64));
+        n.addEd = Rc(n.addField.left + S(g, 24), n.addField.top + S(g, 4), n.addField.right - S(g, 8), n.addField.bottom - S(g, 4));
+        n.list = Rc(n.todo.left + S(g, 8), n.addField.bottom + S(g, 6), n.todo.right - S(g, 8), n.todo.bottom - S(g, 8));
+    }
     return n;
 }
 
@@ -113997,6 +114147,343 @@ static CL CardLayout(const Glass& g) {
 // One corner size: 16 x dpi, capped at half the short side so a short row is a pill.
 static float RadFor(const Glass& g, const RECT& r) {
     return std::min(16.f * g.scale, std::min(r.right - r.left, r.bottom - r.top) / 2.f);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Notes pictures: files live beside the note text, never in the registry string.
+// ---------------------------------------------------------------------------------------------
+static void SaveNotes();
+static void PushNotesPill();
+static void Push();
+
+static std::wstring MediaDir() {
+    static std::wstring dir;
+    if (!dir.empty()) return dir;
+    wchar_t base[MAX_PATH] = {};
+    if (!GetEnvironmentVariableW(L"LOCALAPPDATA", base, MAX_PATH)) return {};
+    std::wstring root = std::wstring(base) + L"\\DavidHiFi";
+    dir = root + L"\\SeamlessTaskbar\\notes-media";
+    CreateDirectoryW(root.c_str(), nullptr);
+    CreateDirectoryW((root + L"\\SeamlessTaskbar").c_str(), nullptr);
+    CreateDirectoryW(dir.c_str(), nullptr);
+    return dir;
+}
+
+static bool IsMediaExt(const std::wstring& path) {
+    const wchar_t* ext = PathFindExtensionW(path.c_str());
+    if (!ext || !*ext) return false;
+    for (PCWSTR good : {L".png", L".jpg", L".jpeg", L".gif", L".bmp", L".tif", L".tiff", L".ico"})
+        if (!_wcsicmp(ext, good)) return true;
+    return false;
+}
+
+static std::wstring UniqueMediaPath(PCWSTR ext) {
+    static unsigned counter = 0;
+    SYSTEMTIME st{};
+    GetLocalTime(&st);
+    wchar_t stamp[64];
+    swprintf(stamp, 64, L"note-%04d%02d%02d-%02d%02d%02d-", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+    std::wstring name = stamp + std::to_wstring(++counter) + (ext ? ext : L"");
+    return MediaDir() + L"\\" + name;
+}
+
+static bool WriteBytes(const std::wstring& path, const void* data, DWORD size) {
+    HANDLE f = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return false;
+    DWORD written = 0;
+    bool ok = WriteFile(f, data, size, &written, nullptr) && written == size;
+    CloseHandle(f);
+    if (!ok) DeleteFileW(path.c_str());
+    return ok;
+}
+
+static bool PngEncoder(CLSID& out) {
+    UINT num = 0, size = 0;
+    if (gp::GetImageEncodersSize(&num, &size) != gp::Ok || !size) return false;
+    std::vector<BYTE> buf(size);
+    auto enc = (gp::ImageCodecInfo*)buf.data();
+    if (gp::GetImageEncoders(num, size, enc) != gp::Ok) return false;
+    for (UINT i = 0; i < num; ++i)
+        if (enc[i].MimeType && !_wcsicmp(enc[i].MimeType, L"image/png")) {
+            out = enc[i].Clsid;
+            return true;
+        }
+    return false;
+}
+
+// A clipboard bitmap has no useful alpha channel, so a fully clear alpha becomes opaque.
+static bool SaveBitmapAsPng(HBITMAP hbmp, const std::wstring& path) {
+    if (!hbmp) return false;
+    gp::Bitmap src(hbmp, nullptr);
+    if (src.GetLastStatus() != gp::Ok) return false;
+    UINT w = src.GetWidth(), h = src.GetHeight();
+    if (!w || !h || w > 8192 || h > 8192) return false;
+    gp::Bitmap dst(w, h, PixelFormat32bppARGB);
+    {
+        gp::Graphics gr(&dst);
+        gr.SetInterpolationMode(gp::InterpolationModeNearestNeighbor);
+        gr.DrawImage(&src, 0, 0, w, h);
+    }
+    gp::Rect r(0, 0, w, h);
+    gp::BitmapData bd;
+    bool anyAlpha = false;
+    if (dst.LockBits(&r, gp::ImageLockModeRead | gp::ImageLockModeWrite, PixelFormat32bppARGB, &bd) == gp::Ok) {
+        const LONG stride = bd.Stride;
+        for (UINT y = 0; y < h && !anyAlpha; ++y) {
+            const BYTE* row = (const BYTE*)bd.Scan0 + (LONG)y * stride;
+            for (UINT x = 0; x < w; ++x)
+                if (row[x * 4 + 3]) {
+                    anyAlpha = true;
+                    break;
+                }
+        }
+        if (!anyAlpha) {
+            for (UINT y = 0; y < h; ++y) {
+                BYTE* row = (BYTE*)bd.Scan0 + (LONG)y * stride;
+                for (UINT x = 0; x < w; ++x) row[x * 4 + 3] = 255;
+            }
+        }
+        dst.UnlockBits(&bd);
+    }
+    CLSID png{};
+    if (!PngEncoder(png)) return false;
+    return dst.Save(path.c_str(), &png, nullptr) == gp::Ok;
+}
+
+static bool AddMediaFile(const std::wstring& src) {
+    if (!IsMediaExt(src)) return false;
+    WIN32_FILE_ATTRIBUTE_DATA fad{};
+    if (!GetFileAttributesExW(src.c_str(), GetFileExInfoStandard, &fad)) return false;
+    if (fad.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) return false;
+    Cfg c = Config();
+    if ((int)g_media.size() >= c.notesMediaMax) {
+        g_noteStatus = L"Picture list is full";
+        return false;
+    }
+    ULONGLONG size = ((ULONGLONG)fad.nFileSizeHigh << 32) | fad.nFileSizeLow;
+    if (size > (ULONGLONG)std::max(1, c.notesMediaMaxMb) * 1024 * 1024) {
+        g_noteStatus = L"Picture is too big";
+        return false;
+    }
+    std::wstring dir = MediaDir();
+    if (dir.empty()) return false;
+    std::wstring dst = src;
+    std::wstring inside = dir + L"\\";
+    if (src.size() <= inside.size() || _wcsicmp(src.substr(0, inside.size()).c_str(), inside.c_str()) != 0) {
+        dst = UniqueMediaPath(PathFindExtensionW(src.c_str()));
+        if (!CopyFileW(src.c_str(), dst.c_str(), FALSE)) return false;
+    }
+    for (const auto& m : g_media)
+        if (_wcsicmp(m.path.c_str(), dst.c_str()) == 0) return false;
+    g_media.push_back({dst});
+    g_noteStatus.clear();
+    return true;
+}
+
+static bool AddRawPng(const void* data, DWORD size) {
+    if (!data || !size || (int)g_media.size() >= Config().notesMediaMax) return false;
+    std::wstring path = UniqueMediaPath(L".png");
+    if (!WriteBytes(path, data, size)) return false;
+    g_media.push_back({path});
+    g_noteStatus.clear();
+    return true;
+}
+
+static bool AddDib(HANDLE hdib) {
+    if (!hdib || (int)g_media.size() >= Config().notesMediaMax) return false;
+    auto* bi = (BITMAPINFO*)GlobalLock(hdib);
+    if (!bi) return false;
+    HBITMAP bmp = nullptr;
+    HDC dc = GetDC(nullptr);
+    if (dc) {
+        const BITMAPINFOHEADER& bh = bi->bmiHeader;
+        size_t palette = bh.biBitCount <= 8 ? ((size_t)1 << bh.biBitCount) * sizeof(RGBQUAD)
+                                           : (bh.biCompression == BI_BITFIELDS ? 3 * sizeof(DWORD) : 0);
+        const void* bits = (const BYTE*)bi + bh.biSize + palette;
+        bmp = CreateDIBitmap(dc, &bh, CBM_INIT, bits, bi, DIB_RGB_COLORS);
+        ReleaseDC(nullptr, dc);
+    }
+    GlobalUnlock(hdib);
+    if (!bmp) return false;
+    std::wstring path = UniqueMediaPath(L".png");
+    bool ok = SaveBitmapAsPng(bmp, path);
+    DeleteObject(bmp);
+    if (ok) g_media.push_back({path});
+    return ok;
+}
+
+static bool AddBitmap(HBITMAP src) {
+    if (!src || (int)g_media.size() >= Config().notesMediaMax) return false;
+    HBITMAP copy = (HBITMAP)CopyImage(src, IMAGE_BITMAP, 0, 0, LR_CREATEDIBSECTION);
+    if (!copy) return false;
+    std::wstring path = UniqueMediaPath(L".png");
+    bool ok = SaveBitmapAsPng(copy, path);
+    DeleteObject(copy);
+    if (ok) g_media.push_back({path});
+    return ok;
+}
+
+static bool PasteMediaFromClipboard() {
+    if (!g_notes.content || !OpenClipboard(g_notes.content)) return false;
+    bool added = false;
+    if (HANDLE h = GetClipboardData(CF_HDROP)) {
+        HDROP d = (HDROP)h;
+        UINT n = DragQueryFileW(d, 0xFFFFFFFF, nullptr, 0);
+        for (UINT i = 0; i < n; ++i) {
+            std::vector<wchar_t> p(32768);
+            if (DragQueryFileW(d, i, p.data(), (UINT)p.size())) added = AddMediaFile(p.data()) || added;
+        }
+    }
+    if (!added) {
+        UINT fmt = RegisterClipboardFormatW(L"PNG");
+        if (HANDLE h = fmt ? GetClipboardData(fmt) : nullptr) {
+            if (auto* p = (BYTE*)GlobalLock(h)) {
+                added = AddRawPng(p, (DWORD)std::min<SIZE_T>(GlobalSize(h), 0x7FFFFFFF));
+                GlobalUnlock(h);
+            }
+        }
+    }
+    if (!added) added = AddDib(GetClipboardData(CF_DIB));
+    if (!added) added = AddBitmap((HBITMAP)GetClipboardData(CF_BITMAP));
+    CloseClipboard();
+    if (added) {
+        SaveNotes();
+        PushNotesPill();
+        Push();
+        if (g_notes.content) InvalidateRect(g_notes.content, nullptr, FALSE);
+    }
+    return added;
+}
+
+static bool AddMediaFromDrop(HDROP drop) {
+    if (!drop) return false;
+    bool added = false;
+    UINT n = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
+    for (UINT i = 0; i < n; ++i) {
+        std::vector<wchar_t> p(32768);
+        if (DragQueryFileW(drop, i, p.data(), (UINT)p.size())) added = AddMediaFile(p.data()) || added;
+    }
+    DragFinish(drop);
+    if (!added) g_noteStatus = L"Only pictures and GIFs can be added";
+    SaveNotes();
+    PushNotesPill();
+    Push();
+    if (g_notes.content) InvalidateRect(g_notes.content, nullptr, FALSE);
+    return added;
+}
+
+static void RecycleFile(const std::wstring& path) {
+    std::vector<wchar_t> from(path.begin(), path.end());
+    from.push_back(0);
+    from.push_back(0);
+    SHFILEOPSTRUCTW op{};
+    op.wFunc = FO_DELETE;
+    op.pFrom = from.data();
+    op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT;
+    SHFileOperationW(&op);
+}
+
+static void RemoveMedia(int index) {
+    if (index < 0 || index >= (int)g_media.size()) return;
+    std::wstring path = g_media[index].path;
+    g_media.erase(g_media.begin() + index);
+    g_mediaCache.erase(path);
+    std::wstring dir = MediaDir();
+    if (!dir.empty() && path.size() > dir.size() && _wcsicmp(path.substr(0, dir.size()).c_str(), dir.c_str()) == 0)
+        RecycleFile(path);
+    if (g_mediaScroll > 0 && g_mediaScroll >= (int)g_media.size()) --g_mediaScroll;
+    g_noteStatus = L"Picture removed";
+    SaveNotes();
+    PushNotesPill();
+    Push();
+    if (g_notes.content) InvalidateRect(g_notes.content, nullptr, FALSE);
+}
+
+static void OpenMedia(int index) {
+    if (index < 0 || index >= (int)g_media.size()) return;
+    ShellExecuteW(g_notes.content, L"open", g_media[index].path.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+}
+
+static MediaCache* GetMediaCache(const std::wstring& path) {
+    auto it = g_mediaCache.find(path);
+    if (it != g_mediaCache.end()) return &it->second;
+    auto image = std::make_unique<gp::Image>(path.c_str());
+    if (image->GetLastStatus() != gp::Ok) return nullptr;
+    MediaCache mc;
+    UINT dims = image->GetFrameDimensionsCount();
+    if (dims) {
+        std::vector<GUID> ids(dims);
+        image->GetFrameDimensionsList(ids.data(), dims);
+        if (IsEqualGUID(ids[0], gp::FrameDimensionTime)) {
+            UINT frames = image->GetFrameCount(&ids[0]);
+            if (frames > 1 && frames < 4096) {
+                mc.frames = frames;
+                UINT sz = image->GetPropertyItemSize(PropertyTagFrameDelay);
+                if (sz) {
+                    std::vector<BYTE> buf(sz);
+                    auto item = (gp::PropertyItem*)buf.data();
+                    if (image->GetPropertyItem(PropertyTagFrameDelay, sz, item) == gp::Ok) {
+                        LONG* d = (LONG*)item->value;
+                        for (UINT i = 0; i < frames; ++i) mc.delays.push_back(d[i] > 0 ? d[i] * 10 : 100);
+                    }
+                }
+                if (mc.delays.size() != mc.frames) mc.delays.assign(mc.frames, 100);
+            }
+        }
+    }
+    mc.image = std::move(image);
+    mc.start = GetTickCount64();
+    if (g_mediaCache.size() > 32) g_mediaCache.clear();
+    return &g_mediaCache.emplace(path, std::move(mc)).first->second;
+}
+
+static UINT MediaFrame(const MediaCache& mc, ULONGLONG now) {
+    if (mc.frames <= 1 || mc.delays.empty()) return 0;
+    int total = 0;
+    for (int d : mc.delays) total += std::max(1, d);
+    if (total <= 0) return 0;
+    int t = (int)((now - mc.start) % (ULONGLONG)total);
+    for (UINT i = 0; i < mc.frames; ++i) {
+        int d = std::max(1, mc.delays[i]);
+        if (t < d) return i;
+        t -= d;
+    }
+    return 0;
+}
+
+static void DrawMediaThumb(gp::Graphics& gr, Glass& g, const RECT& r, MediaCache& mc, bool hovered) {
+    gp::GraphicsPath clip;
+    RoundPath(clip, (float)r.left, (float)r.top, (float)(r.right - r.left), (float)(r.bottom - r.top), (float)S(g, 8));
+    gr.SetClip(&clip);
+    if (mc.image && mc.image->GetLastStatus() == gp::Ok) {
+        if (mc.frames > 1) mc.image->SelectActiveFrame(&gp::FrameDimensionTime, MediaFrame(mc, GetTickCount64()));
+        int iw = (int)mc.image->GetWidth(), ih = (int)mc.image->GetHeight();
+        if (iw > 0 && ih > 0) {
+            float scale = std::max((float)(r.right - r.left) / iw, (float)(r.bottom - r.top) / ih);
+            float dw = iw * scale, dh = ih * scale;
+            gr.SetInterpolationMode(gp::InterpolationModeHighQualityBicubic);
+            gr.DrawImage(mc.image.get(), gp::RectF(r.left + (r.right - r.left - dw) / 2.f,
+                                                   r.top + (r.bottom - r.top - dh) / 2.f, dw, dh));
+        }
+    }
+    gr.ResetClip();
+    if (hovered) {
+        gp::GraphicsPath edge;
+        RoundPath(edge, r.left + 1.f, r.top + 1.f, (float)(r.right - r.left) - 2.f, (float)(r.bottom - r.top) - 2.f,
+                  (float)S(g, 8));
+        gp::LinearGradientBrush lb(gp::PointF((float)r.left, (float)r.top), gp::PointF((float)r.right, (float)r.bottom),
+                                   gp::Color(255, 0x89, 0xB4, 0xFA), gp::Color(255, 0xCB, 0xA6, 0xF7));
+        gp::Pen pen(&lb, 1.5f);
+        gr.DrawPath(&pen, &edge);
+    }
+}
+
+static bool HasAnimatedMedia() {
+    for (const auto& m : g_media) {
+        auto it = g_mediaCache.find(m.path);
+        if (it != g_mediaCache.end() && it->second.frames > 1) return true;
+    }
+    return false;
 }
 
 static void RebuildRing(Glass& g) {
@@ -114136,7 +114623,10 @@ static void ApplyFrame(Glass& g, float e) {
 }
 
 static void HideAll(Glass& g) {
-    if (g.content) KillTimer(g.content, kTimerAnim);
+    if (g.content) {
+        KillTimer(g.content, kTimerAnim);
+        KillTimer(g.content, kTimerMedia);
+    }
     toast_slots::Release(&g.slot);
     for (HWND w : {g.ring, g.content, g.back})
         if (w) ShowWindow(w, SW_HIDE);
@@ -114211,165 +114701,326 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
     NL n = NotesLayout(g);
     g.hits.clear();
     g.cards.clear();
-    const gp::Color card(255, 0x18, 0x18, 0x25), field(255, 0x18, 0x18, 0x25),
-        text(255, 0xCD, 0xD6, 0xF4), dim(255, 0xA6, 0xAD, 0xC8), blue(255, 0x89, 0xB4, 0xFA);
-    auto fill = [&](const RECT& r, gp::Color col) { FillCard(gr, g, r, col, RadFor(g, r) / std::max(0.01f, g.scale)); };
-    fill(n.notes, card);
-    fill(n.todo, card);
-    RECT searchField = n.search, titleField = n.title;
-    g.cards = {searchField, titleField, n.notes, n.todo, n.addField};
-    // Opaque backing for the header strip, painted before its buttons and
-    // fields, so glyph edges blend into the card colour instead of the
-    // key colour showing as a dark fringe.
-    fill(n.hdr, card);
-    fill(searchField, field);
-    fill(titleField, field);
-    auto buttonFrame = [&](RECT rect, bool hovered) {
-        fill(rect, field);
-        gp::GraphicsPath outline;
-        float stroke = 2.f * g.scale;
-        float half = stroke / 2;
-        RoundPath(outline, rect.left + half, rect.top + half,
-                  rect.right - rect.left - stroke, rect.bottom - rect.top - stroke, RadFor(g, rect) - half);
-        gp::LinearGradientBrush accent(gp::PointF(rect.left, rect.top), gp::PointF(rect.right, rect.bottom),
-            gp::Color(255, 0x89, 0xB4, 0xFA), gp::Color(255, 0xCB, 0xA6, 0xF7));
-        if (hovered) {
-            gp::Pen edge(&accent, stroke);
-            gr.DrawPath(&edge, &outline);
-        }
-        else {
-            gp::Pen rest(gp::Color(255, 0x45, 0x47, 0x5A), stroke);
-            gr.DrawPath(&rest, &outline);
-        }
+    g.mediaRect = n.media;
+
+    const gp::Color card(255, 0x18, 0x18, 0x25), field(255, 0x1E, 0x1E, 0x2E), hover(255, 0x25, 0x25, 0x38),
+        text(255, 0xCD, 0xD6, 0xF4), dim(255, 0xA6, 0xAD, 0xC8), faint(255, 0x6C, 0x70, 0x86),
+        restEdge(255, 0x45, 0x47, 0x5A);
+    gp::Color a1(255, 0x89, 0xB4, 0xFA), a2(255, 0xCB, 0xA6, 0xF7);
+    if (c.notesAccent == L"blue") a2 = a1;
+    else if (c.notesAccent == L"mauve") a1 = a2;
+    else if (c.notesAccent == L"grey") a1 = a2 = restEdge;
+
+    auto fill = [&](const RECT& r, gp::Color col, float radPx = -1) {
+        if (r.right <= r.left || r.bottom <= r.top) return;
+        float rad = radPx < 0 ? RadFor(g, r) : radPx * g.scale;
+        FillRoundAA(gr, r, rad, col);
     };
-    // Grey anti-aliasing: ClearType fringes go rainbow on a layered window.
-    gr.SetTextRenderingHint(gp::TextRenderingHintAntiAliasGridFit);
-    // Header: five buttons, one 28 px height, 6 px gaps. Icon buttons are 28 px circles and
-    // share one glyph: same 10 px box, same 1.75 px round-capped stroke, same colour,
-    // centred on the button's true middle.
-    const int gap = S(g, 6), side = S(g, 28);
-    auto glyphPen = [&](gp::Pen& p) {
-        p.SetStartCap(gp::LineCapRound);
-        p.SetEndCap(gp::LineCapRound);
-        p.SetLineJoin(gp::LineJoinRound);
+    auto accentBrush = [&](const RECT& r) {
+        return gp::LinearGradientBrush(gp::PointF((float)r.left, (float)r.top), gp::PointF((float)r.right, (float)r.top),
+                                      a1, a2);
     };
-    gr.SetPixelOffsetMode(gp::PixelOffsetModeHalf);
-    const float d = 4.5f * g.scale;
-    RECT closeButton = n.close;
-    g.hits.push_back({closeButton, 1, 0});
-    buttonFrame(closeButton, g.hoverHit == 0);
-    {
-        gp::Pen pen(text, 1.75f * g.scale);
-        glyphPen(pen);
-        const float x = (closeButton.left + closeButton.right) / 2.f, y = (closeButton.top + closeButton.bottom) / 2.f;
-        const float e = d * 0.8f;
-        gr.DrawLine(&pen, x - e, y - e, x + e, y + e);
-        gr.DrawLine(&pen, x - e, y + e, x + e, y - e);
-    }
-    int right = n.close.left - gap;
-    for (int i = 3; i >= 0; --i) {
-        int width = i == 3 ? S(g, 56) : side;
-        RECT button = Rc(right - width, n.close.top, right, n.close.bottom);
-        int hit = (int)g.hits.size();
-        g.hits.push_back({button, 4 + i, 0});
-        buttonFrame(button, g.hoverHit == hit);
-        if (i == 3) {
-            // Pin as a vector glyph like its neighbours: a ring head on a
-            // stem, same pen and centred box as the chevrons and plus.
-            gp::Pen pinPen(text, 1.75f * g.scale);
-            glyphPen(pinPen);
-            const float x = (button.left + button.right) / 2.f, y = (button.top + button.bottom) / 2.f;
-            gr.DrawLine(&pinPen, x, y - d, x, y + d);
-            gr.DrawEllipse(&pinPen, x - d * 0.55f, y - d * 0.95f, d * 1.1f, d * 1.1f);
+    auto outline = [&](const RECT& r, float width, bool accent) {
+        if (r.right <= r.left || r.bottom <= r.top) return;
+        gp::GraphicsPath p;
+        float half = width / 2;
+        RoundPath(p, r.left + half, r.top + half, (float)(r.right - r.left) - width,
+                  (float)(r.bottom - r.top) - width, RadFor(g, r) - half);
+        if (accent) {
+            auto lb = accentBrush(r);
+            gp::Pen pen(&lb, width);
+            gr.DrawPath(&pen, &p);
         } else {
-            // Dimmed at the note cap, so a dead click reads as full.
-            gp::Color glyphCol = (i == 2 && g_noteCount >= kMaxNotes) ? gp::Color(255, 0x6C, 0x70, 0x86) : text;
-            gp::Pen glyph(glyphCol, 1.75f * g.scale);
-            glyphPen(glyph);
-            const float x = (button.left + button.right) / 2.f, y = (button.top + button.bottom) / 2.f;
-            if (i == 2) {
-                gr.DrawLine(&glyph, x - d, y, x + d, y);
-                gr.DrawLine(&glyph, x, y - d, x, y + d);
-            } else {
-                // Chevron: its ink box (d wide, 2d tall) centred on the button.
-                const float tip = i == 0 ? -d / 2 : d / 2;
-                gp::PointF pts[3] = {{x - tip, y - d}, {x + tip, y}, {x - tip, y + d}};
-                gr.DrawLines(&glyph, pts, 3);
+            gp::Pen pen(restEdge, width);
+            gr.DrawPath(&pen, &p);
+        }
+    };
+    auto stroke = [&](int x1, int y1, int x2, int y2, gp::Color col, float width) {
+        gp::Pen pen(col, width);
+        pen.SetStartCap(gp::LineCapRound);
+        pen.SetEndCap(gp::LineCapRound);
+        gr.DrawLine(&pen, (float)x1, (float)y1, (float)x2, (float)y2);
+    };
+    // One panel: the ring is the only edge, so the whole sheet is opaque Mocha and no text
+    // ever sits on the colour key (its anti-aliased edges would turn into dark fringes).
+    {
+        gp::SolidBrush base(card);
+        gr.FillRectangle(&base, 0, 0, g.w, g.h);
+    }
+    gr.SetTextRenderingHint(gp::TextRenderingHintAntiAliasGridFit);
+
+    // Header: the note's name on the left, bare icon buttons on the right.
+    int bx = n.close.left;
+    auto button = [&](int id, int glyph, bool on) {
+        const int by = n.hdr.top + (S(g, 34) - S(g, 28)) / 2;
+        RECT r = Rc(bx, by, bx + S(g, 28), by + S(g, 28));
+        bx = r.left - S(g, 4);
+        int hit = (int)g.hits.size();
+        g.hits.push_back({r, id, 0});
+        bool hov = g.hoverHit == hit;
+        if (hov) {
+            fill(r, field, 14);
+            outline(r, 1.5f * g.scale, true);
+        } else if (on) {
+            fill(r, hover, 14);
+            outline(r, 1.5f * g.scale, true);
+        }
+        gp::Color col = (hov || on) ? text : dim;
+        const float x = (r.left + r.right) / 2.f, y = (r.top + r.bottom) / 2.f;
+        const float d = 4.5f * g.scale;
+        if (glyph == 0) {
+            stroke((int)(x - d * 0.8f), (int)(y - d * 0.8f), (int)(x + d * 0.8f), (int)(y + d * 0.8f), col, 1.75f * g.scale);
+            stroke((int)(x - d * 0.8f), (int)(y + d * 0.8f), (int)(x + d * 0.8f), (int)(y - d * 0.8f), col, 1.75f * g.scale);
+        } else if (glyph == 1 || glyph == 2) {
+            float tip = glyph == 1 ? -d / 2 : d / 2;
+            gp::PointF pts[3] = {{x - tip, y - d}, {x + tip, y}, {x - tip, y + d}};
+            gp::Pen pen(col, 1.75f * g.scale);
+            pen.SetStartCap(gp::LineCapRound);
+            pen.SetEndCap(gp::LineCapRound);
+            pen.SetLineJoin(gp::LineJoinRound);
+            gr.DrawLines(&pen, pts, 3);
+        } else if (glyph == 3) {
+            stroke((int)(x - d), (int)y, (int)(x + d), (int)y, col, 1.75f * g.scale);
+            stroke((int)x, (int)(y - d), (int)x, (int)(y + d), col, 1.75f * g.scale);
+        } else if (glyph == 4) {
+            gp::Pen pen(col, 1.75f * g.scale);
+            pen.SetStartCap(gp::LineCapRound);
+            pen.SetEndCap(gp::LineCapRound);
+            gr.DrawLine(&pen, x, y - d, x, y + d);
+            gr.DrawEllipse(&pen, x - d * 0.55f, y - d * 0.95f, d * 1.1f, d * 1.1f);
+        } else {
+            gp::Pen pen(col, 1.6f * g.scale);
+            gr.DrawEllipse(&pen, x - 3.2f * g.scale, y - 3.2f * g.scale, 6.4f * g.scale, 6.4f * g.scale);
+            for (int i = 0; i < 8; ++i) {
+                const float a = i * 3.14159265f / 4.f;
+                gr.DrawLine(&pen, x + cosf(a) * 4.2f * g.scale, y + sinf(a) * 4.2f * g.scale,
+                            x + cosf(a) * 6.1f * g.scale, y + sinf(a) * 6.1f * g.scale);
+            }
+            gp::SolidBrush dot(col);
+            gr.FillEllipse(&dot, x - 1.1f * g.scale, y - 1.1f * g.scale, 2.2f * g.scale, 2.2f * g.scale);
+        }
+    };
+    button(1, 0, false);  // close
+    button(9, 5, false);  // settings and more
+    button(7, 4, g_pinnedNote == g_activeNote);  // pin
+    button(6, 3, false);  // new note
+    if (g_noteCount > 1) {
+        button(5, 2, false);  // next
+        button(4, 1, false);  // previous
+    }
+    RECT titleR = Rc(n.hdr.left + S(g, 2), n.hdr.top, bx - S(g, 4), n.hdr.bottom);
+    PaintText(gr, L"Notes", titleR, (float)S(g, (float)c.notesFont + 2), true, text);
+
+    // Search.
+    if (n.search.bottom > n.search.top) {
+        fill(n.search, field, 14);
+        if (GetFocus() == g.edSearch) {
+            RECT u = Rc(n.search.left + S(g, 10), n.search.bottom - S(g, 1), n.search.right - S(g, 10), n.search.bottom);
+            auto lb = accentBrush(u);
+            gp::Pen pen(&lb, 1.5f * g.scale);
+            gr.DrawLine(&pen, (float)u.left, (float)u.top, (float)u.right, (float)u.top);
+        }
+        const float cx = (float)n.search.left + S(g, 14), cy = (n.search.top + n.search.bottom) / 2.f;
+        gp::Pen pen(dim, 1.4f * g.scale);
+        gr.DrawEllipse(&pen, cx - S(g, 4), cy - S(g, 4), (float)S(g, 7), (float)S(g, 7));
+        gr.DrawLine(&pen, cx + S(g, 2), cy + S(g, 2), cx + S(g, 5), cy + S(g, 5));
+    }
+
+    // Tabs.
+    if (n.tabs.bottom > n.tabs.top) {
+        gp::Pen base(restEdge, 1.f);
+        gr.DrawLine(&base, (float)n.tabs.left, (float)n.tabs.bottom - 1.f, (float)n.tabs.right, (float)n.tabs.bottom - 1.f);
+        for (int i = 0; i < 2; ++i) {
+            RECT r = i == 0 ? n.tabNotes : n.tabTodo;
+            int hit = (int)g.hits.size();
+            g.hits.push_back({r, 14 + i, 0});
+            const bool on = g_notesTab == i;
+            std::wstring label = i == 0 ? L"Notes" : L"To-do";
+            if (i == 1) label += L"  (" + std::to_wstring(OpenCount()) + L")";
+            PaintText(gr, label, r, (float)S(g, 12), on, on ? text : dim, false, true);
+            if (on) {
+                RECT u = Rc(r.left + S(g, 6), n.tabs.bottom - S(g, 2), r.right - S(g, 6), n.tabs.bottom);
+                auto lb = accentBrush(u);
+                gp::Pen pen(&lb, 2.f * g.scale);
+                gr.DrawLine(&pen, (float)u.left, (float)u.top, (float)u.right, (float)u.top);
             }
         }
-        right -= width + gap;
     }
-    gr.SetPixelOffsetMode(gp::PixelOffsetModeDefault);
-    RECT t = Rc(n.hdr.left + S(g, 10), n.close.top, right, n.close.bottom);
-    PaintText(gr, g_noteStatus.empty() ? L"Notes" : g_noteStatus, t, (float)S(g, (float)c.notesFont + 1), true, text);
-    RECT lab{};
-    wchar_t head[64];
-    swprintf(head, 64, L"To-do   %d open", OpenCount());
-    lab = Rc(n.addField.left + S(g, 10), n.todo.top + S(g, 4), n.todo.right - S(g, 10), n.todo.top + S(g, 32));
-    PaintText(gr, head, lab, (float)S(g, 11), false, dim);
-    fill(n.addField, field);
-    // list rows
-    int rowH = S(g, 30);
-    int visible = std::max(1, (int)((n.list.bottom - n.list.top) / rowH));
-    int total = (int)g_todos.size();
-    g_scroll = std::clamp(g_scroll, 0, std::max(0, total - visible));
-    gr.SetClip(gp::Rect(n.list.left, n.list.top, n.list.right - n.list.left, n.list.bottom - n.list.top));
-    for (int i = 0; i < visible && g_scroll + i < total; ++i) {
-        int idx = g_scroll + i;
-        RECT row = Rc(n.list.left, n.list.top + i * rowH, n.list.right, n.list.top + (i + 1) * rowH);
-        RECT box = Rc(row.left + S(g, 4), row.top + S(g, 7), row.left + S(g, 20), row.top + S(g, 23));
-        RECT del = Rc(row.right - S(g, 28), row.top, row.right, row.bottom);
-        int hitToggle = (int)g.hits.size();
-        g.hits.push_back({Rc(row.left, row.top, box.right + S(g, 6), row.bottom), 2, idx});
-        g.hits.push_back({Rc(box.right + S(g, 6), row.top, del.left, row.bottom), 8, idx});
-        int hitDel = (int)g.hits.size();
-        g.hits.push_back({del, 3, idx});
-        if (g.hoverHit >= hitToggle && g.hoverHit <= hitDel)
-            buttonFrame(Rc(row.left, row.top + 1, row.right, row.bottom - 1), true);
-        const Todo& td = g_todos[idx];
-        if (td.done) {
-            gp::LinearGradientBrush lb(gp::PointF((float)box.left, (float)box.top), gp::PointF((float)box.right, (float)box.bottom),
-                                       gp::Color(255, 0x89, 0xB4, 0xFA), gp::Color(255, 0xCB, 0xA6, 0xF7));
-            gp::GraphicsPath p;
-            RoundPath(p, (float)box.left, (float)box.top, (float)(box.right - box.left), (float)(box.bottom - box.top), (float)S(g, 4));
-            gr.FillPath(&lb, &p);
-            gp::Pen ck(gp::Color(255, 0x18, 0x18, 0x25), 2.f);
-            gr.DrawLine(&ck, (float)(box.left + S(g, 3)), (float)(box.top + S(g, 8)), (float)(box.left + S(g, 7)), (float)(box.top + S(g, 12)));
-            gr.DrawLine(&ck, (float)(box.left + S(g, 7)), (float)(box.top + S(g, 12)), (float)(box.left + S(g, 13)), (float)(box.top + S(g, 4)));
-        } else {
-            gp::GraphicsPath p;
-            RoundPath(p, box.left + 1.f, box.top + 1.f, (float)(box.right - box.left - 2), (float)(box.bottom - box.top - 2), (float)S(g, 4) - 1.f);
-            gp::SolidBrush bf(field);
-            gr.FillPath(&bf, &p);
-            gp::Pen bp(gp::Color(255, 0x45, 0x47, 0x5A), 2.f);
-            gr.DrawPath(&bp, &p);
-        }
-        RECT tr = Rc(box.right + S(g, 10), row.top, del.left, row.bottom);
-        PaintText(gr, td.text, tr, (float)S(g, (float)c.notesFont), false, td.done ? gp::Color(255, 0x7F, 0x84, 0x9C) : text);
-        if (td.done) {
-            gp::Pen sp(gp::Color(255, 0x7F, 0x84, 0x9C), 1.f);
-            gp::FontFamily ff(L"FiraCode Nerd Font");
-            gp::Font font(&ff, (float)S(g, (float)c.notesFont), gp::FontStyleRegular, gp::UnitPixel);
-            gp::RectF bound;
-            gp::StringFormat sf(gp::StringFormatFlagsMeasureTrailingSpaces);
-            gr.MeasureString(td.text.c_str(), -1, &font, gp::RectF(0, 0, 4000, 100), &sf, &bound);
-            int mid = (row.top + row.bottom) / 2;
-            int x2 = std::min((int)(tr.left + bound.Width), (int)tr.right);
-            gr.DrawLine(&sp, tr.left, mid, x2, mid);
-        }
-        int cx = (del.left + del.right) / 2, cy = (del.top + del.bottom) / 2, d = S(g, 4);
-        gp::Pen xp(gp::Color(255, 0x7F, 0x84, 0x9C), 1.75f * g.scale);
-        xp.SetStartCap(gp::LineCapRound);
-        xp.SetEndCap(gp::LineCapRound);
-        gr.DrawLine(&xp, cx - d, cy - d, cx + d, cy + d);
-        gr.DrawLine(&xp, cx - d, cy + d, cx + d, cy - d);
-    }
-    gr.ResetClip();
-    if (total == 0) {
-        PaintText(gr, L"Nothing to do. Add the first item above.", n.list, (float)S(g, 12), false, dim, true, true, false);
-    }
-}
 
+    // Notes page.
+    if (n.notes.bottom > n.notes.top) {
+        fill(n.notes, card, 12);
+        if (c.notesShowTitle) {
+            RECT bar = Rc(n.title.left, n.title.top + S(g, 5), n.title.left + S(g, 2), n.title.bottom - S(g, 5));
+            fill(bar, a1, 1);
+            if (GetFocus() == g.edTitle) {
+                RECT u = Rc(n.title.left + S(g, 8), n.title.bottom - S(g, 1), n.title.right, n.title.bottom);
+                auto lb = accentBrush(u);
+                gp::Pen pen(&lb, 1.5f * g.scale);
+                gr.DrawLine(&pen, (float)u.left, (float)u.top, (float)u.right, (float)u.top);
+            }
+        }
+        if (GetFocus() == g.edNote) {
+            RECT bar = Rc(n.noteEd.left - S(g, 2), n.noteEd.top, n.noteEd.left, n.noteEd.bottom);
+            auto lb = gp::LinearGradientBrush(gp::PointF((float)bar.left, (float)bar.top), gp::PointF((float)bar.left, (float)bar.bottom), a1, a2);
+            gp::Pen pen(&lb, 2.f * g.scale);
+            gr.DrawLine(&pen, (float)bar.left + 1.f, (float)bar.top, (float)bar.left + 1.f, (float)bar.bottom);
+        }
+
+        // Picture strip.
+        if (!g_media.empty() && n.media.bottom > n.media.top) {
+            const int thumbW = S(g, (float)c.notesMediaH * 1.35f), gap = S(g, 6);
+            int x = n.media.left;
+            const int total = (int)g_media.size();
+            g_mediaScroll = std::clamp(g_mediaScroll, 0, std::max(0, total - 1));
+            for (int i = g_mediaScroll; i < total; ++i) {
+                if (x + thumbW > n.media.right) {
+                    RECT chip = Rc(x, n.media.top, n.media.right, n.media.bottom);
+                    fill(chip, field, 8);
+                    PaintText(gr, L"+" + std::to_wstring(total - i), chip, (float)S(g, 11), false, dim, false, true);
+                    break;
+                }
+                RECT r = Rc(x, n.media.top, x + thumbW, n.media.bottom);
+                RECT xr = Rc(r.right - S(g, 16), r.top, r.right, r.top + S(g, 16));
+                int removeHit = (int)g.hits.size();
+                g.hits.push_back({xr, 60 + i, 0});
+                int openHit = (int)g.hits.size();
+                g.hits.push_back({r, 20 + i, 0});
+                const bool hov = g.hoverHit == openHit || g.hoverHit == removeHit;
+                MediaCache* mc = GetMediaCache(g_media[i].path);
+                if (mc) {
+                    DrawMediaThumb(gr, g, r, *mc, hov);
+                } else {
+                    fill(r, field, 8);
+                    PaintText(gr, L"?", r, (float)S(g, 13), true, faint, false, true);
+                }
+                if (hov) {
+                    fill(xr, card, 8);
+                    stroke(xr.left + S(g, 5), xr.top + S(g, 5), xr.right - S(g, 5), xr.bottom - S(g, 5), text, 1.4f * g.scale);
+                    stroke(xr.left + S(g, 5), xr.bottom - S(g, 5), xr.right - S(g, 5), xr.top + S(g, 5), text, 1.4f * g.scale);
+                }
+                x += thumbW + gap;
+            }
+            g.mediaAnimated = c.notesAnimateMedia && HasAnimatedMedia();
+        } else {
+            g.mediaAnimated = false;
+        }
+
+        // Picture button and hint.
+        int attachHit = (int)g.hits.size();
+        g.hits.push_back({n.attach, 12, 0});
+        const bool attachHover = g.hoverHit == attachHit;
+        fill(n.attach, field, 8);
+        if (attachHover) outline(n.attach, 1.5f * g.scale, true);
+        PaintText(gr, L"Add picture", n.attach, (float)S(g, 11), false, attachHover ? text : dim, false, true);
+        if (c.notesMediaHint) {
+            RECT hint = Rc(n.attach.right + S(g, 8), n.mediaFooter.top, n.mediaFooter.right, n.mediaFooter.bottom);
+            std::wstring msg = g_media.empty() ? L"Paste or drop a picture"
+                                              : std::to_wstring(g_media.size()) + (g_media.size() == 1 ? L" picture" : L" pictures");
+            PaintText(gr, msg, hint, (float)S(g, 10), false, faint);
+        }
+    }
+
+    // To-do page.
+    if (n.todo.bottom > n.todo.top) {
+        fill(n.todo, card, 12);
+        PaintText(gr, L"To-do", n.todoHeader, (float)S(g, 13), true, text);
+        RECT openR = Rc(n.todoHeader.left + S(g, 44), n.todoHeader.top, n.todoHeader.right, n.todoHeader.bottom);
+        PaintText(gr, std::to_wstring(OpenCount()) + L" open", openR, (float)S(g, 11), false, dim);
+        int done = 0;
+        for (const auto& t : g_todos)
+            if (t.done) ++done;
+        if (done > 0) {
+            int hit = (int)g.hits.size();
+            g.hits.push_back({n.clearDone, 13, 0});
+            PaintText(gr, L"Clear done", n.clearDone, (float)S(g, 11), false, g.hoverHit == hit ? text : dim, false, true);
+        }
+        fill(n.addField, field, 10);
+        PaintText(gr, L"+", Rc(n.addField.left + S(g, 8), n.addField.top, n.addField.left + S(g, 22), n.addField.bottom),
+                   (float)S(g, 13), false, dim, false, true);
+        if (GetFocus() == g.edAdd) {
+            RECT u = Rc(n.addField.left + S(g, 10), n.addField.bottom - S(g, 1), n.addField.right - S(g, 10), n.addField.bottom);
+            auto lb = accentBrush(u);
+            gp::Pen pen(&lb, 1.5f * g.scale);
+            gr.DrawLine(&pen, (float)u.left, (float)u.top, (float)u.right, (float)u.top);
+        }
+
+        std::vector<int> ids;
+        for (int i = 0; i < (int)g_todos.size(); ++i)
+            if ((c.notesShowDone || !g_todos[i].done) && (g_search.empty() || MatchesNote(g_todos[i].text)))
+                ids.push_back(i);
+        if (c.notesSortDone)
+            std::stable_partition(ids.begin(), ids.end(), [](int i) { return !g_todos[i].done; });
+        const int rowH = S(g, c.notesDensity == L"compact" ? 26 : 32);
+        const int visible = std::max(1, (int)((n.list.bottom - n.list.top) / std::max(1, rowH)));
+        g_scroll = std::clamp(g_scroll, 0, std::max(0, (int)ids.size() - visible));
+        gr.SetClip(gp::Rect(n.list.left, n.list.top, n.list.right - n.list.left, n.list.bottom - n.list.top));
+        for (int i = 0; i < visible && g_scroll + i < (int)ids.size(); ++i) {
+            const int idx = ids[g_scroll + i];
+            RECT row = Rc(n.list.left, n.list.top + i * rowH, n.list.right, n.list.top + (i + 1) * rowH);
+            RECT box = Rc(row.left + S(g, 6), row.top + (rowH - S(g, 16)) / 2, row.left + S(g, 22),
+                          row.top + (rowH - S(g, 16)) / 2 + S(g, 16));
+            RECT del = Rc(row.right - S(g, 26), row.top, row.right, row.bottom);
+            int hitToggle = (int)g.hits.size();
+            g.hits.push_back({Rc(row.left, row.top, box.right + S(g, 6), row.bottom), 2, idx});
+            g.hits.push_back({Rc(box.right + S(g, 6), row.top, del.left, row.bottom), 8, idx});
+            int hitDel = (int)g.hits.size();
+            g.hits.push_back({del, 3, idx});
+            const bool rowHover = g.hoverHit >= hitToggle && g.hoverHit <= hitDel;
+            if (rowHover) fill(Rc(row.left, row.top + 1, row.right, row.bottom - 1), hover, 8);
+            const Todo& td = g_todos[idx];
+            if (td.done) {
+                gp::GraphicsPath p;
+                RoundPath(p, (float)box.left, (float)box.top, (float)(box.right - box.left), (float)(box.bottom - box.top), (float)S(g, 4));
+                gp::LinearGradientBrush lb(gp::PointF((float)box.left, (float)box.top), gp::PointF((float)box.right, (float)box.bottom), a1, a2);
+                gr.FillPath(&lb, &p);
+                stroke(box.left + S(g, 3), box.top + S(g, 8), box.left + S(g, 7), box.top + S(g, 12), card, 2.f);
+                stroke(box.left + S(g, 7), box.top + S(g, 12), box.left + S(g, 13), box.top + S(g, 4), card, 2.f);
+            } else {
+                gp::GraphicsPath p;
+                RoundPath(p, box.left + 1.f, box.top + 1.f, (float)(box.right - box.left - 2), (float)(box.bottom - box.top - 2), (float)S(g, 4) - 1.f);
+                gp::SolidBrush bf(field);
+                gr.FillPath(&bf, &p);
+                gp::Pen bp(restEdge, 1.5f);
+                gr.DrawPath(&bp, &p);
+            }
+            RECT tr = Rc(box.right + S(g, 10), row.top, del.left, row.bottom);
+            PaintText(gr, td.text, tr, (float)S(g, (float)c.notesFont), false, td.done ? faint : text);
+            if (td.done) {
+                gp::FontFamily ff(L"FiraCode Nerd Font");
+                gp::Font font(&ff, (float)S(g, (float)c.notesFont), gp::FontStyleRegular, gp::UnitPixel);
+                gp::RectF bound;
+                gp::StringFormat sf(gp::StringFormatFlagsMeasureTrailingSpaces);
+                gr.MeasureString(td.text.c_str(), -1, &font, gp::RectF(0, 0, 4000, 100), &sf, &bound);
+                const int mid = (row.top + row.bottom) / 2;
+                const int x2 = std::min((int)(tr.left + bound.Width), (int)tr.right);
+                gp::Pen sp(faint, 1.f);
+                gr.DrawLine(&sp, tr.left, mid, x2, mid);
+            }
+            const int cx = (del.left + del.right) / 2, cy = (del.top + del.bottom) / 2, dd = S(g, 4);
+            gp::Color xc = g_pendingDelete == idx ? gp::Color(255, 0xF3, 0x8B, 0xA8) : faint;
+            stroke(cx - dd, cy - dd, cx + dd, cy + dd, xc, 1.75f * g.scale);
+            stroke(cx - dd, cy + dd, cx + dd, cy - dd, xc, 1.75f * g.scale);
+        }
+        gr.ResetClip();
+        if (ids.empty()) {
+            RECT empty = Rc(n.list.left, n.list.top + S(g, 12), n.list.right, n.list.top + S(g, 60));
+            std::wstring emptyMsg = g_todos.empty() ? L"Nothing to do yet." : (g_search.empty() ? L"All done." : L"No match.");
+            PaintText(gr, emptyMsg, empty, (float)S(g, 12), false, dim, true, true, false);
+            RECT sub = Rc(n.list.left, empty.bottom, n.list.right, empty.bottom + S(g, 22));
+            PaintText(gr, L"Type above and press Enter.", sub, (float)S(g, 10), false, faint, true, true, false);
+        }
+    }
+
+    // Footer.
+    std::wstring foot = g_noteStatus;
+    if (foot.empty()) {
+        wchar_t buf[96];
+        swprintf(buf, 96, L"%d of %d notes  \u00B7  Ctrl+F search  \u00B7  Ctrl+V picture", g_activeNote + 1, g_noteCount);
+        foot = buf;
+    }
+    PaintText(gr, foot, n.footer, (float)S(g, 10), false, faint);
+}
 static void PaintCard(gp::Graphics& gr, Glass& g) {
     CL c = CardLayout(g);
     g.hits.clear();
@@ -114457,6 +115108,8 @@ static int HitAt(const Glass& g, int x, int y) {
     return -1;
 }
 
+static void LayoutEdits(Glass& g);
+static void ShowTab(int tab);
 static WNDPROC g_oldEditProc = nullptr;
 static LRESULT CALLBACK EditSub(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_MOUSEMOVE) {
@@ -114464,22 +115117,56 @@ static LRESULT CALLBACK EditSub(HWND h, UINT m, WPARAM w, LPARAM l) {
         MapWindowPoints(h, GetParent(h), &pt, 1);
         SendMessageW(GetParent(h), WM_MOUSEMOVE, w, MAKELPARAM(pt.x, pt.y));
     }
+    if (m == WM_DROPFILES) {
+        AddMediaFromDrop((HDROP)w);
+        return 0;
+    }
+    if (h == g_notes.edNote && (m == WM_PASTE || (m == WM_KEYDOWN && w == 'V' && (GetKeyState(VK_CONTROL) & 0x8000)))) {
+        // Copied files always attach; a copied picture with no text attaches too. A copied
+        // paragraph keeps the normal text paste.
+        if ((IsClipboardFormatAvailable(CF_HDROP) || !IsClipboardFormatAvailable(CF_UNICODETEXT)) &&
+            PasteMediaFromClipboard())
+            return 0;
+    }
     if (m == WM_KEYDOWN && w == 'F' && (GetKeyState(VK_CONTROL) & 0x8000)) {
+        g_searchOpen = true;
+        LayoutEdits(g_notes);
         SetFocus(g_notes.edSearch);
         SendMessageW(g_notes.edSearch, EM_SETSEL, 0, -1);
         return 0;
     }
+    if (m == WM_KEYDOWN && w == VK_TAB && (GetKeyState(VK_CONTROL) & 0x8000)) {
+        ShowTab(g_notesTab == 0 ? 1 : 0);
+        return 0;
+    }
     if (m == WM_KEYDOWN && w == VK_TAB) {
-        HWND fields[] = {g_notes.edSearch, g_notes.edTitle, g_notes.edNote, g_notes.edAdd};
-        auto position = std::find(std::begin(fields), std::end(fields), h);
-        if (position != std::end(fields)) {
-            int shift = (GetKeyState(VK_SHIFT) & 0x8000) ? 3 : 1;
-            SetFocus(fields[(position - fields + shift) % 4]);
+        std::vector<HWND> fields;
+        for (HWND edit : {g_notes.edSearch, g_notes.edTitle, g_notes.edNote, g_notes.edAdd})
+            if (edit && IsWindowVisible(edit)) fields.push_back(edit);
+        auto position = std::find(fields.begin(), fields.end(), h);
+        if (!fields.empty()) {
+            int shift = (GetKeyState(VK_SHIFT) & 0x8000) ? (int)fields.size() - 1 : 1;
+            int at = position == fields.end() ? 0 : (int)(position - fields.begin());
+            SetFocus(fields[(at + shift) % (int)fields.size()]);
         }
         return 0;
     }
     if (m == WM_CHAR && (w == VK_TAB || w == 6)) return 0;
     if (m == WM_KEYDOWN && w == VK_ESCAPE) {
+        if (h == g_notes.edSearch && !g_search.empty()) {
+            SetWindowTextW(g_notes.edSearch, L"");
+            g_search.clear();
+            InvalidateRect(GetParent(h), nullptr, FALSE);
+            return 0;
+        }
+        if (h == g_notes.edAdd && g_editTask >= 0) {
+            g_editTask = -1;
+            SetWindowTextW(g_notes.edAdd, L"");
+            SendMessageW(g_notes.edAdd, EM_SETCUEBANNER, TRUE, (LPARAM)L"Add a task");
+            g_noteStatus.clear();
+            InvalidateRect(GetParent(h), nullptr, FALSE);
+            return 0;
+        }
         PostMessageW(GetParent(h), WM_W_ESC, 0, 0);
         return 0;
     }
@@ -114512,6 +115199,12 @@ static void SaveNotes() {
         all += L"\n";
     }
     ::Wh_SetStringValue(NoteKey(L"wd.todos", g_activeNote).c_str(), all.c_str());
+    std::wstring media;
+    for (auto& m : g_media) {
+        media += m.path;
+        media += L"\n";
+    }
+    ::Wh_SetStringValue(NoteKey(L"wd.media", g_activeNote).c_str(), media.c_str());
 }
 
 static void LoadNote() {
@@ -114531,6 +115224,19 @@ static void LoadNote() {
             t.text = line.substr(2);
             if (!t.text.empty()) g_todos.push_back(std::move(t));
         }
+    }
+    g_media.clear();
+    g_mediaScroll = 0;
+    std::wstring pictures = ReadNoteValue(L"wd.media", g_activeNote);
+    pos = 0;
+    while (pos < pictures.size()) {
+        size_t e = pictures.find(L'\n', pos);
+        if (e == std::wstring::npos) e = pictures.size();
+        std::wstring path = pictures.substr(pos, e - pos);
+        pos = e + 1;
+        if (!path.empty() && path.back() == L'\r') path.pop_back();
+        if (!path.empty() && GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES)
+            g_media.push_back({path});
     }
 }
 
@@ -114571,7 +115277,9 @@ static void ShowNoteFields() {
 static void SwitchNote(int index) {
     if (index == g_activeNote) return;
     SaveNotes();
+    g_mediaCache.clear();
     g_activeNote = index;
+    g_pendingDelete = -1;
     ::Wh_SetIntValue(L"wd.activeNote", index);
     LoadNote();
     ShowNoteFields();
@@ -114598,6 +115306,7 @@ static void FindNote(int direction) {
 }
 
 static void LayoutEdits(Glass& g) {
+    Cfg c = Config();
     NL n = NotesLayout(g);
     int line = S(g, 17);
     if (g.edFont) {
@@ -114608,45 +115317,66 @@ static void LayoutEdits(Glass& g) {
         SelectObject(dc, old);
         ReleaseDC(g.content, dc);
     }
-    for (auto [hwnd, f] : {std::pair{g.edTitle, n.title}, std::pair{g.edSearch, n.search}, std::pair{g.edAdd, n.addEd}}) {
+    const bool stacked = c.notesLayout == L"stacked";
+    const bool notesPage = stacked || g_notesTab == 0;
+    const bool todoPage = stacked || g_notesTab == 1;
+    const bool search = c.notesShowSearch || g_searchOpen;
+    auto place = [&](HWND w, const RECT& f, int leftPad, int rightPad) {
+        if (!w) return;
+        if (f.right <= f.left || f.bottom <= f.top) {
+            ShowWindow(w, SW_HIDE);
+            return;
+        }
+        ShowWindow(w, SW_SHOW);
         int top = f.top + (f.bottom - f.top - line) / 2;
-        MoveWindow(hwnd, f.left + S(g, 10), top, f.right - f.left - 2 * S(g, 10), line, TRUE);
-        SendMessageW(hwnd, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, 0);
+        MoveWindow(w, f.left + leftPad, top, std::max(10, (int)(f.right - f.left - leftPad - rightPad)), line, TRUE);
+        SendMessageW(w, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, 0);
+    };
+    place(g.edSearch, search ? n.search : RECT{}, S(g, 26), S(g, 10));
+    place(g.edTitle, (notesPage && c.notesShowTitle) ? n.title : RECT{}, S(g, 10), S(g, 8));
+    place(g.edAdd, todoPage ? n.addEd : RECT{}, 0, 0);
+    if (!g.edNote) return;
+    if (notesPage && n.noteEd.right > n.noteEd.left && n.noteEd.bottom > n.noteEd.top) {
+        ShowWindow(g.edNote, SW_SHOW);
+        MoveWindow(g.edNote, n.noteEd.left, n.noteEd.top, n.noteEd.right - n.noteEd.left,
+                   n.noteEd.bottom - n.noteEd.top, TRUE);
+    } else {
+        ShowWindow(g.edNote, SW_HIDE);
     }
-    MoveWindow(g.edNote, n.noteEd.left, n.noteEd.top, n.noteEd.right - n.noteEd.left, n.noteEd.bottom - n.noteEd.top, TRUE);
 }
 
 static void MakeEdits(Glass& g) {
     Cfg c = Config();
     HFONT oldFont = g.edFont;
-    HDC dc = GetDC(nullptr);
-    int px = -S(g, c.notesFont);
-    ReleaseDC(nullptr, dc);
-    g.edFont = CreateFontW(px, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"FiraCode Nerd Font");
+    g.edFont = CreateFontW(-S(g, c.notesFont), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0,
+                           L"FiraCode Nerd Font");
     if (!g.edNote) {
         g.edNote = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN,
                                    0, 0, 10, 10, g.content, (HMENU)(INT_PTR)101, g_hmod, nullptr);
         g.edAdd = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, 0, 0, 10, 10, g.content,
                                   (HMENU)(INT_PTR)102, g_hmod, nullptr);
-        SetWindowTheme(g.edNote, L"DarkMode_Explorer", nullptr);
-        SetWindowTheme(g.edAdd, L"DarkMode_Explorer", nullptr);
+        g.edTitle = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, 0, 0, 10, 10, g.content,
+                                    (HMENU)(INT_PTR)103, g_hmod, nullptr);
+        g.edSearch = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL, 0, 0, 10, 10, g.content,
+                                     (HMENU)(INT_PTR)104, g_hmod, nullptr);
         WNDPROC old = (WNDPROC)SetWindowLongPtrW(g.edNote, GWLP_WNDPROC, (LONG_PTR)EditSub);
-        SetWindowLongPtrW(g.edAdd, GWLP_WNDPROC, (LONG_PTR)EditSub);
         g_oldEditProc = old;
-        g.edTitle = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL,
-                                    0, 0, 10, 10, g.content, (HMENU)(INT_PTR)103, g_hmod, nullptr);
-        g.edSearch = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL,
-                                     0, 0, 10, 10, g.content, (HMENU)(INT_PTR)104, g_hmod, nullptr);
-        for (HWND edit : {g.edTitle, g.edSearch}) {
-            SetWindowTheme(edit, L"DarkMode_Explorer", nullptr);
+        for (HWND edit : {g.edAdd, g.edTitle, g.edSearch}) {
             SetWindowLongPtrW(edit, GWLP_WNDPROC, (LONG_PTR)EditSub);
-            SendMessageW(edit, EM_SETLIMITTEXT, 120, 0);
+            SetWindowTheme(edit, L"DarkMode_Explorer", nullptr);
         }
+        SetWindowTheme(g.edNote, L"DarkMode_Explorer", nullptr);
+        SendMessageW(g.edTitle, EM_SETLIMITTEXT, 120, 0);
+        SendMessageW(g.edSearch, EM_SETLIMITTEXT, 120, 0);
         SendMessageW(g.edSearch, EM_SETCUEBANNER, TRUE, (LPARAM)L"Search notes");
+        SendMessageW(g.edTitle, EM_SETCUEBANNER, TRUE, (LPARAM)L"Note title");
+        SendMessageW(g.edAdd, EM_SETCUEBANNER, TRUE, (LPARAM)L"Add a task");
         SendMessageW(g.edNote, EM_SETLIMITTEXT, 39998, 0);
+        SendMessageW(g.edNote, EM_SETCUEBANNER, TRUE, (LPARAM)L"Write a note...");
         SendMessageW(g.edAdd, EM_SETLIMITTEXT, 512, 0);
         g.brNote = CreateSolidBrush(RGB(0x18, 0x18, 0x25));
-        g.brAdd = CreateSolidBrush(RGB(0x18, 0x18, 0x25));
+        g.brAdd = CreateSolidBrush(RGB(0x1E, 0x1E, 0x2E));
+        g.brField = CreateSolidBrush(RGB(0x1E, 0x1E, 0x2E));
     }
     SendMessageW(g.edNote, WM_SETFONT, (WPARAM)g.edFont, TRUE);
     for (HWND edit : {g.edAdd, g.edTitle, g.edSearch})
@@ -114680,10 +115410,13 @@ static LRESULT CALLBACK ContentProc(HWND hwnd, UINT m, WPARAM w, LPARAM l) {
         case WM_MOUSEACTIVATE:
             return g->activatable ? MA_ACTIVATE : MA_NOACTIVATE;
         case WM_ACTIVATE:
-            if (LOWORD(w) == WA_INACTIVE && g->activatable && g->shown) {
+            if (LOWORD(w) == WA_INACTIVE && g->activatable && g->shown && !g->hold) {
                 HWND now = (HWND)l;
                 if (now != g->content && now != g->back && now != g->ring && !IsChild(g->content, now)) CloseGlass(*g);
             }
+            return 0;
+        case WM_DROPFILES:
+            AddMediaFromDrop((HDROP)w);
             return 0;
         case WM_MOUSEMOVE: {
             if (!g->hover) {
@@ -114700,6 +115433,7 @@ static LRESULT CALLBACK ContentProc(HWND hwnd, UINT m, WPARAM w, LPARAM l) {
             return 0;
         }
         case WM_LBUTTONDOWN: {
+            if (g_pendingDelete >= 0 && GetTickCount64() - g_pendingDeleteTick > 4000) g_pendingDelete = -1;
             int hi = HitAt(*g, (short)LOWORD(l), (short)HIWORD(l));
             if (hi >= 0) {
                 Hit h = g->hits[hi];
@@ -114710,20 +115444,26 @@ static LRESULT CALLBACK ContentProc(HWND hwnd, UINT m, WPARAM w, LPARAM l) {
         }
         case WM_MOUSEWHEEL:
             if (g->kind == 0) {
-                g_scroll -= (short)HIWORD(w) / WHEEL_DELTA;
+                POINT pt{(short)LOWORD(l), (short)HIWORD(l)};
+                ScreenToClient(hwnd, &pt);
+                if (!g_media.empty() && PtInRect(&g->mediaRect, pt))
+                    g_mediaScroll = std::max(0, g_mediaScroll - (short)HIWORD(w) / WHEEL_DELTA);
+                else
+                    g_scroll -= (short)HIWORD(w) / WHEEL_DELTA;
                 InvalidateRect(hwnd, nullptr, FALSE);
             }
             return 0;
         case WM_CTLCOLOREDIT: {
             HDC dc = (HDC)w;
             SetTextColor(dc, RGB(0xCD, 0xD6, 0xF4));
-            bool isAdd = (HWND)l == g->edAdd;
-            SetBkColor(dc, RGB(0x18, 0x18, 0x25));
-            return (LRESULT)(isAdd ? g->brAdd : g->brNote);
+            HWND edit = (HWND)l;
+            bool onField = edit == g->edAdd || edit == g->edSearch;
+            SetBkColor(dc, onField ? RGB(0x1E, 0x1E, 0x2E) : RGB(0x18, 0x18, 0x25));
+            return (LRESULT)(onField ? g->brField : g->brNote);
         }
         case WM_COMMAND:
             if (!g_loadingNote && HIWORD(w) == EN_CHANGE) {
-                if (LOWORD(w) == 101 || LOWORD(w) == 103) SetTimer(hwnd, kTimerSave, 600, nullptr);
+                if (LOWORD(w) == 101 || LOWORD(w) == 103) SetTimer(hwnd, kTimerSave, (UINT)Config().notesAutosave, nullptr);
                 if (LOWORD(w) == 104) {
                     g_search = EditText(g->edSearch);
                     g_noteStatus.clear();
@@ -114743,6 +115483,8 @@ static LRESULT CALLBACK ContentProc(HWND hwnd, UINT m, WPARAM w, LPARAM l) {
             }
             if (g->kind == 0 && (HWND)w == g->edAdd) {
                 std::wstring t = EditText(g->edAdd);
+                for (auto& ch : t)
+                    if (ch == L'\r' || ch == L'\n') ch = L' ';
                 while (!t.empty() && iswspace(t.back())) t.pop_back();
                 size_t s0 = 0;
                 while (s0 < t.size() && iswspace(t[s0])) s0++;
@@ -114779,6 +115521,9 @@ static LRESULT CALLBACK ContentProc(HWND hwnd, UINT m, WPARAM w, LPARAM l) {
             if (w == kTimerSave) {
                 KillTimer(hwnd, kTimerSave);
                 SaveNotes();
+            } else if (w == kTimerMedia) {
+                if (g->mediaAnimated && g->mediaRect.bottom > g->mediaRect.top)
+                    InvalidateRect(hwnd, &g->mediaRect, FALSE);
             } else if (w == kTimerHover) {
                 POINT p;
                 GetCursorPos(&p);
@@ -114910,7 +115655,7 @@ static void RaiseForTyping(Glass& g) {
     if (!g.activatable) return;
     SetForegroundWindow(g.content);
     if (g.kind == 0) {
-        SetFocus(g.edNote);
+        SetFocus(g_notesTab == 1 && g.edAdd ? g.edAdd : g.edNote);
         SetWindowPos(g.ring, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     }
 }
@@ -115123,45 +115868,204 @@ static void OnCardClick(int id) {
     CloseGlass(g_card);
 }
 
+static void NotesChanged() {
+    SaveNotes();
+    PushNotesPill();
+    Push();
+    if (g_notes.content) InvalidateRect(g_notes.content, nullptr, FALSE);
+}
+
+static void ClearFinished() {
+    g_todos.erase(std::remove_if(g_todos.begin(), g_todos.end(), [](const Todo& t) { return t.done; }), g_todos.end());
+    g_editTask = -1;
+    g_pendingDelete = -1;
+    if (g_notes.edAdd) SetWindowTextW(g_notes.edAdd, L"");
+    g_noteStatus = L"Finished items cleared";
+    NotesChanged();
+}
+
+static void ShowTab(int tab) {
+    g_notesTab = tab;
+    g_scroll = 0;
+    g_pendingDelete = -1;
+    LayoutEdits(g_notes);
+    if (g_notes.content) InvalidateRect(g_notes.content, nullptr, FALSE);
+    if (tab == 0 && g_notes.edNote) SetFocus(g_notes.edNote);
+    else if (tab == 1 && g_notes.edAdd) SetFocus(g_notes.edAdd);
+}
+
+static void PickMediaFiles() {
+    if (!g_notes.content) return;
+    std::vector<wchar_t> buf(64 * 1024);
+    OPENFILENAMEW ofn{};
+    ofn.lStructSize = sizeof(ofn);
+    ofn.hwndOwner = g_notes.content;
+    ofn.lpstrFilter = L"Pictures and GIFs\0*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.tif;*.tiff;*.ico\0All files\0*.*\0";
+    ofn.lpstrFile = buf.data();
+    ofn.nMaxFile = (DWORD)buf.size();
+    ofn.lpstrTitle = L"Add pictures to this note";
+    ofn.Flags = OFN_ALLOWMULTISELECT | OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_PATHMUSTEXIST |
+                OFN_NOCHANGEDIR;
+    g_notes.hold = true;
+    BOOL picked = GetOpenFileNameW(&ofn);
+    g_notes.hold = false;
+    if (!picked) {
+        SetForegroundWindow(g_notes.content);
+        return;
+    }
+    std::wstring dir = buf.data();
+    wchar_t* p = buf.data() + dir.size() + 1;
+    bool added = false;
+    if (*p == L'\0') {
+        added = AddMediaFile(dir);
+    } else {
+        while (*p) {
+            added = AddMediaFile(dir + L"\\" + p) || added;
+            p += wcslen(p) + 1;
+        }
+    }
+    if (!added) g_noteStatus = L"Nothing was added";
+    NotesChanged();
+    SetForegroundWindow(g_notes.content);
+}
+
+static void ShowNotesMenu() {
+    if (!g_host || g_notes.hold) return;
+    std::vector<::stset::SetMenuItem> items;
+    items.push_back(::stset::Set_MenuRow(1, L"\xF0C6", L"Add a picture..."));
+    items.push_back(::stset::Set_MenuRow(2, L"\xF002", g_searchOpen ? L"Hide search" : L"Search notes"));
+    int done = 0;
+    for (const auto& t : g_todos)
+        if (t.done) ++done;
+    items.push_back(::stset::Set_MenuRow(3, L"\xF00C", L"Clear finished to-dos", false, done == 0));
+    items.push_back(::stset::Set_MenuSep());
+    items.push_back(::stset::Set_MenuRow(9, L"\xF013", L"Notes settings"));
+    POINT pt;
+    GetCursorPos(&pt);
+    g_notes.hold = true;
+    SetForegroundWindow(g_host);
+    int cmd = ::stset::Set_TrayMenu(g_host, items, &pt);
+    g_notes.hold = false;
+    if (g_notes.content) SetForegroundWindow(g_notes.content);
+    if (cmd == 1) {
+        PickMediaFiles();
+    } else if (cmd == 2) {
+        g_searchOpen = !g_searchOpen;
+        if (!g_searchOpen) {
+            g_search.clear();
+            if (g_notes.edSearch) SetWindowTextW(g_notes.edSearch, L"");
+        }
+        LayoutEdits(g_notes);
+        if (g_notes.content) InvalidateRect(g_notes.content, nullptr, FALSE);
+        if (g_searchOpen && g_notes.edSearch) SetFocus(g_notes.edSearch);
+    } else if (cmd == 3) {
+        ClearFinished();
+    } else if (cmd == 9) {
+        CloseGlass(g_notes);
+        ::stset::OpenSettingsOnPage(11);
+    }
+}
+
 static void OnNotesClick(int id, int idx) {
+    if (id != 3) g_pendingDelete = -1;
     if (id == 1) {
         CloseGlass(g_notes);
-    } else if (id == 2 && idx >= 0 && idx < (int)g_todos.size()) {
+        return;
+    }
+    if (id == 2 && idx >= 0 && idx < (int)g_todos.size()) {
         g_todos[idx].done = !g_todos[idx].done;
-    } else if (id == 3 && idx >= 0 && idx < (int)g_todos.size()) {
+        NotesChanged();
+        return;
+    }
+    if (id == 3 && idx >= 0 && idx < (int)g_todos.size()) {
+        Cfg c = Config();
+        if (c.notesConfirmDelete && g_pendingDelete != idx) {
+            g_pendingDelete = idx;
+            g_pendingDeleteTick = GetTickCount64();
+            g_noteStatus = L"Click delete again to remove it";
+            if (g_notes.content) InvalidateRect(g_notes.content, nullptr, FALSE);
+            return;
+        }
         g_todos.erase(g_todos.begin() + idx);
         if (g_editTask == idx) {
             g_editTask = -1;
             SetWindowTextW(g_notes.edAdd, L"");
+            SendMessageW(g_notes.edAdd, EM_SETCUEBANNER, TRUE, (LPARAM)L"Add a task");
         } else if (g_editTask > idx) {
             --g_editTask;
         }
-    } else if (id == 4 || id == 5) {
+        NotesChanged();
+        return;
+    }
+    if (id == 4 || id == 5) {
         FindNote(id == 4 ? -1 : 1);
-    } else if (id == 6 && g_noteCount < kMaxNotes) {
+        if (g_notes.content) InvalidateRect(g_notes.content, nullptr, FALSE);
+        return;
+    }
+    if (id == 6) {
+        if (g_noteCount >= kMaxNotes) {
+            g_noteStatus = L"Note limit reached";
+            if (g_notes.content) InvalidateRect(g_notes.content, nullptr, FALSE);
+            return;
+        }
         if (!::Wh_SetIntValue(L"wd.noteCount", g_noteCount + 1)) return;
+        SaveNotes();
         int index = g_noteCount++;
-        SwitchNote(index);
+        g_mediaCache.clear();
+        g_activeNote = index;
+        ::Wh_SetIntValue(L"wd.activeNote", index);
+        LoadNote();
+        ShowNoteFields();
         SetWindowTextW(g_notes.edSearch, L"");
+        g_search.clear();
+        g_notesTab = 0;
+        LayoutEdits(g_notes);
         SetFocus(g_notes.edTitle);
         SendMessageW(g_notes.edTitle, EM_SETSEL, 0, -1);
-    } else if (id == 7) {
+        NotesChanged();
+        return;
+    }
+    if (id == 7) {
         int pin = g_pinnedNote == g_activeNote ? -1 : g_activeNote;
         if (::Wh_SetIntValue(L"wd.pinnedNote", pin)) g_pinnedNote = pin;
-    } else if (id == 8 && idx >= 0 && idx < (int)g_todos.size()) {
+        if (g_notes.content) InvalidateRect(g_notes.content, nullptr, FALSE);
+        return;
+    }
+    if (id == 8 && idx >= 0 && idx < (int)g_todos.size()) {
         g_editTask = idx;
         SetWindowTextW(g_notes.edAdd, g_todos[idx].text.c_str());
+        SendMessageW(g_notes.edAdd, EM_SETCUEBANNER, TRUE, (LPARAM)L"Edit task, Enter to save");
         SetFocus(g_notes.edAdd);
         SendMessageW(g_notes.edAdd, EM_SETSEL, 0, -1);
         return;
-    } else {
+    }
+    if (id == 9) {
+        ShowNotesMenu();
         return;
     }
-    if (id != 1) {
-        SaveNotes();
-        PushNotesPill();
-        Push();
-        InvalidateRect(g_notes.content, nullptr, FALSE);
+    if (id == 12) {
+        PickMediaFiles();
+        return;
+    }
+    if (id == 13) {
+        ClearFinished();
+        return;
+    }
+    if (id == 14) {
+        ShowTab(0);
+        return;
+    }
+    if (id == 15) {
+        ShowTab(1);
+        return;
+    }
+    if (id >= 20 && id < 60) {
+        OpenMedia(id - 20);
+        return;
+    }
+    if (id >= 60 && id < 100) {
+        RemoveMedia(id - 60);
+        return;
     }
 }
 
@@ -115333,7 +116237,16 @@ static void OpenNotes() {
     if (GetTickCount64() - g_notes.closedTick < 350) return;  // the click that just closed it
     g_notes.kind = 0;
     g_notes.activatable = true;
+    g_notes.hold = false;
+    g_searchOpen = c.notesShowSearch;
+    g_pendingDelete = -1;
+    g_mediaScroll = 0;
     OpenGlass(g_notes, kNotes, c.notesW, c.notesH, c.notesMotion, c.notesStyle, c.notesSpeed);
+    g_search.clear();
+    if (g_notes.edSearch) SetWindowTextW(g_notes.edSearch, L"");
+    DragAcceptFiles(g_notes.content, TRUE);
+    if (g_notes.edNote) DragAcceptFiles(g_notes.edNote, TRUE);
+    if (g_notes.content) SetTimer(g_notes.content, kTimerMedia, 80, nullptr);
     InvalidateRect(g_notes.content, nullptr, FALSE);
 }
 
@@ -115417,6 +116330,12 @@ static void ApplyCfg() {
         if (g_card.shown) CloseGlass(g_card);
     }
     if (!g_started[kNotes] && g_notes.shown) CloseGlass(g_notes);
+    if (g_started[kNotes] && g_notes.shown && !g_notes.closing && g_notes.content) {
+        // Font, layout and picture options apply to the open sheet too.
+        MakeEdits(g_notes);
+        LayoutEdits(g_notes);
+        InvalidateRect(g_notes.content, nullptr, FALSE);
+    }
     PushFocusPill();
     PushNotesPill();
     UpdateTitle();
@@ -115471,8 +116390,10 @@ static void DestroyGlass(Glass& g) {
     if (g.edFont) DeleteObject(g.edFont);
     if (g.brNote) DeleteObject(g.brNote);
     if (g.brAdd) DeleteObject(g.brAdd);
+    if (g.brField) DeleteObject(g.brField);
     g.edFont = nullptr;
-    g.brNote = g.brAdd = nullptr;
+    g.brNote = g.brAdd = g.brField = nullptr;
+    if (g.kind == 0) g_mediaCache.clear();
     g.shown = false;
 }
 
