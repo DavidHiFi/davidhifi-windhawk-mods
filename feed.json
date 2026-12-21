@@ -8030,8 +8030,8 @@
       "auto": false,
       "optional": false,
       "mods": [],
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/5ea5b5d51b94cd3fd3a6f0e57f3b6505a6fa22da/deps/seamless-music-player.ps1",
-      "sha256": "8e7d6dc89b6f8927d7c3554e21623000f104fdf8a347f36017de81fb18bdd814"
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/9f5e2de47895ce0020a05e451eb9d146367d01b0/deps/seamless-music-player.ps1",
+      "sha256": "b025bc5715aad3b5351261f12b2430ed92b8a8e0d84e661c8dcdaf2c3ab0a2e9"
     }
   ]
 }
