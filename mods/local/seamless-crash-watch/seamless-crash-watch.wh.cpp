@@ -2,7 +2,7 @@
 // @id              seamless-crash-watch
 // @name            Impeccable Notifier
 // @description     Replaces Windows notification pop-ups with Mocha glass notices in any corner of any screen, warns when a disk runs low, cleans old temp files, and catches crashes and freezes. Click a notice and an AI agent in T3 Code or a terminal takes a look, like Omarchy
-// @version         1.4.3
+// @version         1.4.4
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -5848,6 +5848,7 @@ static DWORD WINAPI TempCleanThread(LPVOID param) {
     TempSum sum, freed;
     ULONGLONG cutoff = NowFileTime() - (ULONGLONG)job->ageHours * 36000000000ULL;
     for (auto& d : dirs) WalkTemp(d, cutoff, false, sum, freed);
+    Trace(L"temp: %llu bytes in %d files (clean over %d MB)", sum.bytes, sum.files, job->mb);
     if (!job->force && sum.bytes < (ULONGLONG)job->mb * 1048576ULL) {
         g_tempBusy = false;
         g_workers--;
@@ -5889,8 +5890,10 @@ static void StartTempClean(bool force) {
 static void TempTick() {
     const Config& c = g_cfg;
     SetTimer(g_msgWnd, kTimerTemp, (UINT)c.tempMinutes * 60000, nullptr);
+    Trace(L"temp: tick on=%d paused=%d", c.tempOn ? 1 : 0, g_paused ? 1 : 0);
     if (!c.tempOn || g_paused) return;
     if ((c.notifyDnd && DndOn()) || FullscreenFront()) {  // Ask again once the game or quiet time is over.
+        Trace(L"temp: waiting, dnd or full screen");
         SetTimer(g_msgWnd, kTimerTemp, (UINT)std::min(c.tempMinutes, 5) * 60000, nullptr);
         return;
     }
@@ -5900,8 +5903,7 @@ static void TempTick() {
 static void MeasureTemp(Notice& n) {
     const Crash& k = n.crash;
     n.title = k.freedBytes ? L"Temp files cleaned: " + SizeText(k.freedBytes) + L" freed" : L"Temp files are tidy";
-    n.body = k.freedBytes ? L"Old temporary files were piling up. Click to open the folder."
-                          : L"Nothing old enough to remove. Click to open the folder.";
+    n.body = k.freedBytes ? L"Old temp files were piling up." : L"Nothing old enough to remove.";
     WCHAR line[128];
     swprintf_s(line, L"%d files removed, %s left", k.freedFiles, SizeText(k.leftBytes).c_str());
     n.detail = k.sample ? std::wstring(L"Test notice, ") + line : std::wstring(line);
