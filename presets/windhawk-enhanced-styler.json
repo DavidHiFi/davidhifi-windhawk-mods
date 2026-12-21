@@ -19,8 +19,6 @@
         "cornerRadius": 16,
         "dialogAnimation": 1,
         "enhancedBadge": 1,
-        "extraCheckHours": 6,
-        "extraTab": 1,
         "fontFamily": "FiraCode Nerd Font",
         "fontWeight": 500,
         "gradientEnd": "#cba6f7",
