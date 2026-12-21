@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              seamless-crash-watch
 // @name            Impeccable Notifier
-// @description     Replaces Windows notification pop-ups with Mocha glass notices in any corner of any screen, warns when a disk runs low, and catches crashes and freezes. Click a notice and an AI agent in T3 Code or a terminal takes a look, like Omarchy
-// @version         1.4.1
+// @description     Replaces Windows notification pop-ups with Mocha glass notices in any corner of any screen, warns when a disk runs low, cleans old temp files, and catches crashes and freezes. Click a notice and an AI agent in T3 Code or a terminal takes a look, like Omarchy
+// @version         1.4.3
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -24,10 +24,11 @@ on the screen you pick. A Discord message, a download finishing, a mail: they
 all look the same. The notification centre still keeps its list, so nothing
 is lost.
 
-It also tells you when a program crashes or freezes, and when a disk runs low
-on space ("D: is low on space (12 GB free). Want me to take a look?"). Click
-one of those and an AI agent takes a look: in a new T3 Code thread, or in a
-terminal.
+It also tells you when a program crashes or freezes, when a disk runs low
+on space ("D: is low on space (12 GB free). Want me to take a look?"), and
+when it has cleaned old temp files ("Temp files cleaned: 1.2 GB freed").
+Click a crash or disk notice and an AI agent takes a look: in a new T3 Code
+thread, or in a terminal.
 
 ![Impeccable Notifier](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-crash-watch.png)
 
@@ -59,6 +60,16 @@ terminal.
   suggests what could go and asks before it deletes anything.
 - Right-click to snooze the drive for a day, never warn about it again, or
   open it.
+
+## Temp files
+
+- Every hour it adds up what is in your temp folder. Past 500 MB (both
+  numbers are settings) it removes the files older than a day and shows a
+  notice: "Temp files cleaned: 1.2 GB freed". Click the notice to open the
+  folder.
+- Files a program is still using are skipped, and so are the folders running
+  AI agents and Windhawk helpers keep their work in.
+- The Windows temp folder can be included too (off by default).
 
 ## Crashes and freezes
 
@@ -97,13 +108,21 @@ terminal.
 - The timer pauses while you hover. Notices stack, oldest nearest the corner,
   and keep clear of pop-ups from other Seamless mods.
 - Tray icon: click it for settings; right-click it to pause notices, see
-  recent crashes, show a test notice or a test disk warning, unmute a program
-  or open the reports.
+  recent crashes, show a test notice, a test disk warning or a test temp
+  notice, clean temp files now, unmute a program or open the reports.
 - History: the settings window's History page lists the last 50 crashes, kept
   across restarts.
 - Everything is a setting: corner and screen, size, timing, the text, font,
   sizes and weights, every colour, glass, corners, border, the agent, its
   model and extra instructions, and where it opens.
+
+## What's new in 1.4.3
+
+- Cleans old temp files when they pile up and shows the notice itself, in
+  the same Mocha notice, instead of another app's pop-up. "Clean temp files
+  automatically" turns it on and off, and the tray menu can clean now.
+- The typing cursor in the settings window now follows its gradient and blink
+  settings.
 
 ## What's new in 1.4.0
 
@@ -197,6 +216,21 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
 - diskIgnore: ""
   $name: "Never warn about these drives"
   $description: "Drive letters split with \";\", such as E; F."
+- tempOn: true
+  $name: "Clean temp files automatically"
+  $description: "When temporary files pile up past the size below, old ones are removed and a notice says how much was freed. Click the notice to open the folder."
+- tempMb: 500
+  $name: "Clean when temp is over (MB)"
+  $description: "100 to 100000 (Suggested: 500)."
+- tempMinutes: 60
+  $name: "Check temp every (minutes)"
+  $description: "5 to 1440 (Suggested: 60)."
+- tempAgeHours: 24
+  $name: "Only files older than (hours)"
+  $description: "1 to 720 (Suggested: 24). Files a program is still using are skipped."
+- tempWindows: false
+  $name: "Include the Windows temp folder"
+  $description: "Also clean C:\Windows\Temp. Needs admin rights, which Windhawk has. Other accounts' files are left alone."
 - onlyMine: true
   $name: "Only my programs"
   $description: "Show crashes of programs you run. Off, crashes of services and other accounts show too."
@@ -414,17 +448,17 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
   $name: Typing cursor gradient
   $description: On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).
 - typingCaretTop: "#89B4FA"
-  $name: Typing cursor top color
-  $description: In hexadecimal, like #89B4FA.
+  $name: "Typing cursor top colour"
+  $description: "Use a colour code such as #89B4FA for blue."
 - typingCaretBottom: "#CBA6F7"
-  $name: Typing cursor bottom color
-  $description: In hexadecimal, like #CBA6F7.
+  $name: "Typing cursor bottom colour"
+  $description: "Use a colour code such as #CBA6F7 for mauve."
 - typingCaretWidth: 2
   $name: Typing cursor width
-  $description: "1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling."
+  $description: "1 to 4 pixels at 100% display scale (Suggested: 2). Sets the width of the typing cursor."
 - typingCaretGap: 3
   $name: Typing cursor gap
-  $description: "2 to 4 (Suggested: 3). The space between the typing cursor and the text, in DIP at 100% scaling. Centered boxes ignore it."
+  $description: "2 to 4 pixels at 100% display scale (Suggested: 3). Sets the gap between the cursor and the text. Centred boxes ignore this."
 - typingCaretBlink: true
   $name: Typing cursor blink
   $description: On, the typing cursor fades in and out calmly. Off, it stays solid. It stays solid when Windows animation effects are off.
@@ -1234,6 +1268,9 @@ struct Config {
     bool diskOn = true, diskEither = false;
     int diskPercent = 10, diskGb = 20, diskMinutes = 15, diskSnoozeHours = 24;
     std::vector<std::wstring> diskIgnore;
+    // Temp cleaning (1.4.2).
+    bool tempOn = true, tempWindows = false;
+    int tempMb = 500, tempMinutes = 60, tempAgeHours = 24;
     // Where the agent opens (1.4.0).
     std::wstring agentTarget = L"terminal", t3Project, t3Provider, t3Model;
 };
@@ -1290,6 +1327,11 @@ static void LoadSettings() {
     c.diskMinutes = Clamp(IntOr(L"diskMinutes", 15), 1, 240);
     c.diskSnoozeHours = Clamp(IntOr(L"diskSnoozeHours", 24), 1, 720);
     c.diskIgnore = SplitList(ReadStr(L"diskIgnore"));
+    c.tempOn = IntOr(L"tempOn", 1) != 0;
+    c.tempMb = Clamp(IntOr(L"tempMb", 500), 100, 100000);
+    c.tempMinutes = Clamp(IntOr(L"tempMinutes", 60), 5, 1440);
+    c.tempAgeHours = Clamp(IntOr(L"tempAgeHours", 24), 1, 720);
+    c.tempWindows = IntOr(L"tempWindows", 0) != 0;
     c.agentTarget = OneOf(StrOr(L"agentTarget", L"terminal"), {L"terminal", L"t3"});
     c.t3Project = Trim(ReadStr(L"t3Project"));
     c.t3Provider = Trim(ReadStr(L"t3Provider"));
@@ -1434,7 +1476,7 @@ struct Crash {
     ULONGLONG started = 0;
     DWORD frozenSecs = 0;
     // 1.4.0: the same notice also carries app notifications and low disk warnings.
-    enum Kind { kCrash = 0, kToast = 1, kDisk = 2 };
+    enum Kind { kCrash = 0, kToast = 1, kDisk = 2, kTemp = 3 };
     int kind = kCrash;
     // App notification: the app (AUMID), its shown name, what a click does, the text lines,
     // the tag and group (a newer toast with the same ones replaces the notice) and the icon pixels.
@@ -1450,6 +1492,10 @@ struct Crash {
     // Low disk: the drive root ("D:\") and its sizes in bytes.
     std::wstring drive, driveLabel;
     ULONGLONG freeBytes = 0, totalBytes = 0;
+    // Temp cleaned: bytes freed, files removed, what is left and the folder.
+    ULONGLONG freedBytes = 0, leftBytes = 0;
+    int freedFiles = 0;
+    std::wstring tempPath;
 };
 
 static std::wstring XmlUnescape(const std::wstring& s) {
@@ -1937,6 +1983,7 @@ static std::wstring FillTemplate(const std::wstring& t, const Crash& c) {
 
 static void MeasureToast(Notice& n);
 static void MeasureDisk(Notice& n);
+static void MeasureTemp(Notice& n);
 // The icon square: app icons get a little more room than the glyph.
 static float IconBox(const Notice& n) {
     float s = (float)g_cfg.iconSize + 4;
@@ -1964,6 +2011,7 @@ static void MeasureNotice(Notice& n) {
     n.bodyH = 0;
     if (n.crash.kind == Crash::kToast) MeasureToast(n);
     else if (n.crash.kind == Crash::kDisk) MeasureDisk(n);
+    else if (n.crash.kind == Crash::kTemp) MeasureTemp(n);
     float bodyH = n.body.empty() ? 0 : 3 + (n.bodyH > 0 ? n.bodyH : g_bodyLineH);
     float textH = g_titleLineH + bodyH + (n.detail.empty() ? 0 : 2 + g_detailLineH);
     float iconH = c.showIcon ? IconBox(n) : 0;
@@ -2032,9 +2080,12 @@ static void DrawNotice(Notice& n) {
                     rt->DrawBitmap(n.iconBmp.get(), ir, fade, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
             } else {
                 const std::wstring& glyph = k.kind == Crash::kToast ? g_bellGlyph
-                                            : k.kind == Crash::kDisk ? g_diskGlyph
-                                                                      : g_iconGlyph;
-                UINT32 color = k.kind == Crash::kToast ? c.hov1 : k.kind == Crash::kDisk ? 0xF9E2AF : c.icon;
+                                            : (k.kind == Crash::kDisk || k.kind == Crash::kTemp) ? g_diskGlyph
+                                                                                                 : g_iconGlyph;
+                UINT32 color = k.kind == Crash::kToast ? c.hov1
+                               : k.kind == Crash::kDisk ? 0xF9E2AF
+                               : k.kind == Crash::kTemp ? 0xA6E3A1
+                                                       : c.icon;
                 solid->SetColor(Rgb(color, fade));
                 rt->DrawText(glyph.c_str(), (UINT32)glyph.size(), g_fIcon.get(), ir, solid.get(),
                              D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT);
@@ -2280,10 +2331,14 @@ static void EnableDarkMenus();
 static void FrozenMenu(Notice* n, POINT pt);
 static void ToastMenu(Notice* n, POINT pt);
 static void DiskMenu(Notice* n, POINT pt);
+static void TempMenu(Notice* n, POINT pt);
 static void ActivateToast(const Crash& c);
 static void DiskLook(const Crash& c);
+static void TempLook(const Crash& c);
 static void ShowTestToast();
 static void ShowTestDisk();
+static void ShowTestTemp();
+static void StartTempClean(bool force);
 
 static void CopyText(const std::wstring& s) {
     if (!OpenClipboard(g_msgWnd)) return;
@@ -2320,6 +2375,10 @@ static void NoticeMenu(Notice* n, POINT pt) {
     }
     if (n->crash.kind == Crash::kDisk) {
         DiskMenu(n, pt);
+        return;
+    }
+    if (n->crash.kind == Crash::kTemp) {
+        TempMenu(n, pt);
         return;
     }
     enum { IDM_DIAG = 1, IDM_COPY, IDM_EVENTS, IDM_MUTE, IDM_DISMISS, IDM_ALL };
@@ -2422,6 +2481,7 @@ static LRESULT CALLBACK NoticeProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     Dismiss(n);
                     if (c.kind == Crash::kToast) ActivateToast(c);
                     else if (c.kind == Crash::kDisk) DiskLook(c);
+                    else if (c.kind == Crash::kTemp) TempLook(c);
                     else Diagnose(c);
                 }
             }
@@ -2454,8 +2514,10 @@ static void ShowNotice(const Crash& crash) {
     n->crash = crash;
     RefreshSystemRadius();
     MeasureNotice(*n);
-    PCWSTR caption = crash.kind == Crash::kToast ? L"Notification" : crash.kind == Crash::kDisk ? L"Low disk space"
-                                                                                                 : L"Process crashed";
+    PCWSTR caption = crash.kind == Crash::kToast ? L"Notification"
+                      : crash.kind == Crash::kDisk ? L"Low disk space"
+                      : crash.kind == Crash::kTemp ? L"Temp files cleaned"
+                                                  : L"Process crashed";
     n->hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kNoticeClass, caption, WS_POPUP,
                               -32000, -32000, 10, 10, nullptr, nullptr, g_inst, nullptr);
     if (!n->hwnd) {
@@ -3394,6 +3456,16 @@ static std::wstring GbText(ULONGLONG bytes) {
     return t;
 }
 
+// Small sizes keep their megabytes: a temp clean usually frees a few hundred of them.
+static std::wstring SizeText(ULONGLONG bytes) {
+    WCHAR t[32];
+    double mb = bytes / 1048576.0;
+    if (mb >= 1024) return GbText(bytes);
+    if (mb >= 10) swprintf_s(t, L"%.0f MB", mb);
+    else swprintf_s(t, L"%.1f MB", mb);
+    return t;
+}
+
 static std::wstring DriveName(const Crash& c) {
     std::wstring d = c.drive;
     if (d.size() > 2 && d.back() == L'\\') d.pop_back();
@@ -3913,7 +3985,7 @@ static void ShowTest() {
 }
 
 static void ShowTrayMenu(POINT pt) {
-    enum { IDM_PAUSE = 1, IDM_TEST, IDM_FOLDER, IDM_SETTINGS, IDM_TOAST, IDM_DISK, IDM_RECENT = 100, IDM_UNMUTE = 200 };
+    enum { IDM_PAUSE = 1, IDM_TEST, IDM_FOLDER, IDM_SETTINGS, IDM_TOAST, IDM_DISK, IDM_TEMPNOW, IDM_TEMP, IDM_RECENT = 100, IDM_UNMUTE = 200 };
     using cwset::TrayRow;
     std::vector<TrayRow> recent, muted;
     if (g_recent.empty()) recent.push_back({0, L"", L"No crashes yet", L"", false, true});
@@ -3931,6 +4003,8 @@ static void ShowTrayMenu(POINT pt) {
     rows.push_back({IDM_TEST, L"", L"Show a test crash notice"});
     rows.push_back({IDM_TOAST, L"", L"Show a test notification"});
     rows.push_back({IDM_DISK, L"", L"Show a test disk warning"});
+    rows.push_back({IDM_TEMPNOW, L"", L"Clean temp files now"});
+    rows.push_back({IDM_TEMP, L"", L"Show a test temp notice"});
     rows.push_back({IDM_FOLDER, L"", L"Open crash reports folder"});
     rows.push_back({IDM_SETTINGS, L"", L"Settings"});
     UINT cmd = (UINT)cwset::ShowTrayMenu(g_msgWnd, &pt, rows);
@@ -3941,6 +4015,8 @@ static void ShowTrayMenu(POINT pt) {
     } else if (cmd == IDM_TEST) ShowTest();
     else if (cmd == IDM_TOAST) ShowTestToast();
     else if (cmd == IDM_DISK) ShowTestDisk();
+    else if (cmd == IDM_TEMPNOW) StartTempClean(true);
+    else if (cmd == IDM_TEMP) ShowTestTemp();
     else if (cmd == IDM_FOLDER) ShellExecuteW(nullptr, L"open", ReportsDir().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
     else if (cmd == IDM_SETTINGS) cwset::OpenSettingsWindow();
     else if (cmd >= IDM_RECENT && cmd < IDM_RECENT + shown) ShowNotice(g_recent[cmd - IDM_RECENT].c);
@@ -4630,7 +4706,8 @@ static void ApplyFeatureTimers() {
 // ---------------------------------------------------------------------------
 
 constexpr UINT WM_CW_TOAST = WM_APP + 16;  // lParam: a new Crash (kind kToast) the UI thread owns.
-constexpr UINT_PTR kTimerDisk = 7, kTimerBanner = 8;
+constexpr UINT WM_CW_TEMP = WM_APP + 18;   // lParam: a finished Crash (kind kTemp) the UI thread owns.
+constexpr UINT_PTR kTimerDisk = 7, kTimerBanner = 8, kTimerTemp = 9;
 static bool FullscreenFront();
 
 static std::atomic<bool> g_toastStop{false};
@@ -5699,6 +5776,176 @@ static void DiskMenu(Notice* n, POINT pt) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Temp files (1.4.2): the temp folder is measured on a timer and old files are removed
+// once it passes the size setting; the notice says how much went. The walk runs on a
+// worker, so a big folder never stalls a notice.
+// ---------------------------------------------------------------------------
+
+struct TempSum {
+    ULONGLONG bytes = 0;
+    int files = 0;
+};
+
+struct TempJob {
+    int mb = 500, ageHours = 24;
+    bool windows = false, force = false;
+};
+
+static std::atomic<bool> g_tempBusy{false};
+
+// What running agents and Windhawk helpers may still hold open.
+static bool TempSkipName(const std::wstring& name) {
+    static const PCWSTR kKeep[] = {L"claude*", L"tmpclaude-*", L"wvm-*", L"codex*", L".codex*", L"openai-codex*",
+                                   L"hermes*", L".hermes*", L"openclaw*", L".openclaw*", L"gemini-*",
+                                   L"opencode*", L"cursor-*", L"windsurf-*", L"goose-*", L"aider*", L"copilot-*",
+                                   L"mcp-*", L"t3code*", L"halo*", L"windhawk*"};
+    for (PCWSTR p : kKeep)
+        if (PathMatchSpecW(name.c_str(), p)) return true;
+    return false;
+}
+
+// One pass over a folder tree. clean removes files written before cutoff that no kept
+// name matches; freed counts what went and sum ends as what is left.
+static void WalkTemp(const std::wstring& dir, ULONGLONG cutoff, bool clean, TempSum& sum, TempSum& freed) {
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW((dir + L"\\*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do {
+        std::wstring name = fd.cFileName;
+        if (name == L"." || name == L"..") continue;
+        std::wstring full = dir + L"\\" + name;
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) continue;  // Never follow a link out.
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            if (!TempSkipName(name)) WalkTemp(full, cutoff, clean, sum, freed);  // An agent's folder stays whole.
+            continue;
+        }
+        ULONGLONG size = ((ULONGLONG)fd.nFileSizeHigh << 32) | fd.nFileSizeLow;
+        sum.bytes += size;
+        sum.files++;
+        ULARGE_INTEGER wrote;
+        wrote.LowPart = fd.ftLastWriteTime.dwLowDateTime;
+        wrote.HighPart = fd.ftLastWriteTime.dwHighDateTime;
+        if (!clean || wrote.QuadPart >= cutoff || TempSkipName(name)) continue;
+        if (DeleteFileW(full.c_str())) {  // In use: Windows says no and the file stays.
+            freed.bytes += size;
+            freed.files++;
+            sum.bytes -= size;
+            sum.files--;
+        }
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+}
+
+static DWORD WINAPI TempCleanThread(LPVOID param) {
+    std::unique_ptr<TempJob> job((TempJob*)param);
+    std::vector<std::wstring> dirs;
+    if (std::wstring t = Env(L"%TEMP%"); !t.empty()) dirs.push_back(t);
+    if (job->windows) {
+        std::wstring w = Env(L"%SystemRoot%") + L"\\Temp";
+        if (std::find(dirs.begin(), dirs.end(), w) == dirs.end()) dirs.push_back(w);
+    }
+    TempSum sum, freed;
+    ULONGLONG cutoff = NowFileTime() - (ULONGLONG)job->ageHours * 36000000000ULL;
+    for (auto& d : dirs) WalkTemp(d, cutoff, false, sum, freed);
+    if (!job->force && sum.bytes < (ULONGLONG)job->mb * 1048576ULL) {
+        g_tempBusy = false;
+        g_workers--;
+        return 0;
+    }
+    for (auto& d : dirs) WalkTemp(d, cutoff, true, sum, freed);
+    if (freed.bytes || job->force) {
+        Crash k;
+        k.kind = Crash::kTemp;
+        k.name = L"Temp";
+        k.tempPath = dirs.empty() ? std::wstring() : dirs[0];
+        k.freedBytes = freed.bytes;
+        k.leftBytes = sum.bytes;
+        k.freedFiles = freed.files;
+        GetSystemTime(&k.utc);
+        GetLocalTime(&k.local);
+        Trace(L"temp: freed %llu bytes in %d files, %llu left", k.freedBytes, k.freedFiles, k.leftBytes);
+        Crash* out = new Crash(k);
+        if (!PostMessageW(g_msgWnd, WM_CW_TEMP, 0, (LPARAM)out)) delete out;
+    }
+    g_tempBusy = false;
+    g_workers--;
+    return 0;
+}
+
+static void StartTempClean(bool force) {
+    if (!g_msgWnd || g_tempBusy.exchange(true)) return;  // One walk at a time.
+    auto* job = new TempJob{g_cfg.tempMb, g_cfg.tempAgeHours, g_cfg.tempWindows, force};
+    g_workers++;
+    HANDLE t = CreateThread(nullptr, 0, TempCleanThread, job, 0, nullptr);
+    if (t) CloseHandle(t);
+    else {
+        g_workers--;
+        g_tempBusy = false;
+        delete job;
+    }
+}
+
+static void TempTick() {
+    const Config& c = g_cfg;
+    SetTimer(g_msgWnd, kTimerTemp, (UINT)c.tempMinutes * 60000, nullptr);
+    if (!c.tempOn || g_paused) return;
+    if ((c.notifyDnd && DndOn()) || FullscreenFront()) {  // Ask again once the game or quiet time is over.
+        SetTimer(g_msgWnd, kTimerTemp, (UINT)std::min(c.tempMinutes, 5) * 60000, nullptr);
+        return;
+    }
+    StartTempClean(false);
+}
+
+static void MeasureTemp(Notice& n) {
+    const Crash& k = n.crash;
+    n.title = k.freedBytes ? L"Temp files cleaned: " + SizeText(k.freedBytes) + L" freed" : L"Temp files are tidy";
+    n.body = k.freedBytes ? L"Old temporary files were piling up. Click to open the folder."
+                          : L"Nothing old enough to remove. Click to open the folder.";
+    WCHAR line[128];
+    swprintf_s(line, L"%d files removed, %s left", k.freedFiles, SizeText(k.leftBytes).c_str());
+    n.detail = k.sample ? std::wstring(L"Test notice, ") + line : std::wstring(line);
+}
+
+static void TempLook(const Crash& c) {
+    if (c.tempPath.empty()) return;
+    ShellExecAsUser(c.tempPath, L"", L"");
+}
+
+static void TempMenu(Notice* n, POINT pt) {
+    enum { IDM_OPEN = 1, IDM_CLEAN, IDM_DISMISS, IDM_ALL };
+    using R = cwset::TrayRow;
+    R sep;
+    sep.separator = true;
+    std::vector<R> rows;
+    rows.push_back(R{IDM_OPEN, L"", L"Open the temp folder"});
+    R clean{IDM_CLEAN, L"", L"Clean temp now"};
+    clean.disabled = n->crash.sample;
+    rows.push_back(clean);
+    rows.push_back(sep);
+    rows.push_back(R{IDM_DISMISS, L"", L"Close"});
+    R all{IDM_ALL, L"", L"Close all"};
+    all.disabled = g_notices.size() <= 1;
+    rows.push_back(all);
+    UINT cmd = (UINT)cwset::ShowTrayMenu(g_msgWnd, &pt, rows);
+    if (std::find(g_notices.begin(), g_notices.end(), n) == g_notices.end()) return;
+    Crash k = n->crash;
+    switch (cmd) {
+        case IDM_OPEN:
+            Dismiss(n);
+            TempLook(k);
+            break;
+        case IDM_CLEAN:
+            Dismiss(n);
+            StartTempClean(true);
+            break;
+        case IDM_DISMISS: Dismiss(n); break;
+        case IDM_ALL:
+            for (Notice* x : std::vector<Notice*>(g_notices)) Dismiss(x);
+            break;
+    }
+}
+
 static void RefreshBanners() {
     if (g_cfg.notifyOn && !g_stop) {
         StartToastWatch();
@@ -5723,6 +5970,8 @@ static void ApplyNotify() {
     }
     if (g_cfg.diskOn) SetTimer(g_msgWnd, kTimerDisk, 60000, nullptr);  // First look a minute from now.
     else KillTimer(g_msgWnd, kTimerDisk);
+    if (g_cfg.tempOn) SetTimer(g_msgWnd, kTimerTemp, 60000, nullptr);
+    else KillTimer(g_msgWnd, kTimerTemp);
 }
 
 static void ShowTestToast() {
@@ -5744,6 +5993,20 @@ static void ShowTestDisk() {
     std::wstring root = Env(L"%SystemDrive%") + L"\\";
     if (!FillDisk(root, k)) return;
     k.sample = true;
+    ShowNotice(k);
+}
+
+static void ShowTestTemp() {
+    Crash k;
+    k.kind = Crash::kTemp;
+    k.name = L"Temp";
+    k.sample = true;
+    k.tempPath = Env(L"%TEMP%");
+    k.freedBytes = 1288490188;  // 1.2 GB
+    k.leftBytes = 314572800;
+    k.freedFiles = 1234;
+    GetSystemTime(&k.utc);
+    GetLocalTime(&k.local);
     ShowNotice(k);
 }
 
@@ -5777,11 +6040,17 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_APP + 17:  // Tray previews only.
             if (wp == 1) ShowTestDisk();
             else if (wp == 2) ShowTestToast();
+            else if (wp == 3) ShowTestTemp();
             return 0;
         case WM_CW_TOAST: {
             std::unique_ptr<Crash> c((Crash*)lp);
             if (c) OnToast(*c);
             else RefreshBanners();
+            return 0;
+        }
+        case WM_CW_TEMP: {
+            std::unique_ptr<Crash> c((Crash*)lp);
+            if (c) ShowNotice(*c);
             return 0;
         }
         case WM_CW_PROCS:
@@ -5794,6 +6063,7 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             else if (wp == kTimerFreeze) FreezeTick();
             else if (wp == kTimerQuiet) QuietTick();
             else if (wp == kTimerDisk) DiskTick();
+            else if (wp == kTimerTemp) TempTick();
             else if (wp == kTimerBanner) {
                 RefreshBanners();
             }
@@ -5887,6 +6157,7 @@ static DWORD WINAPI UiThread(LPVOID) {
     while (PeekMessageW(&msg, g_msgWnd, WM_CW_CRASH, WM_CW_CRASH, PM_REMOVE)) delete (Crash*)msg.lParam;
     while (PeekMessageW(&msg, g_msgWnd, WM_CW_EXIT, WM_CW_EXIT, PM_REMOVE)) delete (Crash*)msg.lParam;
     while (PeekMessageW(&msg, g_msgWnd, WM_CW_TOAST, WM_CW_TOAST, PM_REMOVE)) delete (Crash*)msg.lParam;
+    while (PeekMessageW(&msg, g_msgWnd, WM_CW_TEMP, WM_CW_TEMP, PM_REMOVE)) delete (Crash*)msg.lParam;
     FlushPendingExits(true);
     for (Notice* n : std::vector<Notice*>(g_notices)) DestroyNotice(n);
     if (g_trayAdded) {
@@ -7405,6 +7676,11 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"diskMinutes", L"Check every (minutes)", L"1 to 240 (Suggested: 15).", L"15", {}, 1, 240, 1, L"Checks and snooze"},
 {K::Number, L"diskSnoozeHours", L"Snooze for (hours)", L"1 to 720 (Suggested: 24). After a warning or a snooze, the same drive stays quiet this long.", L"24", {}, 1, 720, 1, L"Checks and snooze"},
 {K::Text, L"diskIgnore", L"Never warn about these drives", L"Drive letters split with \";\", such as E; F.", L"", {}, 0, 100, 1, L"Checks and snooze"},
+{K::Check, L"tempOn", L"Clean temp files automatically", L"When temporary files pile up past the size below, old ones are removed and a notice says how much was freed. Click the notice to open the folder.", L"1", {}, 0, 100, 1, L"Temp files"},
+{K::Number, L"tempMb", L"Clean when temp is over (MB)", L"100 to 100000 (Suggested: 500).", L"500", {}, 100, 100000, 1, L"Temp files"},
+{K::Number, L"tempMinutes", L"Check temp every (minutes)", L"5 to 1440 (Suggested: 60).", L"60", {}, 5, 1440, 1, L"Temp files"},
+{K::Number, L"tempAgeHours", L"Only files older than (hours)", L"1 to 720 (Suggested: 24). Files a program is still using are skipped.", L"24", {}, 1, 720, 1, L"Temp files"},
+{K::Check, L"tempWindows", L"Include the Windows temp folder", L"Also clean C:\\Windows\\Temp. Needs admin rights, which Windhawk has. Other accounts' files are left alone.", L"0", {}, 0, 100, 1, L"Temp files"},
 {K::Check, L"onlyMine", L"Only my programs", L"Show crashes of programs you run. Off, crashes of services and other accounts show too.", L"1", {}, 0, 100, 2, L"Crashes"},
 {K::Check, L"includeHangs", L"Programs that stop responding", L"Also show a notice when Windows closes a program that hung.", L"0", {}, 0, 100, 2, L"Crashes"},
 {K::Check, L"quietFullscreen", L"Quiet during full screen", L"No notice while a game, video or presentation fills the screen. It still shows in the tray menu.", L"1", {}, 0, 100, 2, L"Crashes"},
@@ -7473,7 +7749,7 @@ struct SetPageInfo {
 };
 static const SetPageInfo kSetPages[] = {
 {L"Notifications", L"Every app's pop-up shows here instead of the Windows one. The notification centre keeps its list.", 0xEA8F},
-{L"Low disk", L"A notice when a drive runs low on space. Click it and an agent looks at what fills it.", 0xEDA2},
+{L"Disk and temp", L"A notice when a drive runs low on space, and old temp files cleaned when they pile up.", 0xEDA2},
 {L"Crashes", L"Which crashes and frozen programs show a notice, and which never do.", 0xE7BA},
 {L"Notice", L"Where the notice shows, how long it stays and how it moves.", 0xE8BD},
 {L"Look", L"Fonts, sizes, colors, the glass and this window.", 0xE790},
@@ -9589,7 +9865,7 @@ static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
             using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
             if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
                 WCHAR url[200];
-                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/feed.json?t=%llu",
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/feed.json?t=%llu",
                            Set_UpdNowSec());
                 std::wstring part = file + L".part";
                 std::vector<std::pair<std::wstring, std::wstring>> probe;
@@ -9874,15 +10150,19 @@ static void Set_AddUpdateItems(SetWindow& w) {
 
 // True unless "Gradient typing cursor" is on: the box then draws the ordinary Windows cursor.
 static bool Set_PlainCaret(const SetWindow& w) {
-    for (const auto& f : w.fields)
-        if (Set_KeyEnds(f.key, L"typingCaret")) return f.cur.empty() || f.cur == L"0";
-    return true;
+    bool custom = false, gradient = false;
+    for (const auto& f : w.fields) {
+        if (Set_KeyEnds(f.key, L"typingCaret")) custom = f.cur == L"1";
+        else if (Set_KeyEnds(f.key, L"typingCaretGradient")) gradient = f.cur == L"1";
+    }
+    return !custom || !gradient;
 }
 
 static float Set_CaretAlpha(const SetWindow& w) {
     if (Set_PlainCaret(w)) {  // On, off, at the speed set in Windows; solid when blinking is off there.
-        const UINT ms = GetCaretBlinkTime();
-        return !ms || ms == INFINITE || (GetTickCount64() - w.editTick) / ms % 2 == 0 ? 1.0f : 0.0f;
+        UINT ms = GetCaretBlinkTime();
+        if (!ms) ms = 530;
+        return ms == INFINITE || (GetTickCount64() - w.editTick) / ms % 2 == 0 ? 1.0f : 0.0f;
     }
     if (!Set_Anim(w)) return 1;
     float t = std::fmod((float)(GetTickCount64() - w.editTick), kSetCaretBlink) / kSetCaretBlink;
@@ -11592,7 +11872,7 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
 
 static void Set_CaretOnEdit(SetWindow& w) {
     SetCaretOpts o = Set_CaretOptsOf(w);
-    Set_CaretAttach(w.edit, &o);
+    if (o.on) Set_CaretAttach(w.edit, &o);
 }
 
 static LRESULT CALLBACK Set_EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR) {
