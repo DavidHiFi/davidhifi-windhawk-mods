@@ -36,7 +36,7 @@ function Find-App {
     $u = Get-ItemProperty ('HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\' + $regName) -ErrorAction SilentlyContinue
     if ($u -and $u.InstallLocation -and (Test-Path (Join-Path $u.InstallLocation $exeName))) {
         $v = [string]$u.DisplayVersion
-        if ($v -notmatch '^\d+(\.\d+)*$') { $v = '' }
+        if ($v -notmatch '^\d+(\.\d+)*(-nightly\.[0-9A-Za-z.]+)?$') { $v = '' }
         return @{ dir = $u.InstallLocation.TrimEnd('\'); version = $v }
     }
     $null
