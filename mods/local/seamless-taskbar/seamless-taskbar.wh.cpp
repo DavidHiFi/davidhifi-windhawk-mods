@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.90
+// @version         0.5.91
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs, Fernweh2026
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -95,6 +95,12 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.91
+
+- The notes header buttons sit in a row instead of on top of each other.
+- The note's focus line is a short mark at the top left instead of a long stripe.
+- The to-do count has room after its label.
 
 ## What's new in 0.5.90
 
@@ -114754,7 +114760,7 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
     auto button = [&](int id, int glyph, bool on) {
         const int by = n.hdr.top + (S(g, 34) - S(g, 28)) / 2;
         RECT r = Rc(bx, by, bx + S(g, 28), by + S(g, 28));
-        bx = r.left - S(g, 4);
+        bx = r.left - S(g, 4) - S(g, 28);
         int hit = (int)g.hits.size();
         g.hits.push_back({r, id, 0});
         bool hov = g.hoverHit == hit;
@@ -114861,7 +114867,7 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
             }
         }
         if (GetFocus() == g.edNote) {
-            RECT bar = Rc(n.noteEd.left - S(g, 2), n.noteEd.top, n.noteEd.left, n.noteEd.bottom);
+            RECT bar = Rc(n.noteEd.left - S(g, 2), n.noteEd.top, n.noteEd.left, n.noteEd.top + S(g, 22));
             auto lb = gp::LinearGradientBrush(gp::PointF((float)bar.left, (float)bar.top), gp::PointF((float)bar.left, (float)bar.bottom), a1, a2);
             gp::Pen pen(&lb, 2.f * g.scale);
             gr.DrawLine(&pen, (float)bar.left + 1.f, (float)bar.top, (float)bar.left + 1.f, (float)bar.bottom);
@@ -114925,7 +114931,7 @@ static void PaintNotes(gp::Graphics& gr, Glass& g) {
     if (n.todo.bottom > n.todo.top) {
         fill(n.todo, card, 12);
         PaintText(gr, L"To-do", n.todoHeader, (float)S(g, 13), true, text);
-        RECT openR = Rc(n.todoHeader.left + S(g, 44), n.todoHeader.top, n.todoHeader.right, n.todoHeader.bottom);
+        RECT openR = Rc(n.todoHeader.left + S(g, 52), n.todoHeader.top, n.todoHeader.right, n.todoHeader.bottom);
         PaintText(gr, std::to_wstring(OpenCount()) + L" open", openR, (float)S(g, 11), false, dim);
         int done = 0;
         for (const auto& t : g_todos)
