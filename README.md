@@ -13,24 +13,25 @@
   ·
   <a href="https://discord.gg/PETWgTfS9x">Discord</a>
   ·
-  <a href="https://github.com/DavidHiFi/davidhifi-windhawk-mods/releases">Releases</a>
+  <a href="https://github.com/DavidHiFi/davids-windhawk-mods/releases">Releases</a>
 </h6>
 
 <img src="https://raw.githubusercontent.com/DavidHiFi/.github/main/assets/mocha-bar.svg" width="100%" height="6" alt="">
 
 <br><br>
 
-<a href="https://github.com/DavidHiFi/davidhifi-windhawk-mods/stargazers"><img src="https://img.shields.io/github/stars/DavidHiFi/davidhifi-windhawk-mods?style=for-the-badge&label=stars&colorA=313244&colorB=b4befe&logo=github&logoColor=cdd6f4" alt="GitHub stars"></a>
-<a href="LICENSE"><img src="https://img.shields.io/github/license/DavidHiFi/davidhifi-windhawk-mods?style=for-the-badge&label=license&colorA=313244&colorB=a6e3a1&logo=github&logoColor=cdd6f4" alt="License"></a>
-<a href="https://github.com/DavidHiFi/davidhifi-windhawk-mods/releases"><img src="https://img.shields.io/github/downloads/DavidHiFi/davidhifi-windhawk-mods/total?style=for-the-badge&label=downloads&colorA=313244&colorB=89b4fa&logo=github&logoColor=cdd6f4" alt="Total downloads"></a>
+<a href="https://github.com/DavidHiFi/davids-windhawk-mods/stargazers"><img src="https://img.shields.io/github/stars/DavidHiFi/davids-windhawk-mods?style=for-the-badge&label=stars&colorA=313244&colorB=b4befe&logo=github&logoColor=cdd6f4" alt="GitHub stars"></a>
+<a href="https://github.com/DavidHiFi/davids-windhawk-mods/releases/latest"><img src="https://img.shields.io/github/v/release/DavidHiFi/davids-windhawk-mods?style=for-the-badge&label=release&colorA=313244&colorB=a6e3a1&logo=github&logoColor=cdd6f4" alt="Latest release"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/DavidHiFi/davids-windhawk-mods?style=for-the-badge&label=license&colorA=313244&colorB=a6e3a1&logo=github&logoColor=cdd6f4" alt="License"></a>
+<a href="https://github.com/DavidHiFi/davids-windhawk-mods/releases"><img src="https://img.shields.io/github/downloads/DavidHiFi/davids-windhawk-mods/total?style=for-the-badge&label=downloads&colorA=313244&colorB=89b4fa&logo=github&logoColor=cdd6f4" alt="Total downloads"></a>
 <br>
 <a href="https://discord.gg/PETWgTfS9x"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Fv10%2Finvites%2FPETWgTfS9x%3Fwith_counts%3Dtrue&query=%24.approximate_presence_count&suffix=%20online&label=chat&style=for-the-badge&colorA=313244&color=cba6f7&logo=discord&logoColor=cdd6f4" alt="People online in the Discord server"></a>
 <img src="https://img.shields.io/badge/platform-Windows%2011-fab387?style=for-the-badge&colorA=313244&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iI0NERDZGNCIgZD0iTTMgM2g4LjV2OC41SDN6TTEyLjUgM0gyMXY4LjVoLTguNXpNMyAxMi41aDguNVYyMUgzek0xMi41IDEyLjVIMjFWMjFoLTguNXoiLz48L3N2Zz4=" alt="Platform: Windows 11">
-<a href="https://github.com/DavidHiFi/davidhifi-windhawk-mods/releases"><img src="https://img.shields.io/badge/scanned-VirusTotal-94e2d5?style=for-the-badge&colorA=313244&logo=virustotal&logoColor=cdd6f4" alt="Every release file is scanned on VirusTotal and listed with its SHA-256 checksum"></a>
+<a href="https://github.com/DavidHiFi/davids-windhawk-mods/releases"><img src="https://img.shields.io/badge/scanned-VirusTotal-94e2d5?style=for-the-badge&colorA=313244&logo=virustotal&logoColor=cdd6f4" alt="Every release file is scanned on VirusTotal and listed with its SHA-256 checksum"></a>
 
 <br><br>
 
-<p>Every mod's source, my settings for it and the feed that keeps them updated live here. Windhawk Enhanced Styler's Extra tab installs and updates them for you.</p>
+<p>Every mod's source, my settings for it and the feed that keeps them updated live here. Find them in Windhawk's Explore tab to install and update.</p>
 
 <a href="#install"><img src="https://img.shields.io/badge/install-the%20mods-a6e3a1?style=for-the-badge&colorA=313244&logo=github&logoColor=cdd6f4" alt="Install the mods" height="40"></a>
 <a href="https://discord.gg/PETWgTfS9x"><img src="https://img.shields.io/badge/join%20the%20discord-HaloCord-b4befe?style=for-the-badge&colorA=313244&logo=discord&logoColor=cdd6f4" alt="Join the Discord server" height="40"></a>
@@ -44,15 +45,30 @@
 ## Install
 
 1. Install [Windhawk 2](https://github.com/ramensoftware/windhawk/releases). The mods here are tested with 2.0.0 beta 1.
-2. Copy [windhawk-enhanced-styler.wh.cpp](mods/local/windhawk-enhanced-styler/windhawk-enhanced-styler.wh.cpp) into a new mod in Windhawk and compile it.
-3. Open the **Extra** tab, right of Explore in Windhawk's top bar.
-4. Install, update, turn on or remove any mod from there.
+2. Open **Settings** and turn on **Show external mods (experimental)**.
+
+   <img src="media/install/show-external-mods.png" alt="Windhawk Settings with Show external mods turned on" width="100%">
+
+3. Open **Explore**. My mods carry a yellow caution mark because they are not in the official catalog yet.
+4. Open a mod and press **Install**. Press **Update** when a new version shows.
+
+## Move your setup to another PC
+
+1. On the old PC, open **Settings**, scroll to **Backup & restore** and press **Export ...**. Keep the file it saves.
+
+   <img src="media/install/backup-restore.png" alt="Windhawk Settings with the Export and Import buttons" width="100%">
+
+2. On the new PC, install Windhawk 2 and remove the mods it already has.
+3. Open **Settings** > **Backup & restore**, press **Import ...**, pick the file and reopen Windhawk.
+
+> [!WARNING]
+> An import replaces your mods and their settings. Remove the other mods first, or two copies of the same mod will fight over the same windows.
 
 ## Choose a release
 
-[Stable](https://github.com/DavidHiFi/davidhifi-windhawk-mods/releases/latest) has the latest tested release. [Nightly](https://github.com/DavidHiFi/davidhifi-windhawk-mods/releases) previews appear under **Pre-release** when a change is ready to try. Each release lists the mods it covers.
+[Stable](https://github.com/DavidHiFi/davids-windhawk-mods/releases/latest) has the latest tested release. [Nightly](https://github.com/DavidHiFi/davids-windhawk-mods/releases) previews appear under **Pre-release** when a change is ready to try. Each release lists the mods it covers.
 
-For a specific version, download the mod's `.wh.cpp` file from that release. Open its source in Windhawk, paste in the new version and compile. Save a copy of your previous source first so you can switch back. The two source archives GitHub adds automatically contain the whole repository.
+For a specific version, download the mod's `.wh.cpp` file from that release and compile it in Windhawk. Save a copy of your previous source first so you can switch back. The two source archives GitHub adds automatically hold the whole repository.
 
 ## Features
 
@@ -62,7 +78,7 @@ For a specific version, download the mod's `.wh.cpp` file from that release. Ope
 - Retired mods keep their last source, with a note on what replaced them.
 
 > [!NOTE]
-> The Extra tab is new. If your Styler does not show it yet, update the Styler or install a mod by hand: copy its `.wh.cpp` into a new mod in Windhawk and compile.
+> A yellow caution mark means Windhawk has not reviewed that mod yet. That is expected for my mods, not an error. A mod with no mark is in the official catalog.
 
 > [!IMPORTANT]
 > Turn off the original library mod before you turn on its "Plus" version.
@@ -126,7 +142,7 @@ For a specific version, download the mod's `.wh.cpp` file from that release. Ope
 - [Seamless Snipper](mods/local/seamless-snipper): snip a region, a window or the whole screen.
 - [Seamless Sound Manager](mods/local/seamless-sound-manager): change every Windows sound with one of 161 schemes.
 - [Seamless Volume Mixer](mods/local/better-volume-mixer-plus): per-app volume up to 1000% and per-app devices.
-- [Seamless Windows Firewall](mods/local/seamless-windows-firewall): block or allow any app's internet in one click.
+- [Seamless Defender](mods/local/seamless-windows-firewall): turn Windows Defender off or back on without a restart, and block or allow any app's internet in one click.
 - [Seamless Windows Optimizer](mods/local/seamless-windows-optimizer): free up space and turn off tracking and ads.
 - [Startup Control](mods/local/startup-control): manage startup apps and scheduled tasks.
 - [Windhawk Enhanced Styler](mods/local/windhawk-enhanced-styler): your own colours, font and blur for Windhawk itself.
@@ -159,6 +175,7 @@ Retired mods and what replaced them are in [mods/retired](mods/retired).
 - `mods/catalog/`: the Windhawk library mods in this setup, as installed, with their authors and licenses.
 - `mods/retired/`: the last source of mods that now live somewhere else, Seamless Workshop included.
 - `presets/` and `feed.json`: my settings and the update feed, written by the publisher.
+- `windhawk-config.json`: my whole Windhawk setup, exported from Settings > Backup & restore.
 - `tools\Build-Repo.ps1`: refreshes the snapshot from a live Windhawk install.
 
 My own work is MIT. Mods based on GPL code keep the GPL; each mod's header says which.
@@ -175,11 +192,11 @@ Mods that break after a Windows or Windhawk update are the most useful reports.
 
 Thanks to everyone running these mods and telling me what breaks.
 
-<a href="https://www.star-history.com/?repos=DavidHiFi%2Fdavidhifi-windhawk-mods&amp;type=date">
+<a href="https://www.star-history.com/?repos=DavidHiFi%2Fdavids-windhawk-mods&amp;type=date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=DavidHiFi/davidhifi-windhawk-mods&amp;type=date&amp;theme=dark&amp;legend=top-left" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=DavidHiFi/davidhifi-windhawk-mods&amp;type=date" />
-    <img alt="DavidHiFi/davidhifi-windhawk-mods GitHub star history" src="https://api.star-history.com/chart?repos=DavidHiFi/davidhifi-windhawk-mods&amp;type=date" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=DavidHiFi/davids-windhawk-mods&amp;type=date&amp;theme=dark&amp;legend=top-left" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=DavidHiFi/davids-windhawk-mods&amp;type=date" />
+    <img alt="DavidHiFi/davids-windhawk-mods GitHub star history" src="https://api.star-history.com/chart?repos=DavidHiFi/davids-windhawk-mods&amp;type=date" />
   </picture>
 </a>
 
@@ -273,7 +290,7 @@ Most of my mods build on someone else's mod. Each mod's source names its sources
 
 Built on [Windhawk](https://github.com/ramensoftware/windhawk), with its bundled [LLVM clang](https://llvm.org/) and [PowerShell](https://github.com/PowerShell/PowerShell).
 
-> Missing or wrong credit? [Open an issue](https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new) and I'll fix it.
+> Missing or wrong credit? [Open an issue](https://github.com/DavidHiFi/davids-windhawk-mods/issues/new) and I'll fix it.
 
 ## Disclaimers
 
