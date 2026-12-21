@@ -230,7 +230,7 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
   $description: "1 to 720 (Suggested: 24). Files a program is still using are skipped."
 - tempWindows: false
   $name: "Include the Windows temp folder"
-  $description: "Also clean C:\Windows\Temp. Needs admin rights, which Windhawk has. Other accounts' files are left alone."
+  $description: "Also clean the Windows temp folder. Needs admin rights, which Windhawk has. Other accounts' files are left alone."
 - onlyMine: true
   $name: "Only my programs"
   $description: "Show crashes of programs you run. Off, crashes of services and other accounts show too."
