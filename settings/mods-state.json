@@ -263,7 +263,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.5.9"
+    "version": "1.5.12"
   },
   "local@seamless-dictate": {
     "disabled": false,
@@ -809,7 +809,7 @@
     "include": "*|windhawk.exe",
     "exclude": "dwm.exe|sihost.exe|RuntimeBroker.exe|StartMenuExperienceHost.exe|ShellExperienceHost.exe|SearchHost.exe|TextInputHost.exe|NVDisplay.Container.exe",
     "architecture": "",
-    "version": "1.2.32"
+    "version": "1.2.33"
   },
   "local@startup-control": {
     "disabled": false,

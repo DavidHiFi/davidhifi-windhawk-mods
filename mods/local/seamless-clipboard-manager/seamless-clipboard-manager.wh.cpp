@@ -2,7 +2,7 @@
 // @id              seamless-clipboard-manager
 // @name            Seamless Clipboard Manager
 // @description     Keeps everything you copy, text and images, in a searchable list you open with Win+V
-// @version         1.5.9
+// @version         1.5.12
 // @author          DavidHiFi, Scott Brogden, Ditto contributors
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -20,6 +20,10 @@
 Keeps what you copy in a list you open with Win+V: text, images, copied files and the formatting of text from web pages and Word. Pick a clip and press Enter to paste it.
 
 ![Seamless Clipboard Manager preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-clipboard-manager.png)
+
+## What's new in 1.5.12
+
+- Win+V stays working after sleep, lock screen, UAC prompts, or missed modifier key-up events. Stale modifier flags now clear on the next press, and the keyboard hook quietly reinstalls itself on unlock, wake, or if Windows drops it.
 
 ## What's new in 1.5.9
 
@@ -213,24 +217,24 @@ Based on [Ditto](https://github.com/sabrogden/Ditto) by Scott Brogden and the Di
 - settingsGlass: true
   $name: Blurred settings window
   $description: Off gives this window a solid background.
-- typingCaret: true
+- typingCaret: false
   $name: Gradient typing cursor
   $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
-- typingCaretGradient: true
+- typingCaretGradient: false
   $name: Typing cursor gradient
   $description: On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).
 - typingCaretTop: "#89B4FA"
-  $name: Typing cursor top color
-  $description: In hexadecimal, like #89B4FA.
+  $name: "Typing cursor top colour"
+  $description: "Use a colour code such as #89B4FA for blue."
 - typingCaretBottom: "#CBA6F7"
-  $name: Typing cursor bottom color
-  $description: In hexadecimal, like #CBA6F7.
+  $name: "Typing cursor bottom colour"
+  $description: "Use a colour code such as #CBA6F7 for mauve."
 - typingCaretWidth: 2
   $name: Typing cursor width
-  $description: "1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling."
+  $description: "1 to 4 pixels at 100% display scale (Suggested: 2). Sets the width of the typing cursor."
 - typingCaretGap: 3
   $name: Typing cursor gap
-  $description: "2 to 4 (Suggested: 3). The space between the typing cursor and the text, in DIP at 100% scaling. Centered boxes ignore it."
+  $description: "2 to 4 pixels at 100% display scale (Suggested: 3). Sets the gap between the cursor and the text. Centred boxes ignore this."
 - typingCaretBlink: true
   $name: Typing cursor blink
   $description: On, the typing cursor fades in and out calmly. Off, it stays solid. It stays solid when Windows animation effects are off.
@@ -252,18 +256,18 @@ Based on [Ditto](https://github.com/sabrogden/Ditto) by Scott Brogden and the Di
 - cornerRadius: 8
   $name: Corner roundness
   $description: "0 to 24 (Suggested: 8). Rounds the selection and the search bar."
-- caretGradient: true
+- caretGradient: false
   $name: Gradient caret
-  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone."
-- caretTop: "#89B4FA"
+  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the ordinary Windows cursor."
+- caretTop: "#CDD6F4"
   $name: Caret top color
   $description: "In hexadecimal, like #89B4FA (Catppuccin blue)."
-- caretBottom: "#CBA6F7"
+- caretBottom: "#CDD6F4"
   $name: Caret bottom color
   $description: "In hexadecimal, like #CBA6F7 (Catppuccin mauve)."
-- caretWidth: 2
+- caretWidth: 1
   $name: Caret width
-  $description: "1 to 4 pixels (Suggested: 2)."
+  $description: "1 to 4 pixels (Suggested: 1)."
 - caretGap: 3
   $name: Caret gap
   $description: "2 to 4 pixels (Suggested: 3). The space between the caret and the text, so it never touches a letter."
@@ -565,7 +569,7 @@ constexpr WCHAR kOwnClipFormat[] = L"SeamlessClipboardManagerOwnClip";
 // Needs <d2d1.h>, <windows.h>, <wchar.h>. Settings keys: caretGradient, caretTop, caretBottom,
 // caretWidth, caretGap, caretBlink (see RiceCaret_Load).
 struct RiceCaretCfg {
-    bool grad = true, blink = true;
+    bool grad = false, blink = true;
     UINT32 top = 0x89B4FA, bot = 0xCBA6F7;  // 0xRRGGBB
     int width = 2, gap = 3;
 };
@@ -595,6 +599,7 @@ static void RiceCaret_Load() {
     c.grad = Wh_GetIntSetting(L"caretGradient") != 0;
     c.blink = Wh_GetIntSetting(L"caretBlink") != 0;
     c.width = Wh_GetIntSetting(L"caretWidth");
+    if (!c.grad) c.width = 1;  // The ordinary Windows cursor.
     c.gap = Wh_GetIntSetting(L"caretGap");
     if (c.width < 1) c.width = 1;
     if (c.width > 4) c.width = 4;
@@ -606,12 +611,13 @@ static void RiceCaret_Load() {
     RiceCaret_ParseHex(b, c.bot);
     Wh_FreeStringSetting(t);
     Wh_FreeStringSetting(b);
+    if (!c.grad) c.top = c.bot = 0xCDD6F4;
     g_rcCfg = c;
 }
 
 static bool RiceCaret_BlinkOn() { return g_rcCfg.blink; }
 // Width of the bar and the gap, scaled (scale = 1 for DIPs, the DPI factor for pixels).
-static float RiceCaret_W(float scale = 1) { return (float)g_rcCfg.width * scale; }
+static float RiceCaret_W(float scale = 1) { return g_rcCfg.grad ? (float)g_rcCfg.width * scale : 1.0f; }
 static float RiceCaret_Gap(float scale = 1) { return (float)g_rcCfg.gap * scale; }
 // How far text and placeholder start from the caret's left edge in an empty box: bar + gap.
 static float RiceCaret_Indent(float scale = 1) { return RiceCaret_W(scale) + RiceCaret_Gap(scale); }
@@ -629,6 +635,12 @@ static void RiceCaret_Span(float midY, float fontPx, float lineH, float& top, fl
 static void RiceCaret_Draw(ID2D1RenderTarget* rt, float x, float top, float bottom, float scale = 1, float opacity = 1) {
     if (!rt || bottom <= top || opacity <= 0) return;
     float w = RiceCaret_W(scale);
+    if (!g_rcCfg.grad) {
+        float dx = 96.0f, dy = 96.0f;
+        rt->GetDpi(&dx, &dy);
+        w = 96.0f / std::max(1.0f, dx);
+        x = std::round(x / w) * w;
+    }
     D2D1_RECT_F r{x, top, x + w, bottom};
     auto argb = [](UINT32 rgb) { return D2D1::ColorF(rgb, 1.0f); };
     ID2D1Brush* br = nullptr;
@@ -649,7 +661,7 @@ static void RiceCaret_Draw(ID2D1RenderTarget* rt, float x, float top, float bott
     }
     if (br) {
         br->SetOpacity(opacity);
-        float rad = w / 2;
+        float rad = g_rcCfg.grad ? w / 2 : 0;  // Square ends, like the Windows cursor.
         rt->FillRoundedRectangle(D2D1::RoundedRect(r, rad, rad), br);
     }
     if (grad) grad->Release();
@@ -662,7 +674,7 @@ static void RiceCaret_DrawSolid(ID2D1RenderTarget* rt, float x, float top, float
     float w = RiceCaret_W(scale);
     ID2D1SolidColorBrush* br = nullptr;
     if (SUCCEEDED(rt->CreateSolidColorBrush(D2D1::ColorF(rgb, opacity), &br)) && br) {
-        float rad = w / 2;
+        float rad = g_rcCfg.grad ? w / 2 : 0;  // Square ends, like the Windows cursor.
         rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x, top, x + w, bottom), rad, rad), br);
         br->Release();
     }
@@ -970,6 +982,7 @@ std::wstring Hotkey_Format(UINT mods, UINT vk);
 void Hotkeys_Register();           // On g_msgWnd; retries every 5 s (kTimerHotkeyRetry) while any fails; also the Win+V hook watchdog.
 void Hotkeys_Unregister();
 void Hotkeys_OnHotkey(int id);     // WM_HOTKEY
+void Hotkeys_OnSessionOrPowerResume(const wchar_t* reason);  // Reinstall Win+V hook after unlock/wake.
 std::wstring Hotkeys_Status();     // e.g. "Win+V is used by another app" or "" when all registered.
 
 void Tray_Create();
@@ -4277,29 +4290,53 @@ struct Cap_WinVState {
     // focused the poll reads "Win up" for a real Win+V press, so the chord was missed there.
     bool winDown = false;
     bool ctrlDown = false, altDown = false, shiftDown = false;
+    ULONGLONG winDownTick = 0;  // GetTickCount64() when winDown became true (0 = unknown/stale).
 };
 struct Cap_WinVDecision {
     bool consume = false;        // Swallow the key event (the hook returns 1).
     bool postHotkey = false;     // Post WM_HOTKEY for the Win+V shortcut.
     bool injectFakeKey = false;  // Send the fake key that keeps Start from opening.
 };
+static constexpr ULONGLONG kCapWinVFreshWinMs = 2500;
+
 static Cap_WinVDecision Cap_WinVDecide(Cap_WinVState& s, int vk, bool down, bool active, bool winDown,
-                                       bool otherDown) {
+                                       bool ctrlDown, bool altDown, bool shiftDown, ULONGLONG nowTick = 0) {
     Cap_WinVDecision d;
     // Track every modifier from the events themselves, takeover on or off, so the state is right
     // whenever the takeover turns on mid-press too.
-    if (vk == VK_LWIN || vk == VK_RWIN) s.winDown = down;
-    else if (vk == VK_CONTROL || vk == VK_LCONTROL || vk == VK_RCONTROL) s.ctrlDown = down;
-    else if (vk == VK_MENU || vk == VK_LMENU || vk == VK_RMENU) s.altDown = down;
-    else if (vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT) s.shiftDown = down;
-    // The tracked state leads; the async poll the caller passes in stays as a backup for a
-    // modifier whose own event this hook somehow missed.
-    const bool winHeld = winDown || s.winDown;
-    const bool otherHeld = otherDown || s.ctrlDown || s.altDown || s.shiftDown;
+    if (vk == VK_LWIN || vk == VK_RWIN) {
+        s.winDown = down;
+        s.winDownTick = down ? nowTick : 0;
+    } else if (vk == VK_CONTROL || vk == VK_LCONTROL || vk == VK_RCONTROL) {
+        s.ctrlDown = down;
+    } else if (vk == VK_MENU || vk == VK_LMENU || vk == VK_RMENU) {
+        s.altDown = down;
+    } else if (vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT) {
+        s.shiftDown = down;
+    }
+
     if ((vk == VK_LWIN || vk == VK_RWIN) && !down) {
         s.held = false;  // Win released: a V key-up that was missed must not block the next chord.
     } else if (vk == 'V' && active) {
         if (down) {
+            // Reconcile tracked modifier flags against live GetAsyncKeyState on V keydown so a
+            // missed key-up (lock screen, UAC, elevated focus, game) can never wedge Win+V.
+            if (!ctrlDown) s.ctrlDown = false;
+            if (!altDown) s.altDown = false;
+            if (!shiftDown) s.shiftDown = false;
+            if (!winDown && s.winDown) {
+                // Keep a fresh hook-tracked Win keydown (the Windows Terminal async-poll quirk),
+                // but clear stale winDown once it ages out or has no fresh timestamp.
+                const bool freshWin =
+                    s.winDownTick != 0 && nowTick >= s.winDownTick && (nowTick - s.winDownTick) <= kCapWinVFreshWinMs;
+                if (!freshWin) {
+                    s.winDown = false;
+                    s.winDownTick = 0;
+                    s.held = false;
+                }
+            }
+            const bool winHeld = winDown || s.winDown;
+            const bool otherHeld = ctrlDown || altDown || shiftDown || s.ctrlDown || s.altDown || s.shiftDown;
             if (winHeld && !otherHeld) {
                 if (!s.held) {
                     d.postHotkey = true;
@@ -4307,6 +4344,8 @@ static Cap_WinVDecision Cap_WinVDecide(Cap_WinVState& s, int vk, bool down, bool
                 }
                 s.held = true;
                 d.consume = true;
+            } else if (!winHeld) {
+                s.held = false;
             }
         } else if (s.held) {
             s.held = false;
@@ -4317,19 +4356,31 @@ static Cap_WinVDecision Cap_WinVDecide(Cap_WinVState& s, int vk, bool down, bool
 }
 static HHOOK g_capWinVHook;
 static Cap_WinVState g_capWinVState;
-static constexpr UINT kCapWinVInjectMsg = WM_USER + 0x531;  // Hook thread: send the fake key now.
+static std::atomic<ULONGLONG> g_capWinVLastEventTick{0};
+static std::atomic<ULONGLONG> g_capWinVLastInstallTick{0};
+static ULONGLONG g_capWinVResumeTick = 0;
+static constexpr UINT kCapWinVInjectMsg = WM_USER + 0x531;     // Hook thread: send the fake key now.
+static constexpr UINT kCapWinVReinstallMsg = WM_USER + 0x532;  // Hook thread: safely reinstall WH_KEYBOARD_LL.
+static constexpr ULONGLONG kCapWinVActiveHeartbeatMs = 60ULL * 1000ULL;
+static constexpr ULONGLONG kCapWinVIdleHeartbeatMs = 5ULL * 60ULL * 1000ULL;
 
 static LRESULT CALLBACK Cap_WinVHookProc(int code, WPARAM wp, LPARAM lp) {
     if (code == HC_ACTION) {
         auto* k = reinterpret_cast<KBDLLHOOKSTRUCT*>(lp);
+        const ULONGLONG now = GetTickCount64();
+        g_capWinVLastEventTick.store(now, std::memory_order_relaxed);
         bool down = wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN;
         // Key state is only polled for a V keydown, as before; every other key passes straight on.
-        bool winDown = false, otherDown = false;
+        bool winDown = false, ctrlDown = false, altDown = false, shiftDown = false;
         if (down && k->vkCode == 'V' && g_capWinVHotkeyId) {
             winDown = ((GetAsyncKeyState(VK_LWIN) | GetAsyncKeyState(VK_RWIN)) & 0x8000) != 0;
-            otherDown = ((GetAsyncKeyState(VK_CONTROL) | GetAsyncKeyState(VK_MENU) | GetAsyncKeyState(VK_SHIFT)) & 0x8000) != 0;
+            ctrlDown = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+            altDown = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
+            shiftDown = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
         }
-        Cap_WinVDecision d = Cap_WinVDecide(g_capWinVState, (int)k->vkCode, down, g_capWinVHotkeyId != 0, winDown, otherDown);
+        Cap_WinVDecision d =
+            Cap_WinVDecide(g_capWinVState, (int)k->vkCode, down, g_capWinVHotkeyId != 0, winDown, ctrlDown, altDown,
+                           shiftDown, now);
         if (d.postHotkey) PostMessageW(g_msgWnd, WM_HOTKEY, (WPARAM)g_capWinVHotkeyId, 0);
         if (d.injectFakeKey) PostThreadMessageW(GetCurrentThreadId(), kCapWinVInjectMsg, 0, 0);
         if (d.consume) return 1;
@@ -4361,21 +4412,45 @@ static DWORD WINAPI Cap_WinVHookThread(LPVOID param) {
     auto* start = static_cast<Cap_WinVStart*>(param);
     MSG msg;
     PeekMessageW(&msg, nullptr, WM_USER, WM_USER, PM_NOREMOVE);  // Create this thread's queue before replying.
-    start->hook = SetWindowsHookExW(WH_KEYBOARD_LL, Cap_WinVHookProc, g_hInstance, 0);
+    HHOOK hook = SetWindowsHookExW(WH_KEYBOARD_LL, Cap_WinVHookProc, g_hInstance, 0);
+    g_capWinVLastInstallTick.store(GetTickCount64(), std::memory_order_relaxed);
+    start->hook = hook;
     SetEvent(start->ready);
-    if (!start->hook) return 1;
+    if (!hook) return 1;
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
         if (msg.message == kCapWinVInjectMsg) {
             Cap_SendWinVFakekey();
             continue;
         }
+        if (msg.message == kCapWinVReinstallMsg) {
+            if (hook) {
+                UnhookWindowsHookEx(hook);
+                hook = nullptr;
+            }
+            g_capWinVState = {};
+            hook = SetWindowsHookExW(WH_KEYBOARD_LL, Cap_WinVHookProc, g_hInstance, 0);
+            g_capWinVLastInstallTick.store(GetTickCount64(), std::memory_order_relaxed);
+            if (!hook) {
+                Wh_Log(L"Win+V hook reinstall failed (err=%lu); letting watchdog restart thread", GetLastError());
+                return 1;
+            }
+            continue;
+        }
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
-    UnhookWindowsHookEx(start->hook);
+    if (hook) UnhookWindowsHookEx(hook);
     return 0;
 }
 #endif
+
+static void Cap_RequestWinVHookReinstall() {
+#ifndef SCM_HARNESS
+    if (g_capWinVThread && g_capWinVThreadId && g_capWinVHotkeyId) {
+        PostThreadMessageW(g_capWinVThreadId, kCapWinVReinstallMsg, 0, 0);
+    }
+#endif
+}
 
 static bool Cap_UpdateWinVHook(int hotkeyId) {
 #ifndef SCM_HARNESS
@@ -4392,6 +4467,7 @@ static bool Cap_UpdateWinVHook(int hotkeyId) {
         g_capWinVThread = th;
         g_capWinVHook = start.hook;
         g_capWinVState = {};  // Fresh hook: no modifier is tracked down yet.
+        g_capWinVLastInstallTick.store(GetTickCount64(), std::memory_order_relaxed);
         for (auto& h : g_capHotkeys) {
             if (h.id == hotkeyId && h.registered) {
                 UnregisterHotKey(g_msgWnd, h.id);
@@ -4409,7 +4485,9 @@ static bool Cap_UpdateWinVHook(int hotkeyId) {
         }
         CloseHandle(g_capWinVThread);
         g_capWinVThread = nullptr;
+        g_capWinVThreadId = 0;
         g_capWinVHook = nullptr;
+        g_capWinVResumeTick = 0;
     }
     if (g_capWinVHotkeyId != hotkeyId) g_capWinVState = {};
     g_capWinVHotkeyId = hotkeyId;
@@ -4417,10 +4495,11 @@ static bool Cap_UpdateWinVHook(int hotkeyId) {
     return true;
 }
 
-// The hook thread dying on its own takes the hook with it, but the stale handle still looks
-// installed, so nothing would ever reinstall it and Win+V stays dead. Spot the dead thread, clear
-// the stale state, then install as usual. Runs from the 5 s timer while the takeover is on, and
-// from every hotkey registration.
+// The hook thread dying on its own takes the hook with it, and Windows can also silently drop a
+// low-level hook (timeout, lock screen, sleep, UAC) while leaving the thread alive in GetMessageW.
+// Spot a dead thread and restart it; while alive, reinstall the hook on unlock/wake follow-up or
+// on a gentle heartbeat whenever the hook has gone quiet. Runs from the 5 s timer while takeover
+// is on, and from every hotkey registration.
 static bool Cap_WatchdogWinVHook(int wantId) {
 #ifndef SCM_HARNESS
     if (g_capWinVThread && WaitForSingleObject(g_capWinVThread, 0) == WAIT_OBJECT_0) {
@@ -4430,8 +4509,52 @@ static bool Cap_WatchdogWinVHook(int wantId) {
         g_capWinVThreadId = 0;
         g_capWinVHook = nullptr;
     }
-#endif
+    if (!Cap_UpdateWinVHook(wantId)) return false;
+    if (wantId && g_capWinVThread && g_capWinVThreadId) {
+        const ULONGLONG now = GetTickCount64();
+        const ULONGLONG lastEvent = g_capWinVLastEventTick.load(std::memory_order_relaxed);
+        const ULONGLONG lastInstall = g_capWinVLastInstallTick.load(std::memory_order_relaxed);
+        // One follow-up reinstall after unlock/resume in case the immediate reinstall raced with
+        // the desktop switch back from Winlogon.
+        if (g_capWinVResumeTick && now >= g_capWinVResumeTick + 4000) {
+            const ULONGLONG resumeAt = g_capWinVResumeTick;
+            g_capWinVResumeTick = 0;
+            if (lastEvent < resumeAt) {
+                Cap_RequestWinVHookReinstall();
+                return true;
+            }
+        }
+        // Gentle heartbeat: never interrupt active typing (lastEvent recent). If the hook has seen
+        // no events for 60 s, reinstall every 60 s while user input is active, or every 5 min idle.
+        const ULONGLONG quietMs = (now >= lastEvent) ? (now - lastEvent) : 0;
+        const ULONGLONG sinceInstallMs = (now >= lastInstall) ? (now - lastInstall) : 0;
+        if (quietMs >= kCapWinVActiveHeartbeatMs && sinceInstallMs >= kCapWinVActiveHeartbeatMs) {
+            bool recentInput = false;
+            LASTINPUTINFO lii{sizeof(lii)};
+            if (GetLastInputInfo(&lii)) {
+                DWORD inputAgeMs = GetTickCount() - lii.dwTime;
+                recentInput = inputAgeMs < kCapWinVActiveHeartbeatMs;
+            }
+            if (recentInput || sinceInstallMs >= kCapWinVIdleHeartbeatMs) {
+                Cap_RequestWinVHookReinstall();
+            }
+        }
+    }
+    return true;
+#else
     return Cap_UpdateWinVHook(wantId);
+#endif
+}
+
+void Hotkeys_OnSessionOrPowerResume(const wchar_t* reason) {
+#ifndef SCM_HARNESS
+    if (!g_capWinVHotkeyId) return;
+    g_capWinVResumeTick = GetTickCount64();
+    Wh_Log(L"Win+V hook refresh on %s", reason ? reason : L"resume");
+    Cap_RequestWinVHookReinstall();
+#else
+    (void)reason;
+#endif
 }
 
 void Hotkeys_Register() {
@@ -5111,14 +5234,15 @@ int Harness_TestCapture() {
 
     // Win+V chord decisions, replayed with synthetic key state (the live hook polls real keys).
     {
-        auto chord = [](Cap_WinVState& s, int vk, bool down, bool win, bool other) {
-            return Cap_WinVDecide(s, vk, down, true, win, other);
+        auto chord = [](Cap_WinVState& s, int vk, bool down, bool win, bool ctrl = false, bool alt = false,
+                        bool shift = false, ULONGLONG tick = 1000) {
+            return Cap_WinVDecide(s, vk, down, true, win, ctrl, alt, shift, tick);
         };
         Cap_WinVState s;
-        auto first = chord(s, 'V', true, true, false);
-        auto repeat = chord(s, 'V', true, true, false);
-        auto up = chord(s, 'V', false, true, false);
-        auto second = chord(s, 'V', true, true, false);
+        auto first = chord(s, 'V', true, true);
+        auto repeat = chord(s, 'V', true, true);
+        auto up = chord(s, 'V', false, true);
+        auto second = chord(s, 'V', true, true);
         Cap_Check(first.postHotkey && first.consume && first.injectFakeKey,
                   L"win+v chord: first press posts once and is swallowed");
         Cap_Check(!repeat.postHotkey && repeat.consume,
@@ -5126,44 +5250,50 @@ int Harness_TestCapture() {
         Cap_Check(up.consume && !up.postHotkey, L"win+v chord: the V key-up is swallowed");
         Cap_Check(second.postHotkey, L"win+v chord: a fresh press posts again");
         Cap_WinVState wedged;
-        chord(wedged, 'V', true, true, false);
-        chord(wedged, VK_LWIN, false, false, false);  // The V key-up never arrived.
-        auto healed = chord(wedged, 'V', true, true, false);
+        chord(wedged, 'V', true, true);
+        chord(wedged, VK_LWIN, false, false);  // The V key-up never arrived.
+        auto healed = chord(wedged, 'V', true, true);
         Cap_Check(healed.postHotkey, L"win+v chord: a lost V key-up does not wedge the next press");
         Cap_WinVState plain;
-        auto plainV = chord(plain, 'V', true, false, false);
+        auto plainV = chord(plain, 'V', true, false);
         auto ctrlV = chord(plain, 'V', true, true, true);
-        auto other = chord(plain, 'A', true, true, false);
-        Cap_Check(!plainV.consume && !plainV.postHotkey && !ctrlV.consume && !ctrlV.postHotkey && !other.consume,
-                  L"win+v chord: plain V, Ctrl+V and other keys pass through");
+        auto altV = chord(plain, 'V', true, true, false, true);
+        auto shiftV = chord(plain, 'V', true, true, false, false, true);
+        auto other = chord(plain, 'A', true, true);
+        Cap_Check(!plainV.consume && !plainV.postHotkey && !ctrlV.consume && !ctrlV.postHotkey && !altV.consume &&
+                      !altV.postHotkey && !shiftV.consume && !shiftV.postHotkey && !other.consume,
+                  L"win+v chord: plain V, Ctrl/Alt/Shift+Win+V and other keys pass through");
         Cap_WinVState off;
-        auto offV = Cap_WinVDecide(off, 'V', true, false, true, false);
+        auto offV = Cap_WinVDecide(off, 'V', true, false, true, false, false, false, 1000);
         Cap_Check(!offV.consume && !offV.postHotkey && !off.held,
                   L"win+v chord: with the takeover off the key passes through");
         // The Win key as the hook itself saw it, with the async poll reading "Win up" (the
         // Windows Terminal case: GetAsyncKeyState for the Win keys is blind inside the callback).
         Cap_WinVState tracked;
-        chord(tracked, VK_LWIN, true, false, false);
-        auto trackedV = chord(tracked, 'V', true, false, false);
-        chord(tracked, 'V', false, false, false);
-        chord(tracked, VK_LWIN, false, false, false);
-        auto releasedV = chord(tracked, 'V', true, false, false);
+        chord(tracked, VK_LWIN, true, false, false, false, false, 1000);
+        auto trackedV = chord(tracked, 'V', true, false, false, false, false, 1150);
+        chord(tracked, 'V', false, false, false, false, false, 1200);
+        chord(tracked, VK_LWIN, false, false, false, false, false, 1250);
+        auto releasedV = chord(tracked, 'V', true, false, false, false, false, 1300);
         Cap_Check(trackedV.postHotkey && trackedV.consume,
                   L"win+v chord: a Win keydown the hook saw opens the list even when the async poll misses it");
         Cap_Check(!releasedV.postHotkey && !releasedV.consume,
                   L"win+v chord: plain V after the tracked Win key came up passes through");
-        // A tracked Ctrl held down blocks the chord even when the async poll reports Win only.
-        Cap_WinVState blocked;
-        chord(blocked, VK_LCONTROL, true, false, false);
-        chord(blocked, VK_RWIN, true, false, false);
-        auto blockedV = chord(blocked, 'V', true, true, false);
-        chord(blocked, 'V', false, false, false);
-        chord(blocked, VK_LCONTROL, false, false, false);
-        auto unblockedV = chord(blocked, 'V', true, true, false);
-        Cap_Check(!blockedV.postHotkey && !blockedV.consume,
-                  L"win+v chord: a tracked Ctrl down keeps Ctrl+V passing through");
-        Cap_Check(unblockedV.postHotkey && unblockedV.consume,
-                  L"win+v chord: the chord opens again once the tracked Ctrl key came up");
+        // Missed Ctrl/Alt/Shift key-ups clear immediately when GetAsyncKeyState says not held.
+        Cap_WinVState missedMod;
+        chord(missedMod, VK_LCONTROL, true, false, false, false, false, 1000);
+        chord(missedMod, VK_LMENU, true, false, false, false, false, 1010);
+        chord(missedMod, VK_LSHIFT, true, false, false, false, false, 1020);
+        auto recovered = chord(missedMod, 'V', true, true, false, false, false, 1050);
+        Cap_Check(recovered.postHotkey && recovered.consume && !missedMod.ctrlDown && !missedMod.altDown &&
+                      !missedMod.shiftDown,
+                  L"win+v chord: missed Ctrl/Alt/Shift key-ups recover immediately on Win+V");
+        // Missed Win key-up clears once stale so plain V never false-triggers.
+        Cap_WinVState missedWin;
+        chord(missedWin, VK_LWIN, true, false, false, false, false, 1000);
+        auto stalePlainV = chord(missedWin, 'V', true, false, false, false, false, 5000);
+        Cap_Check(!stalePlainV.postHotkey && !stalePlainV.consume && !missedWin.winDown,
+                  L"win+v chord: stale Win key-up clears so plain V passes through");
     }
     Wh_Log(L"capture test: %d failed", g_capFails);
     return g_capFails ? 1 : 0;
@@ -6220,7 +6350,7 @@ void CaretReset() {
     L.caretOn = true;
     if (!L.surf.hwnd) return;
     UINT blink = GetCaretBlinkTime();
-    if (L.focused && blink && blink != INFINITE) SetTimer(L.surf.hwnd, kTimerCaret, blink, nullptr);
+    if (L.focused && blink != INFINITE && RiceCaret_BlinkOn()) SetTimer(L.surf.hwnd, kTimerCaret, blink ? blink : 530, nullptr);
     else KillTimer(L.surf.hwnd, kTimerCaret);
 }
 
@@ -9376,7 +9506,7 @@ size_t EdWordLeft(TextBox& tb, size_t i) {
 void EdCaretTimer(TextBox& tb) {
     UINT blink = GetCaretBlinkTime();
     tb.caretOn = true;
-    if (tb.focused && blink && blink != INFINITE) SetTimer(tb.hwnd, kTimerCaret, blink, nullptr);
+    if (tb.focused && blink != INFINITE && RiceCaret_BlinkOn()) SetTimer(tb.hwnd, kTimerCaret, blink ? blink : 530, nullptr);
     else KillTimer(tb.hwnd, kTimerCaret);
 }
 
@@ -11564,8 +11694,8 @@ struct SetMenuSession {
 // The typing caret every engine edit box draws (gradient bar, calm blink, gap to the text).
 // One source: rice-caret-win32.h.txt. Settings: the "Typing cursor" rows.
 struct SetCaretOpts {
-    bool on = true;             // false: leave the system caret alone
-    bool gradient = true;       // false: solid `top`
+    bool on = false;            // false: leave the system caret alone
+    bool gradient = false;      // false: solid `top`
     COLORREF top = RGB(0x89, 0xB4, 0xFA);
     COLORREF bottom = RGB(0xCB, 0xA6, 0xF7);
     int width = 2;              // DIPs, 1 to 4
@@ -11652,10 +11782,10 @@ static std::vector<SetField> Set_MakeFields() {
         {K::Check, L"animations", L"Animations", L"The list slides and fades in and out, and hover glows fade. Also off when Windows animation effects are off.", L"1", {}, 0, 0, 2, L"Edges and motion"},
         {K::Check, L"gradientBorder", L"Gradient border", L"When off, the border uses only the accent color.", L"1", {}, 0, 0, 2, L"Edges and motion"},
         {K::Number, L"cornerRadius", L"Corner roundness", L"0 to 24 (Suggested: 8). Rounds the selection and the search bar.", L"8", {}, 0, 24, 2, L"Edges and motion"},
-        {K::Check, L"caretGradient", L"Gradient caret", L"The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone.", L"1", {}, 0, 100, 2, L"Typing caret"},
-        {K::Color, L"caretTop", L"Caret top color", L"In hexadecimal, like #89B4FA (Catppuccin blue).", L"#89B4FA", {}, 0, 100, 2, L"Typing caret"},
-        {K::Color, L"caretBottom", L"Caret bottom color", L"In hexadecimal, like #CBA6F7 (Catppuccin mauve).", L"#CBA6F7", {}, 0, 100, 2, L"Typing caret"},
-        {K::Number, L"caretWidth", L"Caret width", L"1 to 4 pixels (Suggested: 2).", L"2", {}, 1, 4, 2, L"Typing caret"},
+        {K::Check, L"caretGradient", L"Gradient caret", L"The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the ordinary Windows cursor.", L"0", {}, 0, 100, 2, L"Typing caret"},
+        {K::Color, L"caretTop", L"Caret top color", L"In hexadecimal, like #89B4FA (Catppuccin blue).", L"#CDD6F4", {}, 0, 100, 2, L"Typing caret"},
+        {K::Color, L"caretBottom", L"Caret bottom color", L"In hexadecimal, like #CBA6F7 (Catppuccin mauve).", L"#CDD6F4", {}, 0, 100, 2, L"Typing caret"},
+        {K::Number, L"caretWidth", L"Caret width", L"1 to 4 pixels (Suggested: 1).", L"1", {}, 1, 4, 2, L"Typing caret"},
         {K::Number, L"caretGap", L"Caret gap", L"2 to 4 pixels (Suggested: 3). The space between the caret and the text, so it never touches a letter.", L"3", {}, 2, 4, 2, L"Typing caret"},
         {K::Check, L"caretBlink", L"Blinking caret", L"Off, the caret stays on.", L"1", {}, 0, 100, 2, L"Typing caret"},
         {K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 2, L"Settings window"},
@@ -11789,7 +11919,7 @@ struct SetWindow {
     bool nativeButtons = false;  // Own title bar, but Windows draws minimize, maximize and close.
     bool glass = false;        // Acrylic behind the window; the page is drawn see-through.
     ULONGLONG lastTick = 0;
-    int page = 0, recording = -1, editing = -1, focus = -1, openSel = -1;
+    int page = 0, recording = -1, editing = -1, focus = -1000, openSel = -1;
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first option shown when the dropdown scrolls.
@@ -12386,7 +12516,6 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
-    StreamProof_Apply(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
@@ -12836,8 +12965,8 @@ static void Set_AddCaretFields(SetWindow& w) {
         if (w.fields[i].page == page) at = i + 1;
     struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
     static const Row rows[] = {
-        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"1", 0, 100},
-        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"1", 0, 100},
+        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"0", 0, 100},
+        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"0", 0, 100},
         {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
         {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
         {SetField::Number, L"typingCaretWidth", L"Typing cursor width", L"1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling.", L"2", 1, 4},
@@ -13823,7 +13952,7 @@ static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
             using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
             if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
                 WCHAR url[200];
-                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/feed.json?t=%llu",
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/feed.json?t=%llu",
                            Set_UpdNowSec());
                 std::wstring part = file + L".part";
                 std::vector<std::pair<std::wstring, std::wstring>> probe;
@@ -14106,7 +14235,22 @@ static void Set_AddUpdateItems(SetWindow& w) {
     w.contentH += y - start;
 }
 
+// True unless "Gradient typing cursor" is on: the box then draws the ordinary Windows cursor.
+static bool Set_PlainCaret(const SetWindow& w) {
+    bool custom = false, gradient = false;
+    for (const auto& f : w.fields) {
+        if (Set_KeyEnds(f.key, L"typingCaret")) custom = f.cur == L"1";
+        else if (Set_KeyEnds(f.key, L"typingCaretGradient")) gradient = f.cur == L"1";
+    }
+    return !custom || !gradient;
+}
+
 static float Set_CaretAlpha(const SetWindow& w) {
+    if (Set_PlainCaret(w)) {  // On, off, at the speed set in Windows; solid when blinking is off there.
+        UINT ms = GetCaretBlinkTime();
+        if (!ms) ms = 530;
+        return ms == INFINITE || (GetTickCount64() - w.editTick) / ms % 2 == 0 ? 1.0f : 0.0f;
+    }
     if (!Set_Anim(w)) return 1;
     float t = std::fmod((float)(GetTickCount64() - w.editTick), kSetCaretBlink) / kSetCaretBlink;
     auto ease = [](float x) { return x * x * (3 - 2 * x); };
@@ -14181,6 +14325,14 @@ static void Set_DrawEditText(SetPaint& p, SetWindow& w, const D2D1_RECT_F& area,
         if (w.editCaret == 0) x = x0 - kSetCaretGap - kSetCaretW;  // The gap before the first letter.
         else if (w.editCaret >= s.size()) x = x0 + cx + kSetCaretGap;  // And after the last.
         float mid = (area.top + area.bottom) / 2, ch = std::min(h - 4, 13 * 1.3f);
+        if (Set_PlainCaret(w)) {  // One whole pixel wide, square, in the colour of the words.
+            float dx = 96, dy = 96;
+            p.rt->GetDpi(&dx, &dy);
+            const float px = 96 / std::max(dx, 1.0f), left = std::round((x0 + cx) / px) * px;
+            p.Fill({left, mid - ch / 2, left + px, mid + ch / 2}, mocha::text, ca);
+            p.rt->PopAxisAlignedClip();
+            return;
+        }
         D2D1_RECT_F bar{x, mid - ch / 2, x + kSetCaretW, mid + ch / 2};
         SetCom<ID2D1GradientStopCollection> stops;
         D2D1_GRADIENT_STOP gs[2] = {{0, D2DColor(mocha::blue, ca * p.fade)}, {1, D2DColor(mocha::mauve, ca * p.fade)}};
@@ -15683,7 +15835,7 @@ static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
     s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
     if (!SetWindowSubclass(h, Set_CaretProc, kSetCaretSub, (DWORD_PTR)s)) { delete s; return false; }
     Set_CaretUpdate(h, &s->o);
-    if (GetFocus() == h) {  // Attached while the box already has focus.
+    if (s->o.on && GetFocus() == h) {  // Attached while the box already has focus.
         HideCaret(h);
         Set_CaretFocus(h, s, true);
     }
@@ -15725,8 +15877,8 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
         if (!f || !Set_ParseHex(f->cur, rgb)) return def;
         return RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
     };
-    o.on = on(L"typingCaret", true);
-    o.gradient = on(L"typingCaretGradient", true);
+    o.on = on(L"typingCaret", false);
+    o.gradient = on(L"typingCaretGradient", false);
     o.top = col(L"typingCaretTop", o.top);
     o.bottom = col(L"typingCaretBottom", o.bottom);
     o.width = num(L"typingCaretWidth", 2, 1, 4);
@@ -15738,7 +15890,7 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
 
 static void Set_CaretOnEdit(SetWindow& w) {
     SetCaretOpts o = Set_CaretOptsOf(w);
-    Set_CaretAttach(w.edit, &o);
+    if (o.on) Set_CaretAttach(w.edit, &o);
 }
 
 static LRESULT CALLBACK Set_EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR) {
@@ -15870,7 +16022,7 @@ static void Set_GoPage(SetWindow& w, int page) {
     w.page = page;
     if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
-    w.focus = -1;
+    w.focus = -1000;  // No control selected. Reset uses -1.
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
     Set_BuildAndClamp(w);
 }
@@ -16347,11 +16499,15 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             else Set_MoveFocus(w, shift ? -1 : 1);
             return true;
         case VK_SPACE:
-        case VK_RETURN:
+        case VK_RETURN: {
+            // Footer buttons answer only after Tab reached them: focus -1 is both "nothing yet"
+            // and Reset, so a first Enter used to reset every setting.
+            bool wasKbd = w.kbd;
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (wasKbd && w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
             return true;
+        }
         case VK_LEFT:
         case VK_RIGHT:
             w.kbd = true;
@@ -16639,7 +16795,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_TIMER:
             if (wParam == kSetTimerId) {
                 Set_StepWindowAnim(*w);
-                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
+                // Ending the close animation destroys the window and frees w (WM_NCDESTROY resets g_setWin).
+                if (g_setWin && g_setWin.get() == w && !w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             if (wParam == kSetSyncTimerId) {
@@ -18565,6 +18722,47 @@ static void ApplyAll() {
     StreamProof_Update();
 }
 
+#ifndef WM_WTSSESSION_CHANGE
+#define WM_WTSSESSION_CHANGE 0x02B1
+#endif
+#ifndef WTS_CONSOLE_CONNECT
+#define WTS_CONSOLE_CONNECT 0x1
+#endif
+#ifndef WTS_REMOTE_CONNECT
+#define WTS_REMOTE_CONNECT 0x3
+#endif
+#ifndef WTS_SESSION_UNLOCK
+#define WTS_SESSION_UNLOCK 0x8
+#endif
+#ifndef NOTIFY_FOR_THIS_SESSION
+#define NOTIFY_FOR_THIS_SESSION 0
+#endif
+
+static HMODULE g_wtsMod = nullptr;
+static bool g_wtsRegistered = false;
+
+static void Wts_Register(HWND hwnd) {
+    if (!hwnd || g_wtsRegistered) return;
+    if (!g_wtsMod) g_wtsMod = LoadLibraryW(L"wtsapi32.dll");
+    if (!g_wtsMod) return;
+    using Fn = BOOL(WINAPI*)(HWND, DWORD);
+    auto fn = reinterpret_cast<Fn>(GetProcAddress(g_wtsMod, "WTSRegisterSessionNotification"));
+    if (fn && fn(hwnd, NOTIFY_FOR_THIS_SESSION)) g_wtsRegistered = true;
+}
+
+static void Wts_Unregister(HWND hwnd) {
+    if (g_wtsRegistered && g_wtsMod && hwnd) {
+        using Fn = BOOL(WINAPI*)(HWND);
+        auto fn = reinterpret_cast<Fn>(GetProcAddress(g_wtsMod, "WTSUnRegisterSessionNotification"));
+        if (fn) fn(hwnd);
+        g_wtsRegistered = false;
+    }
+    if (g_wtsMod) {
+        FreeLibrary(g_wtsMod);
+        g_wtsMod = nullptr;
+    }
+}
+
 static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     if (g_taskbarCreatedMsg && msg == g_taskbarCreatedMsg) {
         if (g_set.trayIcon) Tray_OnTaskbarCreated();
@@ -18594,6 +18792,16 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
         case WM_HOTKEY:
             Hotkeys_OnHotkey((int)wParam);
             return 0;
+        case WM_WTSSESSION_CHANGE:
+            if (wParam == WTS_SESSION_UNLOCK || wParam == WTS_CONSOLE_CONNECT || wParam == WTS_REMOTE_CONNECT) {
+                Hotkeys_OnSessionOrPowerResume(L"session unlock");
+            }
+            return 0;
+        case WM_POWERBROADCAST:
+            if (wParam == PBT_APMRESUMEAUTOMATIC || wParam == PBT_APMRESUMESUSPEND) {
+                Hotkeys_OnSessionOrPowerResume(L"power resume");
+            }
+            return TRUE;
         case WM_TIMER:
             if (wParam == kTimerCleanup) {
                 Db_Cleanup();
@@ -18636,6 +18844,7 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
             return 0;
         case WM_DESTROY:
             g_stopping = true;
+            Wts_Unregister(hwnd);
             KillTimer(hwnd, kTimerCleanup);
             Sync_Stop();
             Capture_Stop();
@@ -18668,6 +18877,7 @@ static DWORD WINAPI UiThread(LPVOID) {
                                0, 0, 0, 0, nullptr, nullptr, g_hInstance, nullptr);
     g_taskbarCreatedMsg = RegisterWindowMessageW(L"TaskbarCreated");
     ChangeWindowMessageFilterEx(g_msgWnd, g_taskbarCreatedMsg, MSGFLT_ALLOW, nullptr);
+    Wts_Register(g_msgWnd);
 
     bool ok = g_msgWnd && Db_Open();
     if (!ok) Wh_Log(L"Startup failed: %s", Db_LastError().c_str());
