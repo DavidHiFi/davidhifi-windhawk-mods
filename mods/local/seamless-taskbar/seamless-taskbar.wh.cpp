@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.88
+// @version         0.5.89
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs, Fernweh2026
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -95,6 +95,10 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.89
+
+- AI usage reads the Grok sign-in already on this PC and shows its weekly amount.
 
 ## What's new in 0.5.88
 
@@ -60128,6 +60132,7 @@ static PCWSTR ProviderDisplayName(const std::wstring& provider) {
     if (provider == L"anthropic") return L"Claude";
     if (provider == L"openai") return L"Codex";
     if (provider == L"copilot") return Tr(Str::CopilotProvider);
+    if (provider == L"grok") return L"Grok";
     return L"Antigravity";
 }
 
@@ -60185,8 +60190,9 @@ static void OpenDashboardForIdentity(uint64_t identityHash) {
         RefreshQuotaByIdentity(identityHash);
     } else {
         OpenUrl(provider == L"copilot" ? L"https://github.com/settings/copilot" :
-                provider == L"anthropic" ? L"https://claude.ai/settings/usage"
-                                         : L"https://chatgpt.com/codex/cloud/settings/analytics#usage");
+                provider == L"anthropic" ? L"https://claude.ai/settings/usage" :
+                provider == L"grok" ? L"https://grok.com"
+                                    : L"https://chatgpt.com/codex/cloud/settings/analytics#usage");
     }
 }
 
@@ -61950,6 +61956,12 @@ static std::wstring CliConfigDir(PCWSTR envVar, PCWSTR defaultSubdir) {
 }
 
 static std::wstring CliCredentialsPath(const std::wstring& provider) {
+    if (provider == L"grok") {
+        wchar_t profile[MAX_PATH];
+        DWORD n = GetEnvironmentVariableW(L"USERPROFILE", profile, ARRAYSIZE(profile));
+        if (n == 0 || n >= ARRAYSIZE(profile)) return {};
+        return std::wstring(profile) + L"\\.grok\\auth.json";
+    }
     std::wstring dir = provider == L"anthropic" ? CliConfigDir(L"CLAUDE_CONFIG_DIR", L".claude")
                                                 : CliConfigDir(L"CODEX_HOME", L".codex");
     if (dir.empty()) return {};
@@ -61957,6 +61969,7 @@ static std::wstring CliCredentialsPath(const std::wstring& provider) {
 }
 
 static PCWSTR CliDisplayName(const std::wstring& provider) {
+    if (provider == L"grok") return L"Grok";
     return provider == L"anthropic" ? L"Claude Code" : L"Codex";
 }
 
@@ -62162,7 +62175,19 @@ static bool ReadCliLogin(const std::wstring& provider, StoredToken* out, std::ws
         }
         try {
             auto root = JsonObject::Parse(Utf8ToWide(raw));
-            if (provider == L"anthropic") {
+            if (provider == L"grok") {
+                // The file is one session object under a changing key. Only the access key is kept.
+                for (auto const& item : root) {
+                    auto value = item.Value();
+                    if (value.ValueType() != JsonValueType::Object) continue;
+                    auto session = value.GetObject();
+                    out->accessToken = GetStr(session, L"key");
+                    if (out->accessToken.empty()) continue;
+                    out->expiresMs = ParseIso8601Ms(GetStr(session, L"expires_at"));
+                    parsed = true;
+                    break;
+                }
+            } else if (provider == L"anthropic") {
                 auto oauth = GetObj(root, L"claudeAiOauth");
                 out->accessToken = GetStr(oauth, L"accessToken");
                 double expiresAt = GetNum(oauth, L"expiresAt", 0);
@@ -64118,7 +64143,7 @@ static bool SharesBorrowedLogin(const AccountConfig& a, const AccountConfig& b) 
         return !aOwned && !bOwned;
     }
     return a.useCliLogin && b.useCliLogin &&
-           (a.provider == L"anthropic" || a.provider == L"openai");
+           (a.provider == L"anthropic" || a.provider == L"openai" || a.provider == L"grok");
 }
 
 // Index of the first earlier visible account that borrows the same session, or -1. Those accounts
@@ -64669,6 +64694,62 @@ static void FetchAntigravityAccount(const AccountConfig& account, AccountData* d
     if (result.retryAfterSec > 0) *retryAfterSec = result.retryAfterSec;
 }
 
+// Grok's CLI sign-in. Read-only: the mod never stores or refreshes the key. The weekly figure is
+// creditUsagePercent (amount used). The period start and end come from the same reply.
+static void FetchGrokAccount(AccountData* d, int* retryAfterSec) {
+    StoredToken tok;
+    std::wstring cliError;
+    if (!ReadCliLogin(L"grok", &tok, &cliError)) {
+        d->stale = true;
+        d->error = cliError.empty() ? TrFormat(Str::StatusCliNotSignedIn, {L"Grok"}) : cliError;
+        WipeBuffer(tok.accessToken);
+        return;
+    }
+    std::wstring headers = L"Authorization: Bearer " + tok.accessToken +
+                           L"\r\nx-xai-token-auth: xai-grok-cli\r\nAccept: application/json\r\n";
+    WipeBuffer(tok.accessToken);
+    HttpResult r = HttpRequest(L"GET", L"cli-chat-proxy.grok.com", L"/v1/billing?format=credits",
+                               L"grok-cli", headers);
+    WipeBuffer(headers);
+    if (g_unloading) return;
+    if (!r.ok || r.status < 200 || r.status >= 300) {
+        d->stale = true;
+        if (r.status == 401 || r.status == 403) {
+            d->needsLogin = true;
+            d->error = TrFormat(Str::StatusCliSignInExpired, {L"Grok"});
+        } else {
+            d->error = !r.ok ? Tr(Str::StatusNetworkError) :
+                TrFormat(Str::StatusHttp, {std::to_wstring(r.status)});
+            if (r.retryAfterSec > 0) *retryAfterSec = r.retryAfterSec;
+        }
+        return;
+    }
+    try {
+        auto root = JsonObject::Parse(Utf8ToWide(r.body));
+        auto config = GetObj(root, L"config");
+        double pct = GetNum(config, L"creditUsagePercent");
+        if (!std::isfinite(pct) || pct < 0) {
+            d->stale = true;
+            d->error = Tr(Str::StatusNetworkError);
+            return;
+        }
+        auto period = GetObj(config, L"currentPeriod");
+        ULONGLONG start = ParseIso8601Ms(GetStr(period, L"start"));
+        ULONGLONG end = ParseIso8601Ms(GetStr(period, L"end"));
+        d->winWeek.pct = pct;
+        d->winWeek.resetUnixMs = end;
+        d->winWeek.windowDurationMs = (start && end > start) ? end - start : kWeeklyWindowMs;
+        d->plan = L"Grok";
+        d->lastSuccessMs = NowUnixMs();
+        d->stale = false;
+        d->needsLogin = false;
+        d->error.clear();
+    } catch (...) {
+        d->stale = true;
+        d->error = Tr(Str::StatusNetworkError);
+    }
+}
+
 // fallbackRetrySec keeps the configured interval when the server gives no Retry-After.
 static void FetchAccount(const AccountConfig& acc, AccountData* d, int* retryAfterSec,
                          int fallbackRetrySec, bool* rateLimited = nullptr,
@@ -64678,6 +64759,11 @@ static void FetchAccount(const AccountConfig& acc, AccountData* d, int* retryAft
     d->error.clear();
     d->retryDeadlineMs = 0;
     d->needsLogin = false;
+
+    if (acc.provider == L"grok") {
+        FetchGrokAccount(d, retryAfterSec);
+        return;
+    }
 
     // Copilot uses its own session or borrows someone else's read-only.
     if (acc.provider == L"copilot") {
@@ -65270,6 +65356,7 @@ static void FireThresholdNotification(const std::wstring& title, const std::wstr
     if (provider == L"anthropic") url = L"https://claude.ai/settings/usage";
     else if (provider == L"openai") url = L"https://chatgpt.com/codex/cloud/settings/analytics#usage";
     else if (provider == L"copilot") url = L"https://github.com/settings/copilot";
+    else if (provider == L"grok") url = L"https://grok.com";
     if (ShowToastNotification(title, body, detail, url, quotaTag, identityHash) !=
         ToastResult::Failed) {
         return;
@@ -66617,6 +66704,10 @@ static PCWSTR ProviderLogoPathData(std::wstring const& provider) {
     if (provider == L"anthropic") {
         return L"m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z";
     }
+    if (provider == L"grok") {
+        // Four-point spark. Original mark, drawn at the same 24-unit size as the others.
+        return L"M12 1.2 14.5 9.5 22.8 12 14.5 14.5 12 22.8 9.5 14.5 1.2 12 9.5 9.5 Z";
+    }
     // Antigravity has no icon in Simple Icons; the Gemini sparkle is used.
     return L"M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81";
 }
@@ -66647,7 +66738,8 @@ static FrameworkElement MakeProviderLogo(std::wstring const& provider, double si
     } catch (...) {
         Wh_Log(L"MakeProviderLogo: XamlReader failed");
         TextBlock fallback;
-        fallback.Text(provider == L"openai" ? L"O" : provider == L"anthropic" ? L"A" : L"G");
+        fallback.Text(provider == L"openai" ? L"O" : provider == L"anthropic" ? L"A" :
+                      provider == L"grok" ? L"X" : L"G");
         fallback.FontSize(size * 0.8);
         fallback.Foreground(FlyoutSolidBrush(fill));
         fallback.IsHitTestVisible(false);
@@ -71127,20 +71219,23 @@ static void NormalizeSettings(Settings* s) {
     // Detection history survives account removal and page resets.
     auto& detected = s->detectedProviders;
     detected.erase(std::remove_if(detected.begin(), detected.end(), [](const auto& provider) {
-        return provider != L"anthropic" && provider != L"openai" && provider != L"copilot";
+        return provider != L"anthropic" && provider != L"openai" && provider != L"copilot" &&
+               provider != L"grok";
     }), detected.end());
     std::sort(detected.begin(), detected.end());
     detected.erase(std::unique(detected.begin(), detected.end()), detected.end());
     std::vector<AccountConfig> accounts;
     for (auto& a : s->accounts) {
         if (a.provider != L"anthropic" && a.provider != L"openai" &&
-            a.provider != L"antigravity" && a.provider != L"copilot") {
+            a.provider != L"antigravity" && a.provider != L"copilot" &&
+            a.provider != L"grok") {
             continue;
         }
         // Labels are stable identities; only the native editor trims deliberate edits.
         if (a.label.empty()) {
             a.label = a.provider == L"anthropic" ? L"A" :
-                      a.provider == L"openai" ? L"O" : a.provider == L"copilot" ? L"C" : L"G";
+                      a.provider == L"openai" ? L"O" : a.provider == L"copilot" ? L"C" :
+                      a.provider == L"grok" ? L"X" : L"G";
         }
         // Fable is fetched even when its row is hidden (it only notifies with the row visible). Its
         // arc (showFableWeeklyArc) is separate and needs the row.
@@ -71205,6 +71300,17 @@ static void NormalizeSettings(Settings* s) {
             [&](const AccountConfig& existing) {
                 return existing.provider == a.provider && existing.label == a.label;
             });
+        if (a.provider == L"grok") {
+            // One weekly ring. The sign-in is the Grok app's own file, read on each check.
+            a.useCliLogin = true;
+            a.allowCliRenewal = false;
+            a.showBars.fill(false);
+            a.showBars[kWeeklyBar] = true;
+            a.showFableWeekly = false;
+            a.showFableWeeklyArc = false;
+            a.creditsMax = 0;
+            a.copilotLogin.clear();
+        }
         if (!duplicate) accounts.push_back(std::move(a));
     }
     s->accounts = std::move(accounts);
@@ -71857,7 +71963,7 @@ static std::wstring DefaultAccountLabel(const Settings& settings, const std::wst
 // only adds an account when that provider has none. Providers without a sign-in remain eligible.
 static bool ApplyDetectedCliLogins(Settings* s) {
     bool changed = false;
-    for (PCWSTR provider : {L"anthropic", L"openai", L"copilot"}) {
+    for (PCWSTR provider : {L"anthropic", L"openai", L"copilot", L"grok"}) {
         if (g_unloading) break;
         if (std::find(s->detectedProviders.begin(), s->detectedProviders.end(), provider) !=
             s->detectedProviders.end()) continue;
@@ -72833,13 +72939,14 @@ struct AccountEditorState {
     std::vector<uint32_t> svgPixels;
     // Provider logos in white (only alpha counts), by list index; drawn with the theme color when
     // painting the icon's square button.
-    std::array<std::vector<uint32_t>, 4> logoPixels;
+    std::array<std::vector<uint32_t>, 5> logoPixels;
     std::vector<std::wstring> copilotLogins;
     // Provider the checkboxes currently show, and the state of the third-arc checkbox before
     // switching to Copilot, which checks and disables it; restored when switching back to another
     // provider.
     int shownProvider = -1;
     int extraCheckBeforeCopilot = -1;
+    int weeklyCheckBeforeGrok = -1;
     // Tooltip of the icon row (card, list, square and text box).
     HWND toolTip = nullptr;
     int iconKindAtDropDown = -1;
@@ -74107,24 +74214,40 @@ static std::wstring WindowTextOf(HWND hWnd) {
     return text;
 }
 
-// Paints at 4x into a bitmap that starts from what is already underneath and reduces it with
-// HALFTONE: GDI does not antialias edges, and it shows on corners, toggles and checkboxes. `draw`
-// receives the DC and the scale, with coordinates relative to `area`.
+// Paints at 4x over what is already underneath, then averages each 4x4 block back down.
+// HALFTONE dithered that shrink and left specks on the curve. `draw` gets the DC and the
+// scale, with coordinates relative to `area`.
 template <typename Draw>
 static void PaintSmooth(HDC dc, const RECT& area, Draw&& draw) {
     constexpr int kScale = 4;
     int width = area.right - area.left;
     int height = area.bottom - area.top;
     if (width <= 0 || height <= 0) return;
-    HDC memory = CreateCompatibleDC(dc);
-    HBITMAP bitmap = memory ? CreateCompatibleBitmap(dc, width * kScale, height * kScale) :
-                              nullptr;
-    if (!bitmap) {
-        if (memory) DeleteDC(memory);
+    auto paintAtOne = [&]() {
         POINT origin{};
         OffsetViewportOrgEx(dc, area.left, area.top, &origin);
         draw(dc, 1);
         SetViewportOrgEx(dc, origin.x, origin.y, nullptr);
+    };
+    if (width > 2048 || height > 2048) {
+        paintAtOne();
+        return;
+    }
+    BITMAPINFO info{};
+    info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    info.bmiHeader.biWidth = width * kScale;
+    info.bmiHeader.biHeight = -(height * kScale);
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    info.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    HDC memory = CreateCompatibleDC(dc);
+    HBITMAP bitmap = memory ? CreateDIBSection(dc, &info, DIB_RGB_COLORS, &bits, nullptr, 0) :
+                              nullptr;
+    if (!bitmap || !bits) {
+        if (bitmap) DeleteObject(bitmap);
+        if (memory) DeleteDC(memory);
+        paintAtOne();
         return;
     }
     HGDIOBJ oldBitmap = SelectObject(memory, bitmap);
@@ -74132,56 +74255,100 @@ static void PaintSmooth(HDC dc, const RECT& area, Draw&& draw) {
     StretchBlt(memory, 0, 0, width * kScale, height * kScale, dc, area.left, area.top, width,
                height, SRCCOPY);
     draw(memory, kScale);
-    int oldMode = SetStretchBltMode(dc, HALFTONE);
-    POINT oldBrushOrigin{};
-    SetBrushOrgEx(dc, 0, 0, &oldBrushOrigin);
-    StretchBlt(dc, area.left, area.top, width, height, memory, 0, 0, width * kScale,
-               height * kScale, SRCCOPY);
-    SetBrushOrgEx(dc, oldBrushOrigin.x, oldBrushOrigin.y, nullptr);
-    SetStretchBltMode(dc, oldMode);
+    GdiFlush();
+    BITMAPINFO outInfo = info;
+    outInfo.bmiHeader.biWidth = width;
+    outInfo.bmiHeader.biHeight = -height;
+    void* outBits = nullptr;
+    HBITMAP outBmp = CreateDIBSection(dc, &outInfo, DIB_RGB_COLORS, &outBits, nullptr, 0);
+    if (outBmp && outBits) {
+        const auto* src = static_cast<const uint32_t*>(bits);
+        auto* dst = static_cast<uint32_t*>(outBits);
+        const int srcW = width * kScale;
+        for (int y = 0; y < height; ++y) {
+            for (int x = 0; x < width; ++x) {
+                uint32_t b = 0, g = 0, r = 0;
+                const uint32_t* block = src + (y * kScale) * srcW + x * kScale;
+                for (int dy = 0; dy < kScale; ++dy) {
+                    const uint32_t* row = block + dy * srcW;
+                    for (int dx = 0; dx < kScale; ++dx) {
+                        uint32_t p = row[dx];
+                        b += p & 255u;
+                        g += (p >> 8) & 255u;
+                        r += (p >> 16) & 255u;
+                    }
+                }
+                dst[y * width + x] = ((r / 16u) << 16) | ((g / 16u) << 8) | (b / 16u);
+            }
+        }
+        HDC outDc = CreateCompatibleDC(dc);
+        if (outDc) {
+            HGDIOBJ oldOut = SelectObject(outDc, outBmp);
+            BitBlt(dc, area.left, area.top, width, height, outDc, 0, 0, SRCCOPY);
+            SelectObject(outDc, oldOut);
+            DeleteDC(outDc);
+        }
+    }
+    if (outBmp) DeleteObject(outBmp);
     SelectObject(memory, oldBitmap);
     DeleteObject(bitmap);
     DeleteDC(memory);
 }
 
-// Rounded rectangle (or an oval with radius >= height/2) at scale `scale`; border drawn inside.
+// Rounded rectangle (or an oval when the radius is half the side) at scale `scale`.
+// The border is a filled band inside the shape. A cosmetic PS_INSIDEFRAME pen is ignored
+// by GDI and gets clipped square at the corner.
 static void DrawRoundShape(HDC dc, int scale, RECT r, int radius, COLORREF fill,
                            COLORREF border, int borderWidth, bool filled) {
-    HPEN pen = borderWidth > 0 ? CreatePen(PS_INSIDEFRAME, borderWidth * scale, border) :
-                                 CreatePen(PS_INSIDEFRAME, scale, fill);
-    HBRUSH brush = filled ? CreateSolidBrush(fill) : nullptr;
-    HGDIOBJ oldPen = SelectObject(dc, pen);
-    HGDIOBJ oldBrush = SelectObject(dc, brush ? (HGDIOBJ)brush : GetStockObject(NULL_BRUSH));
-    RoundRect(dc, r.left * scale, r.top * scale, r.right * scale, r.bottom * scale,
-              radius * 2 * scale, radius * 2 * scale);
-    SelectObject(dc, oldBrush);
-    SelectObject(dc, oldPen);
-    if (brush) DeleteObject(brush);
-    DeleteObject(pen);
+    int s = std::max(1, scale);
+    auto fillRound = [&](int left, int top, int right, int bottom, int diameter, COLORREF color) {
+        if (right <= left || bottom <= top) return;
+        HBRUSH brush = CreateSolidBrush(color);
+        HGDIOBJ oldPen = SelectObject(dc, GetStockObject(NULL_PEN));
+        HGDIOBJ oldBrush = SelectObject(dc, brush);
+        RoundRect(dc, left, top, right, bottom, std::max(0, diameter), std::max(0, diameter));
+        SelectObject(dc, oldBrush);
+        SelectObject(dc, oldPen);
+        DeleteObject(brush);
+    };
+    const int left = r.left * s, top = r.top * s, right = r.right * s, bottom = r.bottom * s;
+    const int diameter = std::max(0, radius) * 2 * s;
+    if (!filled) {
+        // A centred pen is pulled in by half its width so the ring stays inside the box.
+        LOGBRUSH lb{BS_SOLID, border, 0};
+        int penW = std::max(1, borderWidth) * s;
+        HPEN pen = ExtCreatePen(PS_GEOMETRIC | PS_SOLID | PS_ENDCAP_FLAT | PS_JOIN_ROUND,
+                                penW, &lb, 0, nullptr);
+        int inset = (penW + 1) / 2;
+        HGDIOBJ oldPen = SelectObject(dc, pen);
+        HGDIOBJ oldBrush = SelectObject(dc, GetStockObject(NULL_BRUSH));
+        RoundRect(dc, left + inset, top + inset, right - inset, bottom - inset,
+                  std::max(1, diameter - penW), std::max(1, diameter - penW));
+        SelectObject(dc, oldBrush);
+        SelectObject(dc, oldPen);
+        DeleteObject(pen);
+        return;
+    }
+    COLORREF outer = borderWidth > 0 ? border : fill;
+    fillRound(left, top, right, bottom, diameter, outer);
+    if (borderWidth > 0) {
+        int inset = borderWidth * s;
+        fillRound(left + inset, top + inset, right - inset, bottom - inset,
+                  std::max(0, diameter - inset * 2), fill);
+    }
 }
 
-// Rounded surface: interior and straight sides with plain GDI, the four corners antialiased. With
-// filled = false only the border (focus ring).
+// The whole shape is one smoothed pass. Cutting the corners out and painting the sides
+// at 1x left a square step outside the curve. filled = false draws only the border.
 static void SmoothRoundRect(HDC dc, const RECT& r, int radius, COLORREF fill, COLORREF border,
                             int borderWidth = 1, bool filled = true) {
-    int corner = std::min({radius + 1, (int)(r.right - r.left) / 2,
-                           (int)(r.bottom - r.top) / 2});
-    if (corner <= 0) return;
-    const RECT corners[] = {
-        {r.left, r.top, r.left + corner, r.top + corner},
-        {r.right - corner, r.top, r.right, r.top + corner},
-        {r.left, r.bottom - corner, r.left + corner, r.bottom},
-        {r.right - corner, r.bottom - corner, r.right, r.bottom}};
-    int saved = SaveDC(dc);
-    for (const RECT& c : corners) ExcludeClipRect(dc, c.left, c.top, c.right, c.bottom);
-    DrawRoundShape(dc, 1, r, radius, fill, border, borderWidth, filled);
-    RestoreDC(dc, saved);
-    for (const RECT& c : corners) {
-        PaintSmooth(dc, c, [&](HDC target, int scale) {
-            RECT shape{r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top};
-            DrawRoundShape(target, scale, shape, radius, fill, border, borderWidth, filled);
-        });
-    }
+    int w = r.right - r.left, h = r.bottom - r.top;
+    if (w <= 0 || h <= 0) return;
+    int rad = std::max(0, std::min({radius, w / 2, h / 2}));
+    PaintSmooth(dc, r, [&](HDC target, int scale) {
+        RECT shape{0, 0, w, h};
+        DrawRoundShape(target, scale, shape, rad, fill, border, borderWidth, filled);
+    });
 }
 
 // Blue to mauve ring inside `r` (the Mocha hover and focus edge), antialiased at 4x.
@@ -81411,7 +81578,8 @@ static bool ParseAppearanceJson(const std::string& body, const Settings& current
                 icon.label = GetStr(object, L"label");
                 std::wstring mode = GetStr(object, L"mode");
                 if (icon.provider != L"anthropic" && icon.provider != L"openai" &&
-                    icon.provider != L"antigravity" && icon.provider != L"copilot") {
+                    icon.provider != L"antigravity" && icon.provider != L"copilot" &&
+                    icon.provider != L"grok") {
                     return invalid(L"provider");
                 }
                 if (icon.label.empty() || icon.label.size() > 64) return invalid(L"label");
@@ -82096,14 +82264,17 @@ static constexpr UINT_PTR kEditorCliRenewalTool = 2;
 
 // Arc checkboxes per provider (list index): Codex three, Claude four (session, weekly, Fable weekly
 // and extra usage; at most three checked), Antigravity four (Gemini and Other, session and weekly;
-// at most three checked) and Copilot one (credits, fixed).
+// at most three checked), Copilot one (credits, fixed) and Grok one (weekly, fixed).
 static int EditorArcCheckCount(int providerIndex) {
-    return providerIndex == 3 ? 1 : providerIndex == 1 ? 3 : 4;
+    return providerIndex == 3 || providerIndex == 4 ? 1 : providerIndex == 1 ? 3 : 4;
 }
 
 // Additional quotas per provider; the last card holds the CLI or GitHub session.
 static bool EditorHasProviderOptions(int providerIndex) { return providerIndex <= 2; }
-static bool EditorHasLoginCard(int providerIndex) { return providerIndex != 2; }
+// Grok reads the app's own sign-in and has no login card. Antigravity has none either.
+static bool EditorHasLoginCard(int providerIndex) {
+    return providerIndex == 0 || providerIndex == 1 || providerIndex == 3;
+}
 
 // Claude's login card has a second row: the renewal checkbox nested under the CLI sign-in.
 static int EditorLoginCardHeight(UINT dpi, int providerIndex) {
@@ -82202,6 +82373,7 @@ static void LayoutAccountEditor(HWND hWnd, AccountEditorState& state) {
     state.scrollY = std::clamp(state.scrollY, 0, state.scrollExtent);
     auto extra = [&](EditorMessageField field) { return state.messages[(size_t)field].height; };
     bool copilot = providerIndex == 3;
+    bool singleArc = copilot || providerIndex == 4;
     int arcsHeight = sc(12) + sc(20) + sc(4) + EditorArcCheckCount(providerIndex) * sc(kEditorCheckHeight) + sc(8);
     const int heights[] = {sc(kEditorCardHeight), sc(kEditorCardHeight) + extra(EditorMessageField::Label),
                            sc(kEditorCardHeight) + extra(EditorMessageField::Icon),
@@ -82294,7 +82466,7 @@ static void LayoutAccountEditor(HWND hWnd, AccountEditorState& state) {
     for (int id : checks) {
         bool credits = openai && id == kAccountExtraUsage;
         int right = credits ? innerRight - creditsWidth - sc(12) : innerRight;
-        int row = copilot ? 0 : id == kAccountFiveHour ? 0 : id == kAccountWeekly ? 1 :
+        int row = singleArc ? 0 : id == kAccountFiveHour ? 0 : id == kAccountWeekly ? 1 :
                   id == kAccountOther || id == kAccountFableWeeklyArc ? 2 :
                   id == kAccountOtherWeekly || providerIndex == 0 ? 3 : 2;
         SetWindowPos(GetDlgItem(hWnd, id), nullptr, innerLeft - sc(2),
@@ -82641,12 +82813,12 @@ static void UpdateAccountEditorProvider(HWND hWnd) {
     bool openai = providerIndex == 1;
     bool antigravity = providerIndex == 2;
     bool copilot = providerIndex == 3;
+    bool grok = providerIndex == 4;
     auto* state = reinterpret_cast<AccountEditorState*>(GetWindowLongPtrW(hWnd, GWLP_USERDATA));
-    // Only the chosen provider's controls: Antigravity has no third arc or CLI session, and Copilot
-    // only has its credits arc and the GitHub login.
-    ShowWindow(GetDlgItem(hWnd, kAccountFiveHour), copilot ? SW_HIDE : SW_SHOW);
+    // Only the chosen provider's controls. Grok is one weekly ring and no sign-in card.
+    ShowWindow(GetDlgItem(hWnd, kAccountFiveHour), (copilot || grok) ? SW_HIDE : SW_SHOW);
     ShowWindow(GetDlgItem(hWnd, kAccountWeekly), copilot ? SW_HIDE : SW_SHOW);
-    ShowWindow(GetDlgItem(hWnd, kAccountExtraUsage), antigravity ? SW_HIDE : SW_SHOW);
+    ShowWindow(GetDlgItem(hWnd, kAccountExtraUsage), (antigravity || grok) ? SW_HIDE : SW_SHOW);
     ShowWindow(GetDlgItem(hWnd, kAccountOther), antigravity ? SW_SHOW : SW_HIDE);
     ShowWindow(GetDlgItem(hWnd, kAccountOtherWeekly), antigravity ? SW_SHOW : SW_HIDE);
     ShowWindow(GetDlgItem(hWnd, kAccountFableWeeklyArc), anthropic ? SW_SHOW : SW_HIDE);
@@ -82661,7 +82833,7 @@ static void UpdateAccountEditorProvider(HWND hWnd) {
     ShowWindow(GetDlgItem(hWnd, kAccountOpenAiExtraLimits), openai ? SW_SHOW : SW_HIDE);
     ShowWindow(GetDlgItem(hWnd, kAccountOtherModelsUsage), antigravity ? SW_SHOW : SW_HIDE);
     ShowWindow(GetDlgItem(hWnd, kAccountAdditionalBuckets), antigravity ? SW_SHOW : SW_HIDE);
-    ShowWindow(GetDlgItem(hWnd, kAccountAdditionalMetersHeading), copilot ? SW_HIDE : SW_SHOW);
+    ShowWindow(GetDlgItem(hWnd, kAccountAdditionalMetersHeading), (copilot || grok) ? SW_HIDE : SW_SHOW);
     SetWindowTextW(GetDlgItem(hWnd, kAccountFiveHour),
                    antigravity ? Tr(Str::EditorShowGeminiArc) : Tr(Str::EditorShow5HourSessionArc));
     SetWindowTextW(GetDlgItem(hWnd, kAccountWeekly),
@@ -82680,9 +82852,25 @@ static void UpdateAccountEditorProvider(HWND hWnd) {
             SendMessageW(extraUsage, BM_SETCHECK, state->extraCheckBeforeCopilot, 0);
         }
     }
+    HWND weekly = GetDlgItem(hWnd, kAccountWeekly);
+    if (state && grok != (state->shownProvider == 4)) {
+        if (grok) {
+            if (state->shownProvider >= 0) {
+                state->weeklyCheckBeforeGrok =
+                    (int)SendMessageW(weekly, BM_GETCHECK, 0, 0);
+            }
+            SendMessageW(weekly, BM_SETCHECK, BST_CHECKED, 0);
+        } else if (state->weeklyCheckBeforeGrok >= 0) {
+            SendMessageW(weekly, BM_SETCHECK, state->weeklyCheckBeforeGrok, 0);
+        }
+    }
     if (state) state->shownProvider = providerIndex;
     EnableWindow(extraUsage, anthropic || openai);
     UpdateEditorArcLimit(hWnd);
+    if (grok) {
+        EnableWindow(weekly, FALSE);
+        InvalidateRect(weekly, nullptr, TRUE);
+    }
     SetWindowTextW(extraUsage, openai ? Tr(Str::EditorShowCreditsArcMax) :
                                copilot ? Tr(Str::EditorShowMonthlyCreditsArc) :
                                          Tr(Str::EditorShowMonthlyExtraUsageArc));
@@ -82733,7 +82921,8 @@ static const std::vector<uint32_t>* EditorLogoPixels(HWND hWnd, AccountEditorSta
     if (index < 0 || index >= (int)state.logoPixels.size()) return nullptr;
     std::vector<uint32_t>& pixels = state.logoPixels[index];
     if (pixels.empty()) {
-        PCWSTR providers[] = {L"anthropic", L"openai", L"antigravity", L"copilot"};
+        PCWSTR providers[] = {L"anthropic", L"openai", L"antigravity", L"copilot", L"grok"};
+        if (index >= (int)(sizeof(providers) / sizeof(providers[0]))) return nullptr;
         std::wstring svg = L"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">"
                            L"<path fill=\"#FFFFFF\" d=\"";
         svg += ProviderLogoPathData(providers[index]);
@@ -82975,10 +83164,12 @@ static LRESULT CALLBACK AccountEditorWndProc(HWND hWnd, UINT message,
                                              GetModuleHandleW(nullptr), nullptr);
             InstallFluentCombo(provider, &state->theme);
             AddComboItems(provider, {ProviderDisplayName(L"anthropic"), ProviderDisplayName(L"openai"),
-                                     ProviderDisplayName(L"antigravity"), ProviderDisplayName(L"copilot")});
+                                     ProviderDisplayName(L"antigravity"), ProviderDisplayName(L"copilot"),
+                                     ProviderDisplayName(L"grok")});
             int providerIndex = state->account.provider == L"openai" ? 1 :
                                 state->account.provider == L"antigravity" ? 2 :
-                                state->account.provider == L"copilot" ? 3 : 0;
+                                state->account.provider == L"copilot" ? 3 :
+                                state->account.provider == L"grok" ? 4 : 0;
             SendMessageW(provider, CB_SETCURSEL, providerIndex, 0);
 
             HWND labelLabel = CreateWindowExW(0, L"STATIC", Tr(Str::CommonLabel), WS_CHILD | WS_VISIBLE | SS_OWNERDRAW,
@@ -83400,9 +83591,10 @@ static LRESULT CALLBACK AccountEditorWndProc(HWND hWnd, UINT message,
                 UpdateAccountEditorProvider(hWnd);
                 if (state->adding && !state->labelCustomized) {
                     // A new account's label follows the provider until it is edited.
-                    static constexpr PCWSTR providers[] = {L"anthropic", L"openai", L"antigravity", L"copilot"};
+                    static constexpr PCWSTR providers[] = {L"anthropic", L"openai", L"antigravity",
+                                                           L"copilot", L"grok"};
                     int selected = (int)SendDlgItemMessageW(hWnd, kAccountProvider, CB_GETCURSEL, 0, 0);
-                    if (selected >= 0 && selected < 4) {
+                    if (selected >= 0 && selected < (int)(sizeof(providers) / sizeof(providers[0]))) {
                         std::wstring label;
                         {
                             std::lock_guard<std::mutex> lk(g_settingsMutex);
@@ -83436,15 +83628,18 @@ static LRESULT CALLBACK AccountEditorWndProc(HWND hWnd, UINT message,
                                                               CB_GETCURSEL, 0, 0);
                 candidate.provider = providerIndex == 1 ? L"openai" :
                                      providerIndex == 2 ? L"antigravity" :
-                                     providerIndex == 3 ? L"copilot" : L"anthropic";
+                                     providerIndex == 3 ? L"copilot" :
+                                     providerIndex == 4 ? L"grok" : L"anthropic";
                 int loginIndex = (int)SendDlgItemMessageW(hWnd, kAccountCopilotLogin, CB_GETCURSEL, 0, 0) - 1;
                 candidate.copilotLogin = providerIndex == 3 && loginIndex >= 0 &&
                     loginIndex < (int)state->copilotLogins.size() ? state->copilotLogins[loginIndex] : L"";
                 candidate.label = std::move(label);
                 candidate.showBars[kFiveHourBar] =
-                    providerIndex != 3 && IsDlgButtonChecked(hWnd, kAccountFiveHour) == BST_CHECKED;
+                    providerIndex != 3 && providerIndex != 4 &&
+                    IsDlgButtonChecked(hWnd, kAccountFiveHour) == BST_CHECKED;
                 candidate.showBars[kWeeklyBar] =
-                    providerIndex != 3 && IsDlgButtonChecked(hWnd, kAccountWeekly) == BST_CHECKED;
+                    providerIndex == 4 || (providerIndex != 3 &&
+                    IsDlgButtonChecked(hWnd, kAccountWeekly) == BST_CHECKED);
                 candidate.showBars[kOtherBar] =
                     providerIndex == 2 && IsDlgButtonChecked(hWnd, kAccountOther) == BST_CHECKED;
                 candidate.showBars[kOtherWeeklyBar] =
@@ -83454,6 +83649,7 @@ static LRESULT CALLBACK AccountEditorWndProc(HWND hWnd, UINT message,
                 candidate.showBars[kFableWeeklyBar] =
                     candidate.provider == L"anthropic";
                 candidate.showFableWeekly =
+                    providerIndex != 4 &&
                     IsDlgButtonChecked(hWnd, kAccountFableWeekly) == BST_CHECKED;
                 candidate.showFableWeeklyArc =
                     providerIndex == 0 && candidate.showFableWeekly &&
@@ -83468,13 +83664,15 @@ static LRESULT CALLBACK AccountEditorWndProc(HWND hWnd, UINT message,
                     IsDlgButtonChecked(hWnd, kAccountAdditionalBuckets) == BST_CHECKED;
                 bool openai = candidate.provider == L"openai";
                 candidate.showBars[kExtraUsageBar] =
-                    providerIndex == 3 || ((candidate.provider == L"anthropic" || openai) &&
+                    providerIndex == 3 || ((providerIndex != 4 &&
+                    (candidate.provider == L"anthropic" || openai)) &&
                     IsDlgButtonChecked(hWnd, kAccountExtraUsage) == BST_CHECKED);
                 candidate.creditsMax =
                     openai ? (int)GetDlgItemInt(hWnd, kAccountCreditsMax, nullptr, FALSE) : 0;
                 candidate.useCliLogin =
-                    (candidate.provider == L"anthropic" || openai) &&
-                    IsDlgButtonChecked(hWnd, kAccountCliLogin) == BST_CHECKED;
+                    providerIndex == 4 ||
+                    ((candidate.provider == L"anthropic" || openai) &&
+                    IsDlgButtonChecked(hWnd, kAccountCliLogin) == BST_CHECKED);
                 candidate.allowCliRenewal =
                     candidate.provider == L"anthropic" && candidate.useCliLogin &&
                     IsDlgButtonChecked(hWnd, kAccountCliRenewal) == BST_CHECKED;
@@ -83741,7 +83939,8 @@ static bool ShowAccountEditor(HWND owner, AccountConfig* account, bool adding) {
     RECT frame{0, 0, ScaleForDpi(g_uiLanguage.load(std::memory_order_relaxed) == UiLanguage::English ? kEditorClientWidth : 540, dpi),
                AccountEditorClientHeight(dpi, account->provider == L"openai" ? 1 :
                                               account->provider == L"antigravity" ? 2 :
-                                              account->provider == L"copilot" ? 3 : 0)};
+                                              account->provider == L"copilot" ? 3 :
+                                              account->provider == L"grok" ? 4 : 0)};
     using AdjustWindowRectExForDpi_t = BOOL(WINAPI*)(LPRECT, DWORD, BOOL, DWORD, UINT);
     auto adjustWindowRectExForDpi = reinterpret_cast<AdjustWindowRectExForDpi_t>(
         GetProcAddress(GetModuleHandleW(L"user32.dll"), "AdjustWindowRectExForDpi"));
@@ -84027,7 +84226,8 @@ static void RemoveAccountFromSettingsWindow(S& state) {
     }
     bool deleteToken = false;
     bool hasOwnedToken = HasStoredTokenValue(AccountIdentityHash(account));
-    if ((account.provider == L"antigravity" || account.provider == L"copilot") && !hasOwnedToken) {
+    if ((account.provider == L"antigravity" || account.provider == L"copilot" ||
+         account.provider == L"grok") && !hasOwnedToken) {
         int result = SettingsMessageBoxW(state.hWnd, Tr(Str::SettingsRemoveAccountBody),
                                  Tr(Str::SettingsRemoveThisAccount),
                                  MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION, nullptr,
@@ -84081,7 +84281,7 @@ static void RemoveAccountFromSettingsWindow(S& state) {
     }
     QueueGoogleRevocation(std::move(revocation));
     if ((account.provider == L"anthropic" || account.provider == L"openai" ||
-         account.provider == L"copilot") &&
+         account.provider == L"copilot" || account.provider == L"grok") &&
         std::find(settings.detectedProviders.begin(), settings.detectedProviders.end(), account.provider) ==
             settings.detectedProviders.end()) {
         settings.detectedProviders.push_back(account.provider);

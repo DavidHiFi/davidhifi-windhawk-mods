@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-controls",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "DarkModeExcludeList[0].target": "",
         "DeleteBoxSection.Enabled": 1,

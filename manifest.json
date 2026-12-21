@@ -1,12 +1,12 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-21T12:24:12+08:00",
+  "generatedAt": "2026-12-21T13:38:36+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
-    "mods": 50,
-    "enabled": 48,
-    "local": 44
+    "mods": 51,
+    "enabled": 51,
+    "local": 45
   },
   "mods": [
     {
@@ -191,7 +191,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-controls/seamless-controls.wh.cpp",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "local@seamless-crash-watch",
@@ -349,7 +349,7 @@
       "name": "Seamless Taskbar",
       "author": "DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs, Fernweh2026",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.5.88",
+      "version": "0.5.89",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
@@ -500,7 +500,7 @@
       "name": "Windhawk Enhanced Styler",
       "author": "DavidHiFi, Ingan121",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.3.7",
+      "version": "2.3.8",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
@@ -555,7 +555,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/acrylic-color-glows-plus/acrylic-color-glows-plus.wh.cpp",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "local@seamless-input",
@@ -627,6 +627,18 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-menu-uninstaller/seamless-menu-uninstaller.wh.cpp",
+      "enabled": true
+    },
+    {
+      "id": "local@keystone",
+      "name": "Keystone",
+      "author": "DavidHiFi, DanIsOnGit, Mark Jansen, ItsProfessional, aubymori",
+      "github": "https://github.com/DavidHiFi",
+      "version": "1.0.0",
+      "license": "GPL-3.0",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/keystone/keystone.wh.cpp",
       "enabled": true
     }
   ]

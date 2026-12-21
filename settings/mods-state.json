@@ -310,7 +310,7 @@
   "local@seamless-window-manager": {
     "disabled": false,
     "include": "*|windhawk.exe",
-    "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
+    "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe|mmc.exe",
     "architecture": "",
     "version": "3.3.18"
   },
@@ -354,7 +354,7 @@
     "include": "windhawk-ui.exe|windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.3.7"
+    "version": "2.3.8"
   },
   "local@zoomit": {
     "disabled": false,
@@ -802,7 +802,7 @@
     "include": "explorer.exe|windhawk-mod-elevated.exe|ShellHost.exe|ShellExperienceHost.exe|SystemSettings.exe|RuntimeBroker.exe|DSX.exe|SndVol.exe|StartMenuExperienceHost.exe|SearchHost.exe|SearchApp.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.5.88"
+    "version": "0.5.89"
   },
   "local@seamless-wobbly-windows": {
     "disabled": false,
@@ -819,7 +819,7 @@
     "version": "0.1.22"
   },
   "local@seamless-controls": {
-    "disabled": true,
+    "disabled": false,
     "include": "*|windhawk.exe|winlogon.exe|logonui.exe",
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "x86-64",
@@ -932,7 +932,7 @@
   },
   "local@seamless-apps": {
     "disabled": false,
-    "include": "Ableton Live 12 Suite.exe|ShellExperienceHost.exe|brave.exe|chrome.exe|chromium.exe|firefox.exe|msedge.exe|msedgewebview*.exe|opera.exe|notepad++.exe|comet.exe|Maxthon.exe|whale.exe|aloha.exe|thorium.exe|onedrive.exe|XboxGameBarWidgets.exe|mmc.exe|cmd.exe|NanaZip.Modern.FileManager.exe|NanaZip.Universal.Windows.exe|NanaZip.Windows.exe|NVCleanstall.exe|nvcplui.exe|qbittorrent.exe|UniGetUI.exe",
+    "include": "Ableton Live 12 Suite.exe|ShellExperienceHost.exe|brave.exe|chrome.exe|chromium.exe|firefox.exe|msedge.exe|msedgewebview*.exe|opera.exe|notepad++.exe|comet.exe|Maxthon.exe|whale.exe|aloha.exe|thorium.exe|onedrive.exe|XboxGameBarWidgets.exe|cmd.exe|NanaZip.Modern.FileManager.exe|NanaZip.Universal.Windows.exe|NanaZip.Windows.exe|NVCleanstall.exe|nvcplui.exe|qbittorrent.exe|UniGetUI.exe",
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "x86-64",
     "version": "1.1.15"
@@ -966,7 +966,7 @@
     "version": "1.0.3"
   },
   "local@acrylic-color-glows-plus": {
-    "disabled": true,
+    "disabled": false,
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
@@ -1005,6 +1005,13 @@
     "include": "explorer.exe",
     "exclude": "",
     "architecture": "x86-64",
+    "version": "1.0.0"
+  },
+  "local@keystone": {
+    "disabled": false,
+    "include": "regedit.exe",
+    "exclude": "",
+    "architecture": "",
     "version": "1.0.0"
   }
 }

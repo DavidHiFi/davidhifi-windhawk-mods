@@ -2,10 +2,10 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.3.7
+// @version         2.3.8
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
-// @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
+// @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
 // @license         MIT
 // @include         windhawk-ui.exe
@@ -20,7 +20,11 @@
 
 Choose Windhawk's colors, gradients, font, transparency and background blur.
 
-![Windhawk Enhanced Styler preview](https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/media/previews/windhawk-enhanced-styler.png)
+![Windhawk Enhanced Styler preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/windhawk-enhanced-styler.png)
+
+## What's new in 2.3.8
+
+- Removed the Extra tab; use Windhawk's built-in Show external mods setting in Explore instead.
 
 ## What's new in 2.3.7
 
@@ -185,7 +189,6 @@ Choose Windhawk's colors, gradients, font, transparency and background blur.
 - **Tray pop-ups.** The Mod tasks in progress and Loaded mods windows from the taskbar icon use the same colors as the rest of the theme.
 - **Text and font.** Use an installed font and a text color. Icons keep their own font and stay centered in their buttons.
 - **Title bar.** Match the background or choose a solid color. Right-click the title bar, click the app icon or press Alt+Space for the Windows window menu. The app icon keeps its normal size, and Windows handles dragging and window buttons.
-- **Extra tab.** One page for all DavidHiFi mods and apps, next to Explore in the top bar. See below.
 - **Removal.** Disable the mod to reopen the interface with Windhawk's appearance. The mod changes no application files.
 
 ## How to use
@@ -195,18 +198,6 @@ This edition requires Windows 11 and the 64-bit Windhawk 2.0 Tauri interface. It
 Open the mod's Settings tab, choose your appearance and save. Saving settings or switching this mod on or off briefly closes and reopens the Windhawk interface.
 
 Colors use `#RRGGBB`. Opacity runs from 0 for transparent to 100 for solid. Leave an optional color or font blank to use Windhawk's choice. The title bar keeps the Windows caption font.
-
-## The Extra tab
-
-Choose **Extra** next to Explore. Search by name or pick a section. Press / to search and Escape to leave.
-
-- **Mods** shows each available mod once. See the installed version, change settings, switch it on or off, update or remove it. Downloads are checked against the published fingerprint before installation.
-- **Apps** lists standalone programs. Installers need a verified download. Installed apps can also be opened here.
-- **Themes and tools** links to the project pages for setup instructions.
-- **In development** lists planned mods. Search for a planned name to find related mods you can use today.
-- **Retired** lists older installations that no longer appear in the active feed.
-
-The list comes from GitHub. It refreshes when you open the page and it is older than the time you set, and the Refresh button checks at once. With no internet, the page shows the last list it saved. Click any other tab, or press Escape, to leave the page. Turn **Extra tab** off in settings to hide it.
 
 ## Notes
 
@@ -293,18 +284,12 @@ The original window frame work was adapted from [Titlebar For Everyone](https://
 - titleBarColor: "#403a45"
   $name: Solid title bar colour
   $description: "When the title bar has a solid colour, use a colour code such as #403A45."
-- extraTab: true
-  $name: Extra tab
-  $description: "On shows an Extra tab after Explore in the top bar, where you install, update and remove DavidHiFi mods and apps. Off hides it"
-- extraCheckHours: 6
-  $name: Extra tab check interval
-  $description: "How often the Extra tab checks GitHub for new versions, in hours: 1 to 48 (Suggested: 6). The Refresh button checks at once"
 - dialogAnimation: true
   $name: Open and close animation
-  $description: "Fade and slide menus, drop-downs, tooltips and the Extra page in and out. They stay still when Windows animations are off"
+  $description: "Fade and slide menus, drop-downs and tooltips in and out. They stay still when Windows animations are off"
 - animationSpeed: global
   $name: Animation speed
-  $description: "Choose how fast menus, tips and the Extra page open and close when animations are on."
+  $description: "Choose how fast menus and tips open and close when animations are on."
   $options:
   - global: Follow the global speed
   - veryQuick: Very quick
@@ -472,8 +457,6 @@ struct Settings {
     std::uint32_t gradientStart = 0x89b4fa;
     std::uint32_t gradientEnd = 0xcba6f7;
     bool mochaIcons = false;
-    bool extraTab = true;
-    int extraCheckHours = 6;
     int dialogOpenMs = 160;               // 0 = still
     int dialogCloseMs = 120;
 };
@@ -656,8 +639,6 @@ static void ReadSettings(Settings* s) {
     if (!HexColorToRgb(gradEnd, &s->gradientEnd)) s->gradientEnd = 0xcba6f7;
     Wh_FreeStringSetting(gradEnd);
 
-    s->extraTab = Wh_GetIntSetting(L"extraTab") != 0;
-    s->extraCheckHours = std::clamp(Wh_GetIntSetting(L"extraCheckHours"), 1, 48);
     double speed = MotionSpeedFactor();
     PCWSTR speedSetting = Wh_GetStringSetting(L"animationSpeed");
     if (speedSetting && *speedSetting && wcscmp(speedSetting, L"global") != 0) speed = MotionLevelFactor(speedSetting);
@@ -1218,7 +1199,6 @@ static std::string BuildCss(const Settings& s) {
         // one adjustable radius. Off (or 0) leaves Windhawk's stock corners.
         std::string r = std::to_string(s.cornerRadius) + "px";
         css += std::string(kSurfaces) + ",.ant-alert{border-radius:" + r + " !important;}";
-        css += "#wh-extra .wx-card{border-radius:" + r + " !important;}";
         css += ".ant-btn,.ant-input,.ant-input-affix-wrapper,.ant-select-selector,.ant-select:not(.ant-select-dropdown),.ant-input-number,.ant-picker,.ant-segmented{border-radius:" + r + " !important;}";
         // The spinner handles become a small inset pill inside the rounded
         // input, so their square box no longer pokes past its corners.
@@ -1489,8 +1469,8 @@ static std::string BuildCss(const Settings& s) {
 :root [class*="SaveSettingsCard"] .ant-segmented:hover{border-color:transparent !important;background:linear-gradient(#11111b,#11111b) padding-box,linear-gradient(125deg,#89b4fa,#cba6f7) border-box !important;}
 :root [class*="CreateNewModButton__ButtonContainer"]:has([data-testid="create-new-mod"]){display:block !important;position:fixed !important;left:var(--wh-create-x,-999px) !important;top:var(--wh-create-y,-999px) !important;width:var(--wh-create-w,1px) !important;height:var(--wh-create-h,1px) !important;margin:0 !important;padding:0 !important;opacity:0 !important;pointer-events:none !important;z-index:-1 !important;}
 :root [class*="CreateNewModButton__ButtonContainer"] [data-testid="create-new-mod"]{width:100% !important;height:100% !important;min-width:0 !important;padding:0 !important;margin:0 !important;}
-:root :is(#wh-header-create,#wh-header-extra){height:32px !important;position:relative !important;inset:auto !important;margin:0 !important;padding:4px 12px !important;white-space:nowrap;}
-:root :is(#wh-header-create,#wh-header-extra) svg{width:14px;height:14px;margin-right:0 !important;}
+:root #wh-header-create{height:32px !important;position:relative !important;inset:auto !important;margin:0 !important;padding:4px 12px !important;white-space:nowrap;}
+:root #wh-header-create svg{width:14px;height:14px;margin-right:0 !important;}
 /* 2.1.5: mod id tag is a dark chip with a 2px edge, grey at rest, blue to mauve on hover. */
 :root [class*="CardTitleModId"]{background:#181825 !important;color:#a6adc8 !important;border:2px solid #45475a !important;border-radius:999px !important;padding:0 9px !important;line-height:20px !important;transition:border-color .15s,color .15s;}
 :root [class*="CardTitleModId"]:hover{color:#cdd6f4 !important;border-color:transparent !important;background:linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,#89b4fa,#cba6f7) border-box !important;}
@@ -1613,9 +1593,9 @@ body:has(.ant-popconfirm:not(.ant-popover-hidden))>#root{filter:blur(14px) satur
 :root .ant-segmented:not([class*="SaveSettingsCard"] *) .ant-segmented-item-label{min-height:32px !important;line-height:32px !important;padding:0 16px !important;}
 /* 2.1.10: the open Advanced settings box is one glass card: its body takes the header's Mocha glass instead of antd's flat near-black, with one quiet line under the header. The header Create button matches the other docks: same padding, 18px icon, short label. */
 :root .ant-collapse>.ant-collapse-item>.ant-collapse-panel{background:rgba(24,24,37,0.400) !important;border:0 !important;border-top:1px solid rgba(69,71,90,0.700) !important;border-radius:0 !important;}
-:root :is(#wh-header-create,#wh-header-extra){padding:0 15px !important;}
-:root :is(#wh-header-create,#wh-header-extra) svg{width:18px !important;height:18px !important;}
-:root :is(#wh-header-create,#wh-header-extra) .ant-btn-icon{display:inline-flex;width:18px;height:18px;align-items:center;justify-content:center;}
+:root #wh-header-create{padding:0 15px !important;}
+:root #wh-header-create svg{width:18px !important;height:18px !important;}
+:root #wh-header-create .ant-btn-icon{display:inline-flex;width:18px;height:18px;align-items:center;justify-content:center;}
 /* 2.2.10: list items (per-program lists and the like). Both arrows are the same round dark bubble, chevron 10px in a 16px inside so it sits on whole pixels.
    The drag handle is a matching dark pill, and the item chip matches the "5 settings" chip. Grey 2px edge at rest, blue to mauve on hover. */
 :root [data-testid="mod-setting-collapse"] svg,:root [data-testid="mod-setting-array-item-collapse"] svg{width:10px !important;height:10px !important;display:block !important;margin:0 !important;flex:none !important;}
@@ -1635,73 +1615,7 @@ body:has(.ant-popconfirm:not(.ant-popover-hidden))>#root{filter:blur(14px) satur
 :root :is(.ant-select-dropdown,.ant-picker-dropdown,.ant-dropdown-menu){background-color:#181825 !important;backdrop-filter:none !important;}
 /* 2.2.12: header nav buttons rest on Mocha base instead of mantle, so they stop reading
    as black chips against the glass page (owner, 2026-11-20: like base, about rgb 30,30,46). */
-:root :is([data-testid="nav-home"],[data-testid="nav-explore"],[data-testid="nav-settings"],[data-testid="nav-about"],#wh-header-create,#wh-header-extra):not(.ant-btn-primary){--whb-f:#1e1e2e !important;}
-/* 2.3.0: the Extra tab page. It covers the content area under the top bar as a full page,
-   not a dialog, so it is solid Mocha base with mantle cards (nothing behind it to frost).
-   Cards: grey 2px edge at rest, blue to mauve on hover. Fade plus an 8px rise, timed by the
-   animation settings; still when the system asks for reduced motion. */
-#wh-extra{position:fixed;left:0;right:0;bottom:0;top:var(--wh-x-top,64px);z-index:900;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
- background:#1e1e2e;color:#cdd6f4;padding:20px 24px 32px;visibility:hidden;pointer-events:none;opacity:0;transform:translateY(8px);
- transition:opacity var(--wx-out,120ms) ease-in,transform var(--wx-out,120ms) ease-in,visibility 0s linear var(--wx-out,120ms);}
-#wh-extra.on{visibility:visible;pointer-events:auto;opacity:1;transform:none;transition:opacity var(--wx-in,160ms) ease-out,transform var(--wx-in,160ms) ease-out,visibility 0s;}
-#wh-extra *{box-sizing:border-box;}
-#wh-extra .wx-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px 16px;margin:0 0 16px;}
-#wh-extra h2{margin:0;font-size:22px;font-weight:700;line-height:1.25;background:linear-gradient(125deg,#89b4fa,#cba6f7);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
-#wh-extra .wx-when{margin:4px 0 0;font-size:13px;color:#a6adc8;}
-#wh-extra .wx-when.bad{color:#fab387;}
-#wh-extra .wx-sections{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:14px;border-bottom:1px solid #45475a;}
-#wh-extra .wx-sections button{background:none;border:0;border-bottom:2px solid transparent;padding:5px 0 9px;color:#bac2de;font:inherit;cursor:pointer;}
-#wh-extra .wx-sections button:is(:hover,[aria-pressed=true]){color:#89b4fa;border-color:currentColor;}
-#wh-extra .wx-sections small{color:#a6adc8;}
-#wh-extra .wx-card a{align-self:flex-start;color:#89b4fa;margin-top:auto;padding-top:12px;text-decoration:underline;text-underline-offset:3px;}
-#wh-extra .wx-card a:hover{color:#cba6f7;}
-#wh-extra .wx-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 18px;}
-#wh-extra .wx-chips{display:flex;flex-wrap:wrap;gap:8px;}
-#wh-extra .wx-chip{--whb-a:#45475a;--whb-b:#45475a;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:2px solid transparent;border-radius:999px;cursor:pointer;font:inherit;font-size:13px;color:#bac2de;
- background:linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,var(--whb-a),var(--whb-b)) border-box;transition:--whb-a .2s var(--whb-ease),--whb-b .2s var(--whb-ease),color .15s;}
-#wh-extra .wx-chip:is(:hover,:focus-visible){--whb-a:#89b4fa;--whb-b:#cba6f7;color:#cdd6f4;outline:none;}
-#wh-extra .wx-chip[aria-pressed="true"]{--whb-a:#89b4fa;--whb-b:#cba6f7;color:#cdd6f4;background:linear-gradient(#27334a,#302c47) padding-box,linear-gradient(125deg,var(--whb-a),var(--whb-b)) border-box;}
-#wh-extra .wx-chip b{font-weight:600;color:#a6adc8;font-size:12px;}
-#wh-extra .wx-search{--whb-a:#45475a;--whb-b:#45475a;flex:1 1 220px;max-width:360px;margin-left:auto;height:32px;padding:0 12px;border:2px solid transparent;border-radius:8px;font:inherit;font-size:13px;color:#cdd6f4;
- background:linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,var(--whb-a),var(--whb-b)) border-box;outline:none;transition:--whb-a .2s var(--whb-ease),--whb-b .2s var(--whb-ease);}
-#wh-extra .wx-search:is(:hover,:focus){--whb-a:#89b4fa;--whb-b:#cba6f7;}
-#wh-extra .wx-search::placeholder{color:#7f849c;}
-#wh-extra .wx-sec{margin:0 0 26px;}
-#wh-extra .wx-sec h3{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:15px;font-weight:700;color:#cdd6f4;}
-#wh-extra .wx-sec h3 small{font-size:12px;font-weight:500;color:#a6adc8;}
-#wh-extra .wx-sec>p{margin:-4px 0 10px;font-size:13px;color:#a6adc8;}
-#wh-extra .wx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:12px;align-items:stretch;}
-#wh-extra .wx-card{display:flex;flex-direction:column;--whb-a:#45475a;--whb-b:#45475a;--wx-acc:#89b4fa;position:relative;min-width:0;padding:14px 16px;border:2px solid transparent;border-radius:8px;color:#cdd6f4;
- background:linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,var(--whb-a),var(--whb-b)) border-box;transition:--whb-a .2s var(--whb-ease),--whb-b .2s var(--whb-ease);}
-#wh-extra .wx-card:is(:hover,:focus-within){--whb-a:#89b4fa;--whb-b:#cba6f7;}
-#wh-extra .wx-top{display:flex;align-items:center;gap:12px;min-width:0;}
-#wh-extra .wx-glyph{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;font-family:'Segoe Fluent Icons','Segoe MDL2 Assets',sans-serif;font-size:20px;line-height:1;
- color:var(--wx-acc);background:color-mix(in srgb,var(--wx-acc) 16%,#1e1e2e);border:2px solid color-mix(in srgb,var(--wx-acc) 38%,#313244);}
-#wh-extra .wx-glyph.txt{font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.02em;}
-#wh-extra .wx-tt{flex:1 1 auto;min-width:0;}
-#wh-extra .wx-name{font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;}
-#wh-extra .wx-ver{margin-top:2px;font-size:12px;color:#a6adc8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-#wh-extra .wx-pills{flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
-#wh-extra .wx-pill{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid currentColor;background:#1e1e2e;}
-#wh-extra .wx-p-on{color:#a6e3a1;}#wh-extra .wx-p-off{color:#a6adc8;}#wh-extra .wx-p-upd{color:#fab387;}#wh-extra .wx-p-new{color:#89b4fa;}
-#wh-extra .wx-p-soon{color:#cba6f7;}#wh-extra .wx-p-self{color:#94e2d5;}#wh-extra .wx-p-old{color:#f38ba8;}
-#wh-extra .wx-desc{margin:10px 0 0;font-size:13px;line-height:1.5;color:#bac2de;overflow-wrap:anywhere;}
-#wh-extra .wx-acts{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;margin-top:auto;}
-#wh-extra .wx-acts:empty{display:none;}
-#wh-extra .wx-acts .ant-btn{min-width:84px;white-space:nowrap;}
-#wh-extra .wx-acts .wx-danger:not(:disabled){color:#f38ba8 !important;}
-#wh-extra .wx-acts .wx-danger:not(:disabled):hover{--whb-a:#f38ba8 !important;--whb-b:#eba0ac !important;}
-#wh-extra .wx-ask{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:13px;color:#cdd6f4;}
-#wh-extra .wx-msg{margin-top:8px;font-size:12px;line-height:1.45;color:#a6adc8;}
-#wh-extra .wx-msg:empty{display:none;}
-#wh-extra .wx-msg.bad{color:#f38ba8;}#wh-extra .wx-msg.good{color:#a6e3a1;}
-#wh-extra .wx-note{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:14px 16px;border-radius:8px;background:#181825;border:2px solid #45475a;font-size:13px;line-height:1.5;color:#bac2de;margin:0 0 18px;}
-#wh-extra .wx-note.bad{border-color:#f38ba8;}
-#wh-extra .wx-empty{padding:18px 4px;font-size:13px;color:#a6adc8;}
-#wh-extra .wx-skel{height:132px;border-radius:8px;border:2px solid #313244;background:linear-gradient(100deg,#181825 30%,#232436 50%,#181825 70%) 0 0/300% 100%;animation:wx-shim 1.4s linear infinite;}
-@keyframes wx-shim{from{background-position:100% 0}to{background-position:0 0}}
-@media (max-width:560px){#wh-extra{padding:16px 16px 28px;}#wh-extra .wx-search{max-width:none;margin-left:0;flex-basis:100%;}}
-@media (prefers-reduced-motion:reduce){#wh-extra,#wh-extra *{transition:none !important;animation:none !important;}#wh-extra{transform:none;}}
+:root :is([data-testid="nav-home"],[data-testid="nav-explore"],[data-testid="nav-settings"],[data-testid="nav-about"],#wh-header-create):not(.ant-btn-primary){--whb-f:#1e1e2e !important;}
 )WHB";
     return css;
 }
@@ -1853,343 +1767,6 @@ window.addEventListener('blur',close);window.addEventListener('resize',close);do
  }
 })();
 )WHH";
-    if (s.extraTab) {
-        js += "window.whXIn=" + std::to_string(s.dialogOpenMs) + ";window.whXOut=" + std::to_string(s.dialogCloseMs) + ";";
-        // 2.3.0: the Extra tab after Explore. A full page over the content area that
-        // installs, updates, turns on or off and removes DavidHiFi mods (and apps).
-        js += R"WHX((()=>{
-if(window.whXBuild===237)return;window.whXBuild=237;
-const SELF='local@windhawk-enhanced-styler';
-const ICON='<svg viewBox="64 64 896 896" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false"><path d="M464 144H160c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V160c0-8.8-7.2-16-16-16zm-52 268H212V212h200v200zm452-268H560c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V160c0-8.8-7.2-16-16-16zm-52 268H612V212h200v200zM464 544H160c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V560c0-8.8-7.2-16-16-16zm-52 268H212V612h200v200zm452-268H560c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V560c0-8.8-7.2-16-16-16zm-52 268H612V612h200v200z"/></svg>';
-const CAT={Taskbar:'#89b4fa',Explorer:'#74c7ec',Icons:'#fab387',Windows:'#b4befe',Look:'#cba6f7',Apps:'#a6e3a1',Input:'#94e2d5',Wallpaper:'#f5c2e7',Tools:'#f9e2af',Gaming:'#f38ba8',Programs:'#89dceb'};
-const MOCHA={rosewater:'#f5e0dc',flamingo:'#f2cdcd',pink:'#f5c2e7',mauve:'#cba6f7',red:'#f38ba8',maroon:'#eba0ac',peach:'#fab387',yellow:'#f9e2af',green:'#a6e3a1',teal:'#94e2d5',sky:'#89dceb',sapphire:'#74c7ec',blue:'#89b4fa',lavender:'#b4befe'};
-const S={open:false,data:null,stamp:'',mods:{},apps:[],dirs:[],busy:false,job:null,refreshing:false,refreshResult:-1,hours:6,reached:true,
- filter:'all',section:'all',q:'',confirm:'',msgs:{},askedRefresh:false,wasBusy:false,wasRefreshing:false,polling:0};
-let page=null,btn=null,opener=null,swapped=[],ownInactive='',ownActive='';
-const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm=t=>String(t||'').toLowerCase().replace(/^local@/,'').replace(/[^a-z0-9]/g,'');
-const okField=t=>/^[A-Za-z0-9 @._{}+\-]*$/.test(t)&&t.length<200;
-const cmp=(a,b)=>{const x=String(a||'').replace(/^v/i,'').split(/[.+-]/),y=String(b||'').replace(/^v/i,'').split(/[.+-]/);
- for(let i=0;i<Math.max(x.length,y.length);i++){const p=parseInt(x[i]||'0',10)||0,q=parseInt(y[i]||'0',10)||0;if(p!==q)return p>q?1:-1;}return 0;};
-const clock=sec=>{const d=new Date(sec*1000);let h=d.getHours();const m=String(d.getMinutes()).padStart(2,'0'),ap=h>=12?'pm':'am';h=h%12||12;return h+':'+m+' '+ap;};
-const day=sec=>{const d=new Date(sec*1000);return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];};
-const accent=(a,cat)=>{if(typeof a==='string'){const v=a.trim();if(/^#[0-9a-f]{3,8}$/i.test(v))return v;if(MOCHA[v.toLowerCase()])return MOCHA[v.toLowerCase()];}return CAT[cat]||'#89b4fa';};
-const glyph=(g,name)=>{if(typeof g==='string'&&g){const v=g.trim();if(/^(u\+|0x)?[0-9a-f]{4,5}$/i.test(v)){const n=parseInt(v.replace(/^(u\+|0x)/i,''),16);if(n>=0xE000&&n<=0xF8FF)return{t:String.fromCodePoint(n),icon:1};}
- if([...v].length<=2&&!/^[0-9a-f]+$/i.test(v))return{t:v,icon:0};}
- const w=String(name||'?').replace(/^local@/,'').split(/[\s_-]+/).filter(x=>x&&!/^(seamless|plus|for|the|and|of|mod|windows)$/i.test(x));
- return{t:((w[0]||'?')[0]+((w[1]||'')[0]||'')).toUpperCase(),icon:0};};
-const nice=id=>String(id).replace(/^local@/,'').split('-').map(x=>x?x[0].toUpperCase()+x.slice(1):x).join(' ');
-const btnClass=(primary,extra)=>{const h=[...(document.querySelector('.ant-btn')?.classList||[])].find(c=>c.startsWith('css-'))||'';
- return 'ant-btn '+h+' ant-btn-sm'+(primary?' ant-btn-primary ant-btn-color-primary ant-btn-variant-solid':' ant-btn-default ant-btn-color-default ant-btn-variant-outlined')+(extra?' '+extra:'');};
-const B=(label,a,attrs,primary,extra,dis)=>'<button type="button" class="'+btnClass(primary,extra)+'" data-a="'+a+'"'+attrs+(dis?' disabled':'')+'><span>'+esc(label)+'</span></button>';
-// ---- talking to the mod ----
-const waiters=new Map();let seq=0;
-window.whExtraReply=r=>{if(!r)return;const w=waiters.get(r.rid);if(w){waiters.delete(r.rid);w(r);}take(r);};
-const ask=(op,act,id,root,key)=>new Promise(f=>{
- if(typeof window.whExtra!=='function'){f(null);return;}
- const parts=['x'+(++seq)+Date.now().toString(36),op,act||'',id||'',root||'',key||'',S.stamp||''];
- if(!parts.every(okField)){f(null);return;}
- const rid=parts[0];const t=setTimeout(()=>{waiters.delete(rid);S.reached=false;f(null);render();},8000);
- waiters.set(rid,r=>{clearTimeout(t);S.reached=true;f(r);});
- try{window.whExtra(parts.join('|'));}catch(e){clearTimeout(t);waiters.delete(rid);f(null);}});
-const VERB={install:['Installing\u2026','Installed.'],update:['Updating\u2026','Updated.'],enable:['Turning on\u2026','Turned on.'],disable:['Turning off\u2026','Turned off.'],remove:['Removing\u2026','Removed.']};
-const WHY=c=>c===3?'The download failed. Check your internet connection, then try again.':
- c===4?'Windows did not give permission. Try again, and choose Yes if Windows asks.':
- c===5?'The download did not match the fingerprint in the list, so nothing was changed.':
- c===6?'Another change is still running. Try again when it finishes.':
- c===7?'This is no longer in the list. Press Refresh, then try again.':
- c===8?'No installer was found in the latest release.':
- c===9?'This mod change is taking too long. Wait for Windhawk to finish.':
- c===10?'Windows is still removing an app. Wait for it to finish.':
- c===11?'The Windhawk CLI is missing. Repair Windhawk to change mods.':
- c===12?'Windows has no valid removal command for this app.':
- c===13?'The app is still listed in Windows. Refresh to check again.':
- c===14?'Windows is still installing an app. Wait for it to finish.':
- c===15?'Extra could not check the status of the last change. Check Windows before trying again.':
- c===16?'The mod change failed. Check the mod in Windhawk.':
- c===17?'The installer failed. Check Installed apps in Windows Settings.':
- c===18?'App removal failed. Check Installed apps in Windows Settings.':
- 'Extra could not finish the change. Check Windows before trying again.';
-const take=r=>{
- if(typeof r.data==='string'&&r.data){try{S.data=JSON.parse(r.data);S.stamp=String(r.stamp||'');}catch(e){}}
- if(r.mods&&typeof r.mods==='object')S.mods=r.mods;
- if(Array.isArray(r.apps))S.apps=r.apps;if(Array.isArray(r.dirs))S.dirs=r.dirs;
- if(r.hours)S.hours=r.hours;
- const job=r.job||null;
- if(S.wasBusy&&!r.busy&&job&&job.id){const v=VERB[job.act]||['',''];const code=Number.isInteger(job.result)?job.result:15;
-  S.msgs[job.id]=code===0?{t:v[1]+(job.id===SELF&&job.act==='update'?' Windhawk reloads this page in a moment.':''),c:'good'}:{t:WHY(code),c:'bad'};}
- S.busy=!!r.busy;S.job=job;S.wasBusy=S.busy;
- S.refreshResult=typeof r.refreshResult==='number'?r.refreshResult:-1;
- S.refreshing=!!r.refreshing;S.wasRefreshing=S.refreshing;
- if(S.open){render();if(S.busy||S.refreshing)poll();}};
-const poll=async()=>{if(S.polling)return;S.polling=1;
- try{while(S.open&&(S.busy||S.refreshing)){await new Promise(f=>setTimeout(f,1000));if(!S.open)break;if(!await ask('state')){S.refreshing=false;S.refreshResult=3;render();break;}}}finally{S.polling=0;}};
-const stale=()=>!S.data||!S.data.fetched||Date.now()/1000-S.data.fetched>Math.max(1,S.hours|0)*3600;
-const refresh=async()=>{const r=await ask('refresh');if(!r){S.refreshing=false;S.refreshResult=3;render();}};
-// ---- the model ----
-const isSelf=id=>id===SELF;
-const unit=(id,c,F)=>{const f=F[id]||null,i=S.mods[id]||null,name=(c&&c.name)||(f&&f.name)||nice(id),cat=(f&&f.category)||'';
- return{id,name,text:(c&&(c.tagline||c.description))||(f&&f.description)||'',acc:accent(c&&c.accent,cat),gl:glyph(c&&c.glyph,name),feed:f,inst:i,self:isSelf(id)};};
-const model=()=>{
- const d=S.data||{},cat=d.catalog&&typeof d.catalog==='object'?d.catalog:null;
- const feed=d.feed&&Array.isArray(d.feed.mods)?d.feed.mods.filter(m=>m&&typeof m.id==='string'):[];
- const F=Object.fromEntries(feed.map(f=>[f.id,f]));
- const groups=(Array.isArray(cat?.mods)?cat.mods:[]).filter(c=>c&&typeof c.id==='string');
- const byId=new Map(groups.map(c=>[c.id,c])),aliases=new Map(),ids=new Set(Object.keys(F));
- for(const c of groups){
-  if(S.mods[c.id])ids.add(c.id);
-  for(const part of [].concat(c.members||[],c.replaces||[])){
-   if(typeof part!=='string')continue;
-   const id=part.split('#')[0];
-   if(S.mods[id]&&id.startsWith('local@'))ids.add(id);
-   if(!aliases.has(id))aliases.set(id,new Set());
-   aliases.get(id).add(c.name);
-  }
- }
- const rows=[...ids].map(id=>{
-  const u=unit(id,byId.get(id),F);
-  u.aliases=[...(aliases.get(id)||[])].join(' ');
-  return u;
- }).sort((a,b)=>a.name.localeCompare(b.name));
- const planned=groups.filter(c=>!ids.has(c.id)).map(c=>({...unit(c.id,c,F),soon:true}));
- const apps=[];
- if(cat&&Array.isArray(cat.apps))cat.apps.forEach(a=>{if(!a||typeof a.id!=='string')return;
-  const e=S.apps.find(x=>norm(x.name)===norm(a.name)||norm(x.name)===norm(a.id))||null;
-  const dir=e?null:S.dirs.find(n=>norm(n)===norm(a.name)||norm(n)===norm(a.id))||null;
-  const release=String(a.status||'').toLowerCase()!=='parked'&&d.releases&&d.releases[a.id];
-  const assets=release&&Array.isArray(release.assets)?release.assets.filter(x=>x&&/^https:\/\/github\.com\/DavidHiFi\//i.test(x.url)):[];
-  const installers=assets.filter(x=>/^[A-Za-z0-9._ +-]+\.exe$/i.test(x.name));
-  const pick=installers.find(x=>a.asset&&x.name.toLowerCase()===String(a.asset).toLowerCase())||
-   installers.find(x=>/-setup\.exe$/i.test(x.name))||installers[0];
-  const rel=pick&&(/^sha256:[0-9a-f]{64}$/i.test(pick.digest)||
-   assets.some(x=>/(\.sha256(?:\.txt)?|^sha256sums(?:\.txt)?)$/i.test(x.name)))?release:null;
-  const st=String(a.status||'').toLowerCase();
-  const soon=!rel||!a.repo||st==='planned'||st==='parked'||st==='building'&&!rel;
-  if(st==='parked'&&!e&&!dir)return;
-  const project=st==='released'&&/^DavidHiFi\/[A-Za-z0-9._-]+$/.test(a.repo||'')?a.repo:'';
-  apps.push({project,id:a.id,name:a.name||nice(a.id),text:a.tagline||'',acc:accent(a.accent,'Programs'),gl:glyph(a.glyph,a.name||a.id),e,dir,rel,unavailable:st==='released'&&!rel,soon:soon&&!e&&!dir});});
- const retired=(cat&&Array.isArray(cat.retired)?cat.retired:[{id:'local@seamless-workshop',why:'The Extra tab does its job now.'}]).filter(x=>x&&typeof x.id==='string');
- const old=[];
- retired.forEach(x=>{if(S.mods[x.id]&&!ids.has(x.id))old.push({kind:'mod',id:x.id,name:(F[x.id]&&F[x.id].name)||nice(x.id),why:x.why||'',v:S.mods[x.id].v});
-  const n=norm(x.id);S.apps.forEach(e=>{if(norm(e.name)===n)old.push({kind:'app',id:x.id+'-app',name:e.name,why:x.why||'',v:e.ver,e});});});
- return{rows,apps,old,planned};};
-const state=u=>{const i=u.inst,f=u.feed;return{inst:!!i,on:!!(i&&i.on),upd:!!(i&&f&&f.version&&cmp(f.version,i.v)>0)};};
-const match=u=>{const s=state(u);const q=S.q.trim().toLowerCase();
- const fOk=S.filter==='all'||S.filter==='installed'&&s.inst||S.filter==='updates'&&s.upd||S.filter==='missing'&&!s.inst;
- const qOk=!q||(u.name+' '+u.text+' '+u.id+' '+(u.aliases||'')).toLowerCase().includes(q);return fOk&&qOk;};
-const appState=a=>{const inst=!!(a.e||a.dir);return{inst,upd:!!(a.e&&a.rel&&a.rel.version&&a.e.ver&&cmp(a.rel.version,a.e.ver)>0)};};
-const appMatch=a=>{const s=appState(a),q=S.q.trim().toLowerCase();
- const fOk=S.filter==='all'||S.filter==='installed'&&s.inst||S.filter==='updates'&&s.upd||S.filter==='missing'&&!s.inst;
- return fOk&&(!q||(a.name+' '+a.text+' '+a.id).toLowerCase().includes(q));};
-// ---- drawing ----
-const gl=g=>'<span class="wx-glyph'+(g.icon?'':' txt')+'" aria-hidden="true">'+esc(g.t)+'</span>';
-const msg=id=>{const m=S.msgs[id];return'<div class="wx-msg'+(m&&m.c?' '+m.c:'')+'" aria-live="polite">'+(m?esc(m.t):'')+'</div>';};
-const jobOn=id=>S.busy&&S.job&&S.job.id===id;
-const ask2=(id,label,yes)=>'<div class="wx-ask" role="group" aria-label="'+esc(label)+'"><span>'+esc(label)+'</span>'+B(yes,'yes',' data-id="'+esc(id)+'"',true,'wx-danger')+B('Cancel','no','',false)+'</div>';
-const modActs=u=>{const s=state(u),id=esc(u.id),at=' data-id="'+id+'"',dis=S.busy;
- if(jobOn(u.id)){const v=VERB[S.job.act]||['Working\u2026'];return'<div class="wx-acts">'+B(v[0],'none',at,true,'',true)+'</div>';}
- if(S.confirm==='mod:'+u.id)return ask2('mod:'+u.id,'Remove '+u.name+'? Its settings go too.','Remove');
- let h='';
- if(u.soon)return'';
-
- if(!s.inst){if(u.feed)h+=B('Install','install',at,true,'',dis);return'<div class="wx-acts">'+h+'</div>';}
- if(s.upd)h+=B('Update to '+u.feed.version,'update',at,true,'',dis);
- if(!u.self)h+=s.on?B('Turn off','disable',at,false,'',dis):B('Turn on','enable',at,!s.upd,'',dis);
- h+=B('Settings','settings',at,false,'',false);
- if(!u.self)h+=B('Remove','remove',at,false,'wx-danger',dis);
- return'<div class="wx-acts">'+h+'</div>';};
-const pills=(u,s)=>{let p='';
- if(u.soon)p+='<span class="wx-pill wx-p-soon">Coming soon</span>';
-
- else if(s.upd)p+='<span class="wx-pill wx-p-upd">Update</span>';
- else if(s.inst)p+=s.on?'<span class="wx-pill wx-p-on">On</span>':'<span class="wx-pill wx-p-off">Off</span>';
- else p+='<span class="wx-pill wx-p-new">Not installed</span>';
- if(u.self&&s.inst)p+='<span class="wx-pill wx-p-self">This mod</span>';
- return'<span class="wx-pills">'+p+'</span>';};
-const verLine=(u,s)=>{
- if(u.soon)return 'Planned mod';
- if(s.inst)return'Installed '+(u.inst.v||'?')+(s.upd?' \u00b7 '+u.feed.version+' ready':'');
- return u.feed&&u.feed.version?'Version '+u.feed.version:'';};
-const card=u=>{const s=state(u);
- let h='<article class="wx-card" style="--wx-acc:'+esc(u.acc)+'" data-id="'+esc(u.id)+'"><div class="wx-top">'+gl(u.gl)+
-  '<div class="wx-tt"><div class="wx-name" title="'+esc(u.name)+'">'+esc(u.name)+'</div><div class="wx-ver">'+esc(verLine(u,s))+'</div></div>'+pills(u,s)+'</div>';
- if(u.text)h+='<p class="wx-desc">'+esc(u.text)+'</p>';
- h+=modActs(u)+msg(u.id);
- return h+'</article>';};
-const appCard=a=>{const s=appState(a),id=esc(a.id),dis=S.busy;
- const k=a.e?' data-root="'+esc(a.e.root)+'" data-key="'+esc(a.e.key)+'"':a.dir?' data-root="dir" data-key="'+esc(a.dir)+'"':'';
- const at=' data-id="'+id+'"'+k;
- let p=a.soon&&!a.unavailable?'<span class="wx-pill wx-p-soon">Coming soon</span>':s.upd?'<span class="wx-pill wx-p-upd">Update</span>':s.inst?'<span class="wx-pill wx-p-on">Installed</span>':'<span class="wx-pill wx-p-new">Not installed</span>';
- const ver=s.inst?'Installed '+((a.e&&a.e.ver)||'')+(s.upd?' \u00b7 '+a.rel.version+' ready':''):a.unavailable?'No verified installer':a.soon?'In development':a.rel&&a.rel.version?'Version '+a.rel.version:'';
- let acts='';
- if(jobOn(a.id)){const v=VERB[S.job.act]||['Working\u2026'];acts=B(v[0],'none',at,true,'',true);}
- else if(S.confirm==='app:'+a.id)acts='';
- else if(!a.soon){
-  if(!s.inst&&a.rel)acts+=B('Install','app-install',at,true,'',dis);
-  if(s.upd)acts+=B('Update to '+a.rel.version,'app-update',at,true,'',dis);
-  if(s.inst)acts+=B('Open','app-open',at,!s.upd,'',false);
-  if(a.e)acts+=B('Remove','app-remove',at,false,'wx-danger',dis);}
- let h='<article class="wx-card" data-id="'+id+'" style="--wx-acc:'+esc(a.acc)+'"><div class="wx-top">'+gl(a.gl)+'<div class="wx-tt"><div class="wx-name" title="'+esc(a.name)+'">'+esc(a.name)+
-  '</div><div class="wx-ver">'+esc(ver)+'</div></div><span class="wx-pills">'+p+'</span></div>';
- if(a.text)h+='<p class="wx-desc">'+esc(a.text)+'</p>';
- if(a.unavailable&&a.project&&!s.inst)h+='<a target="_blank" rel="noopener noreferrer" href="https://github.com/'+esc(a.project)+'/releases">View releases on GitHub ↗</a>';
- h+=S.confirm==='app:'+a.id?ask2('app:'+a.id,'Remove '+a.name+'?','Remove').replace('data-a="yes"','data-a="yes"'+k):'<div class="wx-acts">'+acts+'</div>';
- return h+msg(a.id)+'</article>';};
-const oldCard=o=>{const at=' data-id="'+esc(o.id)+'"'+(o.e?' data-root="'+esc(o.e.root)+'" data-key="'+esc(o.e.key)+'"':'');
- const a=o.kind==='mod'?'remove':'app-remove',c=(o.kind==='mod'?'mod:':'app:')+o.id;
- let h='<article class="wx-card" style="--wx-acc:#f38ba8"><div class="wx-top">'+gl(glyph('',o.name))+'<div class="wx-tt"><div class="wx-name">'+esc(o.name)+'</div><div class="wx-ver">'+esc(o.v?'Installed '+o.v:'Installed')+
-  '</div></div><span class="wx-pills"><span class="wx-pill wx-p-old">Retired</span></span></div>';
- if(o.why)h+='<p class="wx-desc">'+esc(o.why)+'</p>';
- h+=jobOn(o.id)?'<div class="wx-acts">'+B('Removing\u2026','none',at,true,'',true)+'</div>':S.confirm===c?ask2(c,'Remove '+o.name+'?','Remove').replace('data-a="yes"','data-a="yes"'+at):'<div class="wx-acts">'+B('Remove','old-remove',at+' data-k="'+o.kind+'"',false,'wx-danger',S.busy)+'</div>';
- return h+msg(o.id)+'</article>';};
-const render=()=>{if(!page||!S.open)return;
- const body=page.querySelector('.wx-body'),when=page.querySelector('.wx-when'),chips=page.querySelector('.wx-chips');
- const d=S.data;const failed=!S.refreshing&&S.refreshResult>0;
- page.querySelector('[data-a="refresh"]').disabled=S.refreshing;
- if(!S.reached&&!d){when.textContent='';when.classList.remove('bad');chips.innerHTML='';
-  body.innerHTML='<div class="wx-note bad"><span>The Extra tab could not talk to Windhawk Enhanced Styler. Close Windhawk and open it again.</span></div>';return;}
- when.classList.toggle('bad',!!(failed&&d));
- when.textContent=S.refreshing?'Checking GitHub for new versions\u2026':d&&d.fetched?(failed?"Couldn't reach GitHub. Showing the list saved "+day(d.fetched)+' at '+clock(d.fetched)+'.':'Checked '+clock(d.fetched)+(new Date(d.fetched*1000).toDateString()===new Date().toDateString()?'':' on '+day(d.fetched))):'';
- page.querySelector('[data-a="refresh"]').disabled=S.refreshing;
- if(!d){chips.innerHTML='';
-  body.innerHTML=S.refreshing||S.refreshResult<0?'<div class="wx-grid" aria-busy="true">'+'<div class="wx-skel"></div>'.repeat(6)+'</div>':
-   '<div class="wx-note bad"><span>The list of mods could not be downloaded. Check your internet connection, then try again.</span>'+B('Try again','refresh','',true)+'</div>';return;}
- if(d.releaseLimited&&!failed&&!S.refreshing){
-  when.textContent+=' · Some app checks failed. Showing saved versions where available.';
-  when.classList.add('bad');
- }
- const m=model();
- const projects=[
-  ['MochaSteam','Mocha Steam','A frosted Mocha theme for Steam with Millennium.'],
-  ['MochaCord-Theme','MochaCord','A Mocha theme for Discord with translucent panels.'],
-  ['MochaTidal','Mocha TIDAL','Apply the Mocha theme to TIDAL with TidaLuna Themer.'],
-  ['luatools-collection','LuaTools Collection','Group Steam games with Lua Tools scripts in one collection.'],
-  ['Blutac-Launcher','Blutac Launcher','Install and update Plutonium mods and launch Call of Duty.'],
-  ['T6-QoL','T6 QoL','Gameplay and quality of life changes for Black Ops II Zombies.'],
-  ['HaloCordPhoenix','HaloCord Phoenix','A Discord Phoenix client with HaloCord plugins.'],
-  ['HaloCord-Sunbird','HaloCord Sunbird','HaloCord plugins for the Sunbird client.'],
-  ['PhoenixStereo','Phoenix Stereo','Stereo audio for Discord Phoenix.'],
-  ['sunbird','Sunbird','Discord Phoenix and plugin support for Windows, Android and iOS.']
- ].map(([id,name,text])=>({id,name,text}));
- const q=S.q.trim().toLowerCase();
- const find=x=>[x.name,x.text,x.why,x.id].join(' ').toLowerCase().includes(q);
- const projectCard=x=>'<article class="wx-card" data-id="'+esc(x.id)+'"><div class="wx-top">'+gl(glyph('',x.name))+'<div class="wx-name">'+esc(x.name)+'</div></div><p class="wx-desc">'+esc(x.text)+'</p><a target="_blank" rel="noopener noreferrer" href="https://github.com/DavidHiFi/'+esc(x.id)+'">View on GitHub ↗</a></article>';
- const sections=[
-  ['mods','Mods',m.rows,card],['apps','Apps',m.apps,appCard],
-  ['projects','Themes and tools',projects,projectCard],
-  ['planned','In development',m.planned,card],
-  ['old','Retired',m.old,oldCard]
- ].filter(x=>x[2].length);
- if(!sections.some(x=>x[0]===S.section))S.section='all';
- const tabs=page.querySelector('.wx-sections');
- const nav=[['all','All',sections.flatMap(x=>x[2])],...sections].map(([k,l,list])=>'<button type="button" data-section="'+k+'" aria-pressed="'+(S.section===k)+'">'+l+' <small>'+list.length+'</small></button>').join('');
- if(tabs.dataset.nav!==nav){tabs.innerHTML=nav;tabs.dataset.nav=nav;}
- const shown=sections.filter(([k])=>S.section==='all'||S.section===k);
- const filtered=(k,list)=>k==='mods'?list.filter(match):k==='apps'?list.filter(a=>(S.filter==='all'||!a.soon)&&appMatch(a)):S.filter==='all'?list.filter(find):[];
- const count=f=>{const keep=S.filter;S.filter=f;const n=shown.reduce((total,[k,,list])=>total+filtered(k,list).length,0);S.filter=keep;return n;};
- const F=[['all','All states'],['installed','Installed'],['updates','Updates'],['missing','Not installed']];
- const chipHtml=shown.some(([k])=>k==='mods'||k==='apps')?F.map(([k,l])=>'<button type="button" class="wx-chip" data-f="'+k+'" aria-pressed="'+(S.filter===k)+'">'+l+' <b>'+count(k)+'</b></button>').join(''):'';
- if(chips.dataset.k!==chipHtml){chips.innerHTML=chipHtml;chips.dataset.k=chipHtml;}
- let h='';
- if(S.busy&&S.job)h+='<div class="wx-note"><span>'+esc((VERB[S.job.act]||['Working…'])[0]+' '+(m.rows.concat(m.apps).find(u=>u.id===S.job.id)?.name||''))+' Windows may ask for permission.</span></div>';
- for(const [k,label,list,draw] of shown){
-  const results=filtered(k,list);
-  if(!results.length)continue;
-  h+='<section class="wx-sec" aria-labelledby="wx-h-'+k+'"><h3 id="wx-h-'+k+'">'+label+' <small>'+results.length+'</small></h3><div class="wx-grid">'+results.map(draw).join('')+'</div></section>';
- }
- if(!h)h='<div class="wx-empty">No matches. Clear the search or choose another filter.</div>';
-
- const f=document.activeElement,fa=f&&page.contains(f)?[f.dataset.a,f.dataset.id]:null;
- body.innerHTML=h;
- if(fa){const g=body.querySelector('[data-a="'+fa[0]+'"][data-id="'+CSS.escape(fa[1]||'')+'"]')||body.querySelector('[data-a="no"]');if(g&&!g.disabled)g.focus({preventScroll:true});}};
-// ---- actions ----
-const startJob=async(op,act,id,root,key,msgId)=>{if(S.busy||S.submitting)return;
- S.submitting=true;S.confirm='';S.msgs[msgId||id]={t:(VERB[act]||['Working\u2026'])[0]+' Windows may ask for permission.',c:''};render();
- const r=await ask(op,act,id,root,key);
- S.submitting=false;
- if(!r){S.msgs[msgId||id]={t:WHY(15),c:'bad'};render();return;}
- if(!r.started){S.msgs[msgId||id]={t:r.busy?WHY(6):'That could not start. Try again.',c:'bad'};render();}};
-const goSettings=async id=>{close(false);location.hash='#/mods/'+(id.startsWith('local@')?'local/':'')+id;
- for(let i=0;i<60;i++){await new Promise(f=>setTimeout(f,100));const t=document.querySelector('[data-testid="mod-details-tab-settings"]');if(t){t.click();return;}}};
-const onClick=async e=>{const tab=e.target.closest('[data-section]');
- if(tab){S.section=tab.dataset.section;S.filter='all';S.confirm='';page.scrollTop=0;render();return;}
- const c=e.target.closest('.wx-chip');if(c){S.filter=c.dataset.f;S.confirm='';page.scrollTop=0;render();return;}
- const b=e.target.closest('[data-a]');if(!b||b.disabled||!page.contains(b))return;
- const a=b.dataset.a,id=b.dataset.id||'',root=b.dataset.root||'',key=b.dataset.key||'';
- if(a==='refresh'){S.refreshResult=-1;S.refreshing=true;render();refresh();return;}
- if(a==='no'){S.confirm='';render();return;}
- if(a==='settings'){goSettings(id);return;}
- if(a==='remove'){S.confirm='mod:'+id;render();page.querySelector('[data-a="no"]')?.focus({preventScroll:true});return;}
- if(a==='app-remove'){S.confirm='app:'+id;render();page.querySelector('[data-a="no"]')?.focus({preventScroll:true});return;}
- if(a==='old-remove'){S.confirm=(b.dataset.k==='mod'?'mod:':'app:')+id;render();page.querySelector('[data-a="no"]')?.focus({preventScroll:true});return;}
- if(a==='yes'){const[kind,...rest]=id.split(':');const rid=rest.join(':');
-  if(kind==='mod'){startJob('mod','remove',rid);return;}
-  startJob('app','remove',rid,root,key);return;}
- if(['install','update','enable','disable'].includes(a)){startJob('mod',a,id);return;}
- if(a==='app-install'||a==='app-update'){startJob('app',a.slice(4),id);return;}
- if(a==='app-open'){const r=await ask('open','',id,root,key);S.msgs[id]=r&&r.opened?{t:'Opening\u2026',c:''}:{t:'It could not be opened. Try Remove, then Install again.',c:'bad'};render();
-  setTimeout(()=>{if(S.msgs[id]&&S.msgs[id].t==='Opening\u2026'){delete S.msgs[id];render();}},3000);}};
-// ---- the page and the tab ----
-const headerBottom=()=>{let el=document.querySelector('[data-testid="nav-home"]');
- while(el&&el.parentElement&&el.getBoundingClientRect().width<innerWidth*0.9)el=el.parentElement;
- return el?Math.max(0,Math.round(el.getBoundingClientRect().bottom)):64;};
-const build=()=>{if(page&&page.isConnected)return;
- page=document.createElement('div');page.id='wh-extra';page.setAttribute('role','region');page.setAttribute('aria-label','Extra');
- page.style.setProperty('--wx-in',(window.whXIn|0)+'ms');page.style.setProperty('--wx-out',(window.whXOut|0)+'ms');
- page.innerHTML='<div class="wx-head"><div><h2>Extra</h2><p class="wx-when" aria-live="polite"></p></div>'+B('Refresh','refresh',' title="Check GitHub for new versions now"',false)+'</div>'+
-  '<div class="wx-sections" role="group" aria-label="Browse"></div><div class="wx-tools"><div class="wx-chips" role="group" aria-label="Show"></div><input class="wx-search" type="search" placeholder="Search Extra   ( / )" aria-label="Search Extra" spellcheck="false"></div><div class="wx-body"></div>';
- page.querySelector('.wx-head .ant-btn').classList.remove('ant-btn-sm');
- page.addEventListener('click',onClick);
- page.querySelector('.wx-search').addEventListener('input',e=>{S.q=e.target.value;S.confirm='';page.scrollTop=0;render();});
- document.body.appendChild(page);void page.offsetWidth;};
-const setActive=on=>{if(!btn)return;
- if(on){swapped=[...document.querySelectorAll('[data-testid^="nav-"].ant-btn-primary')].map(b=>[b,b.className]);
-  ownInactive=btn.className;ownActive=swapped.length?swapped[0][1]:ownInactive.split(' ').filter(c=>!/^ant-btn-(default|text|color-default|variant-\w+)$/.test(c)).concat(['ant-btn-primary','ant-btn-color-primary','ant-btn-variant-solid']).join(' ');
-  swapped.forEach(([b])=>b.className=ownInactive);btn.className=ownActive;btn.setAttribute('aria-current','page');}
- else{swapped.forEach(([b,c])=>{if(b.isConnected&&b.className===ownInactive)b.className=c;});swapped=[];if(ownInactive)btn.className=ownInactive;btn.removeAttribute('aria-current');}};
-const open=async()=>{build();if(S.open){page.querySelector('.wx-search').focus({preventScroll:true});return;}
- opener=document.activeElement;S.open=true;S.confirm='';
- document.documentElement.style.setProperty('--wh-x-top',headerBottom()+'px');
- setActive(true);page.classList.add('on');try{sessionStorage.setItem('wh-x-open','1');}catch(e){}
- render();page.querySelector('.wx-search').focus({preventScroll:true});
- const r=await ask('state');if(!r){render();return;}
- if(stale()&&!S.refreshing&&!S.askedRefresh){S.askedRefresh=true;S.refreshing=true;render();await refresh();setTimeout(()=>S.askedRefresh=false,60000);}};
-const close=focusBack=>{if(!S.open)return;S.open=false;S.confirm='';setActive(false);if(page)page.classList.remove('on');
- try{sessionStorage.removeItem('wh-x-open');}catch(e){}
- if(focusBack&&btn&&btn.isConnected)btn.focus({preventScroll:true});};
-document.addEventListener('click',e=>{if(!S.open)return;const t=e.target.closest&&e.target.closest('[data-testid^="nav-"],#wh-header-create');if(t)close(false);},true);
-addEventListener('hashchange',()=>close(false));addEventListener('popstate',()=>close(false));
-addEventListener('resize',()=>{if(S.open)document.documentElement.style.setProperty('--wh-x-top',headerBottom()+'px');});
-document.addEventListener('keydown',e=>{if(!S.open)return;
- if(e.key==='Escape'){if(document.querySelector('.ant-modal-wrap:not([style*="display: none"]) .ant-modal,#wh-ctx'))return;e.preventDefault();e.stopPropagation();if(S.confirm){S.confirm='';render();return;}close(true);}
- else if(e.key==='/'&&!e.ctrlKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')){e.preventDefault();page.querySelector('.wx-search').focus();}},true);
-const install=()=>{
- const nav=document.querySelector('[data-testid="nav-explore"]');const anchor=nav?.closest('.ant-badge')||nav;
- const have=document.getElementById('wh-header-extra');
- if(have){if(anchor&&anchor.nextElementSibling!==have&&anchor.parentNode===have.parentNode)anchor.after(have);btn=have;return;}
- if(!anchor)return;
- const tpl=[...document.querySelectorAll('[data-testid="nav-home"],[data-testid="nav-explore"],[data-testid="nav-settings"],[data-testid="nav-about"]')].find(b=>!b.classList.contains('ant-btn-primary'));
- if(!tpl)return;
- const b=tpl.cloneNode(true);b.id='wh-header-extra';
- ['data-testid','href','aria-current','aria-pressed'].forEach(a=>b.removeAttribute(a));
- const ic=b.querySelector('.ant-btn-icon');if(ic)ic.innerHTML='<span role="img" aria-hidden="true" class="anticon">'+ICON+'</span>';
- const label=[...b.children].find(c=>c.tagName==='SPAN'&&!c.classList.contains('ant-btn-icon')&&c.textContent.trim());if(label)label.textContent='Extra';
- b.setAttribute('title','DavidHiFi mods and apps');b.setAttribute('aria-label','Extra: DavidHiFi mods and apps');
- b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open();});
- anchor.after(b);btn=b;
- if(S.open)setActive(true);
- let again=false;try{again=sessionStorage.getItem('wh-x-open')==='1';}catch(e){}
- if(again&&!S.open)setTimeout(open,0);};
-if(window.whXObs){window.whXObs.disconnect();window.whXObs=null;}
-const watch=()=>{const root=document.getElementById('root');if(!root||window.whXObs)return;window.whXObs=new MutationObserver(install);window.whXObs.observe(root,{childList:true,subtree:true});};
-install();watch();
-let tries=0;const retry=()=>{install();watch();if(!document.getElementById('wh-header-extra')&&++tries<480)setTimeout(retry,250);};retry();
-window.whExtraOpen=open;window.whExtraClose=()=>close(false);
-})();
-)WHX";
-    } else {
-        js += "document.getElementById('wh-header-extra')?.remove();document.getElementById('wh-extra')?.remove();";
-    }
     js += R"WHT((()=>{
 if(window.whTipInstalled)return;window.whTipInstalled=true;
 let tip=null,cur=null,timer=0;
@@ -5794,664 +5371,6 @@ static HANDLE StartHiddenPowerShell(const std::wstring& script) {
     return pi.hProcess;
 }
 
-// ---- Extra tab ---------------------------------------------------------------
-// The page asks through the whExtra binding with one plain line,
-// "rid|op|act|id|root|key|stamp", and every answer goes back on the same
-// debugger session, so all of this runs on the session thread only. Network
-// work and every change run in hidden PowerShell helpers; the page polls
-// "state" until they finish.
-static HANDLE g_extraJob = nullptr;      // install, update, on, off or remove helper
-static HANDLE g_extraRefresh = nullptr;  // list download helper
-static std::string g_extraJobKind, g_extraJobAct, g_extraJobId;
-static long g_extraJobResult = -1;
-static long g_extraRefreshResult = -1;
-static std::wstring g_extraDir;
-
-static std::wstring ExtraWide(const std::string& text) {
-    if (text.empty()) return L"";
-    int n = MultiByteToWideChar(CP_UTF8, 0, text.data(), (int)text.size(), nullptr, 0);
-    std::wstring out(n > 0 ? n : 0, L'\0');
-    if (n > 0) MultiByteToWideChar(CP_UTF8, 0, text.data(), (int)text.size(), &out[0], n);
-    return out;
-}
-
-static std::string ExtraUtf8(const std::wstring& text) {
-    if (text.empty()) return "";
-    int n = WideCharToMultiByte(CP_UTF8, 0, text.data(), (int)text.size(), nullptr, 0, nullptr, nullptr);
-    std::string out(n > 0 ? n : 0, '\0');
-    if (n > 0) WideCharToMultiByte(CP_UTF8, 0, text.data(), (int)text.size(), &out[0], n, nullptr, nullptr);
-    return out;
-}
-
-// Letters, digits, space and @ . _ { } + - only: nothing the page sends can
-// break out of a path, a registry key or a PowerShell string.
-static bool ExtraFieldOk(const std::string& text) {
-    if (text.size() >= 200) return false;
-    for (unsigned char c : text) {
-        if (!isalnum(c) && !strchr(" @._{}+-", c)) return false;
-    }
-    return true;
-}
-
-// local@name or name: lowercase letters, digits, dot, dash, underscore.
-static bool ExtraIdOk(const std::string& id) {
-    std::string rest = id.rfind("local@", 0) == 0 ? id.substr(6) : id;
-    if (rest.empty() || rest.size() > 120) return false;
-    if (!(islower((unsigned char)rest[0]) || isdigit((unsigned char)rest[0]))) return false;
-    for (unsigned char c : rest) {
-        if (!islower(c) && !isdigit(c) && c != '.' && c != '_' && c != '-') return false;
-    }
-    return true;
-}
-
-static std::string ExtraNorm(const std::wstring& text) {
-    std::string out;
-    for (wchar_t c : text) {
-        if (c < 128 && isalnum((int)c)) out += (char)tolower((int)c);
-    }
-    return out;
-}
-
-static const std::wstring& ExtraDir() {
-    if (!g_extraDir.empty()) return g_extraDir;
-    wchar_t buf[MAX_PATH * 2] = {};
-    std::wstring dir;
-    if (Wh_GetModStoragePath(buf, ARRAYSIZE(buf)) && buf[0]) {
-        dir = buf;
-    } else {
-        DWORD n = GetTempPathW(ARRAYSIZE(buf), buf);
-        if (n && n < ARRAYSIZE(buf)) dir = std::wstring(buf, n) + L"WindhawkEnhancedStylerExtra";
-    }
-    while (!dir.empty() && (dir.back() == L'\\' || dir.back() == L'/')) dir.pop_back();
-    if (!dir.empty()) SHCreateDirectoryExW(nullptr, dir.c_str(), nullptr);
-    g_extraDir = dir;
-    return g_extraDir;
-}
-
-static std::wstring ExtraDataPath() {
-    const std::wstring& dir = ExtraDir();
-    return dir.empty() ? L"" : dir + L"\\extra-data.json";
-}
-
-static std::wstring ExtraCliPath() {
-    wchar_t modulePath[MAX_PATH];
-    DWORD length = GetModuleFileNameW(nullptr, modulePath, MAX_PATH);
-    if (!length || length >= MAX_PATH) return L"";
-    std::wstring dir(modulePath, length);
-    size_t slash = dir.find_last_of(L'\\');
-    if (slash == std::wstring::npos) return L"";
-    return dir.substr(0, slash) + L"\\windhawk-cli.exe";
-}
-
-static std::wstring ExtraRegString(HKEY key, const wchar_t* name) {
-    wchar_t buf[2048];
-    DWORD size = sizeof(buf);
-    if (RegGetValueW(key, nullptr, name, RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ, nullptr, buf, &size) != ERROR_SUCCESS) {
-        return L"";
-    }
-    return buf;
-}
-
-// Mod Disabled value: 0 or missing means on.
-static bool ExtraModOff(const std::string& id) {
-    std::wstring path = L"SOFTWARE\\Windhawk\\Engine\\Mods\\" + ExtraWide(id);
-    HKEY handle;
-    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, path.c_str(), 0, KEY_QUERY_VALUE | KEY_WOW64_64KEY, &handle) != ERROR_SUCCESS) {
-        return false;
-    }
-    DWORD disabled = 0, size = sizeof(disabled), type = 0;
-    LONG read = RegQueryValueExW(handle, L"Disabled", nullptr, &type, (BYTE*)&disabled, &size);
-    RegCloseKey(handle);
-    return read == ERROR_SUCCESS && type == REG_DWORD && disabled;
-}
-
-static std::string ExtraModsJson() {
-    std::string json = "{";
-    HKEY mods;
-    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Windhawk\\Engine\\Mods", 0, KEY_READ | KEY_WOW64_64KEY, &mods) != ERROR_SUCCESS) {
-        return "{}";
-    }
-    bool first = true;
-    for (DWORD i = 0;; i++) {
-        wchar_t name[256];
-        DWORD nameLength = ARRAYSIZE(name);
-        if (RegEnumKeyExW(mods, i, name, &nameLength, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) break;
-        HKEY mod;
-        if (RegOpenKeyExW(mods, name, 0, KEY_QUERY_VALUE, &mod) != ERROR_SUCCESS) continue;
-        std::wstring version = ExtraRegString(mod, L"Version");
-        DWORD disabled = 0, size = sizeof(disabled), type = 0;
-        bool off = RegQueryValueExW(mod, L"Disabled", nullptr, &type, (BYTE*)&disabled, &size) == ERROR_SUCCESS &&
-                   type == REG_DWORD && disabled;
-        RegCloseKey(mod);
-        if (!first) json += ",";
-        first = false;
-        json += "\"" + JsonEscape(ExtraUtf8(name)) + "\":{\"v\":\"" + JsonEscape(ExtraUtf8(version)) + "\",\"on\":" +
-                (off ? "false" : "true") + "}";
-    }
-    RegCloseKey(mods);
-    return json + "}";
-}
-
-struct ExtraRoot {
-    const char* name;
-    HKEY hive;
-    REGSAM view;
-};
-static const ExtraRoot kExtraRoots[] = {
-    {"hkcu", HKEY_CURRENT_USER, 0},
-    {"hklm", HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY},
-    {"hklm32", HKEY_LOCAL_MACHINE, KEY_WOW64_32KEY},
-};
-static constexpr wchar_t kUninstallPath[] = L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall";
-
-static bool ExtraPublisherOk(const std::wstring& publisher) {
-    return ExtraNorm(publisher).find("davidhifi") != std::string::npos;
-}
-
-// Programs from DavidHiFi in the three uninstall lists.
-static std::string ExtraAppsJson() {
-    std::string json = "[";
-    bool first = true;
-    for (const ExtraRoot& root : kExtraRoots) {
-        HKEY list;
-        if (RegOpenKeyExW(root.hive, kUninstallPath, 0, KEY_READ | root.view, &list) != ERROR_SUCCESS) continue;
-        for (DWORD i = 0;; i++) {
-            wchar_t name[256];
-            DWORD nameLength = ARRAYSIZE(name);
-            if (RegEnumKeyExW(list, i, name, &nameLength, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) break;
-            std::string key = ExtraUtf8(name);
-            if (!ExtraFieldOk(key)) continue;
-            HKEY app;
-            if (RegOpenKeyExW(list, name, 0, KEY_QUERY_VALUE | root.view, &app) != ERROR_SUCCESS) continue;
-            std::wstring publisher = ExtraRegString(app, L"Publisher");
-            std::wstring display = ExtraRegString(app, L"DisplayName");
-            std::wstring version = ExtraRegString(app, L"DisplayVersion");
-            RegCloseKey(app);
-            if (!ExtraPublisherOk(publisher) || display.empty()) continue;
-            if (!first) json += ",";
-            first = false;
-            json += std::string("{\"root\":\"") + root.name + "\",\"key\":\"" + JsonEscape(key) + "\",\"name\":\"" +
-                    JsonEscape(ExtraUtf8(display)) + "\",\"ver\":\"" + JsonEscape(ExtraUtf8(version)) + "\"}";
-        }
-        RegCloseKey(list);
-    }
-    return json + "]";
-}
-
-static std::wstring ExtraProgramsDir() {
-    wchar_t buf[MAX_PATH];
-    DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", buf, ARRAYSIZE(buf));
-    if (!n || n >= ARRAYSIZE(buf)) return L"";
-    return std::wstring(buf, n) + L"\\Programs";
-}
-
-// Converter has a fixed per-user location and no uninstall entry.
-static std::wstring ExtraConverterExe() {
-    wchar_t buf[MAX_PATH];
-    DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", buf, ARRAYSIZE(buf));
-    if (!n || n >= ARRAYSIZE(buf)) return L"";
-    auto path = std::wstring(buf, n) + L"\\Seamless\\Converter\\seamless-converter.exe";
-    DWORD attr = GetFileAttributesW(path.c_str());
-    if (attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY)) return L"";
-    return path;
-}
-
-// Installed apps without an uninstall entry.
-static std::string ExtraDirsJson() {
-    std::string json = "[";
-    bool first = true;
-    if (!ExtraConverterExe().empty()) {
-        json += "\"seamless-converter\"";
-        first = false;
-    }
-    std::wstring base = ExtraProgramsDir();
-    if (base.empty()) return json + "]";
-    WIN32_FIND_DATAW data;
-    HANDLE find = FindFirstFileW((base + L"\\*").c_str(), &data);
-    if (find == INVALID_HANDLE_VALUE) return json + "]";
-    int count = 0;
-    do {
-        if (!(data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || data.cFileName[0] == L'.') continue;
-        std::string name = ExtraUtf8(data.cFileName);
-        if (!ExtraFieldOk(name) || name == "seamless-converter") continue;
-        if (!first) json += ",";
-        first = false;
-        json += "\"" + name + "\"";
-    } while (++count < 400 && FindNextFileW(find, &data));
-    FindClose(find);
-    return json + "]";
-}
-
-static std::wstring ExtraQuote(const std::wstring& text) {
-    std::wstring out = L"'";
-    for (wchar_t c : text) {
-        out += c;
-        if (c == L'\'') out += c;
-    }
-    return out + L"'";
-}
-
-static std::wstring ExtraWithMutex(const wchar_t* name, const std::wstring& body) {
-    return std::wstring(L"$whxMutex=New-Object System.Threading.Mutex($false,'Local\\") + name + L"')\n"
-           L"try{$held=$whxMutex.WaitOne(0)}catch [System.Threading.AbandonedMutexException]{$held=$true}\n"
-           L"if(-not $held){exit 6}\n"
-           L"$code=1\n"
-           L"try{\n" + body + L"\n}finally{try{$whxMutex.ReleaseMutex()}catch{};$whxMutex.Dispose()}\n"
-           L"exit $code\n";
-}
-
-// Each script sets $code and returns; ExtraWithMutex exits with it.
-static constexpr wchar_t kExtraPsHead[] =
-    L"$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue'\n"
-    L"try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}catch{}\n"
-    L"function Get-ExtraHash($path){$sha=[Security.Cryptography.SHA256]::Create();try{$stream=[IO.File]::OpenRead($path);try{return [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','').ToLowerInvariant()}finally{$stream.Dispose()}}finally{$sha.Dispose()}}\n"
-    L"$ua=@{'User-Agent'='windhawk-enhanced-styler'}\n"
-    L"$admin=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)\n"
-    // The job mutex protects this record. A timeout releases the mutex but leaves
-    // the child running. Check its start time too, in case Windows reused the PID.
-    L"function Get-ExtraPending {\n"
-    L" if(-not $data){return 15}\n"
-    L" $path=$data+'.pending'\n"
-    L" try{\n"
-    L"  if(-not (Test-Path -LiteralPath $path)){return 0}\n"
-    L"  $record=[IO.File]::ReadAllText($path)\n"
-    L"  if($record -notmatch '^([1-9][0-9]*),([0-9]+),(9|10|14)$'){return 15}\n"
-    L"  $number=[int]$Matches[1];$ticks=[long]$Matches[2];$busy=[int]$Matches[3]\n"
-    L"  try{$owner=Get-Process -Id $number -ErrorAction Stop}catch{if($_.FullyQualifiedErrorId -notlike 'NoProcessFoundForGivenId,*'){return 15};$owner=$null}\n"
-    L"  if($owner -and (!$ticks -or !$owner.StartTime -or $owner.StartTime.Ticks -eq $ticks)){return $busy}\n"
-    L"  [IO.File]::Delete($path);return 0\n"
-    L" }catch{return 15}\n"
-    L"}\n"
-    L"function Invoke-ExtraAction($options,$ms,$busy,$failed){\n"
-    L" $path=$data+'.pending'\n"
-    L" try{[IO.File]::WriteAllText($path,'starting')}catch{return 15}\n"
-    L" try{$child=Start-Process @options -WindowStyle Hidden -PassThru -ErrorAction Stop}catch{[IO.File]::Delete($path);return 4}\n"
-    L" try{\n"
-    L"  $ticks=0;try{if($child.StartTime){$ticks=$child.StartTime.Ticks}}catch{}\n"
-    L"  [IO.File]::WriteAllText($path,($child.Id.ToString()+','+$ticks+','+$busy))\n"
-    L"  $null=$child.Handle\n"
-    L"  if(-not $child.WaitForExit($ms)){return $busy}\n"
-    L"  $result=$child.ExitCode\n"
-    L"  [IO.File]::Delete($path)\n"
-    L"  if($null -eq $result){return 15}\n"
-    L"  if($result -ne 0){return $failed}\n"
-    L"  return 0\n"
-    L" }catch{return 15}finally{$child.Dispose()}\n"
-    L"}\n";
-
-// Keep the previous list and its date if either download fails.
-static constexpr wchar_t kExtraRefreshScript[] =
-    L"function Get-J($u){try{$r=Invoke-WebRequest -UseBasicParsing -Uri $u -Headers $ua -TimeoutSec 30;$t=$r.Content;if($t -is [byte[]]){$t=[Text.Encoding]::UTF8.GetString($t)};@{s=200;v=($t|ConvertFrom-Json)}}catch{$c=0;try{$c=[int]$_.Exception.Response.StatusCode}catch{};@{s=$c;v=$null}}}\n"
-    L"$old=$null;try{if(Test-Path -LiteralPath $out){$old=[IO.File]::ReadAllText($out)|ConvertFrom-Json}}catch{}\n"
-    L"$b='DavidHiFi/davidhifi-windhawk-mods'\n"
-    L"$r=Get-J \"https://raw.githubusercontent.com/$b/main/catalog.json\"\n"
-    L"if($r.s -ne 200 -or -not $r.v.mods -or -not $r.v.apps){$code=3;return}\n"
-    L"$cat=$r.v\n"
-    L"$r=Get-J \"https://raw.githubusercontent.com/$b/main/feed.json\"\n"
-    L"if($r.s -ne 200 -or -not $r.v.mods){$code=3;return}\n"
-    L"$feed=$r.v\n"
-    L"$fm=$null\n"
-    L"if($feed){$fm=@(@($feed.mods)|Where-Object{$_ -and $_.id}|ForEach-Object{$d=[string]$_.description;if($d.Length -gt 300){$d=$d.Substring(0,297)+'...'}\n"
-    L" $e=$true;if($_.preset -and $null -ne $_.preset.enabled){$e=[bool]$_.preset.enabled}\n"
-    L" [ordered]@{id=[string]$_.id;name=[string]$_.name;version=[string]$_.version;description=$d;url=[string]$_.url;sha256=([string]$_.sha256).ToLower();category=[string]$_.category;enabled=$e}})}\n"
-    L"if(-not $fm -or $fm.Count -ne @($feed.mods).Count){$code=3;return}\n"
-    L"$rel=[ordered]@{};$limited=$false\n"
-    L"if($old -and $old.releases){foreach($p in $old.releases.PSObject.Properties){$rel[$p.Name]=$p.Value}}\n"
-    L"if($cat -and $cat.apps){foreach($a in @($cat.apps)){\n"
-    L" $st=([string]$a.status).ToLower();$rp=[string]$a.repo;$id=[string]$a.id\n"
-    L" if($id -and $st -eq 'parked'){$rel.Remove($id);continue}\n"
-    L" if(-not $id -or $st -eq 'planned' -or $rp -notmatch '^DavidHiFi/[A-Za-z0-9._-]+$'){continue}\n"
-    L" $r=Get-J \"https://api.github.com/repos/$rp/releases/latest\"\n"
-    L" if($r.s -eq 200 -and $r.v){$v=$r.v;$rel[$id]=[ordered]@{tag=[string]$v.tag_name;version=(([string]$v.tag_name) -replace '^[vV]','');assets=@(@($v.assets)|Where-Object{$_}|ForEach-Object{[ordered]@{name=[string]$_.name;url=[string]$_.browser_download_url;size=[long]$_.size;digest=[string]$_.digest}})}}\n"
-    L" elseif($r.s -eq 404){$rel[$id]=@{none=$true}}elseif($r.s -eq 403 -or $r.s -eq 429){$limited=$true;break}else{$limited=$true}\n"
-    L"}}\n"
-    L"$o=[ordered]@{fetched=[long]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds());catalog=$cat;feed=@{mods=$fm};releases=$rel;releaseLimited=$limited}\n"
-    L"$j=ConvertTo-Json -InputObject $o -Depth 12 -Compress\n"
-    L"$j=[regex]::Replace($j,'[^\\x00-\\x7F]',{param($x)'\\u{0:x4}' -f [int][char]$x.Value})\n"
-    L"$t=$out+'.tmp';[IO.File]::WriteAllText($t,$j,(New-Object Text.UTF8Encoding($false)));Move-Item -LiteralPath $t -Destination $out -Force\n"
-    L"$code=0\n";
-
-// One mod: install or update from the cached list after checking its
-// fingerprint, or turn on, turn off or remove through windhawk-cli.
-static constexpr wchar_t kExtraModScript[] =
-    L"$code=Get-ExtraPending;if($code){return};$code=1\n"
-    L"function Run-Cli($a){$sp=@{FilePath=$cli;ArgumentList=$a};if(-not $admin){$sp.Verb='RunAs'};Invoke-ExtraAction $sp 900000 9 16}\n"
-    L"if(-not (Test-Path -LiteralPath $cli)){$code=11;return}\n"
-    L"if($act -eq 'enable' -or $act -eq 'disable'){$code=Run-Cli \"mod $act $id\";return}\n"
-    L"if($act -eq 'remove'){$code=Run-Cli \"mod remove $id --yes\";return}\n"
-    L"try{$d=[IO.File]::ReadAllText($data)|ConvertFrom-Json}catch{$code=7;return}\n"
-    L"$m=@($d.feed.mods)|Where-Object{$_ -and $_.id -eq $id}|Select-Object -First 1\n"
-    L"if(-not $m){$code=7;return}\n"
-    L"$u=[string]$m.url;$s=([string]$m.sha256).ToLower()\n"
-    L"if($u -notmatch '^https://raw\\.githubusercontent\\.com/DavidHiFi/[A-Za-z0-9._-]+/[A-Za-z0-9._/@-]+\\.wh\\.cpp$' -or $s -notmatch '^[0-9a-f]{64}$'){$code=7;return}\n"
-    L"$dir=Join-Path $env:TEMP ('wh-extra-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory -Path $dir -Force|Out-Null\n"
-    L"$f=Join-Path $dir ($id+'.wh.cpp')\n"
-    L"try{\n"
-    L" try{Invoke-WebRequest -UseBasicParsing -Uri $u -Headers $ua -OutFile $f -TimeoutSec 60}catch{$code=3;return}\n"
-    L" if((Get-ExtraHash $f) -ne $s){$code=5;return}\n"
-    L" $a='mod install --file \"'+$f+'\"'\n"
-    L" if($wasOff -or ($act -eq 'install' -and $m.enabled -eq $false)){$a+=' --disabled'}\n"
-    L" $code=Run-Cli $a\n"
-    L"}finally{Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue}\n";
-
-// One app: install or update from its latest GitHub release (sha256 checked
-// when the release has one), or run its own uninstaller quietly.
-static constexpr wchar_t kExtraAppScript[] =
-    L"$code=Get-ExtraPending;if($code){return};$code=1\n"
-    L"if($act -eq 'remove'){\n"
-    L" $rk=@{hkcu='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\';hklm='HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\';hklm32='HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\'}[$root]\n"
-    L" if(-not $rk){$code=7;return}\n"
-    L" try{$e=Get-ItemProperty -LiteralPath ($rk+$key)}catch{$code=7;return}\n"
-    L" if(([string]$e.Publisher) -notmatch 'DavidHiFi'){$code=7;return}\n"
-    L" $cmd=[string]$e.QuietUninstallString;$quiet=[bool]$cmd;if(-not $cmd){$cmd=[string]$e.UninstallString};if(-not $cmd){$code=12;return}\n"
-    L" if($cmd -match '^\\s*\"([^\"]+)\"\\s*(.*)$'){$exe=$Matches[1];$rest=$Matches[2]}elseif($cmd -match '^\\s*(.+?\\.exe)(\\s+(.*))?$'){$exe=$Matches[1];$rest=[string]$Matches[3]}elseif($cmd -match '^\\s*(\\S+)\\s*(.*)$'){$exe=$Matches[1];$rest=$Matches[2]}else{$code=12;return}\n"
-    L" $leaf=[IO.Path]::GetFileName($exe).ToLower()\n"
-    L" if($leaf -like 'unins*.exe'){if(-not $quiet){$rest=($rest+' /VERYSILENT /SUPPRESSMSGBOXES /NORESTART').Trim()}}\n"
-    L" elseif($leaf -eq 'msiexec.exe' -or $leaf -eq 'msiexec'){if($rest -notmatch '/q'){$rest=($rest+' /qn').Trim()}}\n"
-    L" elseif($leaf -notmatch '^(powershell|pwsh)(\\.exe)?$' -and -not $quiet -and $rest -notmatch '--uninstall'){$rest=($rest+' --uninstall').Trim()}\n"
-    L" $sp=@{FilePath=$exe};if($rest){$sp.ArgumentList=$rest}\n"
-    L" if($root -ne 'hkcu' -and -not $admin){$sp.Verb='RunAs'}\n"
-    L" $code=Invoke-ExtraAction $sp 900000 10 18\n"
-    L" if($code -eq 0){for($i=0;$i -lt 60 -and (Test-Path -LiteralPath ($rk+$key));$i++){Start-Sleep -Seconds 1};if(Test-Path -LiteralPath ($rk+$key)){$code=13}}\n"
-    L" return\n"
-    L"}\n"
-    L"try{$d=[IO.File]::ReadAllText($data)|ConvertFrom-Json}catch{$code=7;return}\n"
-    L"$a=@($d.catalog.apps)|Where-Object{$_ -and $_.id -eq $id}|Select-Object -First 1\n"
-    L"if(-not $a){$code=7;return}\n"
-    L"$r=$null;if($d.releases){$pp=$d.releases.PSObject.Properties[$id];if($pp){$r=$pp.Value}}\n"
-    L"if(-not $r -or $r.none){$code=8;return}\n"
-    L"$as=@(@($r.assets)|Where-Object{$_ -and $_.name -and ([string]$_.url) -match '^https://github\\.com/DavidHiFi/'})\n"
-    L"$installers=@($as|Where-Object{([string]$_.name) -match '^[A-Za-z0-9._ +-]+\\.exe$'})\n"
-    L"$pick=$null\n"
-    L"if($a.asset){$pick=$installers|Where-Object{$_.name -eq [string]$a.asset}|Select-Object -First 1}\n"
-    L"if(-not $pick){$pick=$installers|Where-Object{$_.name -like '*-setup.exe'}|Select-Object -First 1}\n"
-    L"if(-not $pick){$pick=$installers|Select-Object -First 1}\n"
-    L"if(-not $pick -or ([string]$pick.url) -notmatch '^https://github\\.com/DavidHiFi/' -or ([string]$pick.name) -notmatch '^[A-Za-z0-9._ +-]+\\.exe$'){$code=8;return}\n"
-    L"$dir=Join-Path $env:TEMP ('wh-extra-'+[guid]::NewGuid().ToString('N'));New-Item -ItemType Directory -Path $dir -Force|Out-Null\n"
-    L"$f=Join-Path $dir ([string]$pick.name)\n"
-    L"try{\n"
-    L" try{Invoke-WebRequest -UseBasicParsing -Uri ([string]$pick.url) -Headers $ua -OutFile $f -TimeoutSec 600}catch{$code=3;return}\n"
-    L" $want=$null\n"
-    L" if(([string]$pick.digest) -match '^sha256:([0-9a-fA-F]{64})$'){$want=$Matches[1].ToLower()}\n"
-    L" else{\n"
-    L"  $exactNames=@(($pick.name+'.sha256'),($pick.name+'.sha256.txt'))\n"
-    L"  $assetName=[regex]::Escape([string]$pick.name)\n"
-    L"  $checksums=@($as|Where-Object{([string]$_.name) -match '(\\.sha256(?:\\.txt)?|^sha256sums(?:\\.txt)?)$'})\n"
-    L"  $hashes=@(foreach($sa in $checksums){\n"
-    L"   try{$t=(Invoke-WebRequest -UseBasicParsing -Uri ([string]$sa.url) -Headers $ua -TimeoutSec 60).Content}catch{$code=3;return}\n"
-    L"   if($t -is [byte[]]){$t=[Text.Encoding]::UTF8.GetString($t)}\n"
-    L"   foreach($ln in (([string]$t) -split '\\r?\\n')){\n"
-    L"    if($ln -cmatch ('^\\s*([0-9a-fA-F]{64})\\s+\\*?'+$assetName+'\\s*$')){$Matches[1].ToLower()}\n"
-    L"    elseif($sa.name -cin $exactNames -and $ln -match '^\\s*([0-9a-fA-F]{64})\\s*$'){$Matches[1].ToLower()}\n"
-    L"   }\n"
-    L"  })|Select-Object -Unique\n"
-    L"  if(@($hashes).Count -eq 1){$want=@($hashes)[0]}\n"
-    L" }\n"
-    L" if(-not $want -or (Get-ExtraHash $f) -ne $want){$code=5;return}\n"
-    L" $fs=[IO.File]::OpenRead($f);$buf=New-Object byte[] 2097152;$n=$fs.Read($buf,0,$buf.Length);$fs.Close()\n"
-    L" $inno=[Text.Encoding]::ASCII.GetString($buf,0,$n).Contains('Inno Setup')\n"
-    L" $ia=if($inno){'/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-'}else{'--install'}\n"
-    L" $code=Invoke-ExtraAction @{FilePath=$f;ArgumentList=$ia} 1800000 14 17\n"
-    L"}finally{Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue}\n";
-
-// Scripts run inside a script block so `return` ends them and the mutex
-// wrapper still releases and exits with $code.
-static HANDLE ExtraRun(const wchar_t* mutexName, const std::wstring& vars, const wchar_t* body) {
-    std::wstring script = std::wstring(kExtraPsHead) + vars + L"$code=1\n. {\n" + body + L"\n}\n";
-    // Re-shape so the wrapper owns $code: run the body, then exit with it.
-    std::wstring wrapped = ExtraWithMutex(mutexName, script);
-    return StartHiddenPowerShell(wrapped);
-}
-
-static void ExtraPoll() {
-    if (g_extraJob && WaitForSingleObject(g_extraJob, 0) == WAIT_OBJECT_0) {
-        DWORD code = 1;
-        GetExitCodeProcess(g_extraJob, &code);
-        CloseHandle(g_extraJob);
-        g_extraJob = nullptr;
-        g_extraJobResult = (long)code;
-        DebugNote("extra job finished", (long)code);
-    }
-    if (g_extraRefresh && WaitForSingleObject(g_extraRefresh, 0) == WAIT_OBJECT_0) {
-        DWORD code = 1;
-        GetExitCodeProcess(g_extraRefresh, &code);
-        CloseHandle(g_extraRefresh);
-        g_extraRefresh = nullptr;
-        g_extraRefreshResult = (long)code;
-        DebugNote("extra refresh finished", (long)code);
-    }
-}
-
-static bool ExtraStartRefresh() {
-    if (g_extraRefresh) return true;
-    std::wstring out = ExtraDataPath();
-    if (out.empty()) {
-        g_extraRefreshResult = 1;
-        return false;
-    }
-    g_extraRefresh = ExtraRun(L"WindhawkEnhancedStylerExtraRefresh", L"$out=" + ExtraQuote(out) + L"\n", kExtraRefreshScript);
-    g_extraRefreshResult = g_extraRefresh ? -1 : 1;
-    return g_extraRefresh != nullptr;
-}
-
-static bool ExtraStartJob(const std::string& kind, const std::string& act, const std::string& id,
-                          const std::string& root, const std::string& key) {
-    if (g_extraJob) return false;
-    std::wstring vars = L"$act=" + ExtraQuote(ExtraWide(act)) + L";$id=" + ExtraQuote(ExtraWide(id)) +
-                        L";$data=" + ExtraQuote(ExtraDataPath()) + L"\n";
-    const wchar_t* body;
-    if (kind == "mod") {
-        std::wstring cli = ExtraCliPath();
-        if (cli.empty()) return false;
-        vars += L"$cli=" + ExtraQuote(cli) + L";$wasOff=" + (act == "update" && ExtraModOff(id) ? L"$true" : L"$false") + L"\n";
-        body = kExtraModScript;
-    } else {
-        vars += L"$root=" + ExtraQuote(ExtraWide(root)) + L";$key=" + ExtraQuote(ExtraWide(key)) + L"\n";
-        body = kExtraAppScript;
-    }
-    g_extraJob = ExtraRun(L"WindhawkEnhancedStylerExtraJob", vars, body);
-    if (!g_extraJob) return false;
-    g_extraJobKind = kind;
-    g_extraJobAct = act;
-    g_extraJobId = id;
-    g_extraJobResult = -1;
-    DebugNote("extra job started");
-    return true;
-}
-
-// The best .exe in a folder for an app name, or the folder itself.
-static std::wstring ExtraPickExe(const std::wstring& folder, const std::wstring& appName) {
-    std::string want = ExtraNorm(appName);
-    WIN32_FIND_DATAW data;
-    HANDLE find = FindFirstFileW((folder + L"\\*.exe").c_str(), &data);
-    std::wstring best;
-    int bestScore = -1;
-    if (find != INVALID_HANDLE_VALUE) {
-        do {
-            if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
-            std::wstring file = data.cFileName;
-            std::string n = ExtraNorm(file.substr(0, file.size() - 4));
-            if (n.rfind("unins", 0) == 0 || n.find("uninstall") != std::string::npos || n.find("setup") != std::string::npos ||
-                n.find("update") != std::string::npos) {
-                continue;
-            }
-            int score = n == want ? 3 : (!n.empty() && (want.find(n) != std::string::npos || n.find(want) != std::string::npos)) ? 2 : 1;
-            if (score > bestScore) {
-                bestScore = score;
-                best = folder + L"\\" + file;
-            }
-        } while (FindNextFileW(find, &data));
-        FindClose(find);
-    }
-    return best.empty() ? folder : best;
-}
-
-static bool ExtraOpen(const std::string& root, const std::string& key) {
-    std::wstring target;
-    if (root == "dir" && key == "seamless-converter") {
-        target = ExtraConverterExe();
-    } else if (root == "dir") {
-        if (key.empty() || key.find("..") != std::string::npos) return false;
-        std::wstring base = ExtraProgramsDir();
-        if (base.empty()) return false;
-        std::wstring folder = base + L"\\" + ExtraWide(key);
-        DWORD attributes = GetFileAttributesW(folder.c_str());
-        if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY)) return false;
-        target = ExtraPickExe(folder, ExtraWide(key));
-    } else {
-        const ExtraRoot* found = nullptr;
-        for (const ExtraRoot& r : kExtraRoots) {
-            if (root == r.name) found = &r;
-        }
-        if (!found) return false;
-        std::wstring path = std::wstring(kUninstallPath) + L"\\" + ExtraWide(key);
-        HKEY app;
-        if (RegOpenKeyExW(found->hive, path.c_str(), 0, KEY_QUERY_VALUE | found->view, &app) != ERROR_SUCCESS) return false;
-        std::wstring publisher = ExtraRegString(app, L"Publisher");
-        std::wstring display = ExtraRegString(app, L"DisplayName");
-        std::wstring icon = ExtraRegString(app, L"DisplayIcon");
-        std::wstring location = ExtraRegString(app, L"InstallLocation");
-        RegCloseKey(app);
-        if (!ExtraPublisherOk(publisher)) return false;
-        if (!icon.empty()) {
-            if (icon[0] == L'"') {
-                size_t end = icon.find(L'"', 1);
-                icon = icon.substr(1, end == std::wstring::npos ? std::wstring::npos : end - 1);
-            } else {
-                size_t comma = icon.find_last_of(L',');
-                if (comma != std::wstring::npos) icon = icon.substr(0, comma);
-            }
-            std::wstring leaf = icon.substr(icon.find_last_of(L"\\/") == std::wstring::npos ? 0 : icon.find_last_of(L"\\/") + 1);
-            std::string n = ExtraNorm(leaf);
-            bool exe = leaf.size() > 4 && _wcsicmp(leaf.c_str() + leaf.size() - 4, L".exe") == 0;
-            if (exe && n.rfind("unins", 0) != 0 && n.find("uninstall") == std::string::npos &&
-                GetFileAttributesW(icon.c_str()) != INVALID_FILE_ATTRIBUTES) {
-                target = icon;
-            }
-        }
-        if (target.empty() && !location.empty()) {
-            while (!location.empty() && (location.back() == L'\\' || location.back() == L'"')) location.pop_back();
-            if (!location.empty() && location[0] == L'"') location.erase(0, 1);
-            DWORD attributes = GetFileAttributesW(location.c_str());
-            if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY)) {
-                target = ExtraPickExe(location, display);
-            }
-        }
-    }
-    if (target.empty()) return false;
-    AllowSetForegroundWindow(ASFW_ANY);
-    SHELLEXECUTEINFOW info = {sizeof(info)};
-    info.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
-    info.lpVerb = L"open";
-    info.lpFile = target.c_str();
-    info.nShow = SW_SHOWNORMAL;
-    return ShellExecuteExW(&info) != FALSE;
-}
-
-static std::string ExtraFileStamp(const std::wstring& path) {
-    WIN32_FILE_ATTRIBUTE_DATA data;
-    if (path.empty() || !GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &data)) return "";
-    unsigned long long stamp = ((unsigned long long)data.ftLastWriteTime.dwHighDateTime << 32) | data.ftLastWriteTime.dwLowDateTime;
-    return std::to_string(stamp) + "-" + std::to_string(data.nFileSizeLow);
-}
-
-static std::string ExtraReadFile(const std::wstring& path) {
-    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
-                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file == INVALID_HANDLE_VALUE) return "";
-    LARGE_INTEGER size;
-    std::string text;
-    if (GetFileSizeEx(file, &size) && size.QuadPart > 0 && size.QuadPart <= 4 * 1024 * 1024) {
-        text.resize((size_t)size.QuadPart);
-        DWORD read = 0;
-        if (!ReadFile(file, &text[0], (DWORD)text.size(), &read, nullptr)) read = 0;
-        text.resize(read);
-    }
-    CloseHandle(file);
-    return text;
-}
-
-static std::vector<std::string> ExtraSplit(const std::string& text) {
-    std::vector<std::string> parts;
-    size_t start = 0;
-    while (true) {
-        size_t bar = text.find('|', start);
-        parts.push_back(text.substr(start, bar == std::string::npos ? std::string::npos : bar - start));
-        if (bar == std::string::npos) break;
-        start = bar + 1;
-    }
-    return parts;
-}
-
-// Answers one call from the page. Returns "" when the call is not valid.
-static std::string ExtraAnswer(const std::string& payload) {
-    std::vector<std::string> p = ExtraSplit(payload);
-    if (p.size() != 7) return "";
-    for (const std::string& part : p) {
-        if (!ExtraFieldOk(part)) return "";
-    }
-    const std::string &rid = p[0], &op = p[1], &act = p[2], &id = p[3], &root = p[4], &key = p[5], &stamp = p[6];
-    if (rid.empty()) return "";
-    bool started = false, opened = false, ok = true;
-    ExtraPoll();
-    if (op == "state") {
-    } else if (op == "refresh") {
-        started = ExtraStartRefresh();
-    } else if (op == "mod") {
-        ok = ExtraIdOk(id) && (act == "install" || act == "update" || act == "enable" || act == "disable" || act == "remove");
-        if (ok) started = ExtraStartJob("mod", act, id, "", "");
-    } else if (op == "app") {
-        if (act == "remove") {
-            ok = ExtraIdOk(id) && (root == "hkcu" || root == "hklm" || root == "hklm32") && !key.empty();
-        } else {
-            ok = ExtraIdOk(id) && (act == "install" || act == "update");
-        }
-        if (ok) started = ExtraStartJob("app", act, id, root, key);
-    } else if (op == "open") {
-        opened = ExtraOpen(root, key);
-    } else {
-        ok = false;
-    }
-    std::wstring dataPath = ExtraDataPath();
-    std::string fileStamp = ExtraFileStamp(dataPath);
-    std::string data = "null";
-    if (!fileStamp.empty() && fileStamp != stamp) {
-        std::string text = ExtraReadFile(dataPath);
-        if (!text.empty()) data = "\"" + JsonEscape(text) + "\"";
-    }
-    std::string json = "{\"rid\":\"" + rid + "\",\"ok\":" + (ok ? "true" : "false");
-    json += std::string(",\"started\":") + (started ? "true" : "false");
-    json += std::string(",\"opened\":") + (opened ? "true" : "false");
-    json += std::string(",\"busy\":") + (g_extraJob ? "true" : "false");
-    json += ",\"job\":{\"kind\":\"" + g_extraJobKind + "\",\"act\":\"" + g_extraJobAct + "\",\"id\":\"" + JsonEscape(g_extraJobId) +
-            "\",\"result\":" + std::to_string(g_extraJobResult) + "}";
-    json += std::string(",\"refreshing\":") + (g_extraRefresh ? "true" : "false");
-    json += ",\"refreshResult\":" + std::to_string(g_extraRefreshResult);
-    json += ",\"hours\":" + std::to_string(SnapshotSettings().extraCheckHours);
-    json += ",\"mods\":" + ExtraModsJson();
-    json += ",\"apps\":" + ExtraAppsJson();
-    json += ",\"dirs\":" + ExtraDirsJson();
-    json += ",\"stamp\":\"" + (data == "null" ? stamp : fileStamp) + "\"";
-    json += ",\"data\":" + data + "}";
-    return json;
-}
-
-// A CDP reply's id. A longer id that only starts with the same digits does not count.
-static bool CdpHasId(const std::string& msg, int id) {
-    const std::string num = std::to_string(id);
-    const char* prefixes[] = {"\"id\":", "\"id\": "};
-    for (const char* prefix : prefixes) {
-        const std::string token = std::string(prefix) + num;
-        size_t pos = 0;
-        while ((pos = msg.find(token, pos)) != std::string::npos) {
-            size_t end = pos + token.size();
-            if (end >= msg.size() || msg[end] < '0' || msg[end] > '9') return true;
-            pos = end;
-        }
-    }
-    return false;
-}
-
 static void RunBrowserSession(SOCKET sock, const std::string& js) {
     static const char kProbe[] =
         "(()=>{const s=document.getElementById('wh-styler-style');"
@@ -6473,14 +5392,6 @@ static void RunBrowserSession(SOCKET sock, const std::string& js) {
     std::string pageSession;
     int probeId = 0;
     unsigned long long nextProbe = 0;
-    // Runtime.addBinding is refused until Runtime.enable has been answered.
-    // Sending the binding first left window.whExtra missing, so Extra never appeared.
-    struct PendingEnable {
-        int id;
-        std::string session;
-        int tries;
-    };
-    std::vector<PendingEnable> pendingEnable;
     while (!StopRequested()) {
         if (!g_pageReady && !pageSession.empty() && GetTickCount64() >= nextProbe) {
             probeId = nextId;
@@ -6495,35 +5406,11 @@ static void RunBrowserSession(SOCKET sock, const std::string& js) {
         int opcode = 0;
         if (!WsReadMessage(sock, &msg, &opcode)) return;
         if (opcode != 0x1) continue;
-        for (size_t i = 0; i < pendingEnable.size();) {
-            if (!CdpHasId(msg, pendingEnable[i].id)) {
-                ++i;
-                continue;
-            }
-            PendingEnable item = pendingEnable[i];
-            pendingEnable.erase(pendingEnable.begin() + static_cast<std::ptrdiff_t>(i));
-            bool failed = msg.find("\"error\"") != std::string::npos;
-            if (failed && item.tries < 2) {
-                int enableId = nextId;
-                if (!send(item.session, "\"method\":\"Runtime.enable\"")) return;
-                pendingEnable.push_back(PendingEnable{enableId, item.session, item.tries + 1});
-            } else if (SnapshotSettings().extraTab) {
-                if (!send(item.session, "\"method\":\"Runtime.addBinding\",\"params\":{\"name\":\"whExtra\"}")) return;
-                DebugNote("extra binding ready, ms", MsSinceStart());
-            }
-            break;
-        }
         if (msg.find("\"method\":\"Target.attachedToTarget\"") != std::string::npos) {
             std::string session, type;
             if (!JsonStringValue(msg, "\"sessionId\"", &session)) continue;
             JsonStringValue(msg, "\"type\"", &type);
             if (type == "page") {
-                if (SnapshotSettings().extraTab) {
-                    int enableId = nextId;
-                    // A failed send still falls through so the paused page is released.
-                    if (send(session, "\"method\":\"Runtime.enable\""))
-                        pendingEnable.push_back(PendingEnable{enableId, session, 0});
-                }
                 // runImmediately also covers a document that is already up
                 // (the mod loading into a running interface).
                 send(session, "\"method\":\"Page.addScriptToEvaluateOnNewDocument\",\"params\":{\"source\":\"" +
@@ -6537,15 +5424,6 @@ static void RunBrowserSession(SOCKET sock, const std::string& js) {
         } else if (msg.find("\"method\":\"Target.detachedFromTarget\"") != std::string::npos) {
             std::string session;
             if (JsonStringValue(msg, "\"sessionId\"", &session) && session == pageSession) pageSession.clear();
-        } else if (msg.find("\"method\":\"Runtime.bindingCalled\"") != std::string::npos &&
-                   msg.find("\"name\":\"whExtra\"") != std::string::npos) {
-            std::string session, payload;
-            if (!JsonStringValue(msg, "\"sessionId\"", &session)) session = pageSession;
-            if (!JsonStringValue(msg, "\"payload\"", &payload)) continue;
-            std::string answer = ExtraAnswer(payload);
-            if (answer.empty()) continue;
-            std::string reply = "window.whExtraReply&&window.whExtraReply(" + answer + ")";
-            send(session, "\"method\":\"Runtime.evaluate\",\"params\":{\"expression\":\"" + JsonEscape(reply) + "\"}");
         } else if (probeId && msg.find("{\"id\":" + std::to_string(probeId) + ",") == 0) {
             if (msg.find("\"value\":\"ok\"") != std::string::npos && !g_pageReady) {
                 g_pageReady = true;
@@ -7020,15 +5898,6 @@ void Wh_ModUninit() {
             }
             CloseHandle(g_cdpThread);
             g_cdpThread = nullptr;
-        }
-        // Helpers that are still running finish on their own.
-        if (g_extraRefresh) {
-            CloseHandle(g_extraRefresh);
-            g_extraRefresh = nullptr;
-        }
-        if (g_extraJob) {
-            CloseHandle(g_extraJob);
-            g_extraJob = nullptr;
         }
         CloseHandle(g_stopEvent);
         g_stopEvent = nullptr;
