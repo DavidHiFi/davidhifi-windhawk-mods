@@ -6,6 +6,7 @@ It is portable: the zip unpacks into the user's programs folder, no setup progra
 It never closes the player: while it is open, an update waits. Removing keeps the music library and settings.
 #>
 param([ValidateSet('status', 'check', 'install', 'update', 'remove')][string]$Mode = 'status', [string]$Out, [switch]$Auto,
+      [ValidateSet('stable', 'nightly')][string]$Channel = 'stable',
       [string]$LocalZip, [string]$LocalVersion, [string]$InstallRoot, [switch]$NoShortcut, [switch]$NoStart)
 $ErrorActionPreference = 'Continue'; $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
@@ -14,6 +15,13 @@ $exeName = 'Seamless Music Player.exe'
 $regName = 'SeamlessMusicPlayer'
 if ($InstallRoot) { $regName = 'SeamlessMusicPlayer-Test' }
 $script:latest = ''
+# The app's own channel switch wins when the Workshop was not told one.
+if (-not $PSBoundParameters.ContainsKey('Channel') -and -not $InstallRoot) {
+    $saved = Join-Path $env:APPDATA 'Seamless Music Player\settings.json'
+    if (Test-Path $saved) {
+        try { $ch = (Get-Content $saved -Raw | ConvertFrom-Json).updates.channel; if ($ch -in 'stable', 'nightly') { $Channel = $ch } } catch {}
+    }
+}
 
 function Install-Dir {
     if ($InstallRoot) { return $InstallRoot }
@@ -44,9 +52,15 @@ function Done([bool]$ok, [string]$message, [bool]$later = $false) {
 
 function Get-Latest {
     try {
-        $r = Invoke-RestMethod 'https://api.github.com/repos/DavidHiFi/seamless-music-player/releases/latest' -UseBasicParsing -TimeoutSec 30
+        if ($Channel -eq 'nightly') {
+            $list = Invoke-RestMethod 'https://api.github.com/repos/DavidHiFi/seamless-music-player/releases?per_page=40' -UseBasicParsing -TimeoutSec 30
+            $r = $list | Where-Object { $_.prerelease -and $_.tag_name -like 'v*' -and $_.tag_name -match 'nightly' } | Select-Object -First 1
+        } else {
+            $r = Invoke-RestMethod 'https://api.github.com/repos/DavidHiFi/seamless-music-player/releases/latest' -UseBasicParsing -TimeoutSec 30
+        }
+        if (-not $r) { return $null }
         $v = ([string]$r.tag_name).TrimStart('v')
-        if ($v -notmatch '^\d+(\.\d+)*$') { return $null }
+        if (-not $v) { return $null }
         $zip = $r.assets | Where-Object { $_.name -eq "SeamlessMusicPlayer-$v-win64.zip" } | Select-Object -First 1
         $sums = $r.assets | Where-Object { $_.name -eq 'SHA256SUMS' } | Select-Object -First 1
         if (-not $zip -or -not $sums) { return $null }
@@ -66,7 +80,15 @@ function Get-Release {
 function Test-Newer([string]$a, [string]$b) {
     if (-not $a) { return $false }
     if (-not $b) { return $true }
-    try { [version]$a -gt [version]$b } catch { $false }
+    # Nightly versions carry a -nightly.<date>.<run> suffix: compare the
+    # number part first, then treat two different strings of the same base
+    # as a newer build (or a channel switch).
+    $pa = ($a -split '-')[0]; $pb = ($b -split '-')[0]
+    try {
+        if ([version]$pa -gt [version]$pb) { return $true }
+        if ([version]$pa -lt [version]$pb) { return $false }
+    } catch { return $false }
+    $a -ne $b
 }
 
 # The player is open.
