@@ -1,7 +1,7 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-21T06:50:30+08:00",
+  "generatedAt": "2026-12-21T08:50:03+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 50,
@@ -311,7 +311,7 @@
       "name": "Seamless Settings Styler",
       "author": "DavidHiFi, m417z",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.2.18",
+      "version": "2.2.19",
       "license": "",
       "origin": "local",
       "upstream": "",
@@ -500,7 +500,7 @@
       "name": "Windhawk Enhanced Styler",
       "author": "DavidHiFi, Ingan121",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.3.6",
+      "version": "2.3.7",
       "license": "MIT",
       "origin": "local",
       "upstream": "",

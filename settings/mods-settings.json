@@ -2477,7 +2477,7 @@
     "blur": "acrylic",
     "cardColor": "#181825",
     "cardOpacity": 40,
-    "centerTitle": 0,
+    "centerTitle": 1,
     "controlColor": "#313244",
     "cornerRadius": 16,
     "dialogAnimation": 1,

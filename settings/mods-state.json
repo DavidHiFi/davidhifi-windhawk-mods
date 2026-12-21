@@ -354,7 +354,7 @@
     "include": "windhawk-ui.exe|windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.3.6"
+    "version": "2.3.7"
   },
   "local@zoomit": {
     "disabled": false,
@@ -879,7 +879,7 @@
     "include": "SystemSettings.exe|ApplicationFrameHost.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.2.18"
+    "version": "2.2.19"
   },
   "local@seamless-file-unlocker": {
     "disabled": false,
