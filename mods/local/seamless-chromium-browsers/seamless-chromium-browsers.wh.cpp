@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.16
+// @version         1.4.17
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,11 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.4.17
+
+- Every setting in the mod's settings page does its job again. The Helium and Brave settings were stored under a group name, but the mod looked them up by their short names, so it always used the defaults: the window glass, the glass tint, the frame strength, the pop-up and tooltip look, the colours and the tab opacities were all ignored. Now the mod reads each setting by its full name.
+- The glass stays on instead of blinking off. Helium kept clearing the window's backdrop about once a second, so the frost came and went; the mod now holds it.
 
 ## What's new in 1.4.16
 
@@ -781,7 +786,7 @@ static void Load() {
     std::wstring e = ReadString(L"popupEdge");
     s.edge = e == L"custom" ? Edge::Custom : e == L"none" ? Edge::None : Edge::Stock;
     unsigned int rgb;
-    if (ParseHex(ReadString(L"popupEdgeColor").c_str(), &rgb))
+    if (ParseHex(ReadString(L"helium.popupEdgeColor").c_str(), &rgb))
         s.edgeColor = RGB((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
     s.font = ReadString(L"uiFont");
     while (!s.font.empty() && s.font.back() == L' ') s.font.pop_back();
@@ -1336,12 +1341,12 @@ static std::atomic<DWORD> g_mainTint{0xC22E1E1Eu};
 static std::atomic<DWORD> g_captionColor{0x002E1E1Eu};
 static void LoadSettings() {
     Settings s;
-    s.acrylic = Wh_GetIntSetting(L"acrylicEnabled") != 0;
-    s.colors = Wh_GetIntSetting(L"colorsEnabled") != 0;
-    s.nativeFrame = Wh_GetIntSetting(L"nativeFrameEnabled") != 0;
-    s.popupAcrylic = Wh_GetIntSetting(L"popupAcrylic") != 0;
-    s.systemBackdrop = Wh_GetIntSetting(L"systemBackdrop") != 0;
-    PCWSTR icon = Wh_GetStringSetting(L"appIcon");
+    s.acrylic = Wh_GetIntSetting(L"helium.acrylicEnabled") != 0;
+    s.colors = Wh_GetIntSetting(L"helium.colorsEnabled") != 0;
+    s.nativeFrame = Wh_GetIntSetting(L"helium.nativeFrameEnabled") != 0;
+    s.popupAcrylic = Wh_GetIntSetting(L"helium.popupAcrylic") != 0;
+    s.systemBackdrop = Wh_GetIntSetting(L"helium.systemBackdrop") != 0;
+    PCWSTR icon = Wh_GetStringSetting(L"helium.appIcon");
     s.gradientIcon = !icon || wcscmp(icon, L"default") != 0;
     if (icon) Wh_FreeStringSetting(icon);
     // 1.4.1: a new number reads 0 after an update, so 0 means the default.
@@ -1351,21 +1356,21 @@ static void LoadSettings() {
             if (v == 0) return def;
             return v < lo ? lo : (v > hi ? hi : v);
         };
-        s.edgeW = num(L"edgeWidth", 2, 1, 8);
-        s.stockHover = Wh_GetIntSetting(L"stockHover") != 0;
-        s.hoverInset = Wh_GetIntSetting(L"hoverEdgeInset");
+        s.edgeW = num(L"helium.edgeWidth", 2, 1, 8);
+        s.stockHover = Wh_GetIntSetting(L"helium.stockHover") != 0;
+        s.hoverInset = Wh_GetIntSetting(L"helium.hoverEdgeInset");
         if (s.hoverInset < 0 || s.hoverInset > 16) s.hoverInset = 0;
-        s.hoverRadius = Wh_GetIntSetting(L"hoverEdgeRadius");
+        s.hoverRadius = Wh_GetIntSetting(L"helium.hoverEdgeRadius");
         if (s.hoverRadius < 0 || s.hoverRadius > 64) s.hoverRadius = 0;
-        s.stockMenus = Wh_GetIntSetting(L"stockMenus") != 0;
-        s.menuRadius = num(L"menuRadius", 8, 1, 32);
-        s.stockTooltips = Wh_GetIntSetting(L"stockTooltips") != 0;
-        s.tipRadius = num(L"tooltipRadius", 6, 1, 32);
-        s.tipInset = Wh_GetIntSetting(L"tooltipInset");
+        s.stockMenus = Wh_GetIntSetting(L"helium.stockMenus") != 0;
+        s.menuRadius = num(L"helium.menuRadius", 8, 1, 32);
+        s.stockTooltips = Wh_GetIntSetting(L"helium.stockTooltips") != 0;
+        s.tipRadius = num(L"helium.tooltipRadius", 6, 1, 32);
+        s.tipInset = Wh_GetIntSetting(L"helium.tooltipInset");
         if (s.tipInset < 0 || s.tipInset > 32) s.tipInset = 0;
-        s.tipMaxH = num(L"tooltipMaxHeight", 64, 16, 400);
-        s.keepPageOffset = Wh_GetIntSetting(L"keepPageOffset") != 0;
-        PCWSTR pe = ::Wh_GetStringSetting(L"popupEdgeColor");
+        s.tipMaxH = num(L"helium.tooltipMaxHeight", 64, 16, 400);
+        s.keepPageOffset = Wh_GetIntSetting(L"helium.keepPageOffset") != 0;
+        PCWSTR pe = ::Wh_GetStringSetting(L"helium.popupEdgeColor");
         g_popupEdgeRgb.store(ParseHexColor(pe, 0x45475A, 0) & 0xFFFFFF);
         Wh_FreeStringSetting(pe);
     }
@@ -1377,14 +1382,14 @@ static void LoadSettings() {
         Wh_FreeStringSetting(v);
         return out;
     };
-    BYTE aLoc  = OpacityByte(Wh_GetIntSetting(L"locationBarOpacity"));
-    BYTE aTabA = OpacityByte(Wh_GetIntSetting(L"tabActiveOpacity"));
-    BYTE aTabS = OpacityByte(Wh_GetIntSetting(L"tabSelectedOpacity"));
-    BYTE aTabH = OpacityByte(Wh_GetIntSetting(L"tabInactiveHoverOpacity"));
+    BYTE aLoc  = OpacityByte(Wh_GetIntSetting(L"helium.locationBarOpacity"));
+    BYTE aTabA = OpacityByte(Wh_GetIntSetting(L"helium.tabActiveOpacity"));
+    BYTE aTabS = OpacityByte(Wh_GetIntSetting(L"helium.tabSelectedOpacity"));
+    BYTE aTabH = OpacityByte(Wh_GetIntSetting(L"helium.tabInactiveHoverOpacity"));
     // 1.1.5: 0 is what an update reads for a new setting, so it means the suggested 40.
-    int frameStrength = Wh_GetIntSetting(L"frameStrength");
+    int frameStrength = Wh_GetIntSetting(L"helium.frameStrength");
     BYTE aBase = OpacityByte(frameStrength > 0 ? frameStrength : 40);
-    unsigned int base = colorOf(L"colorBase", 0xFF1E1E2Eu, aBase);
+    unsigned int base = colorOf(L"helium.colorBase", 0xFF1E1E2Eu, aBase);
     {
         // 1.3.9: glass (60%) plus the frame fill, as one tint on the glass.
         unsigned a = 255 - (255 - 0x99) * (255 - (unsigned)aBase) / 255;
@@ -1400,7 +1405,7 @@ static void LoadSettings() {
     // on the frosted glass. The surface is read as premultiplied, so give it
     // Mocha times the tint with the tint as alpha: dark frosted Mocha instead
     // of the old clear fill, which showed as flat Mocha or a light wash.
-    int glassTintPct = Wh_GetIntSetting(L"glassTint");
+    int glassTintPct = Wh_GetIntSetting(L"helium.glassTint");
     BYTE aGlass = OpacityByte(glassTintPct > 0 ? glassTintPct : 82);
     auto premul = [](unsigned rgb, BYTE a) -> unsigned int {
         unsigned r = ((rgb >> 16) & 0xFF) * a / 255, g = ((rgb >> 8) & 0xFF) * a / 255,
@@ -1413,11 +1418,11 @@ static void LoadSettings() {
     unsigned int clearBase = !s.acrylic ? base
         : s.systemBackdrop ? premul(base & 0x00FFFFFFu, aGlass)
                            : (base & 0x00FFFFFFu);
-    unsigned int tabSel = colorOf(L"colorTabSelected", 0xFF313244u, aTabS);
-    unsigned int tabHov = colorOf(L"colorTabHover", 0xFF313244u, aTabH);
-    unsigned int tabTxtA = colorOf(L"colorTabTextActive", 0xFFCDD6F4u, 0xFF);
-    unsigned int tabTxtI = colorOf(L"colorTabTextInactive", 0xFFA6ADC8u, 0xFF);
-    unsigned int tabStrk = colorOf(L"colorTabStroke", 0xFF585B70u, 0xFF);
+    unsigned int tabSel = colorOf(L"helium.colorTabSelected", 0xFF313244u, aTabS);
+    unsigned int tabHov = colorOf(L"helium.colorTabHover", 0xFF313244u, aTabH);
+    unsigned int tabTxtA = colorOf(L"helium.colorTabTextActive", 0xFFCDD6F4u, 0xFF);
+    unsigned int tabTxtI = colorOf(L"helium.colorTabTextInactive", 0xFFA6ADC8u, 0xFF);
+    unsigned int tabStrk = colorOf(L"helium.colorTabStroke", 0xFF585B70u, 0xFF);
     std::vector<ColorEntry> c;
     c.push_back({321,  clearBase});
     c.push_back({326,  clearBase});
@@ -1425,17 +1430,17 @@ static void LoadSettings() {
     // 1.4.10: the toolbar sits on the frame fill, so a second tint stacked to
     // flat dark. Keep it the faintest alpha so the frame's frosted tint shows.
     c.push_back({1597, s.acrylic ? (0x01000000u | (base & 0x00FFFFFFu)) : base});
-    c.push_back({1602, colorOf(L"colorToolbarIcon", 0xFFA6ADC8u, 0xFF)});
-    c.push_back({1605, colorOf(L"colorToolbarIconHover", 0xFFCDD6F4u, 0xFF)});
-    c.push_back({801,  colorOf(L"colorLocationBar", 0xFF313244u, aLoc)});
-    c.push_back({802,  colorOf(L"colorLocationBarHover", 0xFF45475Au, aLoc)});
-    c.push_back({803,  colorOf(L"colorLocationBarBorder", 0xFF585B70u, 0xFF)});
-    c.push_back({1020, colorOf(L"colorOmniboxResults", 0xFF181825u, 0xFF)});
-    c.push_back({1021, colorOf(L"colorOmniboxResultsHover", 0xFF313244u, 0xFF)});
-    c.push_back({1062, colorOf(L"colorOmniboxText", 0xFFCDD6F4u, 0xFF)});
-    c.push_back({1063, colorOf(L"colorOmniboxTextDim", 0xFF7F849Cu, 0xFF)});
-    c.push_back({1466, colorOf(L"colorTabActive", 0xFF313244u, aTabA)});
-    c.push_back({1468, colorOf(L"colorTabActive", 0xFF313244u, aTabA)});
+    c.push_back({1602, colorOf(L"helium.colorToolbarIcon", 0xFFA6ADC8u, 0xFF)});
+    c.push_back({1605, colorOf(L"helium.colorToolbarIconHover", 0xFFCDD6F4u, 0xFF)});
+    c.push_back({801,  colorOf(L"helium.colorLocationBar", 0xFF313244u, aLoc)});
+    c.push_back({802,  colorOf(L"helium.colorLocationBarHover", 0xFF45475Au, aLoc)});
+    c.push_back({803,  colorOf(L"helium.colorLocationBarBorder", 0xFF585B70u, 0xFF)});
+    c.push_back({1020, colorOf(L"helium.colorOmniboxResults", 0xFF181825u, 0xFF)});
+    c.push_back({1021, colorOf(L"helium.colorOmniboxResultsHover", 0xFF313244u, 0xFF)});
+    c.push_back({1062, colorOf(L"helium.colorOmniboxText", 0xFFCDD6F4u, 0xFF)});
+    c.push_back({1063, colorOf(L"helium.colorOmniboxTextDim", 0xFF7F849Cu, 0xFF)});
+    c.push_back({1466, colorOf(L"helium.colorTabActive", 0xFF313244u, aTabA)});
+    c.push_back({1468, colorOf(L"helium.colorTabActive", 0xFF313244u, aTabA)});
     c.push_back({1473, tabSel});
     c.push_back({1474, tabSel});
     c.push_back({1471, tabHov});
@@ -1446,13 +1451,13 @@ static void LoadSettings() {
     c.push_back({1486, tabTxtI});
     c.push_back({1538, tabStrk});
     c.push_back({1539, tabStrk});
-    c.push_back({319,  colorOf(L"colorFocusBorder", 0xFFB4BEFEu, 0xFF)});
-    c.push_back({2001, colorOf(L"colorPageEdge", 0xFF45475Au, 0xFF)});
+    c.push_back({319,  colorOf(L"helium.colorFocusBorder", 0xFFB4BEFEu, 0xFF)});
+    c.push_back({2001, colorOf(L"helium.colorPageEdge", 0xFF45475Au, 0xFF)});
     // 1.2.6: the line under the title bar takes the window colour.
     // 1.3.6: clear, so the title bar and toolbar glass read as one sheet.
     c.push_back({9021, 0x00000000u});
     c.push_back({9022, 0x00000000u});
-    c.push_back({9023, colorOf(L"colorFocusBorder", 0xFFB4BEFEu, 0xFF)});
+    c.push_back({9023, colorOf(L"helium.colorFocusBorder", 0xFFB4BEFEu, 0xFF)});
     c.push_back({9024, 0xFF45475Au});
     c.push_back({9025, 0x00000000u});
     c.push_back({9026, 0x00000000u});
@@ -3098,6 +3103,8 @@ static HWND WINAPI HeliumCreateWindowExW_Hook(DWORD exStyle, LPCWSTR cls, LPCWST
 // 1.4.15: Helium sets its native title strip to Mocha crust. "None" then
 // paints a darker band on this Windows build, so the strip is forced to the
 // same base colour as the toolbar whenever the glass look is on.
+// 1.4.17: Helium also clears the window backdrop about once a second, so the
+// glass came and went. The same call is held at the wanted backdrop.
 typedef HRESULT(WINAPI* HeliumDwmSetAttr_t)(HWND, DWORD, LPCVOID, DWORD);
 static HeliumDwmSetAttr_t g_heliumDwmSetAttrOrig = nullptr;
 static HRESULT WINAPI HeliumDwmSetAttr_Hook(HWND hwnd, DWORD attr, LPCVOID value, DWORD size) {
@@ -3106,6 +3113,11 @@ static HRESULT WINAPI HeliumDwmSetAttr_Hook(HWND hwnd, DWORD attr, LPCVOID value
         COLORREF match = (COLORREF)g_captionColor.load(std::memory_order_relaxed);
         if (*(const COLORREF*)value != match) MTRACE_EARLY("glass: title colour matched the window");
         return g_heliumDwmSetAttrOrig(hwnd, attr, &match, sizeof(match));
+    }
+    if (attr == 38 /* DWMWA_SYSTEMBACKDROP_TYPE */ && size == sizeof(int) &&
+        g_set.acrylic && IsHeliumMainGlassWindow(hwnd)) {
+        int bd = g_set.systemBackdrop ? 3 : 1;
+        return g_heliumDwmSetAttrOrig(hwnd, attr, &bd, sizeof(bd));
     }
     return g_heliumDwmSetAttrOrig(hwnd, attr, value, size);
 }
@@ -6714,31 +6726,31 @@ static void InstallNativeCaptionHooks() {
 
 static void LoadModSettings() {
     unsigned areas = 0;
-    if (Wh_GetIntSetting(L"transparentBackground"))
+    if (Wh_GetIntSetting(L"brave.transparentBackground"))
         areas |= BraveBackground::Background;
-    if (Wh_GetIntSetting(L"transparentToolbar"))
+    if (Wh_GetIntSetting(L"brave.transparentToolbar"))
         areas |= BraveBackground::Toolbar;
-    if (Wh_GetIntSetting(L"transparentAddressBar"))
+    if (Wh_GetIntSetting(L"brave.transparentAddressBar"))
         areas |= BraveBackground::AddressBar;
-    if (Wh_GetIntSetting(L"transparentPageBackground"))
+    if (Wh_GetIntSetting(L"brave.transparentPageBackground"))
         areas |= BraveBackground::Page;
     s_background.areas.store(areas & s_availableAreas.load(), std::memory_order_relaxed);
     unsigned ui = 0;
-    if (Wh_GetIntSetting(L"blurMenus"))
+    if (Wh_GetIntSetting(L"brave.blurMenus"))
         ui |= 8;
-    if (Wh_GetIntSetting(L"blurPopups"))
+    if (Wh_GetIntSetting(L"brave.blurPopups"))
         ui |= 16;
-    if (Wh_GetIntSetting(L"blurSuggestions"))
+    if (Wh_GetIntSetting(L"brave.blurSuggestions"))
         ui |= 32;
     s_requestedUi = ui;
-    s_popupOpacity.store(static_cast<unsigned>(std::clamp(Wh_GetIntSetting(L"popupOpacity"), 0, 100)),
+    s_popupOpacity.store(static_cast<unsigned>(std::clamp(Wh_GetIntSetting(L"brave.popupOpacity"), 0, 100)),
                          std::memory_order_relaxed);
-    s_hideNativeCaptionButtons.store(Wh_GetIntSetting(L"hideNativeCaptionButtons") != 0,
+    s_hideNativeCaptionButtons.store(Wh_GetIntSetting(L"brave.hideNativeCaptionButtons") != 0,
                                      std::memory_order_relaxed);
-    s_useOnlineSymbolCache.store(Wh_GetIntSetting(L"useOnlineSymbolCache") != 0,
+    s_useOnlineSymbolCache.store(Wh_GetIntSetting(L"brave.useOnlineSymbolCache") != 0,
                                  std::memory_order_release);
     s_allowBraveSymbolServerFallback.store(
-        Wh_GetIntSetting(L"allowBraveSymbolServerFallback") != 0, std::memory_order_release);
+        Wh_GetIntSetting(L"brave.allowBraveSymbolServerFallback") != 0, std::memory_order_release);
 }
 
 struct ReadOnlyImage {
