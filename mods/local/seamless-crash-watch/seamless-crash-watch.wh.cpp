@@ -2,7 +2,7 @@
 // @id              seamless-crash-watch
 // @name            Impeccable Notifier
 // @description     Replaces Windows notification pop-ups with Mocha glass notices in any corner of any screen, warns when a disk runs low, cleans old temp files, and catches crashes and freezes. Click a notice and an AI agent in T3 Code or a terminal takes a look, like Omarchy
-// @version         1.4.4
+// @version         1.5.0
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -115,6 +115,11 @@ thread, or in a terminal.
 - Everything is a setting: corner and screen, size, timing, the text, font,
   sizes and weights, every colour, glass, corners, border, the agent, its
   model and extra instructions, and where it opens.
+
+## What's new in 1.5.0
+
+- Separate Low disk space and Temp cleaner pages in the settings window, with quick test and clean-now buttons right inside the GUI.
+- Added a Watch for crashes switch, optional silent temp cleaning, clean-on-startup, custom temp exclude patterns, and custom icon colors for low disk space and temp cleaner notices.
 
 ## What's new in 1.4.3
 
@@ -231,6 +236,18 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
 - tempWindows: false
   $name: "Include the Windows temp folder"
   $description: "Also clean the Windows temp folder. Needs admin rights, which Windhawk has. Other accounts' files are left alone."
+- tempNotify: true
+  $name: "Show a notice after cleaning"
+  $description: "Show a notice with how much space was freed after automatic cleaning. Manual cleans always show a notice."
+- tempOnStart: false
+  $name: "Clean temp files on startup"
+  $description: "Run a temp check shortly after the mod starts, in addition to the regular schedule."
+- tempExclude: "*.lock; *.lck; windhawk*"
+  $name: "Never delete these files"
+  $description: "File or folder patterns split with \";\". * and ? work as wildcards. Running AI agents and Windhawk helpers are always skipped."
+- crashOn: true
+  $name: "Watch for crashes"
+  $description: "Show a notice when a program crashes or exits with a fatal error. Click the notice to diagnose it with AI."
 - onlyMine: true
   $name: "Only my programs"
   $description: "Show crashes of programs you run. Off, crashes of services and other accounts show too."
@@ -365,6 +382,12 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
 - iconColor: "#F38BA8"
   $name: "Icon color"
   $description: "In hexadecimal, like #F38BA8."
+- diskIconColor: "#F9E2AF"
+  $name: "Low disk icon color"
+  $description: "Drive icon color for low disk space warnings. In hexadecimal, like #F9E2AF."
+- tempIconColor: "#A6E3A1"
+  $name: "Temp cleaner icon color"
+  $description: "Drive icon color for temp cleaned notices. In hexadecimal, like #A6E3A1."
 - backgroundColor: "#1E1E2E"
   $name: "Background color"
   $description: "In hexadecimal, like #1E1E2E."
@@ -1268,9 +1291,13 @@ struct Config {
     bool diskOn = true, diskEither = false;
     int diskPercent = 10, diskGb = 20, diskMinutes = 15, diskSnoozeHours = 24;
     std::vector<std::wstring> diskIgnore;
-    // Temp cleaning (1.4.2).
-    bool tempOn = true, tempWindows = false;
+    // Temp cleaning (1.4.2 / 1.5.0).
+    bool tempOn = true, tempWindows = false, tempNotify = true, tempOnStart = false;
     int tempMb = 500, tempMinutes = 60, tempAgeHours = 24;
+    std::vector<std::wstring> tempExclude;
+    // Crash master switch and icon colors (1.5.0).
+    bool crashOn = true;
+    UINT32 diskIcon = 0xF9E2AF, tempIcon = 0xA6E3A1;
     // Where the agent opens (1.4.0).
     std::wstring agentTarget = L"terminal", t3Project, t3Provider, t3Model;
 };
@@ -1332,6 +1359,10 @@ static void LoadSettings() {
     c.tempMinutes = Clamp(IntOr(L"tempMinutes", 60), 5, 1440);
     c.tempAgeHours = Clamp(IntOr(L"tempAgeHours", 24), 1, 720);
     c.tempWindows = IntOr(L"tempWindows", 0) != 0;
+    c.tempNotify = IntOr(L"tempNotify", 1) != 0;
+    c.tempOnStart = IntOr(L"tempOnStart", 0) != 0;
+    c.tempExclude = SplitList(StrOr(L"tempExclude", L"*.lock; *.lck; windhawk*"));
+    c.crashOn = IntOr(L"crashOn", 1) != 0;
     c.agentTarget = OneOf(StrOr(L"agentTarget", L"terminal"), {L"terminal", L"t3"});
     c.t3Project = Trim(ReadStr(L"t3Project"));
     c.t3Provider = Trim(ReadStr(L"t3Provider"));
@@ -1357,6 +1388,8 @@ static void LoadSettings() {
     c.text = ParseColor(ReadStr(L"textColor"), 0xCDD6F4);
     c.body = ParseColor(ReadStr(L"bodyColor"), 0xA6ADC8);
     c.icon = ParseColor(ReadStr(L"iconColor"), 0xF38BA8);
+    c.diskIcon = ParseColor(StrOr(L"diskIconColor", L"#F9E2AF"), 0xF9E2AF);
+    c.tempIcon = ParseColor(StrOr(L"tempIconColor", L"#A6E3A1"), 0xA6E3A1);
     c.bg = ParseColor(ReadStr(L"backgroundColor"), 0x1E1E2E);
     c.border = ParseColor(ReadStr(L"borderColor"), 0x45475A);
     c.hov1 = ParseColor(ReadStr(L"hoverColor1"), 0x89B4FA);
@@ -2083,8 +2116,8 @@ static void DrawNotice(Notice& n) {
                                             : (k.kind == Crash::kDisk || k.kind == Crash::kTemp) ? g_diskGlyph
                                                                                                  : g_iconGlyph;
                 UINT32 color = k.kind == Crash::kToast ? c.hov1
-                               : k.kind == Crash::kDisk ? 0xF9E2AF
-                               : k.kind == Crash::kTemp ? 0xA6E3A1
+                               : k.kind == Crash::kDisk ? c.diskIcon
+                               : k.kind == Crash::kTemp ? c.tempIcon
                                                        : c.icon;
                 solid->SetColor(Rgb(color, fade));
                 rt->DrawText(glyph.c_str(), (UINT32)glyph.size(), g_fIcon.get(), ir, solid.get(),
@@ -2837,6 +2870,7 @@ static void OnHistoryAction(UINT64 seq, int action) {
 
 static void OnCrash(const Crash& c) {
     const Config& cfg = g_cfg;
+    if (!cfg.crashOn) return;
     std::wstring name = Lower(c.name);
     // Windows Error Reporting's own helpers are the machinery, not the crash.
     if (name == L"werfault.exe" || name == L"werfaultsecure.exe" || name == L"wermgr.exe") return;
@@ -5789,25 +5823,29 @@ struct TempSum {
 
 struct TempJob {
     int mb = 500, ageHours = 24;
-    bool windows = false, force = false;
+    bool windows = false, force = false, notify = true;
+    std::vector<std::wstring> exclude;
 };
 
 static std::atomic<bool> g_tempBusy{false};
 
-// What running agents and Windhawk helpers may still hold open.
-static bool TempSkipName(const std::wstring& name) {
+// What running agents, Windhawk helpers and user exclude patterns keep safe.
+static bool TempSkipName(const std::wstring& name, const std::vector<std::wstring>& extra) {
     static const PCWSTR kKeep[] = {L"claude*", L"tmpclaude-*", L"wvm-*", L"codex*", L".codex*", L"openai-codex*",
                                    L"hermes*", L".hermes*", L"openclaw*", L".openclaw*", L"gemini-*",
                                    L"opencode*", L"cursor-*", L"windsurf-*", L"goose-*", L"aider*", L"copilot-*",
                                    L"mcp-*", L"t3code*", L"halo*", L"windhawk*"};
     for (PCWSTR p : kKeep)
         if (PathMatchSpecW(name.c_str(), p)) return true;
+    for (const auto& p : extra)
+        if (!p.empty() && PathMatchSpecW(name.c_str(), p.c_str())) return true;
     return false;
 }
 
 // One pass over a folder tree. clean removes files written before cutoff that no kept
 // name matches; freed counts what went and sum ends as what is left.
-static void WalkTemp(const std::wstring& dir, ULONGLONG cutoff, bool clean, TempSum& sum, TempSum& freed) {
+static void WalkTemp(const std::wstring& dir, ULONGLONG cutoff, bool clean, const std::vector<std::wstring>& extra,
+                     TempSum& sum, TempSum& freed) {
     WIN32_FIND_DATAW fd;
     HANDLE h = FindFirstFileW((dir + L"\\*").c_str(), &fd);
     if (h == INVALID_HANDLE_VALUE) return;
@@ -5817,7 +5855,7 @@ static void WalkTemp(const std::wstring& dir, ULONGLONG cutoff, bool clean, Temp
         std::wstring full = dir + L"\\" + name;
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) continue;  // Never follow a link out.
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-            if (!TempSkipName(name)) WalkTemp(full, cutoff, clean, sum, freed);  // An agent's folder stays whole.
+            if (!TempSkipName(name, extra)) WalkTemp(full, cutoff, clean, extra, sum, freed);  // An agent's folder stays whole.
             continue;
         }
         ULONGLONG size = ((ULONGLONG)fd.nFileSizeHigh << 32) | fd.nFileSizeLow;
@@ -5826,7 +5864,7 @@ static void WalkTemp(const std::wstring& dir, ULONGLONG cutoff, bool clean, Temp
         ULARGE_INTEGER wrote;
         wrote.LowPart = fd.ftLastWriteTime.dwLowDateTime;
         wrote.HighPart = fd.ftLastWriteTime.dwHighDateTime;
-        if (!clean || wrote.QuadPart >= cutoff || TempSkipName(name)) continue;
+        if (!clean || wrote.QuadPart >= cutoff || TempSkipName(name, extra)) continue;
         if (DeleteFileW(full.c_str())) {  // In use: Windows says no and the file stays.
             freed.bytes += size;
             freed.files++;
@@ -5847,15 +5885,15 @@ static DWORD WINAPI TempCleanThread(LPVOID param) {
     }
     TempSum sum, freed;
     ULONGLONG cutoff = NowFileTime() - (ULONGLONG)job->ageHours * 36000000000ULL;
-    for (auto& d : dirs) WalkTemp(d, cutoff, false, sum, freed);
+    for (auto& d : dirs) WalkTemp(d, cutoff, false, job->exclude, sum, freed);
     Trace(L"temp: %llu bytes in %d files (clean over %d MB)", sum.bytes, sum.files, job->mb);
     if (!job->force && sum.bytes < (ULONGLONG)job->mb * 1048576ULL) {
         g_tempBusy = false;
         g_workers--;
         return 0;
     }
-    for (auto& d : dirs) WalkTemp(d, cutoff, true, sum, freed);
-    if (freed.bytes || job->force) {
+    for (auto& d : dirs) WalkTemp(d, cutoff, true, job->exclude, sum, freed);
+    if (job->force || (freed.bytes && job->notify)) {
         Crash k;
         k.kind = Crash::kTemp;
         k.name = L"Temp";
@@ -5876,7 +5914,7 @@ static DWORD WINAPI TempCleanThread(LPVOID param) {
 
 static void StartTempClean(bool force) {
     if (!g_msgWnd || g_tempBusy.exchange(true)) return;  // One walk at a time.
-    auto* job = new TempJob{g_cfg.tempMb, g_cfg.tempAgeHours, g_cfg.tempWindows, force};
+    auto* job = new TempJob{g_cfg.tempMb, g_cfg.tempAgeHours, g_cfg.tempWindows, force, g_cfg.tempNotify, g_cfg.tempExclude};
     g_workers++;
     HANDLE t = CreateThread(nullptr, 0, TempCleanThread, job, 0, nullptr);
     if (t) CloseHandle(t);
@@ -5972,7 +6010,7 @@ static void ApplyNotify() {
     }
     if (g_cfg.diskOn) SetTimer(g_msgWnd, kTimerDisk, 60000, nullptr);  // First look a minute from now.
     else KillTimer(g_msgWnd, kTimerDisk);
-    if (g_cfg.tempOn) SetTimer(g_msgWnd, kTimerTemp, 60000, nullptr);
+    if (g_cfg.tempOn) SetTimer(g_msgWnd, kTimerTemp, g_cfg.tempOnStart ? 15000 : 60000, nullptr);
     else KillTimer(g_msgWnd, kTimerTemp);
 }
 
@@ -6039,10 +6077,12 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             SetTimer(hwnd, kTimerPending, 250, nullptr);
             return 0;
         }
-        case WM_APP + 17:  // Tray previews only.
+        case WM_APP + 17:  // Tray and settings GUI quick actions.
             if (wp == 1) ShowTestDisk();
             else if (wp == 2) ShowTestToast();
             else if (wp == 3) ShowTestTemp();
+            else if (wp == 4) ShowTest();
+            else if (wp == 5) StartTempClean(true);
             return 0;
         case WM_CW_TOAST: {
             std::unique_ptr<Crash> c((Crash*)lp);
@@ -7671,77 +7711,83 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"notifyLines", L"Message lines", L"1 to 8 (Suggested: 3). Longer messages end with an ellipsis.", L"3", {}, 1, 8, 0, L"How they look"},
 {K::Check, L"notifyShowImage", L"Show the app icon", L"Show the app's icon, or the sender's picture when the app sends one, instead of the robot glyph.", L"1", {}, 0, 100, 0, L"How they look"},
 {K::Check, L"notifySound", L"Play a sound for app notices", L"Off by default because Windows may still play the app's own sound.", L"0", {}, 0, 100, 0, L"How they look"},
-{K::Check, L"diskOn", L"Warn when a disk is low", L"Show a notice when a fixed drive runs low on space. Click it and an agent looks at what fills the drive.", L"1", {}, 0, 100, 1, L"Low disk space"},
-{K::Number, L"diskPercent", L"Low below this much free (%)", L"1 to 50 (Suggested: 10).", L"10", {}, 1, 50, 1, L"Low disk space"},
-{K::Number, L"diskGb", L"Low below this much free (GB)", L"1 to 2000 (Suggested: 20).", L"20", {}, 1, 2000, 1, L"Low disk space"},
-{K::Choice, L"diskRule", L"Counts as low when", L"Both waits until the free percent and the free GB are both under their limits. Either warns as soon as one is.", L"both", {{L"both", L"Both numbers are under"}, {L"either", L"Either number is under"}}, 0, 100, 1, L"Low disk space"},
+{K::Check, L"diskOn", L"Warn when a disk is low", L"Show a notice when a fixed drive runs low on space. Click it and an agent looks at what fills the drive.", L"1", {}, 0, 100, 1, L"Thresholds"},
+{K::Number, L"diskPercent", L"Low below this much free (%)", L"1 to 50 (Suggested: 10).", L"10", {}, 1, 50, 1, L"Thresholds"},
+{K::Number, L"diskGb", L"Low below this much free (GB)", L"1 to 2000 (Suggested: 20).", L"20", {}, 1, 2000, 1, L"Thresholds"},
+{K::Choice, L"diskRule", L"Counts as low when", L"Both waits until the free percent and the free GB are both under their limits. Either warns as soon as one is.", L"both", {{L"both", L"Both numbers are under"}, {L"either", L"Either number is under"}}, 0, 100, 1, L"Thresholds"},
 {K::Number, L"diskMinutes", L"Check every (minutes)", L"1 to 240 (Suggested: 15).", L"15", {}, 1, 240, 1, L"Checks and snooze"},
 {K::Number, L"diskSnoozeHours", L"Snooze for (hours)", L"1 to 720 (Suggested: 24). After a warning or a snooze, the same drive stays quiet this long.", L"24", {}, 1, 720, 1, L"Checks and snooze"},
 {K::Text, L"diskIgnore", L"Never warn about these drives", L"Drive letters split with \";\", such as E; F.", L"", {}, 0, 100, 1, L"Checks and snooze"},
-{K::Check, L"tempOn", L"Clean temp files automatically", L"When temporary files pile up past the size below, old ones are removed and a notice says how much was freed. Click the notice to open the folder.", L"1", {}, 0, 100, 1, L"Temp files"},
-{K::Number, L"tempMb", L"Clean when temp is over (MB)", L"100 to 100000 (Suggested: 500).", L"500", {}, 100, 100000, 1, L"Temp files"},
-{K::Number, L"tempMinutes", L"Check temp every (minutes)", L"5 to 1440 (Suggested: 60).", L"60", {}, 5, 1440, 1, L"Temp files"},
-{K::Number, L"tempAgeHours", L"Only files older than (hours)", L"1 to 720 (Suggested: 24). Files a program is still using are skipped.", L"24", {}, 1, 720, 1, L"Temp files"},
-{K::Check, L"tempWindows", L"Include the Windows temp folder", L"Also clean C:\\Windows\\Temp. Needs admin rights, which Windhawk has. Other accounts' files are left alone.", L"0", {}, 0, 100, 1, L"Temp files"},
-{K::Check, L"onlyMine", L"Only my programs", L"Show crashes of programs you run. Off, crashes of services and other accounts show too.", L"1", {}, 0, 100, 2, L"Crashes"},
-{K::Check, L"includeHangs", L"Programs that stop responding", L"Also show a notice when Windows closes a program that hung.", L"0", {}, 0, 100, 2, L"Crashes"},
-{K::Check, L"quietFullscreen", L"Quiet during full screen", L"No notice while a game, video or presentation fills the screen. It still shows in the tray menu.", L"1", {}, 0, 100, 2, L"Crashes"},
-{K::Number, L"quietSeconds", L"Quiet time per program (seconds)", L"0 to 3600 (Suggested: 60). A program that keeps crashing shows one notice in this time.", L"60", {}, 0, 3600, 2, L"Crashes"},
-{K::Check, L"catchFrozen", L"Catch frozen programs", L"Show a notice when a program stops answering for a while. It goes away on its own if the program wakes up.", L"1", {}, 0, 100, 2, L"Frozen programs"},
-{K::Number, L"frozenSeconds", L"Seconds before it counts as frozen", L"5 to 120 (Suggested: 15).", L"15", {}, 5, 120, 2, L"Frozen programs"},
-{K::Text, L"frozenIgnore", L"Never watch these for freezes", L"Program names split with \";\", such as game.exe; helper.exe. * and ? work as wildcards.", L"", {}, 0, 100, 2, L"Frozen programs"},
-{K::Text, L"ignoredPrograms", L"Never show", L"Program names split with \";\", such as game.exe; helper.exe. * and ? work as wildcards.", L"", {}, 0, 100, 2, L"Ignore and mute"},
-{K::Text, L"mutedPrograms", L"Muted programs", L"Programs muted from a notice's right-click menu. Delete a name to hear about it again.", L"", {}, 0, 100, 2, L"Ignore and mute"},
-{K::Choice, L"position", L"Position", L"The screen corner the notices stack from.", L"topRight", {{L"topRight", L"Top right"}, {L"topCenter", L"Top center"}, {L"topLeft", L"Top left"}, {L"bottomRight", L"Bottom right"}, {L"bottomCenter", L"Bottom center"}, {L"bottomLeft", L"Bottom left"}}, 0, 100, 3, L"Placement"},
-{K::Choice, L"monitor", L"Screen", L"Which screen the notices show on.", L"primary", {{L"primary", L"Main screen"}, {L"cursor", L"The screen with the mouse"}, {L"active", L"The screen with the active window"}, {L"specific", L"A screen by number"}}, 0, 100, 3, L"Placement"},
-{K::Number, L"monitorNumber", L"Screen number", L"1 to 9 (Suggested: 1). Used when Screen is \"A screen by number\". 1 is the main screen, then left to right.", L"1", {}, 1, 9, 3, L"Placement"},
-{K::Number, L"margin", L"Distance from the edge", L"0 to 200 (Suggested: 16).", L"16", {}, 0, 200, 3, L"Placement"},
-{K::Number, L"gap", L"Space between notices", L"0 to 60 (Suggested: 10).", L"10", {}, 0, 60, 3, L"Placement"},
-{K::Number, L"width", L"Width", L"240 to 800 (Suggested: 380).", L"380", {}, 240, 800, 3, L"Placement"},
-{K::Number, L"maxNotices", L"Notices at once", L"1 to 10 (Suggested: 4). The oldest closes when a new one needs room.", L"4", {}, 1, 10, 3, L"Placement"},
-{K::Number, L"timeout", L"Stays for (seconds)", L"0 to 300 (Suggested: 10). 0 keeps it until you click or close it. Hovering pauses the timer.", L"10", {}, 0, 300, 3, L"Timing and motion"},
-{K::Check, L"animations", L"Slide in", L"Notices slide in from the edge and fade their border on hover.", L"1", {}, 0, 100, 3, L"Timing and motion"},
-{K::Number, L"hoverMs", L"Hover fade (ms)", L"0 to 600 (Suggested: 140).", L"140", {}, 0, 600, 3, L"Timing and motion"},
-{K::Check, L"playSound", L"Play a sound", L"The Windows error sound when a notice shows.", L"0", {}, 0, 100, 3, L"Timing and motion"},
-{K::Text, L"titleText", L"Title", L"{name} is the program, {pid} its process number, {code} the error code.", L"Process crashed: {name}", {}, 0, 100, 4, L"Text"},
-{K::Text, L"bodyText", L"Second line", L"Leave it empty for a one line notice.", L"Click to diagnose with AI", {}, 0, 100, 4, L"Text"},
-{K::Check, L"showDetails", L"Show the error", L"A third line with the error code and the part of the program that failed.", L"0", {}, 0, 100, 4, L"Text"},
-{K::Text, L"fontFamily", L"Font", L"Any installed font. Segoe UI is used when this one is missing.", L"FiraCode Nerd Font", {}, 0, 100, 4, L"Text"},
-{K::Number, L"titleSize", L"Title size", L"9 to 32 (Suggested: 14).", L"14", {}, 9, 32, 4, L"Text"},
-{K::Choice, L"titleWeight", L"Title weight", L"", L"600", {{L"300", L"Light"}, {L"400", L"Regular"}, {L"500", L"Medium"}, {L"600", L"Semibold"}, {L"700", L"Bold"}, {L"800", L"Extra bold"}}, 0, 100, 4, L"Text"},
-{K::Number, L"bodySize", L"Second line size", L"8 to 28 (Suggested: 12).", L"12", {}, 8, 28, 4, L"Text"},
-{K::Choice, L"bodyWeight", L"Second line weight", L"", L"400", {{L"300", L"Light"}, {L"400", L"Regular"}, {L"500", L"Medium"}, {L"600", L"Semibold"}, {L"700", L"Bold"}, {L"800", L"Extra bold"}}, 0, 100, 4, L"Text"},
-{K::Check, L"showIcon", L"Icon", L"The robot icon from Omarchy, on the left.", L"1", {}, 0, 100, 4, L"Text"},
-{K::Number, L"iconSize", L"Icon size", L"12 to 48 (Suggested: 24).", L"24", {}, 12, 48, 4, L"Text"},
-{K::Color, L"textColor", L"Title color", L"In hexadecimal, like #CDD6F4.", L"#CDD6F4", {}, 0, 100, 4, L"Colors"},
-{K::Color, L"bodyColor", L"Second line color", L"In hexadecimal, like #A6ADC8.", L"#A6ADC8", {}, 0, 100, 4, L"Colors"},
-{K::Color, L"iconColor", L"Icon color", L"In hexadecimal, like #F38BA8.", L"#F38BA8", {}, 0, 100, 4, L"Colors"},
-{K::Color, L"backgroundColor", L"Background color", L"In hexadecimal, like #1E1E2E.", L"#1E1E2E", {}, 0, 100, 4, L"Colors"},
-{K::Color, L"borderColor", L"Border color", L"The edge at rest. In hexadecimal, like #45475A.", L"#45475A", {}, 0, 100, 4, L"Colors"},
-{K::Color, L"hoverColor1", L"Hover gradient start", L"In hexadecimal, like #89B4FA.", L"#89B4FA", {}, 0, 100, 4, L"Colors"},
-{K::Color, L"hoverColor2", L"Hover gradient end", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", {}, 0, 100, 4, L"Colors"},
-{K::Check, L"glass", L"Frosted glass", L"Blur what is behind the notice. Off, or with transparency effects off in Windows, it is solid.", L"1", {}, 0, 100, 4, L"Shape and glass"},
-{K::Number, L"tint", L"Glass tint (%)", L"50 to 100 (Suggested: 82). How much of the background color covers the blur.", L"82", {}, 50, 100, 4, L"Shape and glass"},
-{K::Choice, L"corners", L"Corners", L"", L"round", {{L"round", L"Round"}, {L"small", L"Slightly round"}, {L"square", L"Square"}}, 0, 100, 4, L"Shape and glass"},
-{K::Number, L"borderWidth", L"Border width", L"1 to 4 (Suggested: 2).", L"2", {}, 1, 4, 4, L"Shape and glass"},
-{K::Choice, L"agentTarget", L"Open the agent in", L"Where a click on a crash, freeze or disk notice opens the agent. If T3 Code does not answer, the terminal opens instead.", L"terminal", {{L"terminal", L"A terminal"}, {L"t3", L"A new T3 Code thread"}}, 0, 100, 5, L"Where it opens"},
-{K::Text, L"t3Project", L"T3 Code project", L"A folder inside a T3 Code project, or the project's ID, such as H:\\Projects\\Tools. Leave it empty for the folder in Start in, or T3 Code's No project list.", L"", {}, 0, 100, 5, L"Where it opens"},
-{K::Text, L"t3Provider", L"T3 Code provider", L"A provider instance ID from T3 Code. Fill in both provider and model, or leave both blank for T3 Code's defaults.", L"", {}, 0, 100, 5, L"Where it opens"},
-{K::Text, L"t3Model", L"T3 Code model", L"A model ID for the selected provider instance. Fill in both provider and model, or leave both blank for T3 Code's defaults.", L"", {}, 0, 100, 5, L"Where it opens"},
-{K::Choice, L"agent", L"AI agent", L"Which agent opens when you click a notice.", L"claude", {{L"claude", L"Claude Code"}, {L"codex", L"Codex"}, {L"opencode", L"OpenCode"}, {L"gemini", L"Gemini CLI"}, {L"custom", L"My own command (below)"}}, 0, 100, 5, L"Agent"},
-{K::Text, L"model", L"Model", L"Leave it empty for the agent's own default, or type a model name such as opus or gpt-5.", L"", {}, 0, 100, 5, L"Agent"},
-{K::Text, L"customCommand", L"Your own command", L"A PowerShell command for \"My own command\". {prompt} is the request, {report} the crash report file and {name} the program, such as aider --message {prompt}", L"", {}, 0, 100, 5, L"Agent"},
-{K::Text, L"extraPrompt", L"Extra instructions", L"Added to the request, such as \"Answer in Dutch\" or \"Keep it short\".", L"", {}, 0, 100, 5, L"Agent"},
-{K::Choice, L"terminal", L"Terminal", L"Where the agent runs.", L"wt", {{L"wt", L"Windows Terminal"}, {L"console", L"A PowerShell window"}}, 0, 100, 5, L"Terminal"},
-{K::Text, L"workingFolder", L"Start in", L"The folder the agent starts in. Leave it empty for the crash reports folder.", L"", {}, 0, 100, 5, L"Terminal"},
-{K::Number, L"keepReports", L"Crash reports to keep", L"5 to 500 (Suggested: 50). Each click writes a report the agent reads; older ones are removed.", L"50", {}, 5, 500, 5, L"Terminal"},
-{K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 4, L"Settings window"},
-{K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 4, L"Settings window"},
-{K::Check, L"settingsTrayIcon", L"Tray icon", L"Click it to open these settings. Right-click it to pause notices, see recent crashes or unmute a program. When off, change settings in Windhawk.", L"1", {}, 0, 100, 4, L"Settings window"},
-{K::Check, L"quietHelpers", L"Quiet idle helpers", L"A Windhawk helper that has done nothing for a while gives its memory back and runs gently until it has work again. Mods that listen for keys or the mouse stay as they are.", L"1", {}, 0, 100, 6, L"Idle helpers"},
-{K::Number, L"quietMinutes", L"Minutes idle before quieting", L"1 to 60 (Suggested: 5).", L"5", {}, 1, 60, 6, L"Idle helpers"},
-{K::Text, L"quietNever", L"Never quiet these mods", L"Mod names split with \";\", such as zoomit. * and ? work as wildcards.", L"seamless-window-manager; seamless-autoscroll; seamless-autoscroll-global; seamless-key-click; seamless-dictate; seamless-autoclicker; seamless-crosshair; seamless-borders; seamless-wobbly-windows; zoomit; seamless-snipper; fast-backspace; remap-copilot-key; force-kill-active-window; cursor-idle-fade; pointer-afterimage-plus; taskbar-hover-animations; parallax-wallpaper; halo-launcher; smart-process-priority-ram-optimizer", {}, 0, 100, 6, L"Idle helpers"},
-{K::Check, L"historyConfirm", L"Ask before removing", L"On, the trash button and \"Remove from history\" ask first. Off, a crash leaves the list at once.", L"1", {}, 0, 100, 7, L"History"}
+{K::Check, L"tempOn", L"Clean temp files automatically", L"When temporary files pile up past the size below, old ones are removed and a notice says how much was freed. Click the notice to open the folder.", L"1", {}, 0, 100, 2, L"Automatic cleanup"},
+{K::Number, L"tempMb", L"Clean when temp is over (MB)", L"100 to 100000 (Suggested: 500).", L"500", {}, 100, 100000, 2, L"Automatic cleanup"},
+{K::Number, L"tempMinutes", L"Check temp every (minutes)", L"5 to 1440 (Suggested: 60).", L"60", {}, 5, 1440, 2, L"Automatic cleanup"},
+{K::Check, L"tempNotify", L"Show a notice after cleaning", L"Show a notice with how much space was freed after automatic cleaning. Manual cleans always show a notice.", L"1", {}, 0, 100, 2, L"Automatic cleanup"},
+{K::Check, L"tempOnStart", L"Clean temp files on startup", L"Run a temp check shortly after the mod starts, in addition to the regular schedule.", L"0", {}, 0, 100, 2, L"Automatic cleanup"},
+{K::Number, L"tempAgeHours", L"Only files older than (hours)", L"1 to 720 (Suggested: 24). Files a program is still using are skipped.", L"24", {}, 1, 720, 2, L"Safety and exclusions"},
+{K::Check, L"tempWindows", L"Include the Windows temp folder", L"Also clean the Windows temp folder. Needs admin rights, which Windhawk has. Other accounts' files are left alone.", L"0", {}, 0, 100, 2, L"Safety and exclusions"},
+{K::Text, L"tempExclude", L"Never delete these files", L"File or folder patterns split with \";\". * and ? work as wildcards. Running AI agents and Windhawk helpers are always skipped.", L"*.lock; *.lck; windhawk*", {}, 0, 100, 2, L"Safety and exclusions"},
+{K::Check, L"crashOn", L"Watch for crashes", L"Show a notice when a program crashes or exits with a fatal error. Click the notice to diagnose it with AI.", L"1", {}, 0, 100, 3, L"Crash watcher"},
+{K::Check, L"onlyMine", L"Only my programs", L"Show crashes of programs you run. Off, crashes of services and other accounts show too.", L"1", {}, 0, 100, 3, L"Crash watcher"},
+{K::Check, L"includeHangs", L"Programs that stop responding", L"Also show a notice when Windows closes a program that hung.", L"0", {}, 0, 100, 3, L"Crash watcher"},
+{K::Check, L"quietFullscreen", L"Quiet during full screen", L"No notice while a game, video or presentation fills the screen. It still shows in the tray menu.", L"1", {}, 0, 100, 3, L"Crash watcher"},
+{K::Number, L"quietSeconds", L"Quiet time per program (seconds)", L"0 to 3600 (Suggested: 60). A program that keeps crashing shows one notice in this time.", L"60", {}, 0, 3600, 3, L"Crash watcher"},
+{K::Check, L"catchFrozen", L"Catch frozen programs", L"Show a notice when a program stops answering for a while. It goes away on its own if the program wakes up.", L"1", {}, 0, 100, 3, L"Frozen programs"},
+{K::Number, L"frozenSeconds", L"Seconds before it counts as frozen", L"5 to 120 (Suggested: 15).", L"15", {}, 5, 120, 3, L"Frozen programs"},
+{K::Text, L"frozenIgnore", L"Never watch these for freezes", L"Program names split with \";\", such as game.exe; helper.exe. * and ? work as wildcards.", L"", {}, 0, 100, 3, L"Frozen programs"},
+{K::Text, L"ignoredPrograms", L"Never show", L"Program names split with \";\", such as game.exe; helper.exe. * and ? work as wildcards.", L"", {}, 0, 100, 3, L"Ignore and mute"},
+{K::Text, L"mutedPrograms", L"Muted programs", L"Programs muted from a notice's right-click menu. Delete a name to hear about it again.", L"", {}, 0, 100, 3, L"Ignore and mute"},
+{K::Choice, L"position", L"Position", L"The screen corner the notices stack from.", L"topRight", {{L"topRight", L"Top right"}, {L"topCenter", L"Top center"}, {L"topLeft", L"Top left"}, {L"bottomRight", L"Bottom right"}, {L"bottomCenter", L"Bottom center"}, {L"bottomLeft", L"Bottom left"}}, 0, 100, 4, L"Placement"},
+{K::Choice, L"monitor", L"Screen", L"Which screen the notices show on.", L"primary", {{L"primary", L"Main screen"}, {L"cursor", L"The screen with the mouse"}, {L"active", L"The screen with the active window"}, {L"specific", L"A screen by number"}}, 0, 100, 4, L"Placement"},
+{K::Number, L"monitorNumber", L"Screen number", L"1 to 9 (Suggested: 1). Used when Screen is \"A screen by number\". 1 is the main screen, then left to right.", L"1", {}, 1, 9, 4, L"Placement"},
+{K::Number, L"margin", L"Distance from the edge", L"0 to 200 (Suggested: 16).", L"16", {}, 0, 200, 4, L"Placement"},
+{K::Number, L"gap", L"Space between notices", L"0 to 60 (Suggested: 10).", L"10", {}, 0, 60, 4, L"Placement"},
+{K::Number, L"width", L"Width", L"240 to 800 (Suggested: 380).", L"380", {}, 240, 800, 4, L"Placement"},
+{K::Number, L"maxNotices", L"Notices at once", L"1 to 10 (Suggested: 4). The oldest closes when a new one needs room.", L"4", {}, 1, 10, 4, L"Placement"},
+{K::Number, L"timeout", L"Stays for (seconds)", L"0 to 300 (Suggested: 10). 0 keeps it until you click or close it. Hovering pauses the timer.", L"10", {}, 0, 300, 4, L"Timing and motion"},
+{K::Check, L"animations", L"Slide in", L"Notices slide in from the edge and fade their border on hover.", L"1", {}, 0, 100, 4, L"Timing and motion"},
+{K::Number, L"hoverMs", L"Hover fade (ms)", L"0 to 600 (Suggested: 140).", L"140", {}, 0, 600, 4, L"Timing and motion"},
+{K::Check, L"playSound", L"Play a sound", L"The Windows error sound when a notice shows.", L"0", {}, 0, 100, 4, L"Timing and motion"},
+{K::Text, L"titleText", L"Title", L"{name} is the program, {pid} its process number, {code} the error code.", L"Process crashed: {name}", {}, 0, 100, 5, L"Text"},
+{K::Text, L"bodyText", L"Second line", L"Leave it empty for a one line notice.", L"Click to diagnose with AI", {}, 0, 100, 5, L"Text"},
+{K::Check, L"showDetails", L"Show the error", L"A third line with the error code and the part of the program that failed.", L"0", {}, 0, 100, 5, L"Text"},
+{K::Text, L"fontFamily", L"Font", L"Any installed font. Segoe UI is used when this one is missing.", L"FiraCode Nerd Font", {}, 0, 100, 5, L"Text"},
+{K::Number, L"titleSize", L"Title size", L"9 to 32 (Suggested: 14).", L"14", {}, 9, 32, 5, L"Text"},
+{K::Choice, L"titleWeight", L"Title weight", L"", L"600", {{L"300", L"Light"}, {L"400", L"Regular"}, {L"500", L"Medium"}, {L"600", L"Semibold"}, {L"700", L"Bold"}, {L"800", L"Extra bold"}}, 0, 100, 5, L"Text"},
+{K::Number, L"bodySize", L"Second line size", L"8 to 28 (Suggested: 12).", L"12", {}, 8, 28, 5, L"Text"},
+{K::Choice, L"bodyWeight", L"Second line weight", L"", L"400", {{L"300", L"Light"}, {L"400", L"Regular"}, {L"500", L"Medium"}, {L"600", L"Semibold"}, {L"700", L"Bold"}, {L"800", L"Extra bold"}}, 0, 100, 5, L"Text"},
+{K::Check, L"showIcon", L"Icon", L"The robot icon from Omarchy, on the left.", L"1", {}, 0, 100, 5, L"Text"},
+{K::Number, L"iconSize", L"Icon size", L"12 to 48 (Suggested: 24).", L"24", {}, 12, 48, 5, L"Text"},
+{K::Color, L"textColor", L"Title color", L"In hexadecimal, like #CDD6F4.", L"#CDD6F4", {}, 0, 100, 5, L"Colors"},
+{K::Color, L"bodyColor", L"Second line color", L"In hexadecimal, like #A6ADC8.", L"#A6ADC8", {}, 0, 100, 5, L"Colors"},
+{K::Color, L"iconColor", L"Icon color", L"In hexadecimal, like #F38BA8.", L"#F38BA8", {}, 0, 100, 5, L"Colors"},
+{K::Color, L"diskIconColor", L"Low disk icon color", L"Drive icon color for low disk space warnings. In hexadecimal, like #F9E2AF.", L"#F9E2AF", {}, 0, 100, 5, L"Colors"},
+{K::Color, L"tempIconColor", L"Temp cleaner icon color", L"Drive icon color for temp cleaned notices. In hexadecimal, like #A6E3A1.", L"#A6E3A1", {}, 0, 100, 5, L"Colors"},
+{K::Color, L"backgroundColor", L"Background color", L"In hexadecimal, like #1E1E2E.", L"#1E1E2E", {}, 0, 100, 5, L"Colors"},
+{K::Color, L"borderColor", L"Border color", L"The edge at rest. In hexadecimal, like #45475A.", L"#45475A", {}, 0, 100, 5, L"Colors"},
+{K::Color, L"hoverColor1", L"Hover gradient start", L"In hexadecimal, like #89B4FA.", L"#89B4FA", {}, 0, 100, 5, L"Colors"},
+{K::Color, L"hoverColor2", L"Hover gradient end", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", {}, 0, 100, 5, L"Colors"},
+{K::Check, L"glass", L"Frosted glass", L"Blur what is behind the notice. Off, or with transparency effects off in Windows, it is solid.", L"1", {}, 0, 100, 5, L"Shape and glass"},
+{K::Number, L"tint", L"Glass tint (%)", L"50 to 100 (Suggested: 82). How much of the background color covers the blur.", L"82", {}, 50, 100, 5, L"Shape and glass"},
+{K::Choice, L"corners", L"Corners", L"", L"round", {{L"round", L"Round"}, {L"small", L"Slightly round"}, {L"square", L"Square"}}, 0, 100, 5, L"Shape and glass"},
+{K::Number, L"borderWidth", L"Border width", L"1 to 4 (Suggested: 2).", L"2", {}, 1, 4, 5, L"Shape and glass"},
+{K::Choice, L"agentTarget", L"Open the agent in", L"Where a click on a crash, freeze or disk notice opens the agent. If T3 Code does not answer, the terminal opens instead.", L"terminal", {{L"terminal", L"A terminal"}, {L"t3", L"A new T3 Code thread"}}, 0, 100, 6, L"Where it opens"},
+{K::Text, L"t3Project", L"T3 Code project", L"A folder inside a T3 Code project, or the project's ID, such as H:\\Projects\\Tools. Leave it empty for the folder in Start in, or T3 Code's No project list.", L"", {}, 0, 100, 6, L"Where it opens"},
+{K::Text, L"t3Provider", L"T3 Code provider", L"A provider instance ID from T3 Code. Fill in both provider and model, or leave both blank for T3 Code's defaults.", L"", {}, 0, 100, 6, L"Where it opens"},
+{K::Text, L"t3Model", L"T3 Code model", L"A model ID for the selected provider instance. Fill in both provider and model, or leave both blank for T3 Code's defaults.", L"", {}, 0, 100, 6, L"Where it opens"},
+{K::Choice, L"agent", L"AI agent", L"Which agent opens when you click a notice.", L"claude", {{L"claude", L"Claude Code"}, {L"codex", L"Codex"}, {L"opencode", L"OpenCode"}, {L"gemini", L"Gemini CLI"}, {L"custom", L"My own command (below)"}}, 0, 100, 6, L"Agent"},
+{K::Text, L"model", L"Model", L"Leave it empty for the agent's own default, or type a model name such as opus or gpt-5.", L"", {}, 0, 100, 6, L"Agent"},
+{K::Text, L"customCommand", L"Your own command", L"A PowerShell command for \"My own command\". {prompt} is the request, {report} the crash report file and {name} the program, such as aider --message {prompt}", L"", {}, 0, 100, 6, L"Agent"},
+{K::Text, L"extraPrompt", L"Extra instructions", L"Added to the request, such as \"Answer in Dutch\" or \"Keep it short\".", L"", {}, 0, 100, 6, L"Agent"},
+{K::Choice, L"terminal", L"Terminal", L"Where the agent runs.", L"wt", {{L"wt", L"Windows Terminal"}, {L"console", L"A PowerShell window"}}, 0, 100, 6, L"Terminal"},
+{K::Text, L"workingFolder", L"Start in", L"The folder the agent starts in. Leave it empty for the crash reports folder.", L"", {}, 0, 100, 6, L"Terminal"},
+{K::Number, L"keepReports", L"Crash reports to keep", L"5 to 500 (Suggested: 50). Each click writes a report the agent reads; older ones are removed.", L"50", {}, 5, 500, 6, L"Terminal"},
+{K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 5, L"Settings window"},
+{K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 5, L"Settings window"},
+{K::Check, L"settingsTrayIcon", L"Tray icon", L"Click it to open these settings. Right-click it to pause notices, see recent crashes or unmute a program. When off, change settings in Windhawk.", L"1", {}, 0, 100, 5, L"Settings window"},
+{K::Check, L"quietHelpers", L"Quiet idle helpers", L"A Windhawk helper that has done nothing for a while gives its memory back and runs gently until it has work again. Mods that listen for keys or the mouse stay as they are.", L"1", {}, 0, 100, 7, L"Idle helpers"},
+{K::Number, L"quietMinutes", L"Minutes idle before quieting", L"1 to 60 (Suggested: 5).", L"5", {}, 1, 60, 7, L"Idle helpers"},
+{K::Text, L"quietNever", L"Never quiet these mods", L"Mod names split with \";\", such as zoomit. * and ? work as wildcards.", L"seamless-window-manager; seamless-autoscroll; seamless-autoscroll-global; seamless-key-click; seamless-dictate; seamless-autoclicker; seamless-crosshair; seamless-borders; seamless-wobbly-windows; zoomit; seamless-snipper; fast-backspace; remap-copilot-key; force-kill-active-window; cursor-idle-fade; pointer-afterimage-plus; taskbar-hover-animations; parallax-wallpaper; halo-launcher; smart-process-priority-ram-optimizer", {}, 0, 100, 7, L"Idle helpers"},
+{K::Check, L"historyConfirm", L"Ask before removing", L"On, the trash button and \"Remove from history\" ask first. Off, a crash leaves the list at once.", L"1", {}, 0, 100, 8, L"History"}
     };
 }
 
@@ -7751,7 +7797,8 @@ struct SetPageInfo {
 };
 static const SetPageInfo kSetPages[] = {
 {L"Notifications", L"Every app's pop-up shows here instead of the Windows one. The notification centre keeps its list.", 0xEA8F},
-{L"Disk and temp", L"A notice when a drive runs low on space, and old temp files cleaned when they pile up.", 0xEDA2},
+{L"Low disk space", L"Warn when a fixed drive runs low on space, and open an AI agent to look at what fills it.", 0xEDA2},
+{L"Temp cleaner", L"Clean old temporary files automatically when they pile up, with built-in protection for running tools.", 0xE74D},
 {L"Crashes", L"Which crashes and frozen programs show a notice, and which never do.", 0xE7BA},
 {L"Notice", L"Where the notice shows, how long it stays and how it moves.", 0xE8BD},
 {L"Look", L"Fonts, sizes, colors, the glass and this window.", 0xE790},
@@ -9264,6 +9311,40 @@ static void Set_BuildPage(SetWindow& w) {
         it.h = std::max(kSetRowMin, 28 + lh + dh);
         y += it.h + kSetRowGap;
         w.items.push_back(it);
+    }
+    auto addAction = [&](PCWSTR heading, std::initializer_list<std::tuple<PCWSTR, PCWSTR, PCWSTR>> acts) {
+        SetItem g;
+        g.type = SetItem::Group;
+        g.text = heading;
+        y += w.items.empty() ? 0 : 14;
+        g.y = y;
+        g.h = 22;
+        y += g.h + 6;
+        w.items.push_back(g);
+        for (auto& a : acts) {
+            SetItem it;
+            it.type = SetItem::Link;
+            it.y = y;
+            it.h = 56;
+            it.text = std::get<0>(a);
+            it.sub = std::get<1>(a);
+            it.url = std::get<2>(a);
+            it.icon = L"none";
+            y += it.h + kSetRowGap;
+            w.items.push_back(it);
+        }
+    };
+    if (w.page == 0) {
+        addAction(L"Quick test", {{L"Show test notification", L"Preview an app notification in the chosen corner.", L"action:test-toast"}});
+    } else if (w.page == 1) {
+        addAction(L"Quick test", {{L"Show test disk warning", L"Preview the low disk space notice with your current look.", L"action:test-disk"}});
+    } else if (w.page == 2) {
+        addAction(L"Quick actions", {
+            {L"Clean temp files now", L"Remove old temp files right away and show how much was freed.", L"action:clean-temp"},
+            {L"Show test temp notice", L"Preview the temp cleaned notice in the chosen corner.", L"action:test-temp"},
+        });
+    } else if (w.page == 3) {
+        addAction(L"Quick test", {{L"Show test crash notice", L"Preview a crash notice in the chosen corner.", L"action:test-crash"}});
     }
     if (w.page == kSetHistoryPage) {
         std::vector<CwHistoryRow> rows = CwHistoryRows();
@@ -12028,6 +12109,16 @@ static void Set_HistStep(SetWindow& w, int dir) {
 static void Set_OpenLink(PCWSTR url) {
     if (wcsncmp(url, L"crash:", 6) == 0) {
         CwHistoryOpen(_wcstoui64(url + 6, nullptr, 10));
+        return;
+    }
+    if (wcsncmp(url, L"action:", 7) == 0) {
+        WPARAM wp = 0;
+        if (wcscmp(url + 7, L"test-disk") == 0) wp = 1;
+        else if (wcscmp(url + 7, L"test-toast") == 0) wp = 2;
+        else if (wcscmp(url + 7, L"test-temp") == 0) wp = 3;
+        else if (wcscmp(url + 7, L"test-crash") == 0) wp = 4;
+        else if (wcscmp(url + 7, L"clean-temp") == 0) wp = 5;
+        if (wp && g_msgWnd) PostMessageW(g_msgWnd, WM_APP + 17, wp, 0);
         return;
     }
 #ifdef SCM_HARNESS
