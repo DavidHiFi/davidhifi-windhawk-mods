@@ -258,6 +258,11 @@
       "settings": {
         "accentColor": "#EBA0AC",
         "animationSpeed": "global",
+        "borderAlwaysGradient": 0,
+        "borderGradEnd": "#CBA6F7",
+        "borderGradStart": "#89B4FA",
+        "borderRestColor": "#585B70",
+        "borderWidth": 2,
         "candidate_count": 8,
         "disable_alt": 0,
         "disable_confirmation": 0,

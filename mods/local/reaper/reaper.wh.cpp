@@ -1523,6 +1523,7 @@ struct Session {
     int cornerRadius = 16;
     bool compact = false;
     bool noActivate = false;
+    bool quiet = false;  // opened by a tool: the pointer is elsewhere, so hover is not cleared
     HMONITOR monitor{};
 
     KillMode mode = KillMode::Foreground;
@@ -2911,6 +2912,9 @@ struct ColMenuState {
     int hover = -1;
     bool tracking = false;
     bool glassOn = false;
+    bool closing = false;
+    ULONGLONG animStart = 0;
+    DWORD animMs = 0;
     int itemCount = 0;  // 0..kColumns-1 = columns, kColumns = Auto-fit, kColumns+1 = Reset
     int rowH = 30;
     int sepH = 10;
@@ -2937,11 +2941,62 @@ static void FreeMenuDib(ColMenuState* m) {
     m->dibW = m->dibH = 0;
 }
 
+static void SetLayered(HWND hwnd, bool on);
+
+// Closes at once. The closing flag stops the lost-focus message from closing it twice.
 static void CloseColumnMenu(Session* s) {
     if (s && s->colMenuHwnd && IsWindow(s->colMenuHwnd)) {
+        auto* m = reinterpret_cast<ColMenuState*>(GetWindowLongPtrW(s->colMenuHwnd, GWLP_USERDATA));
+        if (m) m->closing = true;
         DestroyWindow(s->colMenuHwnd);
     }
     if (s) s->colMenuHwnd = nullptr;
+}
+
+static void ColMenuGlass(ColMenuState* m, bool on) {
+    if (m->glassOn == on) return;
+    ApplyGlass(m->hwnd, on);
+    m->glassOn = on;
+}
+
+static void FinishColMenuOpen(ColMenuState* m) {
+    KillTimer(m->hwnd, TIMER_ANIM);
+    SetLayered(m->hwnd, false);
+    if (WantGlass(m->owner)) ColMenuGlass(m, true);
+    RedrawWindow(m->hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+}
+
+static void FadeOutColMenu(ColMenuState* m) {
+    if (m->closing) return;
+    m->closing = true;
+    HWND hwnd = m->hwnd;
+    KillTimer(hwnd, TIMER_ANIM);
+    if (!m->owner->anim.on || !IsWindowVisible(hwnd)) {
+        DestroyWindow(hwnd);
+        return;
+    }
+    ColMenuGlass(m, false);
+    if (!(GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_LAYERED)) {
+        SetLayered(hwnd, true);
+        SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+    }
+    RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+    m->animStart = GetTickCount64();
+    m->animMs = static_cast<DWORD>(90 * m->owner->anim.scale);
+    if (!SetTimer(hwnd, TIMER_ANIM, 10, nullptr)) DestroyWindow(hwnd);
+}
+
+static void ColMenuAnimTick(ColMenuState* m) {
+    double t = m->animMs ? std::min(1.0, static_cast<double>(GetTickCount64() - m->animStart) / m->animMs) : 1.0;
+    double alpha = m->closing ? 1.0 - t * t : 1.0 - std::pow(1.0 - t, 3.0);
+    SetLayeredWindowAttributes(m->hwnd, 0, static_cast<BYTE>(255 * alpha), LWA_ALPHA);
+    if (t < 1.0) return;
+    if (m->closing) {
+        KillTimer(m->hwnd, TIMER_ANIM);
+        DestroyWindow(m->hwnd);
+    } else {
+        FinishColMenuOpen(m);
+    }
 }
 
 static Gdiplus::RectF ColMenuRowRect(const ColMenuState* m, int idx) {
@@ -2978,10 +3033,10 @@ static void ColMenuActivate(ColMenuState* m, int idx) {
     }
     if (idx == kColumns) {
         AutoFitColumns(s);
-        DestroyWindow(m->hwnd);
+        FadeOutColMenu(m);
     } else if (idx == kColumns + 1) {
         ResetColumns(s);
-        DestroyWindow(m->hwnd);
+        FadeOutColMenu(m);
     }
 }
 
@@ -3089,7 +3144,8 @@ static void PaintColMenu(ColMenuState* m) {
             // 2px Catppuccin Mocha Blue -> Mauve gradient outer border
             float bw = s->Sf(static_cast<float>(s->cfg.borderWidth));
             EdgeRoundGrad(g, Gdiplus::RectF(0, 0, static_cast<float>(w), static_cast<float>(h)),
-                          s->Sf(12), Col(p.borderGradStart), Col(p.borderGradEnd), bw, 45.0f);
+                          s->Sf(static_cast<float>(s->cornerRadius)), Col(p.borderGradStart),
+                          Col(p.borderGradEnd), bw, 45.0f);
             g.Flush(Gdiplus::FlushIntentionSync);
         }
         GdiFlush();
@@ -3111,12 +3167,16 @@ static LRESULT CALLBACK ColMenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_CREATE:
             if (m && m->owner) {
                 ApplyFrameLook(hwnd, m->owner->pal);
-                if (WantGlass(m->owner)) {
-                    ApplyGlass(hwnd, true);
-                    m->glassOn = true;
-                }
+                // With motion on, glass waits until the fade has settled.
+                if (!m->owner->anim.on && WantGlass(m->owner)) ColMenuGlass(m, true);
             }
             return 0;
+        case WM_TIMER:
+            if (m && wParam == TIMER_ANIM) {
+                ColMenuAnimTick(m);
+                return 0;
+            }
+            break;
         case WM_ERASEBKGND:
             return 1;
         case WM_PAINT:
@@ -3127,7 +3187,8 @@ static LRESULT CALLBACK ColMenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             break;
         case WM_MOUSEMOVE:
             if (m) {
-                if (!m->tracking) {
+                if (m->closing) return 0;
+                if (!m->tracking && !(m->owner && m->owner->quiet)) {
                     TRACKMOUSEEVENT tme{sizeof(tme), TME_LEAVE, hwnd, 0};
                     m->tracking = TrackMouseEvent(&tme) != FALSE;
                 }
@@ -3156,16 +3217,16 @@ static LRESULT CALLBACK ColMenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             }
             break;
         case WM_LBUTTONUP:
-            if (m) {
+            if (m && !m->closing) {
                 int idx = ColMenuHit(m, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
                 if (idx >= 0) ColMenuActivate(m, idx);
                 return 0;
             }
             break;
         case WM_KEYDOWN:
-            if (m) {
+            if (m && !m->closing) {
                 if (wParam == VK_ESCAPE) {
-                    DestroyWindow(hwnd);
+                    FadeOutColMenu(m);
                     return 0;
                 }
                 if (wParam == VK_DOWN || wParam == VK_UP) {
@@ -3183,13 +3244,15 @@ static LRESULT CALLBACK ColMenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             }
             break;
         case WM_ACTIVATE:
-            if (LOWORD(wParam) == WA_INACTIVE) {
-                DestroyWindow(hwnd);
+            if (m && LOWORD(wParam) == WA_INACTIVE) {
+                FadeOutColMenu(m);
                 return 0;
             }
             break;
         case WM_DESTROY:
             if (m) {
+                m->closing = true;
+                KillTimer(hwnd, TIMER_ANIM);
                 if (m->owner && m->owner->colMenuHwnd == hwnd) m->owner->colMenuHwnd = nullptr;
                 if (m->glassOn) SetAccent(hwnd, 0, 0);
                 FreeMenuDib(m);
@@ -3222,7 +3285,7 @@ static void OpenColumnMenu(Session* s, POINT screenPt) {
     int x = std::clamp<int>(screenPt.x, work.left + 4, std::max<int>(work.left + 4, work.right - m->winW - 4));
     int y = std::clamp<int>(screenPt.y, work.top + 4, std::max<int>(work.top + 4, work.bottom - m->winH - 4));
 
-    HWND hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, kColMenuClass, L"Columns",
+    HWND hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | (s->anim.on ? WS_EX_LAYERED : 0), kColMenuClass, L"Columns",
                                 WS_POPUP, x, y, m->winW, m->winH, s->hwnd, nullptr,
                                 GetModuleHandleW(nullptr), m);
     if (!hwnd) {
@@ -3230,7 +3293,13 @@ static void OpenColumnMenu(Session* s, POINT screenPt) {
         return;
     }
     s->colMenuHwnd = hwnd;
+    if (s->anim.on) {
+        SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
+        m->animStart = GetTickCount64();
+        m->animMs = static_cast<DWORD>(120 * s->anim.scale);
+    }
     ShowWindow(hwnd, s->noActivate ? SW_SHOWNOACTIVATE : SW_SHOW);
+    if (s->anim.on && !SetTimer(hwnd, TIMER_ANIM, 10, nullptr)) FinishColMenuOpen(m);
     if (!s->noActivate) SetForegroundWindow(hwnd);
     UpdateWindow(hwnd);
 }
@@ -3629,7 +3698,7 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
             if (!s) break;
             int mx = GET_X_LPARAM(lParam);
             int my = GET_Y_LPARAM(lParam);
-            if (!s->tracking) {
+            if (!s->tracking && !s->quiet) {
                 TRACKMOUSEEVENT tme{sizeof(tme), TME_LEAVE, hwnd, 0};
                 s->tracking = TrackMouseEvent(&tme) != FALSE;
             }
@@ -3958,7 +4027,8 @@ static DWORD WINAPI KillWorkflowThread(LPVOID) {
     HMONITOR monitor = MonitorFromWindow(GetForegroundWindow(), MONITOR_DEFAULTTONEAREST);
     Session* s = NewSession(cfg);
     s->monitor = monitor;
-    s->noActivate = g_openQuiet.exchange(false);
+    s->quiet = g_openQuiet.exchange(false);
+    s->noActivate = s->quiet;
 
     if (cfg.mode == KillMode::Foreground) {
         KillDecision d;

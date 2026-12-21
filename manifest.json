@@ -1,7 +1,7 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-21T15:18:05+08:00",
+  "generatedAt": "2026-12-21T16:58:03+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 51,
@@ -598,7 +598,7 @@
       "name": "Reaper",
       "author": "DavidHiFi, Math Shamenson",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
@@ -634,7 +634,7 @@
       "name": "Keystone",
       "author": "DavidHiFi, DanIsOnGit, Mark Jansen, ItsProfessional, aubymori",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",

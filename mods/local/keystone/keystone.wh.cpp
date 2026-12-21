@@ -2,7 +2,7 @@
 // @id              keystone
 // @name            Keystone
 // @description     A riced Registry Editor with fast search, favorites, tabs, undo and history
-// @version         1.0.0
+// @version         1.0.1
 // @author          DavidHiFi, DanIsOnGit, Mark Jansen, ItsProfessional, aubymori
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1185,22 +1185,29 @@ using CreateWindowExW_t = HWND(WINAPI*)(DWORD, LPCWSTR, LPCWSTR, DWORD, int, int
                                         HWND, HMENU, HINSTANCE, LPVOID);
 static CreateWindowExW_t CreateWindowExW_Original;
 
+// lpClassName can be a string or a MAKEINTATOM value (a small integer cast to a
+// pointer), so it must never be passed to a string function unchecked.
+static bool IsClassName(LPCWSTR cls, LPCWSTR name) {
+    if (!cls || (ULONG_PTR)cls <= 0xFFFF) return false;
+    return !_wcsicmp(cls, name);
+}
+
 static HWND WINAPI CreateWindowExW_Hook(DWORD exStyle, LPCWSTR cls, LPCWSTR name, DWORD style,
                                        int x, int y, int w, int h, HWND parent, HMENU menu,
                                        HINSTANCE inst, LPVOID param) {
     HWND hwnd = CreateWindowExW_Original(exStyle, cls, name, style, x, y, w, h, parent, menu, inst, param);
     if (!hwnd) return hwnd;
     if (!cls) return hwnd;
-    if (!_wcsicmp(cls, L"RegEdit_RegEdit")) {
+    if (IsClassName(cls, L"RegEdit_RegEdit")) {
         AttachMain(hwnd);
     } else if (g_main) {
         HWND root = GetAncestor(hwnd, GA_ROOT);
         if (root == g_main) {
-            if (!_wcsicmp(cls, L"SysTreeView32")) AttachTree(hwnd);
-            else if (!_wcsicmp(cls, L"SysListView32")) AttachList(hwnd);
-            else if (!_wcsicmp(cls, L"SysHeader32")) AttachHeader(hwnd);
-            else if (!_wcsicmp(cls, L"Edit")) AttachAddress(hwnd);
-        } else if (!_wcsicmp(cls, L"#32770") && GetWindow(hwnd, GW_OWNER) == g_main) {
+            if (IsClassName(cls, L"SysTreeView32")) AttachTree(hwnd);
+            else if (IsClassName(cls, L"SysListView32")) AttachList(hwnd);
+            else if (IsClassName(cls, L"SysHeader32")) AttachHeader(hwnd);
+            else if (IsClassName(cls, L"Edit")) AttachAddress(hwnd);
+        } else if (IsClassName(cls, L"#32770") && GetWindow(hwnd, GW_OWNER) == g_main) {
             AttachDialog(hwnd);
         }
     }
@@ -1217,7 +1224,7 @@ static BOOL WINAPI MessageBeep_Hook(UINT type) {
 using FindWindowW_t = HWND(WINAPI*)(LPCWSTR, LPCWSTR);
 static FindWindowW_t FindWindowW_Original;
 static HWND WINAPI FindWindowW_Hook(LPCWSTR cls, LPCWSTR name) {
-    if (S.multiInstance && cls && !_wcsicmp(cls, L"RegEdit_RegEdit")) return nullptr;
+    if (S.multiInstance && IsClassName(cls, L"RegEdit_RegEdit")) return nullptr;
     return FindWindowW_Original(cls, name);
 }
 
