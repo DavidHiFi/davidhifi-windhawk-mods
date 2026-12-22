@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.93
+// @version         0.5.96
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs, Fernweh2026
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -95,6 +95,20 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.95
+
+- Every menu is smaller: tighter rows, a smaller font and less padding in the taskbar menu, the dock menu and the tray menus.
+- The menus use the same dark glass as the rest of the interface instead of the lighter taskbar material.
+- Pointing at a menu row no longer makes it pop or spring out.
+- The Dock bubbles switch has its icon.
+
+## What's new in 0.5.94
+
+- The CPU and GPU thermometers in the system info block are smaller and sit on the
+  same line as their numbers, so they no longer touch the bottom of the dock.
+- Streamer mode is a new setting: it keeps the dock, its pop-ups and the game overlay
+  out of clips, recordings and screen shares while you still see and use them.
 
 ## What's new in 0.5.93
 
@@ -613,6 +627,9 @@ The whole mod is published under GPL-3.0.
   $description: >-
     If Explorer restarts 3 times within a minute, start with every module off so the
     taskbar comes back. Reload the mod to try again.
+- streamerMode: false
+  $name: Streamer mode
+  $description: Hides this mod from clips, recordings and screen shares. You still see and use it.
 - sysinfo:
   - moduleOn: false
     $name: Turn on system info and weather
@@ -6729,6 +6746,9 @@ The whole mod is published under GPL-3.0.
   - showOpenApps: true
     $name: Show open apps
     $description: When on, apps you have open but did not pin show after a thin line. When off, the dock shows pinned apps only.
+  - tileBareIcons: true
+    $name: Fill bare icons
+    $description: Puts an icon that is only a symbol or a cut-out picture on a solid blue to mauve tile, so no icon in the dock is see-through.
   - recycleBin: true
     $name: Recycle Bin in the dock
     $description: Shows the Recycle Bin at the end of the dock. Click it to open it, right-click it to empty it.
@@ -7932,6 +7952,13 @@ inline hm::Brush EdgeBrush(bool hot) {
 }
 }  // namespace house
 
+// Streamer mode: keeps the mod's own windows out of clips and screen shares.
+// The window is still drawn on screen; capture APIs skip it. docs\recipe\streamer-mode.md
+bool StreamerModeOn() { return Wh_GetIntSetting(L"streamerMode") != 0; }
+void ApplyStreamerMode(HWND hwnd) {
+    if (hwnd) SetWindowDisplayAffinity(hwnd, StreamerModeOn() ? 0x11 /* WDA_EXCLUDEFROMCAPTURE */ : WDA_NONE);
+}
+
 namespace stlayout {
 // One shared placement pass for every dock on the taskbar. Each dock keeps the spot
 // its own module gives it (its "natural" spot); this pass then slides it sideways
@@ -8970,6 +8997,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"layout.clockOrder", L"Place in line", L"1 puts it first in its part of the taskbar, 2 second, and so on. 0 keeps the usual order.", L"0", {}, 0, 20, 13, L"Clock"},
 {K::Number, L"layout.clockNudge", L"Space on its left", L"Extra room before it, in pixels. 0 keeps the usual gap.", L"0", {}, 0, 300, 13, L"Clock"},
 {K::Number, L"layout.dockGap", L"Gap between docks", L"Pixels between neighbouring docks. 0 keeps the usual gap (4, or 3 when the fill is hidden).", L"0", {}, 0, 24, 13, L"Taskbar"},
+{K::Check, L"streamerMode", L"Streamer mode", L"Hides this mod from clips, recordings and screen shares. You still see and use it.", L"0", {}, 0, 100, 13, L"Taskbar"},
 {K::Check, L"layout.hideBarFill", L"Hide the taskbar fill", L"Takes away the bar behind the docks and its edge, so only the docks show with gaps between them.", L"0", {}, 0, 100, 13, L"Taskbar"},
 {K::Check, L"layout.bubbles", L"Dock bubbles", L"Off takes the fill and edge off every dock and widget on the bar (AI usage, stats, remote, clock and the rest), leaving just the text and icons.", L"1", {}, 0, 100, 13, L"Taskbar"},
 {K::Check, L"layout.swapDiff", L"Compare settings before reloading", L"A change only wakes the parts whose own settings changed, so one tweak no longer rebuilds the whole taskbar. Turn it off to wake every part on every change, as before.", L"1", {}, 0, 100, 13, L"Taskbar"},
@@ -9058,7 +9086,7 @@ constexpr PCWSTR kSetTitle = L"Seamless Taskbar";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
-constexpr float kSetMenuPad = 6, kSetMenuIconW = 22, kSetMenuSepH = 9, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
+constexpr float kSetMenuPad = 5, kSetMenuIconW = 22, kSetMenuSepH = 7, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
 constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub = 0x5E71, kSetMenuTimerFade = 0x5E72, kSetMenuTimerPoll = 0x5E73, kSetMenuTimerLevel = 0x5E74;
 
 struct SetItem {
@@ -9410,13 +9438,13 @@ static bool Set_MenuFormats(SetMenuSession& s) {
         if (SUCCEEDED(s.dw->CreateEllipsisTrimmingSign(out.get(), sign.put()))) out->SetTrimming(&trim, sign.get());
         return true;
     };
-    return make(13.5f, DWRITE_TEXT_ALIGNMENT_LEADING, s.fText) && make(12.5f, DWRITE_TEXT_ALIGNMENT_TRAILING, s.fHint) &&
-           make(15, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyph) && make(12, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyphS);
+    return make(12.5f, DWRITE_TEXT_ALIGNMENT_LEADING, s.fText) && make(11.5f, DWRITE_TEXT_ALIGNMENT_TRAILING, s.fHint) &&
+           make(13.5f, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyph) && make(11, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyphS);
 }
 
 static void Set_MenuLayout(SetMenuSession& s, SetMenuLevel& lv) {
     const auto& items = *lv.items;
-    lv.itemH = 30;
+    lv.itemH = 24;   // compact rows (owner 2026-12-22: menus took up too much space)
     lv.top.assign(items.size(), 0);
     lv.height.assign(items.size(), 0);
     float textW = 0, hintW = 0, y = kSetMenuPad;
@@ -9750,7 +9778,10 @@ static void Set_MenuOpenSub(size_t level, int item, bool keyboard) {
         return;
     }
     if (keyboard) raw->hover = Set_MenuNext(*raw, -1, +1);
-    if (s->motionOn) Set_MenuLevelMotion(*s, *raw, false);
+    // A submenu appears in place, with no slide, pop or fade: the motion made the
+    // menu look like it sprang out and grew (owner 2026-12-22).
+    raw->lvProg = 1;
+    raw->lvAlpha = 1;
     ShowWindow(raw->hwnd, SW_SHOWNOACTIVATE);
     Set_MenuInvalidate();
 }
@@ -18099,10 +18130,10 @@ constexpr int kCompactNetworkDividerColumn = 8;
 // TEMP and GPU TEMP labels. Present in every FiraCode Nerd Font weight.
 constexpr PCWSTR kTempIconPrefix = L"\U000F050F ";
 // The thermometer glyph is drawn this much larger than the label text.
-constexpr double kTempIconScale = 1.35;
+constexpr double kTempIconScale = 1.05;
 // The CPU thermometer is drawn this many DIPs higher and the GPU one this many
 // lower, so the two stacked glyphs do not touch.
-constexpr double kTempIconNudge = 1.0;
+constexpr double kTempIconNudge = 0.0;
 // Character spacing (1/1000 em) on the hidden copy of the glyph and its space,
 // so the CPU and GPU text sits closer to the thermometer.
 constexpr int kTempIconTighten = -185;
@@ -66796,8 +66827,8 @@ static PCWSTR ProviderLogoPathData(std::wstring const& provider) {
         return L"m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z";
     }
     if (provider == L"grok") {
-        // Four-point spark. Original mark, drawn at the same 24-unit size as the others.
-        return L"M12 1.2 14.5 9.5 22.8 12 14.5 14.5 12 22.8 9.5 14.5 1.2 12 9.5 9.5 Z";
+        // Grok's own mark (grok.com favicon paths, scaled from its 512-unit box to this 24-unit one).
+        return L"M9.866 14.661L16.1 9.862C16.405 9.626 16.842 9.718 16.988 10.084C17.754 12.011 17.412 14.327 15.887 15.917C14.362 17.507 12.241 17.856 10.302 17.062L8.183 18.085C11.222 20.25 14.911 19.715 17.217 17.309C19.045 15.401 19.612 12.802 19.082 10.457L19.087 10.462C18.319 7.018 19.276 5.642 21.236 2.827C21.282 2.76 21.329 2.693 21.375 2.625L18.796 5.315V5.306L9.865 14.662M8.58 15.827C6.399 13.654 6.775 10.292 8.636 8.353C10.012 6.918 12.266 6.333 14.234 7.194L16.348 6.176C15.967 5.889 15.479 5.58 14.919 5.363C12.388 4.277 9.358 4.818 7.3 6.962C5.321 9.026 4.699 12.199 5.767 14.908C6.566 16.932 5.257 18.363 3.939 19.808C3.471 20.32 3.003 20.833 2.625 21.375L8.578 15.829";
     }
     // Antigravity has no icon in Simple Icons; the Gemini sparkle is used.
     return L"M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81";
@@ -86491,7 +86522,7 @@ constexpr PCWSTR kSetTitle = L"Taskbar AI Usage Plus";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
-constexpr float kSetMenuPad = 6, kSetMenuIconW = 22, kSetMenuSepH = 9, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
+constexpr float kSetMenuPad = 5, kSetMenuIconW = 22, kSetMenuSepH = 7, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
 constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub = 0x5E71, kSetMenuTimerFade = 0x5E72, kSetMenuTimerPoll = 0x5E73, kSetMenuTimerLevel = 0x5E74;
 
 struct SetItem {
@@ -86851,13 +86882,13 @@ static bool Set_MenuFormats(SetMenuSession& s) {
         if (SUCCEEDED(s.dw->CreateEllipsisTrimmingSign(out.get(), sign.put()))) out->SetTrimming(&trim, sign.get());
         return true;
     };
-    return make(13.5f, DWRITE_TEXT_ALIGNMENT_LEADING, s.fText) && make(12.5f, DWRITE_TEXT_ALIGNMENT_TRAILING, s.fHint) &&
-           make(15, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyph) && make(12, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyphS);
+    return make(12.5f, DWRITE_TEXT_ALIGNMENT_LEADING, s.fText) && make(11.5f, DWRITE_TEXT_ALIGNMENT_TRAILING, s.fHint) &&
+           make(13.5f, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyph) && make(11, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyphS);
 }
 
 static void Set_MenuLayout(SetMenuSession& s, SetMenuLevel& lv) {
     const auto& items = *lv.items;
-    lv.itemH = 30;
+    lv.itemH = 24;   // compact rows (owner 2026-12-22: menus took up too much space)
     lv.top.assign(items.size(), 0);
     lv.height.assign(items.size(), 0);
     float textW = 0, hintW = 0, y = kSetMenuPad;
@@ -87190,7 +87221,10 @@ static void Set_MenuOpenSub(size_t level, int item, bool keyboard) {
         return;
     }
     if (keyboard) raw->hover = Set_MenuNext(*raw, -1, +1);
-    if (s->motionOn) Set_MenuLevelMotion(*s, *raw, false);
+    // A submenu appears in place, with no slide, pop or fade: the motion made the
+    // menu look like it sprang out and grew (owner 2026-12-22).
+    raw->lvProg = 1;
+    raw->lvAlpha = 1;
     ShowWindow(raw->hwnd, SW_SHOWNOACTIVATE);
     Set_MenuInvalidate();
 }
@@ -101432,6 +101466,7 @@ using DialogRow = std::pair<std::wstring, std::wstring>;
 
 // Catppuccin Mocha
 constexpr wu::Color kBase{255, 0x1E, 0x1E, 0x2E};
+constexpr wu::Color kMantle{255, 0x18, 0x18, 0x25};
 constexpr wu::Color kCrust{255, 0x11, 0x11, 0x1B};
 constexpr wu::Color kText{255, 0xCD, 0xD6, 0xF4};
 constexpr wu::Color kSubtext{255, 0xA6, 0xAD, 0xC8};
@@ -101563,6 +101598,19 @@ wuxm::Brush MenuBackground(wux::FrameworkElement const& anchor,
     acrylic.TintColor(kBase);
     acrylic.TintOpacity(cfg.cardOpacity / 100.0);
     acrylic.FallbackColor(kBase);
+    return acrylic;
+}
+
+// Menu background: the house glass, always. Mocha mantle under a real blur with an
+// opaque fallback. The taskbar's material is much lighter (32% tint), so a menu that
+// matched it read washed out over a bright wallpaper (owner 2026-12-22: too light,
+// wants the usual glassy blur).
+wuxm::Brush MenuGlass() {
+    wuxm::AcrylicBrush acrylic;
+    acrylic.BackgroundSource(wuxm::AcrylicBackgroundSource::HostBackdrop);
+    acrylic.TintColor(kMantle);
+    acrylic.TintOpacity(0.72);
+    acrylic.FallbackColor(kMantle);
     return acrylic;
 }
 
@@ -102504,7 +102552,6 @@ struct MenuItemSpec {
     void (*handler)(wf::IInspectable const&, wux::RoutedEventArgs const&);
 };
 
-constexpr wu::Color kMantle{255, 0x18, 0x18, 0x25};
 constexpr wu::Color kSurface1{255, 0x45, 0x47, 0x5A};
 
 void InsertResource(wux::ResourceDictionary const& res,
@@ -102528,7 +102575,26 @@ void ThemeMenuPresenter(wux::DependencyObject node) {
     auto cfg = GetSettingsSnapshot();
     for (int depth = 0; node && depth < 16; depth++) {
         if (auto presenter = node.try_as<wuxc::MenuFlyoutPresenter>()) {
-            presenter.Background(MenuBackground(presenter, cfg));
+            presenter.Background(MenuGlass());
+            // Compact menu: the stock presenter and row paddings leave a lot of empty
+            // space for a short menu (owner 2026-12-22: menus take up way too much space).
+            presenter.Padding({2, 2, 2, 2});
+            presenter.MinWidth(0);
+            // No sliding, growing or springing when a menu or submenu opens: the panel
+            // appears at its place in one step (owner 2026-12-22).
+            try {
+                presenter.Transitions(nullptr);
+                for (wux::DependencyObject up = wuxm::VisualTreeHelper::GetParent(presenter);
+                     up; up = wuxm::VisualTreeHelper::GetParent(up)) {
+                    if (auto popup = up.try_as<winrt::Windows::UI::Xaml::Controls::Primitives::Popup>()) {
+                        popup.ChildTransitions(nullptr);
+                        popup.Transitions(nullptr);
+                        break;
+                    }
+                }
+            } catch (...) {
+                Wh_Log(L"Menu transition clear failed");
+            }
             if (cfg.borderStyle != 2) {
                 double w = cfg.borderWidth;
                 presenter.BorderBrush(MakeBorderBrush(cfg));
@@ -102679,6 +102745,23 @@ static void Apply(wux::Controls::Control const& item, wux::ResourceDictionary co
         try { auto c = sender.as<wux::Controls::Control>(); Light(c, false); Forget(c); } catch (...) {}
     });
 }
+
+// The stock row template runs a PointerUp theme animation on hover: a scale pop
+// that reads as a spring. Clear just that storyboard; the brush setters stay.
+static void QuietPointerMotion(wux::Controls::Control const& item)
+{
+    try {
+        auto root = Root(item);
+        if (!root) return;
+        for (auto const& group : wux::VisualStateManager::GetVisualStateGroups(root)) {
+            if (group.Name() != L"CommonStates") continue;
+            for (auto const& state : group.States()) {
+                auto name = state.Name();
+                if (name == L"Normal" || name == L"PointerOver") state.Storyboard(nullptr);
+            }
+        }
+    } catch (...) {}
+}
 }  // namespace SeamlessXamlPill
 
 // Applies to every item in the taskbar menu, ours and the stock ones, so
@@ -102692,7 +102775,13 @@ void ThemeMenuItem(wuxc::MenuFlyoutItemBase const& base) {
 
     base.FontFamily(MakeFont(cfg));
     base.FontWeight(wut::FontWeight{cfg.fontWeight});
+    base.FontSize(12.5);
     base.Foreground(MakeBrush(kText));
+    // Compact rows: the stock padding (11,9,11,10) and 32 px minimum made every
+    // row about 34 px tall (owner 2026-12-22: menus take up way too much space).
+    base.Padding({10, 3, 10, 3});
+    base.MinHeight(0);
+    base.Margin({0, 0, 0, 0});
     auto res = base.Resources();
     auto text = MakeBrush(kText);
     SeamlessXamlPill::Apply(base, res);
@@ -102725,6 +102814,7 @@ void ThemeMenuItem(wuxc::MenuFlyoutItemBase const& base) {
                 auto loaded = sender.as<wuxc::MenuFlyoutItem>();
                 ThemeMenuIcon(loaded.Icon(), GetSettingsSnapshot());
                 ThemeMenuPresenter(loaded);
+                SeamlessXamlPill::QuietPointerMotion(loaded);
             } catch (...) {
                 Wh_Log(L"Menu theming on load failed");
             }
@@ -102737,6 +102827,7 @@ void ThemeMenuItem(wuxc::MenuFlyoutItemBase const& base) {
                 auto loaded = sender.as<wuxc::MenuFlyoutSubItem>();
                 ThemeMenuIcon(loaded.Icon(), GetSettingsSnapshot());
                 ThemeMenuPresenter(loaded);
+                SeamlessXamlPill::QuietPointerMotion(loaded);
             } catch (...) {
                 Wh_Log(L"Submenu theming on load failed");
             }
@@ -104334,6 +104425,7 @@ bool Append(void* vectorThis, bool nameFirst) {
         bool bubbles = ::stbubble::On();
         wuxc::ToggleMenuFlyoutItem item;
         item.Text(L"Dock bubbles");
+        item.Icon(CreateFluentIcon(L"\xE90E"));
         item.IsChecked(bubbles);
         tps::AddClick(item, [bubbles](wf::IInspectable const&, wux::RoutedEventArgs const&) {
             ::stbubble::Set(!bubbles);
@@ -104768,8 +104860,11 @@ void ThemeWholeMenu(wuxc::MenuFlyout const& menu) {
     auto cfg = GetSettingsSnapshot();
     if (!menu.MenuFlyoutPresenterStyle()) {
         wux::Style style(winrt::xaml_typename<wuxc::MenuFlyoutPresenter>());
-        style.Setters().Append(wux::Setter(wuxc::Control::BackgroundProperty(),
-                                           MenuBackground(nullptr, cfg)));
+        style.Setters().Append(wux::Setter(wuxc::Control::BackgroundProperty(), MenuGlass()));
+        style.Setters().Append(wux::Setter(wuxc::Control::PaddingProperty(),
+                                           winrt::box_value(wux::Thickness{2, 2, 2, 2})));
+        style.Setters().Append(wux::Setter(wux::FrameworkElement::MinWidthProperty(),
+                                           winrt::box_value(0.0)));
         if (cfg.borderStyle != 2) {
             double w = cfg.borderWidth;
             style.Setters().Append(wux::Setter(wuxc::Control::BorderBrushProperty(),
@@ -140586,7 +140681,7 @@ constexpr PCWSTR kSetTitle = L"Network Speed Test Plus";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
-constexpr float kSetMenuPad = 6, kSetMenuIconW = 22, kSetMenuSepH = 9, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
+constexpr float kSetMenuPad = 5, kSetMenuIconW = 22, kSetMenuSepH = 7, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
 constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub = 0x5E71, kSetMenuTimerFade = 0x5E72, kSetMenuTimerPoll = 0x5E73;
 constexpr UINT kSetMenuTimerLevel = 0x5E74;
 
@@ -140931,13 +141026,13 @@ static bool Set_MenuFormats(SetMenuSession& s) {
         if (SUCCEEDED(s.dw->CreateEllipsisTrimmingSign(out.get(), sign.put()))) out->SetTrimming(&trim, sign.get());
         return true;
     };
-    return make(13.5f, DWRITE_TEXT_ALIGNMENT_LEADING, s.fText) && make(12.5f, DWRITE_TEXT_ALIGNMENT_TRAILING, s.fHint) &&
-           make(15, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyph) && make(12, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyphS);
+    return make(12.5f, DWRITE_TEXT_ALIGNMENT_LEADING, s.fText) && make(11.5f, DWRITE_TEXT_ALIGNMENT_TRAILING, s.fHint) &&
+           make(13.5f, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyph) && make(11, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyphS);
 }
 
 static void Set_MenuLayout(SetMenuSession& s, SetMenuLevel& lv) {
     const auto& items = *lv.items;
-    lv.itemH = 30;
+    lv.itemH = 24;   // compact rows (owner 2026-12-22: menus took up too much space)
     lv.top.assign(items.size(), 0);
     lv.height.assign(items.size(), 0);
     float textW = 0, hintW = 0, y = kSetMenuPad;
@@ -141270,7 +141365,10 @@ static void Set_MenuOpenSub(size_t level, int item, bool keyboard) {
         return;
     }
     if (keyboard) raw->hover = Set_MenuNext(*raw, -1, +1);
-    if (s->motionOn) Set_MenuLevelMotion(*s, *raw, false);
+    // A submenu appears in place, with no slide, pop or fade: the motion made the
+    // menu look like it sprang out and grew (owner 2026-12-22).
+    raw->lvProg = 1;
+    raw->lvAlpha = 1;
     ShowWindow(raw->hwnd, SW_SHOWNOACTIVATE);
     Set_MenuInvalidate();
 }
@@ -220327,7 +220425,7 @@ static void DestroyDock();
 
 static void ApplyConfig() {
     RegisterHotkeys();
-    const DWORD affinity = g_cfg.excludeCapture ? 0x11 /* WDA_EXCLUDEFROMCAPTURE */ : WDA_NONE;
+    const DWORD affinity = (g_cfg.excludeCapture || StreamerModeOn()) ? 0x11 /* WDA_EXCLUDEFROMCAPTURE */ : WDA_NONE;
     if (g_overlay) SetWindowDisplayAffinity(g_overlay, affinity);
     SetDockAffinity(affinity);
     UpdateTimers();
@@ -222893,7 +222991,7 @@ constexpr PCWSTR kSetTitle = L"Seamless Crosshair";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
-constexpr float kSetMenuPad = 6, kSetMenuIconW = 22, kSetMenuSepH = 9, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
+constexpr float kSetMenuPad = 5, kSetMenuIconW = 22, kSetMenuSepH = 7, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
 constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub = 0x5E71, kSetMenuTimerFade = 0x5E72, kSetMenuTimerPoll = 0x5E73;
 constexpr UINT kSetMenuTimerLevel = 0x5E74;
 
@@ -223238,13 +223336,13 @@ static bool Set_MenuFormats(SetMenuSession& s) {
         if (SUCCEEDED(s.dw->CreateEllipsisTrimmingSign(out.get(), sign.put()))) out->SetTrimming(&trim, sign.get());
         return true;
     };
-    return make(13.5f, DWRITE_TEXT_ALIGNMENT_LEADING, s.fText) && make(12.5f, DWRITE_TEXT_ALIGNMENT_TRAILING, s.fHint) &&
-           make(15, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyph) && make(12, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyphS);
+    return make(12.5f, DWRITE_TEXT_ALIGNMENT_LEADING, s.fText) && make(11.5f, DWRITE_TEXT_ALIGNMENT_TRAILING, s.fHint) &&
+           make(13.5f, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyph) && make(11, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyphS);
 }
 
 static void Set_MenuLayout(SetMenuSession& s, SetMenuLevel& lv) {
     const auto& items = *lv.items;
-    lv.itemH = 30;
+    lv.itemH = 24;   // compact rows (owner 2026-12-22: menus took up too much space)
     lv.top.assign(items.size(), 0);
     lv.height.assign(items.size(), 0);
     float textW = 0, hintW = 0, y = kSetMenuPad;
@@ -223577,7 +223675,10 @@ static void Set_MenuOpenSub(size_t level, int item, bool keyboard) {
         return;
     }
     if (keyboard) raw->hover = Set_MenuNext(*raw, -1, +1);
-    if (s->motionOn) Set_MenuLevelMotion(*s, *raw, false);
+    // A submenu appears in place, with no slide, pop or fade: the motion made the
+    // menu look like it sprang out and grew (owner 2026-12-22).
+    raw->lvProg = 1;
+    raw->lvAlpha = 1;
     ShowWindow(raw->hwnd, SW_SHOWNOACTIVATE);
     Set_MenuInvalidate();
 }
@@ -228387,6 +228488,7 @@ void CloseSettingsWindow() {
 #include <vector>
 namespace tm_dock {
 TMSUITE_SHIMS(L"dock.")
+bool g_tileBareIcons = true;
 
 // ----- original code starts -----
 using Microsoft::WRL::ComPtr;
@@ -228480,6 +228582,7 @@ void LoadSettings() {
     // The dock runs in Windhawk's helper, away from the bar's own copy of this switch.
     S.bubbles = ::Wh_GetIntSetting(L"layout.bubbles") != 0;
     S.recycle = Overridable(L"recycleBin", Wh_GetIntSetting(L"recycleBin") != 0) != 0;
+    g_tileBareIcons = Wh_GetIntSetting(L"tileBareIcons") != 0;
     S.place = Clamp(Overridable(L"position", PlaceSetting()), 0, 4);
     S.lineOpen = Wh_GetIntValue(L"lineOpen", 1) != 0;
     S.lineBin = Wh_GetIntValue(L"lineBin", 1) != 0;
@@ -229295,6 +229398,85 @@ static void ResampleDockIcon(Icon& ic, int out) {
     ic.bmp.Reset();
 }
 
+// Every dock icon is a filled tile (owner, 2026-12-23: WezTerm's bare ">_" left the
+// glass showing through the middle of its slot, and no icon may ever do that again).
+// An icon that already covers a rounded square is left alone. Anything else is set
+// on the blue to mauve tile the other icons use: a thin pale or blue-mauve mark is
+// redrawn in crust, a picture with its own colours keeps them.
+static void FinishDockIcon(Icon& ic, int out) {
+    if (!g_tileBareIcons || ic.px.empty() || out < 8 || ic.w < 1 || ic.h < 1) {
+        ResampleDockIcon(ic, out);
+        return;
+    }
+    int l = ic.w, t = ic.h, r = -1, b = -1;
+    for (int y = 0; y < ic.h; y++)
+        for (int x = 0; x < ic.w; x++)
+            if ((ic.px[(size_t)y * ic.w + x] >> 24) > 8) {
+                l = std::min(l, x);
+                r = std::max(r, x);
+                t = std::min(t, y);
+                b = std::max(b, y);
+            }
+    if (r < l || b < t) {  // nothing to show
+        ResampleDockIcon(ic, out);
+        return;
+    }
+    size_t solid = 0, seen = 0, house = 0;
+    for (int y = t; y <= b; y++)
+        for (int x = l; x <= r; x++) {
+            const UINT32 p = ic.px[(size_t)y * ic.w + x];
+            const int a = (int)(p >> 24);
+            if (a >= 200) solid++;
+            if (a < 64) continue;
+            seen++;
+            const float cr = std::min(255, (int)((p >> 16) & 0xFF) * 255 / a) / 255.f;
+            const float cg = std::min(255, (int)((p >> 8) & 0xFF) * 255 / a) / 255.f;
+            const float cb = std::min(255, (int)(p & 0xFF) * 255 / a) / 255.f;
+            const float hi = std::max({cr, cg, cb}), d = hi - std::min({cr, cg, cb});
+            float hue = 0;
+            if (d > 0) {
+                if (hi == cr) hue = 60 * std::fmod((cg - cb) / d + 6, 6.f);
+                else if (hi == cg) hue = 60 * ((cb - cr) / d + 2);
+                else hue = 60 * ((cr - cg) / d + 4);
+            }
+            if (d < 0.15f || (hue >= 200 && hue <= 290)) house++;
+        }
+    const int bw = r - l + 1, bh = b - t + 1;
+    const float cover = (float)solid / ((float)bw * bh);
+    const bool square = std::min(bw, bh) >= std::max(bw, bh) * 0.9f;
+    // A 26% rounded square covers 0.94 of its box and a circle 0.785.
+    if (square && cover >= 0.84f && std::max(bw, bh) >= std::max(ic.w, ic.h) * 0.8f) {
+        ResampleDockIcon(ic, out);
+        return;
+    }
+    const bool mark = cover < 0.45f && house * 10 >= seen * 9;
+    const float side = std::max(bw, bh) / (mark ? 0.64f : 0.74f);
+    const float cx = (l + r + 1) / 2.f, cy = (t + b + 1) / 2.f;
+    ic.src = D2D1::RectF(cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2);
+    ResampleDockIcon(ic, out);
+    if (ic.w != out || ic.h != out) return;
+    const float half = out / 2.f, rad = out * 0.26f;
+    for (int y = 0; y < out; y++)
+        for (int x = 0; x < out; x++) {
+            const float qx = std::fabs(x + 0.5f - half) - (half - rad);
+            const float qy = std::fabs(y + 0.5f - half) - (half - rad);
+            const float dist = std::hypot(std::max(qx, 0.f), std::max(qy, 0.f)) +
+                               std::min(std::max(qx, qy), 0.f) - rad;
+            const float ta = std::clamp(0.5f - dist, 0.f, 1.f);
+            const float mix = (float)(x + y) / (2.f * (out - 1));
+            UINT32& p = ic.px[(size_t)y * out + x];
+            const float ga = (p >> 24) / 255.f, under = ta * (1 - ga);
+            auto ch = [&](int shift, float from, float to) {
+                const float glyph = mark ? (float)((0x11111B >> shift) & 0xFF) * ga
+                                         : (float)((p >> shift) & 0xFF);
+                return (UINT32)std::lround(std::clamp(glyph + (from + (to - from) * mix) * under, 0.f, 255.f));
+            };
+            const UINT32 red = ch(16, 0x89, 0xCB), green = ch(8, 0xB4, 0xA6), blue = ch(0, 0xFA, 0xF7);
+            const UINT32 alpha = (UINT32)std::lround(std::clamp((ga + under) * 255.f, 0.f, 255.f));
+            p = (alpha << 24) | (red << 16) | (green << 8) | blue;
+        }
+}
+
 bool IconFromHicon(HICON hi, int size, Icon& ic);
 
 bool IconFromShell(const std::wstring& src, int size, Icon& ic) {
@@ -229783,7 +229965,7 @@ Icon* GetIcon(const std::wstring& src, const std::wstring& alt, HWND win, int si
             } else if (!IconFromShell(src, size, ic)) {
                 IconFromShell(alt, size, ic);
             }
-            ResampleDockIcon(ic, size);
+            FinishDockIcon(ic, size);
             had.reads++;
             had.checkAt = NextIconRead(had.reads);
             if (!ic.px.empty() && !ic.win && (ic.px != had.px || ic.w != had.w || ic.h != had.h)) {
@@ -229817,7 +229999,7 @@ Icon* GetIcon(const std::wstring& src, const std::wstring& alt, HWND win, int si
     } else if (!IconFromShell(src, size, ic) && !IconFromShell(alt, size, ic) && win) {
         IconFromWindow(win, size, ic);
     }
-    ResampleDockIcon(ic, size);
+    FinishDockIcon(ic, size);
     auto& slot = g_icons[key];
     slot = std::move(ic);
     if (slot.px.empty()) slot.retryAt = GetTickCount64() + 30000;
@@ -232660,14 +232842,14 @@ void ShowMenu(float along) {
     float textW = 0;
     for (auto& r : M.rows)
         if (!r.sep) textW = std::max(textW, TextWidth(r.text, f));
-    M.w = std::clamp(textW + 6 + 10 + 28 + 18 + 6, 200.f, 420.f);
-    float y = 6;
+    M.w = std::clamp(textW + 6 + 8 + 26 + 16 + 6, 180.f, 420.f);
+    float y = 5;
     for (auto& r : M.rows) {
         r.top = y;
-        y += r.sep ? 9 : 30;
+        y += r.sep ? 7 : 26;   // compact rows (owner 2026-12-22: menus were too big)
         r.bottom = y;
     }
-    M.contentH = y + 6;
+    M.contentH = y + 5;
     float s = L.s;
     RECT dr{};
     GetWindowRect(g_dock, &dr);
@@ -233004,9 +233186,9 @@ void PaintMenu() {
         s.rt->SetTransform(D2D1::Matrix3x2F::Scale(k, k, D2D1::Point2F(M.w / 2, M.h / 2)));
     }
     s.rt->FillRectangle(all, s.Solid(kBase, TintAlpha()).Get());
-    auto* f = Format(14, DWRITE_FONT_WEIGHT_MEDIUM);
-    auto* hf = Format(12, DWRITE_FONT_WEIGHT_SEMI_BOLD);
-    auto* gf = Format(14, DWRITE_FONT_WEIGHT_NORMAL, true);
+    auto* f = Format(13, DWRITE_FONT_WEIGHT_MEDIUM);
+    auto* hf = Format(11, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+    auto* gf = Format(13, DWRITE_FONT_WEIGHT_NORMAL, true);
     bool scroll = M.contentH > M.h + 1.f;
     if (scroll) {
         s.rt->PushAxisAlignedClip(D2D1::RectF(2, 4, M.w - 2, M.h - 4), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
@@ -233021,9 +233203,9 @@ void PaintMenu() {
             s.rt->FillRectangle(D2D1::RectF(14, cy, M.w - 14, cy + 1), s.Solid(kSurface1).Get());
             continue;
         }
-        D2D1_RECT_F rr = D2D1::RectF(6, r.top, M.w - (scroll ? 10.f : 6.f), r.bottom);
+        D2D1_RECT_F rr = D2D1::RectF(5, r.top, M.w - (scroll ? 9.f : 5.f), r.bottom);
         if (r.header) {
-            DrawText(s, r.text, hf, D2D1::RectF(16, r.top, M.w - 14, r.bottom), kSubtext);
+            DrawText(s, r.text, hf, D2D1::RectF(14, r.top, M.w - 12, r.bottom), kSubtext);
             continue;
         }
         bool hot = (int)k == M.hot;
@@ -233035,12 +233217,12 @@ void PaintMenu() {
         }
         if (bmp) {
             float cy = (r.top + r.bottom) / 2;
-            D2D1_RECT_F ir = D2D1::RectF(rr.left + 12, cy - 8, rr.left + 28, cy + 8);
+            D2D1_RECT_F ir = D2D1::RectF(rr.left + 10, cy - 8, rr.left + 26, cy + 8);
             s.rt->DrawBitmap(bmp, ir, 1.0f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
         } else {
-            DrawText(s, r.glyph, gf, D2D1::RectF(rr.left + 6, r.top, rr.left + 34, r.bottom), hot ? S.from : kSubtext);
+            DrawText(s, r.glyph, gf, D2D1::RectF(rr.left + 5, r.top, rr.left + 31, r.bottom), hot ? S.from : kSubtext);
         }
-        DrawText(s, r.text, f, D2D1::RectF(rr.left + 40, r.top, rr.right - 12, r.bottom), kText);
+        DrawText(s, r.text, f, D2D1::RectF(rr.left + 36, r.top, rr.right - 10, r.bottom), kText);
     }
     if (scroll) {
         s.rt->SetTransform(D2D1::Matrix3x2F::Identity());
@@ -233886,6 +234068,7 @@ DWORD WINAPI ZGuardThread(void*) {
     PeekMessageW(&m, nullptr, 0, 0, PM_NOREMOVE);  // make the queue before saying ready
     g_zQuitting = false;
     g_title = MakeTitle();
+    ApplyStreamerMode(g_title);
     // 0x2 = CREATE_WAITABLE_TIMER_HIGH_RESOLUTION; older systems refuse it.
     g_raiseTimer = CreateWaitableTimerExW(nullptr, nullptr, 0x2, TIMER_ALL_ACCESS);
     if (!g_raiseTimer) g_raiseTimer = CreateWaitableTimerExW(nullptr, nullptr, 0, TIMER_ALL_ACCESS);
@@ -233924,6 +234107,7 @@ DWORD WINAPI ZGuardThread(void*) {
         if (g_titleLost && !quit) {
             g_titleLost = false;
             g_title = MakeTitle();
+            ApplyStreamerMode(g_title);
             Wh_Log(L"title pill made again after its owner went away");
         }
     }
@@ -235007,6 +235191,7 @@ DWORD WINAPI DockThread(void*) {
     g_tip.hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
                                  L"SeamlessDockTip", L"Seamless Dock name", WS_POPUP, 0, 0, 1, 1, g_dock, nullptr, inst,
                                  nullptr);
+    for (HWND h : {g_dock, g_pop, g_menu, g_lens.hwnd, g_tip.hwnd}) ApplyStreamerMode(h);
     g_dockSurf.hwnd = g_dock;
     g_popSurf.hwnd = g_pop;
     SetLayeredWindowAttributes(g_pop, 0, 255, LWA_ALPHA);  // a layered window shows nothing until set
@@ -235799,6 +235984,7 @@ void Wh_ModAfterInit() {
 
 BOOL Wh_ModSettingsChanged(BOOL* bReload) {
     stswap::Diff();
+    for (HWND h : {tm_dock::dock::g_dock, tm_dock::dock::g_pop, tm_dock::dock::g_menu, tm_dock::dock::g_lens.hwnd, tm_dock::dock::g_tip.hwnd, tm_dock::dock::g_title}) ApplyStreamerMode(h);
     if (tmsuite::g_inHelper) {
         BOOL r = FALSE;
         StHost_ModSettingsChanged(&r);
