@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.18
+// @version         1.4.19
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,10 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.4.19
+
+- With the newer glass method the title strip keeps its glass instead of being painted over with a solid colour.
 
 ## What's new in 1.4.18
 
@@ -1343,6 +1347,7 @@ static std::atomic<DWORD> g_mainTint{0xC22E1E1Eu};
 // band on this Windows build, so the title strip uses the same base colour
 // as the toolbar.
 static std::atomic<DWORD> g_captionColor{0x002E1E1Eu};
+static void ModTrace(const char* s, size_t n);
 static void LoadSettings() {
     Settings s;
     s.acrylic = Wh_GetIntSetting(L"helium.acrylicEnabled") != 0;
@@ -1501,6 +1506,15 @@ static void LoadSettings() {
     g_accentB.store(ParseHexColor(b, 0xCBA6F7, 0) & 0xFFFFFF);
     Wh_FreeStringSetting(a);
     Wh_FreeStringSetting(b);
+    {
+        // 1.4.19: what the process really read, so a silent default is visible.
+        char msg[160];
+        int l = wsprintfA(msg,
+                          "glass: settings acrylic=%d backdrop=%d native=%d popup=%d frame=%d tint=%d\r\n",
+                          s.acrylic ? 1 : 0, s.systemBackdrop ? 1 : 0, s.nativeFrame ? 1 : 0,
+                          s.popupAcrylic ? 1 : 0, (int)aBase, (int)aGlass);
+        ModTrace(msg, l);
+    }
 }
 
 static std::atomic<bool> g_colorsApplied{false};
@@ -3091,11 +3105,13 @@ static HWND WINAPI HeliumCreateWindowExW_Hook(DWORD exStyle, LPCWSTR cls, LPCWST
 // same base colour as the toolbar whenever the glass look is on.
 // 1.4.17: Helium also clears the window backdrop about once a second, so the
 // glass came and went. The same call is held at the wanted backdrop.
+// 1.4.19: with the newer glass method the strip is left alone: an opaque
+// caption colour paints over the glass, which is the thing being fixed.
 typedef HRESULT(WINAPI* HeliumDwmSetAttr_t)(HWND, DWORD, LPCVOID, DWORD);
 static HeliumDwmSetAttr_t g_heliumDwmSetAttrOrig = nullptr;
 static HRESULT WINAPI HeliumDwmSetAttr_Hook(HWND hwnd, DWORD attr, LPCVOID value, DWORD size) {
     if (attr == 35 /* DWMWA_CAPTION_COLOR */ && value && size == sizeof(COLORREF) &&
-        g_set.acrylic && IsHeliumMainGlassWindow(hwnd)) {
+        g_set.acrylic && !g_set.systemBackdrop && IsHeliumMainGlassWindow(hwnd)) {
         COLORREF match = (COLORREF)g_captionColor.load(std::memory_order_relaxed);
         if (*(const COLORREF*)value != match) MTRACE_EARLY("glass: title colour matched the window");
         return g_heliumDwmSetAttrOrig(hwnd, attr, &match, sizeof(match));
@@ -3103,6 +3119,12 @@ static HRESULT WINAPI HeliumDwmSetAttr_Hook(HWND hwnd, DWORD attr, LPCVOID value
     if (attr == 38 /* DWMWA_SYSTEMBACKDROP_TYPE */ && size == sizeof(int) &&
         g_set.acrylic && IsHeliumMainGlassWindow(hwnd)) {
         int bd = g_set.systemBackdrop ? 3 : 1;
+        static std::atomic<bool> said{false};
+        if (!said.exchange(true)) {
+            char msg[80];
+            int l = wsprintfA(msg, "glass: backdrop held at %d\r\n", bd);
+            ModTrace(msg, l);
+        }
         return g_heliumDwmSetAttrOrig(hwnd, attr, &bd, sizeof(bd));
     }
     return g_heliumDwmSetAttrOrig(hwnd, attr, value, size);
@@ -3206,7 +3228,8 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
     }
     // 1.4.15: put the title colour back on every pass. Helium can paint over
     // the once-per-window set, and "none" comes back as a darker band.
-    if (!bubble && !(exStyle & WS_EX_TOOLWINDOW) &&
+    // 1.4.19: not with the newer glass method, where the strip stays glass.
+    if (!bubble && !(exStyle & WS_EX_TOOLWINDOW) && !g_set.systemBackdrop &&
         GetAncestor(hwnd, GA_ROOT) == hwnd && (style & WS_CAPTION)) {
         COLORREF caption = g_set.acrylic
             ? (COLORREF)g_captionColor.load(std::memory_order_relaxed)
@@ -3245,10 +3268,6 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
             ACCENTPOLICY off = { 0, 0, 0, 0 };  // ACCENT_DISABLED
             WINDOWCOMPOSITIONATTRDATA d0 = { 19, &off, sizeof(off) };
             wca(hwnd, &d0);
-            COLORREF caption = g_set.acrylic
-                ? (COLORREF)g_captionColor.load(std::memory_order_relaxed)
-                : 0xFFFFFFFFu;
-            DwmSetWindowAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof(caption));
         } else {
             DWORD tint = 0x992E1E1Eu;  // 60% Mocha #1E1E2E
             ACCENTPOLICY policy = g_set.acrylic

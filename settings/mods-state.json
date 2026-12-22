@@ -865,7 +865,7 @@
     "include": "chrome.exe|brave.exe|msedge.exe|vivaldi.exe|thorium.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.4.18"
+    "version": "1.4.19"
   },
   "local@seamless-winver-configurator": {
     "disabled": false,
