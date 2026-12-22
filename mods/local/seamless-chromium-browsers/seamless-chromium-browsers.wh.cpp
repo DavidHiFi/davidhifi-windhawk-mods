@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.21
+// @version         1.4.22
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,14 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.4.22
+
+- The title bar, toolbar and side panel now share one sheet of dark frosted
+  glass with the newer glass method, so there is no lighter or solid band
+  along the top. Glass tint sets how dark the whole sheet is.
+- The blur stays on when you click another window. Windows used to swap it for
+  flat grey.
 
 ## What's new in 1.4.21
 
@@ -404,7 +412,7 @@ and pop-up settings.
     $description: "1 to 100. How solid the frame, toolbar and tab sidebar are over the window blur. 100 is solid. 0 uses the suggested 40."
   - systemBackdrop: false
     $name: Newer glass method
-    $description: "Off keeps the original rice: one even sheet of dark frosted Mocha over the whole window, tinted by Frame strength. On uses the Windows backdrop with a painted tint instead, which can show a lighter band along the title bar. Applies to windows opened after the change."
+    $description: "Off keeps the original rice: one even sheet of dark frosted Mocha over the whole window, tinted by Frame strength. On uses the Windows blur with one dark sheet under the whole window, title bar included. Applies to windows opened after the change."
   - glassTint: 82
     $name: Glass tint (%)
     $description: "Only with the newer glass method. 1 to 100. How dark the frosted glass is over the title bar, toolbar and side panel. Lower shows more blur, 100 is solid Mocha. 0 uses the suggested 82."
@@ -1355,6 +1363,10 @@ static std::atomic<DWORD> g_mainTint{0xC22E1E1Eu};
 // band on this Windows build, so the title strip uses the same base colour
 // as the toolbar.
 static std::atomic<DWORD> g_captionColor{0x002E1E1Eu};
+// 1.4.22: how solid the tint sheet under a main window is (0 to 255).
+static std::atomic<BYTE> g_sheetAlpha{209};
+static std::atomic<DWORD> g_sheetThreadId{0};
+static constexpr UINT kSheetSync = WM_APP + 0x151;
 static void ModTrace(const char* s, size_t n);
 static void LoadSettings() {
     Settings s;
@@ -1424,16 +1436,18 @@ static void LoadSettings() {
     // of the old clear fill, which showed as flat Mocha or a light wash.
     int glassTintPct = Wh_GetIntSetting(L"glassTint");
     BYTE aGlass = OpacityByte(glassTintPct > 0 ? glassTintPct : 82);
+    g_sheetAlpha.store(aGlass, std::memory_order_relaxed);
     auto premul = [](unsigned rgb, BYTE a) -> unsigned int {
         unsigned r = ((rgb >> 16) & 0xFF) * a / 255, g = ((rgb >> 8) & 0xFF) * a / 255,
                  b = (rgb & 0xFF) * a / 255;
         return ((unsigned)a << 24) | (r << 16) | (g << 8) | b;
     };
     // 1.4.11: the original rice keeps these fills clear and lets the accent
-    // tint (g_mainTint) colour the whole window as one sheet. The premultiplied
-    // fill is only for the newer system-backdrop method.
+    // tint (g_mainTint) colour the whole window as one sheet.
+    // 1.4.22: the newer method is tinted by a sheet under the window
+    // (GlassSheetThread), because a fill here never reaches the title strip.
     unsigned int clearBase = !s.acrylic ? base
-        : s.systemBackdrop ? premul(base & 0x00FFFFFFu, aGlass)
+        : s.systemBackdrop ? premul(base & 0x00FFFFFFu, 1)
                            : (base & 0x00FFFFFFu);
     unsigned int tabSel = colorOf(L"colorTabSelected", 0xFF313244u, aTabS);
     unsigned int tabHov = colorOf(L"colorTabHover", 0xFF313244u, aTabH);
@@ -2712,6 +2726,11 @@ static void FixD3DChild(HWND top) {
     }
 }
 
+static UINT KeepGlassMessage() {
+    static const UINT id = RegisterWindowMessageW(L"WH_SeamlessHeliumKeepGlass");
+    return id;
+}
+
 static LRESULT CALLBACK HeliumNativeFrameSubclassProc(
     HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR dwRefData) {
     if (g_set.nativeFrame && (GetWindowLongW(hWnd, GWL_STYLE) & WS_CAPTION)) {
@@ -2732,8 +2751,27 @@ static LRESULT CALLBACK HeliumNativeFrameSubclassProc(
                 break;
         }
     }
+    // 1.4.22: Windows turns this blur flat grey as soon as another window is
+    // active. Tell its frame painter the window is still active. Chromium has
+    // already seen the real message, so its own state stays right.
+    if (uMsg == WM_NCACTIVATE || uMsg == KeepGlassMessage()) {
+        LRESULT r = uMsg == WM_NCACTIVATE ? DefSubclassProc(hWnd, uMsg, wParam, lParam) : 0;
+        if (g_set.acrylic && g_set.systemBackdrop && !g_stop &&
+            (GetWindowLongW(hWnd, GWL_STYLE) & WS_CAPTION) &&
+            (uMsg == WM_NCACTIVATE ? !wParam : GetForegroundWindow() != hWnd))
+            DefWindowProcW(hWnd, WM_NCACTIVATE, TRUE, -1);
+        return r;
+    }
+    if (uMsg == WM_WINDOWPOSCHANGED) {
+        LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        if (DWORD id = g_sheetThreadId.load(std::memory_order_relaxed))
+            PostThreadMessageW(id, kSheetSync, (WPARAM)hWnd, 0);
+        if (!g_set.keepPageOffset && (GetWindowLongW(hWnd, GWL_STYLE) & WS_CAPTION))
+            SetTimer(hWnd, kD3DTimer, 150, nullptr);
+        return r;
+    }
     if (!g_set.keepPageOffset && (GetWindowLongW(hWnd, GWL_STYLE) & WS_CAPTION)) {
-        if (uMsg == WM_SIZE || uMsg == WM_WINDOWPOSCHANGED || uMsg == WM_PARENTNOTIFY) {
+        if (uMsg == WM_SIZE || uMsg == WM_PARENTNOTIFY) {
             SetTimer(hWnd, kD3DTimer, 150, nullptr);
         } else if (uMsg == WM_TIMER && wParam == kD3DTimer) {
             KillTimer(hWnd, kD3DTimer);
@@ -3074,6 +3112,151 @@ static bool IsHeliumMainGlassWindow(HWND hwnd) {
     wchar_t cls[64];
     return GetClassNameW(hwnd, cls, 64) && wcscmp(cls, L"Chrome_WidgetWin_1") == 0;
 }
+
+// 1.4.22: one dark sheet right under each main window. The Windows blur is
+// drawn over it, so the title strip, toolbar and side panel all pick up the
+// same tint. It is click-through, never takes focus and has no taskbar button.
+static const wchar_t kSheetClass[] = L"WH_SeamlessHeliumSheet";
+static HINSTANCE g_sheetInst = nullptr;
+static std::map<HWND, HWND> g_sheets;  // sheet thread only
+static LRESULT CALLBACK SheetProc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    switch (m) {
+        case WM_NCHITTEST:
+            return HTTRANSPARENT;
+        case WM_MOUSEACTIVATE:
+            return MA_NOACTIVATE;
+        case WM_ERASEBKGND: {
+            RECT rc;
+            GetClientRect(h, &rc);
+            SetDCBrushColor((HDC)w, (COLORREF)g_captionColor.load(std::memory_order_relaxed));
+            FillRect((HDC)w, &rc, (HBRUSH)GetStockObject(DC_BRUSH));
+            return 1;
+        }
+    }
+    return DefWindowProcW(h, m, w, l);
+}
+static bool SheetWanted(HWND frame) {
+    return !g_stop && g_set.systemBackdrop && IsHeliumMainGlassWindow(frame);
+}
+static void SheetSync(HWND frame) {
+    auto it = g_sheets.find(frame);
+    if (!SheetWanted(frame)) {
+        if (it != g_sheets.end()) {
+            DestroyWindow(it->second);
+            g_sheets.erase(it);
+        }
+        return;
+    }
+    DWORD cloaked = 0;
+    RECT r;
+    DwmGetWindowAttribute(frame, 14 /* DWMWA_CLOAKED */, &cloaked, sizeof(cloaked));
+    bool show = IsWindowVisible(frame) && !IsIconic(frame) && !cloaked &&
+                SUCCEEDED(DwmGetWindowAttribute(frame, 9 /* DWMWA_EXTENDED_FRAME_BOUNDS */, &r,
+                                                sizeof(r)));
+    if (!show) {
+        if (it != g_sheets.end() && IsWindowVisible(it->second)) ShowWindow(it->second, SW_HIDE);
+        return;
+    }
+    if (it == g_sheets.end()) {
+        HWND s = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW |
+                                     WS_EX_NOACTIVATE,
+                                 kSheetClass, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
+                                 g_sheetInst, nullptr);
+        if (!s) return;
+        BOOL on = TRUE;
+        DwmSetWindowAttribute(s, 3 /* DWMWA_TRANSITIONS_FORCEDISABLED */, &on, sizeof(on));
+        DwmSetWindowAttribute(s, 12 /* DWMWA_EXCLUDED_FROM_PEEK */, &on, sizeof(on));
+        COLORREF none = 0xFFFFFFFEu;
+        DwmSetWindowAttribute(s, 34 /* DWMWA_BORDER_COLOR */, &none, sizeof(none));
+        SetLayeredWindowAttributes(s, 0, g_sheetAlpha.load(std::memory_order_relaxed), LWA_ALPHA);
+        it = g_sheets.emplace(frame, s).first;
+        MTRACE_EARLY("glass: tint sheet under the window");
+    }
+    HWND s = it->second;
+    RECT now;
+    if (GetWindowRect(s, &now) && EqualRect(&now, &r) && IsWindowVisible(s) &&
+        GetWindow(frame, GW_HWNDNEXT) == s)
+        return;
+    int corner = IsZoomed(frame) ? 1 : 2;  // square when maximised, else round
+    DwmSetWindowAttribute(s, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &corner, sizeof(corner));
+    SetWindowPos(s, frame, r.left, r.top, r.right - r.left, r.bottom - r.top,
+                 SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOOWNERZORDER | SWP_NOSENDCHANGING);
+}
+static BOOL CALLBACK SheetEnum(HWND h, LPARAM) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(h, &pid);
+    if (pid == GetCurrentProcessId() && SheetWanted(h)) SheetSync(h);
+    return TRUE;
+}
+static void SheetSyncAll() {
+    std::vector<HWND> known;
+    for (auto& kv : g_sheets) known.push_back(kv.first);
+    for (HWND h : known) SheetSync(h);
+    EnumWindows(SheetEnum, 0);
+}
+static void CALLBACK SheetEvent(HWINEVENTHOOK, DWORD, HWND h, LONG obj, LONG child, DWORD, DWORD) {
+    if (obj != OBJID_WINDOW || child != CHILDID_SELF || !h) return;
+    if (g_sheets.count(h) || SheetWanted(h)) SheetSync(h);
+}
+static DWORD WINAPI GlassSheetThread(LPVOID) {
+    MSG m;
+    PeekMessageW(&m, nullptr, 0, 0, PM_NOREMOVE);
+    HINSTANCE inst = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                           GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)SheetProc, &inst);
+    g_sheetInst = inst;
+    WNDCLASSW wc = {};
+    wc.lpfnWndProc = SheetProc;
+    wc.hInstance = inst;
+    wc.lpszClassName = kSheetClass;
+    RegisterClassW(&wc);
+    SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    DWORD pid = GetCurrentProcessId();
+    const DWORD ranges[][2] = {{EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND},
+                               {EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND},
+                               {EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE},
+                               {EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE},
+                               {EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED}};
+    HWINEVENTHOOK hooks[5];
+    for (int i = 0; i < 5; i++)
+        hooks[i] = SetWinEventHook(ranges[i][0], ranges[i][1], nullptr, SheetEvent, pid, 0,
+                                   WINEVENT_OUTOFCONTEXT);
+    g_sheetThreadId = GetCurrentThreadId();
+    BYTE alpha = g_sheetAlpha;
+    DWORD color = g_captionColor;
+    while (!g_stop && g_stopEvent) {
+        DWORD r = MsgWaitForMultipleObjects(1, &g_stopEvent, FALSE, 1000, QS_ALLINPUT);
+        if (r == WAIT_OBJECT_0 || r == WAIT_FAILED) break;
+        while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
+            if (!m.hwnd && m.message == kSheetSync) {
+                if (m.wParam) SheetSync((HWND)m.wParam);
+                else SheetSyncAll();
+                continue;
+            }
+            TranslateMessage(&m);
+            DispatchMessageW(&m);
+        }
+        if (r == WAIT_TIMEOUT) SheetSyncAll();
+        BYTE a = g_sheetAlpha;
+        DWORD c = g_captionColor;
+        if (a != alpha || c != color) {
+            alpha = a;
+            color = c;
+            for (auto& kv : g_sheets) {
+                SetLayeredWindowAttributes(kv.second, 0, a, LWA_ALPHA);
+                InvalidateRect(kv.second, nullptr, TRUE);
+            }
+        }
+    }
+    g_sheetThreadId = 0;
+    for (HWINEVENTHOOK h : hooks)
+        if (h) UnhookWinEvent(h);
+    for (auto& kv : g_sheets) DestroyWindow(kv.second);
+    g_sheets.clear();
+    UnregisterClassW(kSheetClass, inst);
+    return 0;
+}
 static HRESULT WINAPI DwmExtendFrame_Hook(HWND hwnd, const MARGINS* m) {
     if (m && IsHeliumMainGlassWindow(hwnd)) {
         MARGINS all = {-1, -1, -1, -1};
@@ -3121,8 +3304,10 @@ typedef HRESULT(WINAPI* HeliumDwmSetAttr_t)(HWND, DWORD, LPCVOID, DWORD);
 static HeliumDwmSetAttr_t g_heliumDwmSetAttrOrig = nullptr;
 static HRESULT WINAPI HeliumDwmSetAttr_Hook(HWND hwnd, DWORD attr, LPCVOID value, DWORD size) {
     if (attr == 35 /* DWMWA_CAPTION_COLOR */ && value && size == sizeof(COLORREF) &&
-        g_set.acrylic && !g_set.systemBackdrop && IsHeliumMainGlassWindow(hwnd)) {
-        COLORREF match = (COLORREF)g_captionColor.load(std::memory_order_relaxed);
+        g_set.acrylic && IsHeliumMainGlassWindow(hwnd)) {
+        // 1.4.22: "none" with the newer method, so the strip is the same glass.
+        COLORREF match = g_set.systemBackdrop
+            ? 0xFFFFFFFEu : (COLORREF)g_captionColor.load(std::memory_order_relaxed);
         if (*(const COLORREF*)value != match) MTRACE_EARLY("glass: title colour matched the window");
         return g_heliumDwmSetAttrOrig(hwnd, attr, &match, sizeof(match));
     }
@@ -3239,9 +3424,11 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
     // 1.4.15: put the title colour back on every pass. Helium can paint over
     // the once-per-window set, and "none" comes back as a darker band.
     // 1.4.19: not with the newer glass method, where the strip stays glass.
-    if (!bubble && !(exStyle & WS_EX_TOOLWINDOW) && !g_set.systemBackdrop &&
+    // 1.4.22: "none" there, held on every pass, so it never turns solid.
+    if (!bubble && !(exStyle & WS_EX_TOOLWINDOW) &&
         GetAncestor(hwnd, GA_ROOT) == hwnd && (style & WS_CAPTION)) {
-        COLORREF caption = g_set.acrylic
+        COLORREF caption = g_set.acrylic && g_set.systemBackdrop ? 0xFFFFFFFEu
+            : g_set.acrylic
             ? (COLORREF)g_captionColor.load(std::memory_order_relaxed)
             : 0xFFFFFFFFu;
         DwmSetWindowAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof(caption));
@@ -3290,6 +3477,7 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
     if (!bubble && !(exStyle & WS_EX_TOOLWINDOW) && GetAncestor(hwnd, GA_ROOT) == hwnd &&
         (style & WS_CAPTION)) {
         EnsureHeliumNativeFrameSubclass(hwnd, g_set.nativeFrame);
+        PostMessageW(hwnd, KeepGlassMessage(), 0, 0);
     }
     PFN_DwmSetWindowAttribute dwm = GetDwmSetWindowAttribute();
     if (dwm) {
@@ -6075,6 +6263,7 @@ BOOL ModInit() {
     StartModThread(IconThread);
     if (IsBrowserProcess()) {
         StartModThread(GlassPopupThread);
+        StartModThread(GlassSheetThread);
         if (wcsstr(GetCommandLineW(), L"--scb-hover-probe")) {
             HMODULE u32 = GetModuleHandleW(L"user32.dll");
             void* tme = u32 ? (void*)GetProcAddress(u32, "TrackMouseEvent") : nullptr;
@@ -6116,6 +6305,7 @@ void ModSettingsChanged() {
         else if (g_colorsApplied)
             FillColorTable(nullptr, 0);
     }
+    if (DWORD id = g_sheetThreadId) PostThreadMessageW(id, kSheetSync, 0, 0);
     g_iconWant.store(g_set.gradientIcon, std::memory_order_relaxed);
     // v3.9.0: the see-through and frame switches apply live too.
     if (GetModuleHandleW(L"chrome.dll")) {
