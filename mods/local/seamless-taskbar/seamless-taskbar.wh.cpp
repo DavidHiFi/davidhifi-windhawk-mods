@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.92
+// @version         0.5.93
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs, Fernweh2026
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -95,6 +95,10 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.93
+
+- The notes panel keeps one quiet grey edge; pointing at it no longer turns the whole border into a bright blue to mauve line.
 
 ## What's new in 0.5.92
 
@@ -114534,7 +114538,8 @@ static void RebuildRing(Glass& g) {
         gp::GraphicsPath path;
         float pi = (float)std::max(0, g.curInset);
         RoundPath(path, pi + inset, pi + inset, g.w - 2.f * pi - stroke, g.h - 2.f * pi - stroke, R - inset);
-        if (g.hover) {
+        // The notes sheet keeps one quiet edge; the gradient is for the small focus card only.
+        if (g.hover && g.kind) {
             gp::LinearGradientBrush lb(gp::PointF(0, 0), gp::PointF((float)g.w, (float)g.h),
                                        gp::Color(255, 0x89, 0xB4, 0xFA), gp::Color(255, 0xCB, 0xA6, 0xF7));
             gp::Pen pen(&lb, stroke);
