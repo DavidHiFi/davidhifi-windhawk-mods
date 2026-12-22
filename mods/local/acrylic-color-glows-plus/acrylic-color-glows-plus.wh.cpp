@@ -2,7 +2,7 @@
 // @id              acrylic-color-glows-plus
 // @name            Acrylic Color Glows Plus
 // @description     Animated light effects behind every glass window, including Seamless glass
-// @version         0.6.2
+// @version         0.6.3
 // @author          DavidHiFi, HaVeN80
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -284,6 +284,9 @@ tooltips, menus, flyouts and drop-down lists are never decorated.
     $name: Wavelength (% of window width)
     $description: 25 to 400.
   $name: Waves
+- streamerMode: false
+  $name: Streamer mode
+  $description: Hides this mod from clips, recordings and screen shares. You still see and use it.
 */
 // ==/WindhawkModSettings==
 
@@ -517,6 +520,7 @@ struct Settings {
     int waveLength = 100;
     Animate animate = Animate::All;
     bool reducedSmoothness = false;
+    bool streamerMode = false;  // keep the effect windows out of clips and screen shares
     struct {
         bool batterySaver = true;
         bool fullscreen = true;
@@ -726,6 +730,17 @@ void LoadSettings() {
     s.audio.reactive = Wh_GetIntSetting(L"audio.reactive") != 0;
     s.audio.fastestSeconds = std::clamp(Wh_GetIntSetting(L"audio.fastestSeconds"), 1, 120);
     s.audio.sensitivity = std::clamp(Wh_GetIntSetting(L"audio.sensitivity"), 25, 400);
+    s.streamerMode = Wh_GetIntSetting(L"streamerMode") != 0;
+}
+
+// Streamer mode: keeps the effect windows out of clips, recordings and screen shares.
+// They stay on screen; capture APIs skip them. docs\recipe\streamer-mode.md
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011  // Windows 10 2004 and newer
+#endif
+
+void ApplyStreamerMode(HWND hwnd) {
+    if (hwnd) SetWindowDisplayAffinity(hwnd, g_settings.streamerMode ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
 }
 
 bool Contains(std::vector<std::wstring> const& list, std::wstring const& name) {
@@ -1020,6 +1035,7 @@ class Backdrop {
             if (!window_) {
                 winrt::throw_last_error();
             }
+            ApplyStreamerMode(window_);
             if (!SetLayeredWindowAttributes(window_, 0, 255, LWA_ALPHA)) {
                 winrt::throw_last_error();
             }
@@ -1076,6 +1092,7 @@ class Backdrop {
 
     DWORD TargetPid() const { return targetPid_; }
     bool Shown() const { return shown_; }
+    HWND Window() const { return window_; }
 
     // Live: the effect follows the shared clock. Frozen: it stays still, and
     // later resumes from the same point. `now` is the shared clock time.
@@ -2173,6 +2190,7 @@ void ApplySettings(Worker& worker) {
     try {
         Layout before = CurrentLayout();
         LoadSettings();
+        for (auto& entry : worker.backdrops) ApplyStreamerMode(entry.second->Window());
         worker.failed.clear();  // Give previously failed windows another chance.
         if (CurrentLayout() != before || !worker.resources.compositor) {
             // The shape of the effect changed: rebuild every effect window.
