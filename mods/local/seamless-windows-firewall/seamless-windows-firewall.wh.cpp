@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              seamless-windows-firewall
-// @name            Seamless Windows Firewall
-// @description     Block or allow any app's internet in one click, from the tray icon or a shortcut
-// @version 1.3.11
+// @name            Seamless Defender
+// @description     Turn Windows Defender off or back on without a restart, and block or allow any app's internet from the tray
+// @version 1.3.12
 // @author          DavidHiFi, Ashix
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -16,12 +16,14 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Windows Firewall
+# Seamless Defender
 
-Cut any app off the internet with one click, and give it back just as fast. It
-works next to Windows Firewall and leaves your own firewall rules alone.
+Turn Windows Defender off or back on whenever you want, with no restart, and
+block or allow any app's internet from the same tray icon. The firewall stays
+built in. It works next to Windows Firewall and leaves your own firewall rules
+alone.
 
-![Seamless Windows Firewall preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-windows-firewall.png)
+![Seamless Defender preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-windows-firewall.png)
 
 ## Features
 - **One click per app.** The panel lists your running apps. Click one to block
@@ -46,13 +48,13 @@ works next to Windows Firewall and leaves your own firewall rules alone.
   instead of the Windows Firewall pop-up. Windows Firewall keeps guarding, and
   your answer is saved as a normal firewall rule. Or switch on Allow every
   app by itself and it never asks.
-- **Windows Defender switches.** The Defender page shows what Defender really
-  has on and sets any of its own switches: real-time protection, behaviour
-  monitoring, script scanning, cloud protection, sample sending, unwanted
-  apps, network protection and controlled folder access. Turning protection
-  back on repairs Defender's service and removes the policy blocks a toggler
-  leaves behind, so it comes back without a restart. The tray menu can turn the
-  lot off or back on in one click.
+- **Windows Defender, on or off.** The tray menu turns Windows Defender fully
+  off, or back on, in one click. Off writes Defender's own policy and stops
+  its service. On removes that policy, puts the service back, and starts it,
+  so Windows does not ask for a restart. The Defender page still shows what
+  Defender really has on, and sets real-time protection, behaviour monitoring,
+  script scanning, cloud protection, sample sending, unwanted apps, network
+  protection and controlled folder access.
 - **Right-click menu for apps.** Right-click any program file for Block in
   Windows Firewall, Allow again and Open the firewall panel. A block made there
   is a normal firewall rule and stays after a restart. Turn the menu off under
@@ -74,6 +76,14 @@ Change or clear any of them in the settings.
 - The Blocked list has a second view, Blocked by Windows Firewall, that shows
   the apps your own firewall rules block. Change those in Windows Defender
   Firewall.
+
+## What's new in 1.3.12
+
+- The mod is now called Seamless Defender. Blocking and allowing apps is still
+  here.
+- The tray row turns Windows Defender off, or back on, even when Defender's
+  service is already stopped. Coming back on starts the service again, so it
+  does not ask for a restart.
 
 ## What's new in 1.3.11
 
@@ -292,7 +302,7 @@ Based on [!Net](https://windhawk.net/mods/not-net) by Ashix.
   $description: "On, every screen goes dark and blurred while the connection box or a warning box waits for you. It never takes a click."
 - contextMenu: true
   $name: "Right-click menu for apps"
-  $description: "Adds Seamless Windows Firewall to the right-click menu of every program file, with Block, Allow again and Open the panel. A block made there stays after a restart, like a normal firewall rule."
+  $description: "Adds Seamless Defender to the right-click menu of every program file, with Block, Allow again and Open the panel. A block made there stays after a restart, like a normal firewall rule."
 - panelScale: 100
   $name: Panel scale
   $description: Resize the panel as a percentage of the selected size.
@@ -358,24 +368,24 @@ Based on [!Net](https://windhawk.net/mods/not-net) by Ashix.
 - settingsGlass: true
   $name: "Blurred settings window"
   $description: "Off gives this window a solid background."
-- typingCaret: true
+- typingCaret: false
   $name: Gradient typing cursor
   $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
-- typingCaretGradient: true
+- typingCaretGradient: false
   $name: Typing cursor gradient
   $description: On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).
 - typingCaretTop: "#89B4FA"
-  $name: Typing cursor top color
-  $description: In hexadecimal, like #89B4FA.
+  $name: "Typing cursor top colour"
+  $description: "Use a colour code such as #89B4FA for blue."
 - typingCaretBottom: "#CBA6F7"
-  $name: Typing cursor bottom color
-  $description: In hexadecimal, like #CBA6F7.
+  $name: "Typing cursor bottom colour"
+  $description: "Use a colour code such as #CBA6F7 for mauve."
 - typingCaretWidth: 2
   $name: Typing cursor width
-  $description: "1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling."
+  $description: "1 to 4 pixels at 100% display scale (Suggested: 2). Sets the width of the typing cursor."
 - typingCaretGap: 3
   $name: Typing cursor gap
-  $description: "2 to 4 (Suggested: 3). The space between the typing cursor and the text, in DIP at 100% scaling. Centered boxes ignore it."
+  $description: "2 to 4 pixels at 100% display scale (Suggested: 3). Sets the gap between the cursor and the text. Centred boxes ignore this."
 - typingCaretBlink: true
   $name: Typing cursor blink
   $description: On, the typing cursor fades in and out calmly. Off, it stays solid. It stays solid when Windows animation effects are off.
@@ -420,7 +430,7 @@ Based on [!Net](https://windhawk.net/mods/not-net) by Ashix.
   $description: "On, saving this page sets the switches below in Windows Defender itself. Off, the mod never touches Defender."
 - defenderRealTime: true
   $name: "Real-time protection"
-  $description: "Checks every file as it opens. Off is the big one for speed, and the biggest hole. Windows asks for Tamper Protection to be off first; the line at the top of the page says if it is."
+  $description: "Checks every file as it opens. Off turns Windows Defender off and leaves it off. On brings it back without a restart. Tamper Protection has to be off first."
 - defenderBehavior: true
   $name: "Behaviour monitoring"
   $description: "Watches how programs behave rather than what they contain."
@@ -450,7 +460,7 @@ Based on [!Net](https://windhawk.net/mods/not-net) by Ashix.
   $description: "Full folder paths, separated by a semicolon. These go into Defender's own exclusion list."
 - defenderTrayRow: true
   $name: "Defender in the tray menu"
-  $description: "Adds a Defender row to the tray menu that turns the whole lot off or back on in one click."
+  $description: "Adds a row to the tray menu that turns Windows Defender off or back on in one click, with no restart."
 */
 // ==/WindhawkModSettings==
 
@@ -458,6 +468,7 @@ Based on [!Net](https://windhawk.net/mods/not-net) by Ashix.
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
+#include <winsvc.h>
 #include <windowsx.h>
 #include <commctrl.h>
 #include <dwmapi.h>
@@ -659,7 +670,7 @@ constexpr wchar_t kWndClass[]       = L"SeamlessFirewall_FloatingWnd_v1";
 constexpr wchar_t kCtrlWndClass[]   = L"SeamlessFirewall_ControlWnd_v1";
 constexpr wchar_t kCyclePopupClass[] = L"SeamlessFirewall_CyclePopup_v1";
 constexpr wchar_t kRulePrefix[]     = L"SeamlessFirewall_";
-constexpr wchar_t kTrayTip[]        = L"Seamless Windows Firewall";
+constexpr wchar_t kTrayTip[]        = L"Seamless Defender";
 
 constexpr UINT WM_APP_RELOAD_SETTINGS = WM_APP + 101;
 constexpr UINT WM_APP_TRAY_CALLBACK   = WM_APP + 102;
@@ -1217,12 +1228,12 @@ static void LogAudit(const std::wstring& msg) {
 // ============================================================================
 // Defender control
 //
-// Reads Windows Defender's real state and sets its own documented switches
-// through Set-MpPreference. Turning protection off only writes those
-// preferences: no service is disabled, no debugger key is written, and the mod
-// never hides itself from anything. Turning protection back on also repairs the
-// service start types and clears the policy blocks a third party toggler leaves
-// behind, so it comes back without a restart.
+// Off writes Defender's own policy and stops its service. The file-system
+// drivers are left alone on the way off. On removes that policy, puts the
+// service and any driver that was left disabled back to the start types
+// Windows ships with, and starts the service. That is what lets it come back
+// without a restart. Tamper Protection still has to be off, and this mod never
+// turns that off itself. Nothing here hides the mod from Defender.
 //
 // The scripts are fixed text. The only values that reach them are booleans the
 // mod worked out and the folder paths typed into the settings window.
@@ -1399,6 +1410,47 @@ static bool Flag(const std::wstring& text, const wchar_t* key, bool fallback) {
     return fallback;
 }
 
+static bool RegDwordSet(const wchar_t* sub, const wchar_t* name) {
+    DWORD v = 0, cb = sizeof(v);
+    return RegGetValueW(HKEY_LOCAL_MACHINE, sub, name, RRF_RT_REG_DWORD, nullptr, &v, &cb) == ERROR_SUCCESS && v != 0;
+}
+
+static bool PolicyOff() {
+    if (RegDwordSet(L"SOFTWARE\\Policies\\Microsoft\\Windows Defender", L"DisableAntiSpyware")) return true;
+    if (RegDwordSet(L"SOFTWARE\\Policies\\Microsoft\\Windows Defender", L"DisableAntiVirus")) return true;
+    if (RegDwordSet(L"SOFTWARE\\Microsoft\\Windows Defender", L"DisableAntiSpyware")) return true;
+    return RegDwordSet(L"SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
+                       L"DisableRealtimeMonitoring");
+}
+
+// 1 running, 0 stopped, -1 could not be asked.
+static int WinDefendState() {
+    SC_HANDLE scm = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT);
+    if (!scm) return -1;
+    SC_HANDLE svc = OpenServiceW(scm, L"WinDefend", SERVICE_QUERY_STATUS);
+    int st = -1;
+    if (svc) {
+        SERVICE_STATUS_PROCESS ssp{};
+        DWORD need = 0;
+        if (QueryServiceStatusEx(svc, SC_STATUS_PROCESS_INFO, reinterpret_cast<LPBYTE>(&ssp), sizeof(ssp), &need)) {
+            st = (ssp.dwCurrentState == SERVICE_RUNNING || ssp.dwCurrentState == SERVICE_START_PENDING) ? 1 : 0;
+        }
+        CloseServiceHandle(svc);
+    } else if (GetLastError() == ERROR_SERVICE_DOES_NOT_EXIST) {
+        st = 0;
+    }
+    CloseServiceHandle(scm);
+    return st;
+}
+
+// True when the tray row should offer to turn Defender back on.
+static bool ShownAsOff() {
+    if (PolicyOff()) return true;
+    if (WinDefendState() == 0) return true;
+    std::lock_guard<std::mutex> lk(g_mtx);
+    return g_state.read && !g_state.rtp;
+}
+
 static const wchar_t* kReadBody =
     L"$ErrorActionPreference='SilentlyContinue'\n"
     L"$result=@()\n"
@@ -1445,6 +1497,19 @@ static void ReadNow() {
         s.folder = Flag(text, L"cfa", false);
         s.excl = Value(text, L"excl");
     }
+    // The service being stopped is itself an answer. Get-MpComputerStatus
+    // fails in that case, which used to leave the tray row stuck and dead.
+    if (PolicyOff() || WinDefendState() == 0) {
+        s.read = true;
+        s.av = false;
+        s.rtp = false;
+        s.service = false;
+        s.prefs = false;
+        if (s.error.find(L"didn't answer") != std::wstring::npos ||
+            s.error.find(L"Couldn't read") != std::wstring::npos) {
+            s.error.clear();
+        }
+    }
     std::lock_guard<std::mutex> lk(g_mtx);
     g_state = s;
 }
@@ -1456,29 +1521,59 @@ static std::wstring PsQuote(const std::wstring& text) {
 }
 
 // One script for every switch, so the whole set lands in a single call.
+// Off never changes WdFilter, WdNisDrv or WdBoot. A disabled driver start type
+// is what makes Windows ask for a restart, so only the On path repairs one
+// that is already disabled, then starts the service.
 static std::wstring ApplyBody(const ModSettings& s) {
     auto b = [](bool v) { return v ? L"$true" : L"$false"; };
-    std::wstring body = L"$ErrorActionPreference='Stop'\n$result=@()\ntry{\n";
-    if (s.defenderRealTime) {
-        // Protection coming back: clear the policy blocks a toggler leaves behind
-        // and repair the service start types, so it really comes back without a
-        // restart.
-        body += L"$pol='HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender'\n"
-                L"$rtp=\"$pol\\Real-Time Protection\"\n"
-                L"foreach($n in 'DisableAntiSpyware','DisableAntiVirus'){"
-                L"Remove-ItemProperty -LiteralPath $pol -Name $n -ErrorAction SilentlyContinue}\n"
-                L"foreach($n in 'DisableRealtimeMonitoring','DisableBehaviorMonitoring','DisableOnAccessProtection',"
-                L"'DisableScanOnRealtimeEnable','DisableIOAVProtection','DisableScriptScanning'){"
-                L"Remove-ItemProperty -LiteralPath $rtp -Name $n -ErrorAction SilentlyContinue}\n"
-                L"Remove-ItemProperty -LiteralPath 'HKLM:\\SOFTWARE\\Microsoft\\Windows Defender' "
-                L"-Name 'DisableAntiSpyware' -ErrorAction SilentlyContinue\n"
-                L"sc.exe config WinDefend start= auto | Out-Null\n"
-                L"sc.exe config WdNisSvc start= manual | Out-Null\n"
-                L"sc.exe config Sense start= manual | Out-Null\n"
-                L"Start-Service WinDefend -ErrorAction SilentlyContinue\n"
-                L"Start-Service WdNisSvc -ErrorAction SilentlyContinue\n";
+    if (!s.defenderRealTime) {
+        return L"$ErrorActionPreference='Continue'\n$result=@()\n$tp=$false\n"
+               L"try{$tp=[bool](Get-MpComputerStatus -ErrorAction Stop).IsTamperProtected}catch{}\n"
+               L"if($tp){$result='err=Tamper Protection is on. Turn it off in Windows Security, then try again.'}\n"
+               L"else{\n"
+               L"$pol='HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender'\n"
+               L"New-Item -Path $pol -Force | Out-Null\n"
+               L"New-ItemProperty -LiteralPath $pol -Name DisableAntiSpyware -PropertyType DWord -Value 1 -Force | Out-Null\n"
+               L"$rt=Join-Path $pol 'Real-Time Protection'\n"
+               L"New-Item -Path $rt -Force | Out-Null\n"
+               L"New-ItemProperty -LiteralPath $rt -Name DisableRealtimeMonitoring -PropertyType DWord -Value 1 -Force | Out-Null\n"
+               L"try{Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue}catch{}\n"
+               L"sc.exe stop WdNisSvc | Out-Null\n"
+               L"sc.exe stop WinDefend | Out-Null\n"
+               L"sc.exe config WdNisSvc start= disabled | Out-Null\n"
+               L"sc.exe config WinDefend start= disabled | Out-Null\n"
+               L"$result='ok=1'\n}\n";
     }
-    body += L"Set-MpPreference ";
+    std::wstring body =
+        L"$ErrorActionPreference='Stop'\n$result=@()\ntry{\n"
+        L"$pol='HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows Defender'\n"
+        L"$rtpPol=\"$pol\\Real-Time Protection\"\n"
+        L"foreach($n in 'DisableAntiSpyware','DisableAntiVirus'){"
+        L"Remove-ItemProperty -LiteralPath $pol -Name $n -ErrorAction SilentlyContinue}\n"
+        L"foreach($n in 'DisableRealtimeMonitoring','DisableBehaviorMonitoring','DisableOnAccessProtection',"
+        L"'DisableScanOnRealtimeEnable','DisableIOAVProtection','DisableScriptScanning'){"
+        L"Remove-ItemProperty -LiteralPath $rtpPol -Name $n -ErrorAction SilentlyContinue}\n"
+        L"Remove-ItemProperty -LiteralPath 'HKLM:\\SOFTWARE\\Microsoft\\Windows Defender' "
+        L"-Name 'DisableAntiSpyware' -ErrorAction SilentlyContinue\n"
+        L"sc.exe config WinDefend start= auto | Out-Null\n"
+        L"sc.exe config WdNisSvc start= demand | Out-Null\n"
+        L"sc.exe config WdFilter start= boot | Out-Null\n"
+        L"sc.exe config WdNisDrv start= demand | Out-Null\n"
+        L"sc.exe config WdBoot start= boot | Out-Null\n"
+        L"$flt=Join-Path $env:SystemRoot 'System32\\fltmc.exe'\n"
+        L"if(Test-Path -LiteralPath $flt){ & $flt load WdFilter | Out-Null }\n"
+        L"$up=$false\n"
+        L"for($i=0;$i -lt 8;$i++){\n"
+        L" sc.exe config WinDefend start= auto | Out-Null\n"
+        L" sc.exe start WinDefend | Out-Null\n"
+        L" Start-Sleep -Milliseconds 500\n"
+        L" $q=sc.exe query WinDefend | Out-String\n"
+        L" if($q -match 'RUNNING'){$up=$true;break}\n"
+        L"}\n"
+        L"if(-not $up){$result='err=Windows Defender did not start.'}\n"
+        L"else{\n"
+        L" sc.exe start WdNisSvc | Out-Null\n"
+        L"Set-MpPreference ";
     body += std::wstring(L"-DisableRealtimeMonitoring ") + b(!s.defenderRealTime) + L" ";
     body += std::wstring(L"-DisableBehaviorMonitoring ") + b(!s.defenderBehavior) + L" ";
     body += std::wstring(L"-DisableScriptScanning ") + b(!s.defenderScriptScan) + L" ";
@@ -1504,7 +1599,7 @@ static std::wstring ApplyBody(const ModSettings& s) {
         if (sep == std::wstring::npos) break;
         start = sep + 1;
     }
-    body += L"$result='ok=1'\n}catch{ $result='err=' + $_.Exception.Message }\n";
+    body += L"$result='ok=1'\n}\n}catch{ $result='err=' + $_.Exception.Message }\n";
     return body;
 }
 
@@ -1533,6 +1628,8 @@ static void ApplyNow(const ApplyJob& job) {
             if (code == (DWORD)-3) g_state.error = L"Windows asked for permission and it was turned down.";
             else if (!s.defenderRealTime && detail.find(L"0x800106ba") != std::wstring::npos)
                 g_state.error = L"Defender's service is off, so Windows can't change these. Turn protection on first.";
+            else if (detail.find(L"Tamper Protection") != std::wstring::npos)
+                g_state.error = detail;
             else if (!detail.empty()) g_state.error = L"Windows said: " + detail;
             else g_state.error = L"Windows wouldn't change that. Tamper Protection is the usual reason.";
         } else if (s.defenderRealTime && !g_state.rtp) {
@@ -1578,42 +1675,26 @@ static void RequestRefresh() {
     }
 }
 
-// One click from the tray: every switch off, or every switch back on.
+// One click from the tray: Defender off, or back on. Works even when the
+// service is already stopped, which is when a status read used to fail.
 static void TrayToggle() {
     ModSettings s;
     {
         std::lock_guard<std::mutex> lk(g_settingsMtx);
         s = g_settings;
     }
-    State st;
-    {
-        std::lock_guard<std::mutex> lk(g_mtx);
-        st = g_state;
-    }
-    if (!st.read) {
-        RequestRefresh();
-        return;
-    }
-    bool turningOn = !st.rtp;
+    bool turningOn = ShownAsOff();
     s.defenderRealTime = turningOn;
-    s.defenderBehavior = turningOn;
-    s.defenderScriptScan = turningOn;
-    s.defenderCloud = turningOn;
-    s.defenderSamples = turningOn;
-    s.defenderPua = turningOn;
-    s.defenderNetwork = turningOn;
+    if (turningOn) {
+        s.defenderBehavior = true;
+        s.defenderScriptScan = true;
+        s.defenderCloud = true;
+        s.defenderSamples = true;
+        s.defenderPua = true;
+        s.defenderNetwork = true;
+    }
     // Controlled folder access is its own choice; leave it as it is.
     Apply(s);
-}
-
-static bool DefenderOff() {
-    std::lock_guard<std::mutex> lk(g_mtx);
-    return g_state.read && !g_state.rtp;
-}
-
-static bool HasState() {
-    std::lock_guard<std::mutex> lk(g_mtx);
-    return g_state.read;
 }
 
 static bool Busy() { return g_busy.load(); }
@@ -5092,7 +5173,7 @@ static bool FwConfirm(const wchar_t* title, const wchar_t* body, const wchar_t* 
         // Never skip the safety question: fall back to the stock box if ours cannot open.
         g_confirm = nullptr;
         std::wstring text = std::wstring(body) + L"\n\n" + yes + L"?";
-        return MessageBoxW(owner, text.c_str(), L"Seamless Windows Firewall",
+        return MessageBoxW(owner, text.c_str(), L"Seamless Defender",
                            MB_YESNO | (question ? MB_ICONQUESTION : MB_ICONWARNING) | MB_TOPMOST) == IDYES;
     }
     g_hConfirm = hwnd;
@@ -5711,9 +5792,9 @@ static void AddListenRule(const ListenAsk& a, bool allow, bool automatic = false
         INetFwRule* r = nullptr;
         if (SUCCEEDED(CoCreateInstance(__uuidof(NetFwRule), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&r))) && r) {
             std::wstring nm = L"Seamless Firewall: " + a.name;
-            std::wstring desc = automatic ? L"Allowed by itself: Seamless Windows Firewall, Allow every app by itself."
-                                : allow   ? L"Allowed from the Seamless Windows Firewall connection box."
-                                          : L"Blocked from the Seamless Windows Firewall connection box.";
+            std::wstring desc = automatic ? L"Allowed by itself: Seamless Defender, Allow every app by itself."
+                                : allow   ? L"Allowed from the Seamless Defender connection box."
+                                          : L"Blocked from the Seamless Defender connection box.";
             BSTR bName = SysAllocString(nm.c_str());
             BSTR bDesc = SysAllocString(desc.c_str());
             BSTR bApp = SysAllocString(a.path.c_str());
@@ -6217,7 +6298,7 @@ static void PaintFloatingWindow(HWND hwnd) {
                                    (Gdiplus::REAL)std::max(40, w - DpiScale(120, dpi) - pad - DpiScale(16, dpi)),
                                    (Gdiplus::REAL)hdrH);
             wchar_t hdrTxt[64]{};
-            swprintf_s(hdrTxt, L"Firewall  \u00B7  %d blocked", blockedCount);
+            swprintf_s(hdrTxt, L"Defender  \u00B7  %d blocked", blockedCount);
             g.DrawString(hdrTxt, -1, &titleFont, titleRf, &sfLeft, &textBr);
 
             int btnSz = DpiScale(28, dpi);
@@ -6746,10 +6827,10 @@ static void ShowTrayContextMenu(HWND hwnd, POINT pt) {
         r = {};
         r.id = 10;
         r.glyph = L"\xEA18";
-        if (!swfdef::HasState()) {
-            r.label = L"Windows Defender";
+        if (swfdef::Busy()) {
+            r.label = L"Working on Windows Defender";
             r.disabled = true;
-        } else if (swfdef::DefenderOff()) {
+        } else if (swfdef::ShownAsOff()) {
             r.label = L"Turn Windows Defender back on";
         } else {
             r.label = L"Turn Windows Defender off";
@@ -9164,7 +9245,7 @@ static void SetCycleWidgetRevealed(bool reveal) {
         ComputeCycleWidgetRect(wrc, 0.0);
         g_hCycleWidget = CreateWindowExW(
             WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED,
-            kCycleWidgetClass, L"Seamless Windows Firewall clock", WS_POPUP,
+            kCycleWidgetClass, L"Seamless Defender clock", WS_POPUP,
             wrc.left, wrc.top, wrc.right - wrc.left, wrc.bottom - wrc.top,
             nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
         if (!g_hCycleWidget) return;
@@ -10065,7 +10146,7 @@ static void ContextMenuSync(bool on) {
             writeFailures++;
     };
     const std::wstring base = L"\"" + exe + L"\" -windhawk-tool-mod \"" WH_MOD_ID L"\" ";
-    setSz(L"", L"MUIVerb", L"Seamless Windows Firewall");
+    setSz(L"", L"MUIVerb", L"Seamless Defender");
     setSz(L"", L"SubCommands", L"");
     setSz(L"", L"Position", L"Bottom");
     setSz(L"", L"Icon", L"%SystemRoot%\\System32\\FirewallControlPanel.dll,0", REG_EXPAND_SZ);
@@ -10165,7 +10246,7 @@ static int ContextMenuBlock(const std::wstring& path, Direction dir) {
             std::wstring nm = L"Seamless Firewall: " + GetFileNameOnly(path) +
                               (d == NET_FW_RULE_DIR_IN ? L" (in)" : L" (out)");
             BSTR bName = SysAllocString(nm.c_str());
-            BSTR bDesc = SysAllocString(L"Blocked from the Seamless Windows Firewall right-click menu.");
+            BSTR bDesc = SysAllocString(L"Blocked from the Seamless Defender right-click menu.");
             BSTR bApp = SysAllocString(path.c_str());
             BSTR bGrp = SysAllocString(L"Seamless Windows Firewall");
             r->put_Name(bName);
@@ -10531,7 +10612,7 @@ static DWORD WINAPI UiThreadProc(LPVOID) {
     ComputeTargetRect(0.0, initRc);
     g_hWnd = CreateWindowExW(
         WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-        kWndClass, L"Seamless Windows Firewall", WS_POPUP,
+        kWndClass, L"Seamless Defender", WS_POPUP,
         initRc.left, initRc.top, initRc.right - initRc.left, initRc.bottom - initRc.top,
         nullptr, nullptr, wc.hInstance, nullptr);
 
@@ -11818,7 +11899,7 @@ BOOL WhTool_ModInit() {
     ContextMenuSync(g_settings.contextMenu && !g_uiCtrlFailed.load());
     swfdef::RequestRefresh();
     swfdef::StartIfWanted();
-    LogAudit(L"Seamless Windows Firewall started.");
+    LogAudit(L"Seamless Defender started.");
     return TRUE;
 }
 
@@ -11863,7 +11944,7 @@ void WhTool_ModUninit() {
     ListenWatchStop();
     ListenPromptsGiveBack();
     ContextMenuSync(false);  // No menu entry is left behind while the mod is off.
-    LogAudit(L"Seamless Windows Firewall stopped cleanly.");
+    LogAudit(L"Seamless Defender stopped cleanly.");
     if (uiExited) SeamlessMenuSkin::Uninit();
 }
 
@@ -12106,7 +12187,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"confirmBoxSize", L"Box size", L"How big the connection box and the warning boxes are.", L"large", {{L"normal", L"Normal"}, {L"large", L"Large"}, {L"extralarge", L"Extra large"}}, 0, 100, 0, L"Connection requests"},
 {K::Check, L"confirmBoxGlass", L"Blurred box", L"On, the connection box and the warning boxes are frosted glass. Off, they are solid.", L"1", {}, 0, 100, 0, L"Connection requests"},
 {K::Check, L"confirmBoxBackdrop", L"Darken the screens behind the box", L"On, every screen goes dark and blurred while the connection box or a warning box waits for you. It never takes a click.", L"1", {}, 0, 100, 0, L"Connection requests"},
-{K::Check, L"contextMenu", L"Right-click menu for apps", L"Adds Seamless Windows Firewall to the right-click menu of every program file, with Block, Allow again and Open the panel. A block made there stays after a restart, like a normal firewall rule.", L"1", {}, 0, 100, 0, L"Right-click menu"},
+{K::Check, L"contextMenu", L"Right-click menu for apps", L"Adds Seamless Defender to the right-click menu of every program file, with Block, Allow again and Open the panel. A block made there stays after a restart, like a normal firewall rule.", L"1", {}, 0, 100, 0, L"Right-click menu"},
 {K::Choice, L"windowSizePreset", L"Panel size", L"", L"default", {{L"default", L"Normal (480 by 528)"}, {L"large", L"Large (680 by 680)"}, {L"extralarge", L"Extra large (840 by 840)"}}, 0, 100, 1, L"Panel"},
 {K::Number, L"panelScale", L"Panel scale", L"Resize the panel as a percentage of the selected size.", L"100", {}, 90, 150, 1, L"Panel"},
 {K::Choice, L"defaultFilter", L"List shown first", L"The tab the panel opens on.", L"user", {{L"user", L"Running apps"}, {L"allowed", L"Allowed"}, {L"blocked", L"Blocked"}, {L"system", L"System apps"}, {L"excluded", L"Hidden apps"}}, 0, 100, 1, L"Panel"},
@@ -12130,7 +12211,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"flyoutAnimation", L"Open and close animation", L"The panel and the connection box fade and slide in when they open and out when they close. They stay still when Windows animation effects are off.", L"1", {}, 0, 100, 4, L"Motion"},
 {K::Choice, L"animationSpeed", L"Animation speed", L"How quick the animations play. Follow the global speed uses the speed shared by all DavidHiFi mods.", L"global", {{L"global", L"Follow the global speed"}, {L"veryQuick", L"Very quick"}, {L"quick", L"Quick"}, {L"normal", L"Normal"}, {L"relaxed", L"Relaxed"}, {L"slow", L"Slow"}}, 0, 100, 4, L"Motion"},
 {K::Check, L"defenderManage", L"Control Defender from this mod", L"On, saving this page sets the switches below in Windows Defender itself. Off, the mod never touches Defender.", L"1", {}, 0, 100, 5, L"Windows Defender"},
-{K::Check, L"defenderRealTime", L"Real-time protection", L"Checks every file as it opens. Off is the big one for speed, and the biggest hole. Windows asks for Tamper Protection to be off first; the line at the top of the page says if it is.", L"1", {}, 0, 100, 5, L"Windows Defender"},
+{K::Check, L"defenderRealTime", L"Real-time protection", L"Checks every file as it opens. Off turns Windows Defender off and leaves it off. On brings it back without a restart. Tamper Protection has to be off first.", L"1", {}, 0, 100, 5, L"Windows Defender"},
 {K::Check, L"defenderBehavior", L"Behaviour monitoring", L"Watches how programs behave rather than what they contain.", L"1", {}, 0, 100, 5, L"Windows Defender"},
 {K::Check, L"defenderScriptScan", L"Script scanning", L"Checks PowerShell and other scripts as they run.", L"1", {}, 0, 100, 5, L"Windows Defender"},
 {K::Check, L"defenderCloud", L"Cloud protection", L"Asks Microsoft about a file it is unsure of.", L"1", {}, 0, 100, 5, L"Windows Defender"},
@@ -12140,7 +12221,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"defenderFolderGuard", L"Controlled folder access", L"Only approved programs may change your Documents, Pictures and Desktop.", L"0", {}, 0, 100, 5, L"Windows Defender"},
 {K::Check, L"defenderApplyOnStart", L"Apply these every time the mod starts", L"On, the switches above are set again whenever Windows starts, so anything turned back on by something else is turned off again.", L"0", {}, 0, 100, 5, L"Keep it that way"},
 {K::Text, L"defenderExclusions", L"Folders Defender leaves alone", L"Full folder paths, separated by a semicolon. These go into Defender's own exclusion list.", L"", {}, 0, 100, 5, L"Keep it that way"},
-{K::Check, L"defenderTrayRow", L"Defender in the tray menu", L"Adds a Defender row to the tray menu that turns the whole lot off or back on in one click.", L"1", {}, 0, 100, 5, L"Panel"}
+{K::Check, L"defenderTrayRow", L"Defender in the tray menu", L"Adds a row to the tray menu that turns Windows Defender off or back on in one click, with no restart.", L"1", {}, 0, 100, 5, L"Panel"}
     };
 }
 
@@ -12194,8 +12275,8 @@ constexpr PCWSTR kSetDittoUrl = L"https://windhawk.net/mods/not-net";
 constexpr PCWSTR kSetKsUrl = L"https://github.com/k-ashix";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Windows%20Firewall%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Windows Firewall";
+    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Defender%5D%20";
+constexpr PCWSTR kSetTitle = L"Seamless Defender";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -13212,7 +13293,7 @@ static void Set_MakeFormats(SetWindow& w) {
     const float railW = kSetRailMin - 90 - 10;
     for (float size = 18; size >= 15.5f; size -= 0.5f) {
         w.fRailName = Set_Fmt(w.family, size, bold, false, L_, true);
-        if (w.fRailName && Set_TextW(w.fRailName.get(), L"Firewall") <= railW) break;
+        if (w.fRailName && Set_TextW(w.fRailName.get(), L"Defender") <= railW) break;
     }
 }
 
@@ -13284,8 +13365,8 @@ static void Set_AddCaretFields(SetWindow& w) {
         if (w.fields[i].page == page) at = i + 1;
     struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
     static const Row rows[] = {
-        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"1", 0, 100},
-        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"1", 0, 100},
+        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"0", 0, 100},
+        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"0", 0, 100},
         {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
         {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
         {SetField::Number, L"typingCaretWidth", L"Typing cursor width", L"1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling.", L"2", 1, 4},
@@ -14263,7 +14344,7 @@ static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
             using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
             if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
                 WCHAR url[200];
-                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/feed.json?t=%llu",
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/feed.json?t=%llu",
                            Set_UpdNowSec());
                 std::wstring part = file + L".part";
                 std::vector<std::pair<std::wstring, std::wstring>> probe;
@@ -14546,7 +14627,21 @@ static void Set_AddUpdateItems(SetWindow& w) {
     w.contentH += y - start;
 }
 
+static bool Set_PlainCaret(const SetWindow& w) {
+    bool custom = false, gradient = false;
+    for (const auto& f : w.fields) {
+        if (Set_KeyEnds(f.key, L"typingCaret")) custom = f.cur == L"1";
+        else if (Set_KeyEnds(f.key, L"typingCaretGradient")) gradient = f.cur == L"1";
+    }
+    return !custom || !gradient;
+}
+
 static float Set_CaretAlpha(const SetWindow& w) {
+    if (Set_PlainCaret(w)) {  // On, off, at the speed set in Windows; solid when blinking is off there.
+        UINT ms = GetCaretBlinkTime();
+        if (!ms) ms = 530;
+        return ms == INFINITE || (GetTickCount64() - w.editTick) / ms % 2 == 0 ? 1.0f : 0.0f;
+    }
     if (!Set_Anim(w)) return 1;
     float t = std::fmod((float)(GetTickCount64() - w.editTick), kSetCaretBlink) / kSetCaretBlink;
     auto ease = [](float x) { return x * x * (3 - 2 * x); };
@@ -14621,6 +14716,14 @@ static void Set_DrawEditText(SetPaint& p, SetWindow& w, const D2D1_RECT_F& area,
         if (w.editCaret == 0) x = x0 - kSetCaretGap - kSetCaretW;  // The gap before the first letter.
         else if (w.editCaret >= s.size()) x = x0 + cx + kSetCaretGap;  // And after the last.
         float mid = (area.top + area.bottom) / 2, ch = std::min(h - 4, 13 * 1.3f);
+        if (Set_PlainCaret(w)) {  // One whole pixel wide, square, in the colour of the words.
+            float dx = 96, dy = 96;
+            p.rt->GetDpi(&dx, &dy);
+            const float px = 96 / std::max(dx, 1.0f), left = std::round((x0 + cx) / px) * px;
+            p.Fill({left, mid - ch / 2, left + px, mid + ch / 2}, mocha::text, ca);
+            p.rt->PopAxisAlignedClip();
+            return;
+        }
         D2D1_RECT_F bar{x, mid - ch / 2, x + kSetCaretW, mid + ch / 2};
         SetCom<ID2D1GradientStopCollection> stops;
         D2D1_GRADIENT_STOP gs[2] = {{0, D2DColor(mocha::blue, ca * p.fade)}, {1, D2DColor(mocha::mauve, ca * p.fade)}};
@@ -15103,7 +15206,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     }
     float x = mark.right + 20;
     float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
-    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Windows Firewall", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
+    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Defender", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  A Windhawk mod";
 #else
@@ -15185,7 +15288,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
     p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
-    p.Text(w.fRailName.get(), L"Firewall", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Defender", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
         if (i == kSetAboutPage) {
@@ -16106,7 +16209,7 @@ static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
     s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
     if (!SetWindowSubclass(h, Set_CaretProc, kSetCaretSub, (DWORD_PTR)s)) { delete s; return false; }
     Set_CaretUpdate(h, &s->o);
-    if (GetFocus() == h) {  // Attached while the box already has focus.
+    if (s->o.on && GetFocus() == h) {  // Attached while the box already has focus.
         HideCaret(h);
         Set_CaretFocus(h, s, true);
     }
@@ -16148,8 +16251,8 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
         if (!f || !Set_ParseHex(f->cur, rgb)) return def;
         return RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
     };
-    o.on = on(L"typingCaret", true);
-    o.gradient = on(L"typingCaretGradient", true);
+    o.on = on(L"typingCaret", false);
+    o.gradient = on(L"typingCaretGradient", false);
     o.top = col(L"typingCaretTop", o.top);
     o.bottom = col(L"typingCaretBottom", o.bottom);
     o.width = num(L"typingCaretWidth", 2, 1, 4);
@@ -16161,7 +16264,7 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
 
 static void Set_CaretOnEdit(SetWindow& w) {
     SetCaretOpts o = Set_CaretOptsOf(w);
-    Set_CaretAttach(w.edit, &o);
+    if (o.on) Set_CaretAttach(w.edit, &o);
 }
 
 static LRESULT CALLBACK Set_EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR) {
@@ -16294,7 +16397,7 @@ static void Set_GoPage(SetWindow& w, int page) {
     w.page = page;
     if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
-    w.focus = -1;
+    w.focus = -1000;  // No control selected. Reset uses -1.
     w.kbd = false;  // Nothing is focused yet, so Enter must not act on a footer button.
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
     if (w.hwnd) {
@@ -17507,7 +17610,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Windows Firewall settings", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Defender settings", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {

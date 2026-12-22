@@ -1160,8 +1160,8 @@
     },
     {
       "id": "local@bouncer",
-      "name": "Bouncer",
-      "tagline": "Allow or block an app’s internet access from the tray or with a shortcut.",
+      "name": "Seamless Defender",
+      "tagline": "Turn Windows Defender off or back on without a restart, and block or allow an app’s internet from the tray.",
       "accent": "#F38BA8",
       "glyph": "EA18",
       "kind": "mod",
