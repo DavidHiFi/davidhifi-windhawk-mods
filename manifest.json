@@ -1,7 +1,7 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-22T13:49:23+08:00",
+  "generatedAt": "2026-12-22T13:50:43+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 52,
@@ -186,7 +186,7 @@
       "name": "Seamless Look",
       "author": "DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le, rounk-ctrl, namazso",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.1.4",
+      "version": "2.1.5",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",

@@ -823,7 +823,7 @@
     "include": "*|windhawk.exe|winlogon.exe|logonui.exe",
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "x86-64",
-    "version": "2.1.4"
+    "version": "2.1.5"
   },
   "local@seamless-windows-firewall": {
     "disabled": false,
