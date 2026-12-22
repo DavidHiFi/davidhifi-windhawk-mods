@@ -1,7 +1,7 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-22T15:52:32+08:00",
+  "generatedAt": "2026-12-22T15:53:01+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 52,
@@ -198,7 +198,7 @@
       "name": "Impeccable Notifier",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.5.0",
+      "version": "1.5.1",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
