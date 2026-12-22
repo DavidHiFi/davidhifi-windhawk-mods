@@ -9,3 +9,5 @@ build/
 dist/
 # Local backups
 *.bak-*
+# Made by tools/Make-ImportFile.ps1
+windhawk-import.json
