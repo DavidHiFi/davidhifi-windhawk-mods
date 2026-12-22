@@ -2,7 +2,7 @@
 // @id              seamless-explorer-view
 // @name            Seamless Explorer View
 // @description     GPU-accelerated Explorer views with smooth scrolling and right-click submenus that populate fully
-// @version         2.0.25
+// @version         2.0.26
 // @author          DavidHiFi, DarkionAvey, crazyboyybs, Languster, valinet
 // @include         explorer.exe
 // @architecture    x86-64
@@ -224,6 +224,10 @@ Tree position, expand arrows and connector lines come from
       $name: Automatically fit columns
       $description: Fit when folder data and layout are ready, after window resizing, and after zooming. Folder changes preserve columns when text already fits.
   $name: Columns and sorting
+- Git:
+    - statusColumn: false
+      $name: Git status column
+      $description: Shows each file's git state (modified, added, untracked) in a column of its own.
 - PageAnimation:
     - enabled: true
       $name: Animate folder pages
@@ -1143,6 +1147,9 @@ std::atomic<bool> g_animateHover{true};
 // Drive-tile style pills (blue hover, mauve selection) in every folder, not
 // only This PC. Default matches the owner's ask; off restores accent fills.
 std::atomic<bool> g_mochaPills{true};
+// Our own git column, beside the shell's. Off by default: one run of git per
+// folder is work a plain Explorer never does.
+std::atomic<bool> g_gitStatusColumn{false};
 std::atomic<COLORREF> g_selectionRgb{RGB(0, 120, 215)};
 std::atomic<bool> g_dynamicAccent{true};
 std::atomic<int> g_selectionAlpha{60}, g_hoverAlpha{50};
@@ -5818,6 +5825,7 @@ void LoadSettings() {
     g_listThumbnails.store(Wh_GetIntSetting(L"Appearance.listThumbnails") != 0);
     g_animateHover.store(Wh_GetIntSetting(L"Hover.animateHover") != 0);
     g_mochaPills.store(Wh_GetIntSetting(L"Hover.mochaPills") != 0);
+    g_gitStatusColumn.store(Wh_GetIntSetting(L"Git.statusColumn") != 0);
     g_selectionAlpha.store(std::clamp(Wh_GetIntSetting(L"Selection.selectionOpacity"), 0, 100));
     g_hoverAlpha.store(std::clamp(Wh_GetIntSetting(L"Hover.hoverOpacity"), 0, 100));
     g_bothAlpha.store(std::clamp(Wh_GetIntSetting(L"Hover.hoverSelectedOpacity"), 0, 100));
@@ -7730,6 +7738,160 @@ bool StatusTogglePlacement(const StatusButtonSnapshot& snapshot,RECT& placed,HWN
     return true;
 }
 
+// ----- Our own git column -----
+// The shell has no git property, so this column is keyed by our own
+// PROPERTYKEY and filled here instead of in FormatShellDetail.
+constexpr PROPERTYKEY kGitStatusKey = {
+    {0x2f8a41c7, 0x6b19, 0x4d3e, {0x8a, 0x52, 0x71, 0x0c, 0x9b, 0x44, 0xdd, 0x10}}, 1};
+bool IsGitStatusKey(const PROPERTYKEY& key) { return SameKey(key, kGitStatusKey); }
+
+// One folder's git status from one run of git, kept for a few seconds so a
+// window of rows costs one run rather than one per row.
+struct GitFolderStatus {
+    ULONGLONG tick = 0;
+    std::unordered_map<std::wstring, std::wstring> byPath;
+};
+std::mutex g_gitMutex;
+std::unordered_map<std::wstring, GitFolderStatus> g_gitCache;
+
+std::wstring FindGitExe() {
+    static const std::wstring exe = [] {
+        WCHAR found[MAX_PATH];
+        DWORD len = SearchPathW(nullptr, L"git.exe", nullptr, ARRAYSIZE(found), found, nullptr);
+        if (len && len < ARRAYSIZE(found)) return std::wstring(found, len);
+        return std::wstring();
+    }();
+    return exe;
+}
+
+// Runs git hidden and returns what it printed. Empty when git is missing or
+// the folder is not a repository.
+std::string RunGitStatus(const std::wstring& folder) {
+    const std::wstring git = FindGitExe();
+    if (git.empty()) return {};
+    std::wstring cmd = L"\"" + git + L"\" -C \"" + folder +
+        L"\" --no-optional-locks status --porcelain -z --untracked-files=normal";
+    SECURITY_ATTRIBUTES sa{sizeof(sa), nullptr, TRUE};
+    HANDLE readEnd = nullptr, writeEnd = nullptr;
+    if (!CreatePipe(&readEnd, &writeEnd, &sa, 0)) return {};
+    SetHandleInformation(readEnd, HANDLE_FLAG_INHERIT, 0);
+    STARTUPINFOW si{};
+    si.cb = sizeof(si);
+    si.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
+    si.wShowWindow = SW_HIDE;
+    si.hStdOutput = writeEnd;
+    si.hStdError = writeEnd;
+    si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+    PROCESS_INFORMATION pi{};
+    std::string out;
+    if (CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW,
+                       nullptr, nullptr, &si, &pi)) {
+        CloseHandle(writeEnd);
+        writeEnd = nullptr;
+        const ULONGLONG giveUp = GetTickCount64() + 4000;
+        char buffer[4096];
+        for (;;) {
+            DWORD avail = 0;
+            if (!PeekNamedPipe(readEnd, nullptr, 0, nullptr, &avail, nullptr)) break;
+            if (avail) {
+                DWORD got = 0;
+                if (!ReadFile(readEnd, buffer, sizeof(buffer), &got, nullptr) || !got) break;
+                out.append(buffer, got);
+                continue;
+            }
+            if (GetTickCount64() >= giveUp ||
+                WaitForSingleObject(pi.hProcess, 10) == WAIT_OBJECT_0) {
+                while (PeekNamedPipe(readEnd, nullptr, 0, nullptr, &avail, nullptr) && avail) {
+                    DWORD got = 0;
+                    if (!ReadFile(readEnd, buffer, sizeof(buffer), &got, nullptr) || !got) break;
+                    out.append(buffer, got);
+                }
+                break;
+            }
+        }
+        if (WaitForSingleObject(pi.hProcess, 0) != WAIT_OBJECT_0) TerminateProcess(pi.hProcess, 1);
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+    }
+    if (writeEnd) CloseHandle(writeEnd);
+    CloseHandle(readEnd);
+    return out;
+}
+
+// The short word for a porcelain status pair.
+std::wstring GitStateText(const std::wstring& code) {
+    if (code == L"??") return L"new";
+    if (code == L"!!") return L"ign";
+    if (code.find(L'U') != std::wstring::npos) return L"conf";
+    if (code.find(L'R') != std::wstring::npos) return L"ren";
+    if (code.find(L'D') != std::wstring::npos) return L"del";
+    if (code.find(L'A') != std::wstring::npos) return L"add";
+    if (code.find(L'M') != std::wstring::npos) return L"mod";
+    if (code.find(L'C') != std::wstring::npos) return L"cpy";
+    return L"chg";
+}
+
+// The git state of one path for the git column. Called on a worker thread,
+// never on Explorer's window thread.
+std::wstring GitStatusForPath(const std::wstring& path) {
+    const size_t cut = path.find_last_of(L"\\/");
+    if (cut == std::wstring::npos || cut + 1 >= path.size()) return {};
+    const std::wstring folder = path.substr(0, cut);
+    std::wstring lowered = path;
+    for (auto& ch : lowered) ch = (wchar_t)std::towlower(ch);
+    std::wstring folderKey = folder;
+    for (auto& ch : folderKey) ch = (wchar_t)std::towlower(ch);
+
+    std::lock_guard<std::mutex> lock(g_gitMutex);
+    const ULONGLONG now = GetTickCount64();
+    auto it = g_gitCache.find(folderKey);
+    if (it == g_gitCache.end() || now - it->second.tick > 3000) {
+        GitFolderStatus status;
+        status.tick = now;
+        const std::string raw = RunGitStatus(folder);
+        // Porcelain -z: "XY path" records ended by NUL; a rename adds the old
+        // path as a second record with no status of its own.
+        size_t pos = 0;
+        bool renameNext = false;
+        while (pos < raw.size()) {
+            size_t end = raw.find('\0', pos);
+            if (end == std::string::npos) end = raw.size();
+            const std::string rec = raw.substr(pos, end - pos);
+            pos = end + 1;
+            if (renameNext) { renameNext = false; continue; }
+            if (rec.size() < 4) continue;
+            std::wstring wide(rec.begin(), rec.end());
+            const std::wstring code = wide.substr(0, 2);
+            std::wstring rel = wide.substr(3);
+            for (auto& ch : rel) {
+                if (ch == L'/') ch = L'\\';
+                ch = (wchar_t)std::towlower(ch);
+            }
+            status.byPath[rel] = GitStateText(code);
+            if (code[0] == L'R') renameNext = true;
+        }
+        if (g_gitCache.size() > 64) g_gitCache.clear();
+        it = g_gitCache.erase(folderKey) ? g_gitCache.insert({folderKey, std::move(status)}).first
+                                        : g_gitCache.insert({folderKey, std::move(status)}).first;
+    }
+    // git prints from the repository root while the file path is absolute, so
+    // matching walks every parent tail; an untracked folder covers its files.
+    for (size_t start = 0; start < lowered.size();) {
+        std::wstring rel = lowered.substr(start);
+        for (;;) {
+            auto found = it->second.byPath.find(rel);
+            if (found != it->second.byPath.end()) return found->second;
+            const size_t slash = rel.find_last_of(L'\\');
+            if (slash == std::wstring::npos) break;
+            rel.resize(slash);
+        }
+        start = lowered.find(L'\\', start);
+        if (start == std::wstring::npos) break;
+        ++start;
+    }
+    return {};
+}
+
 DWORD WINAPI DirectoryWorkerProc(LPVOID context) {
     auto& lane = *static_cast<TabBackground::Worker*>(context);
     auto& work = *lane.owner;
@@ -8187,7 +8349,8 @@ DWORD WINAPI DirectoryWorkerProc(LPVOID context) {
                     for (const auto& key : req.missingKeys) {
                         if (detail.thisPc && ThisPcSeededColumn(key)) continue;
                         ColumnCell cell; cell.key = key;
-                        cell.text = FormatShellDetail(store.Get(), key);
+                        cell.text = IsGitStatusKey(key) ? GitStatusForPath(req.path)
+                                                        : FormatShellDetail(store.Get(), key);
                         if (SameKey(key, PKEY_DateModified)) v.date = cell.text;
                         else if (SameKey(key, PKEY_Size)) v.size = cell.text;
                         v.cells.push_back(std::move(cell));
@@ -8215,6 +8378,7 @@ DWORD WINAPI DirectoryWorkerProc(LPVOID context) {
                         req.missingKeys.end(), [&](const PROPERTYKEY& k) {
                             return !SameKey(k, PKEY_DateModified) &&
                                    !SameKey(k, PKEY_ItemTypeText) &&
+                                   !IsGitStatusKey(k) &&
                                    (req.folder || !SameKey(k, PKEY_Size));
                         });
                     ComPtr<IPropertyStore> store;
@@ -8230,6 +8394,7 @@ DWORD WINAPI DirectoryWorkerProc(LPVOID context) {
                             else if (SameKey(key, PKEY_Size) && !req.folder) cell.text = v.size;
                             // Folder sizes come from the shell, so size mods like Better file sizes show.
                             else if (SameKey(key, PKEY_Size)) v.size = cell.text = FormatShellDetail(store.Get(), key);
+                            else if (IsGitStatusKey(key)) cell.text = GitStatusForPath(req.path);
                             else cell.text = FormatShellDetail(store.Get(), key);
                             v.cells.push_back(std::move(cell));
                     }
@@ -12429,7 +12594,13 @@ void RefreshExplorerColumns(ViewState& state, bool force = false) {
         Wh_Log(L"[GPU columns] SNAPSHOT token=%llu native=%p keys=%u startup-step=%u",
             token,native,count,state.featureInitializationStep);
     state.nativeColumnsDirty = false;
-    bool changedKeys = count != state.columns.size();
+    // Our git column is not in the shell's set, so every comparison of the two
+    // lists leaves it out.
+    const auto oursCount = [](const std::vector<ExplorerColumn>& columns) {
+        return static_cast<size_t>(std::count_if(columns.begin(), columns.end(),
+            [](const ExplorerColumn& c) { return IsGitStatusKey(c.key); }));
+    };
+    bool changedKeys = count != state.columns.size() - oursCount(state.columns);
     if (!changedKeys) for (size_t i = 0; i < keys.size(); ++i)
         if (!SameKey(keys[i], state.columns[i].key)) { changedKeys = true; break; }
     // Native width changes are deliberately ignored after first capture in a
@@ -12492,11 +12663,19 @@ void RefreshExplorerColumns(ViewState& state, bool force = false) {
         }
         fresh.push_back(std::move(c));
     }
+    if (g_gitStatusColumn.load(std::memory_order_relaxed)) {
+        ExplorerColumn git;
+        git.key = kGitStatusKey;
+        git.title = L"Git";
+        git.width = 70;
+        git.defaultWidth = 70;
+        fresh.push_back(std::move(git));
+    }
     if (!current()) return;
     // Pure ordering changes can reuse all per-row metadata because cells are
     // keyed by PROPERTYKEY, not positional indices. Recompute geometry but do
     // not invalidate worker jobs or reload visible property values.
-    const bool samePropertySet = keys.size() == state.columns.size() &&
+    const bool samePropertySet = keys.size() == state.columns.size() - oursCount(state.columns) &&
         std::all_of(keys.begin(), keys.end(), [&](const PROPERTYKEY& key) {
             return std::any_of(state.columns.begin(), state.columns.end(),
                 [&](const ExplorerColumn& column) { return SameKey(key, column.key); });

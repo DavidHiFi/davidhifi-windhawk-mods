@@ -21,6 +21,7 @@
         "Appearance.zebraStripes": 1,
         "Columns.autoRefitColumns": 1,
         "Columns.folderPlacement": "foldersBottom",
+        "Git.statusColumn": 0,
         "Hover.animateHover": 1,
         "Hover.hoverOpacity": 50,
         "Hover.hoverSelectedOpacity": 100,
