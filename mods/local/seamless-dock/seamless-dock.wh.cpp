@@ -506,6 +506,9 @@ side and a dock on the other, like a Linux desktop.
   - normal: Normal
   - relaxed: Relaxed
   - slow: Slow
+- streamerMode: false
+  $name: Streamer mode
+  $description: Hides this mod from clips, recordings and screen shares. You still see and use it.
 */
 // ==/WindhawkModSettings==
 
@@ -558,6 +561,7 @@ struct Settings {
     float titleScale = 0;       // 0 follows the global motion speed
     WCHAR titleStyle[16] = {};  // empty follows the global motion style
     bool reserve = true, showOpen = true, previews = true, hideFull = true, showTitle = true, recycle = true;
+    bool streamer = false;  // keep the dock's own windows out of clips and screen shares
     bool lineOpen = true, lineBin = true;  // the lines before the open apps and the Recycle Bin
     int place = 0;  // Place: 0 across from the taskbar, 1 bottom, 2 top, 3 left, 4 right
     UINT edge = 0x585B70, from = 0x89B4FA, to = 0xCBA6F7;
@@ -701,6 +705,17 @@ void LoadSettings() {
     PCWSTR f = Wh_GetStringSetting(L"font");
     S.font = (f && *f) ? f : L"FiraCode Nerd Font";
     Wh_FreeStringSetting(f);
+    S.streamer = Wh_GetIntSetting(L"streamerMode") != 0;
+}
+
+// Streamer mode: keeps the dock's own windows out of clips, recordings and screen shares.
+// The windows stay on screen; capture APIs skip them. docs\recipe\streamer-mode.md
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011  // Windows 10 2004 and newer
+#endif
+
+void ApplyStreamerMode(HWND hwnd) {
+    if (hwnd) SetWindowDisplayAffinity(hwnd, S.streamer ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
 }
 
 // Window corners come from Custom Window Corner Radius when it is on; DWM clips our
@@ -5671,13 +5686,15 @@ HWND MakeTitle() {
                                                 HINSTANCE, LPVOID, DWORD);
     static auto inBand = reinterpret_cast<CreateWindowInBand_t>(
         GetProcAddress(GetModuleHandleW(L"user32.dll"), "CreateWindowInBand"));
-    if (inBand) {
-        if (HWND h = inBand(ex, L"SeamlessDockTitle", L"Seamless Dock title", WS_POPUP, 0, 0, 10, 10, nullptr,
-                            nullptr, GetModuleHandleW(nullptr), nullptr, 1))
-            return h;
-    }
-    return CreateWindowExW(ex, L"SeamlessDockTitle", L"Seamless Dock title", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr,
-                           GetModuleHandleW(nullptr), nullptr);
+    HWND h = nullptr;
+    if (inBand)
+        h = inBand(ex, L"SeamlessDockTitle", L"Seamless Dock title", WS_POPUP, 0, 0, 10, 10, nullptr,
+                   nullptr, GetModuleHandleW(nullptr), nullptr, 1);
+    if (!h)
+        h = CreateWindowExW(ex, L"SeamlessDockTitle", L"Seamless Dock title", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr,
+                            GetModuleHandleW(nullptr), nullptr);
+    ApplyStreamerMode(h);
+    return h;
 }
 
 DWORD WINAPI ZGuardThread(void*) {
@@ -6626,6 +6643,7 @@ LRESULT CALLBACK DockProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case kReloadMsg: {
             LoadSettings();
+            for (HWND h : {g_dock, g_pop, g_menu, g_lens.hwnd, g_tip.hwnd, g_title}) ApplyStreamerMode(h);
             g_icons.clear();
             g_formats.clear();
             g_dockSurf.Discard();
@@ -6743,6 +6761,7 @@ DWORD WINAPI DockThread(void*) {
     g_tip.hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
                                  L"SeamlessDockTip", L"Seamless Dock name", WS_POPUP, 0, 0, 1, 1, g_dock, nullptr, inst,
                                  nullptr);
+    for (HWND h : {g_dock, g_pop, g_menu, g_lens.hwnd, g_tip.hwnd}) ApplyStreamerMode(h);
     g_dockSurf.hwnd = g_dock;
     g_popSurf.hwnd = g_pop;
     SetLayeredWindowAttributes(g_pop, 0, 255, LWA_ALPHA);  // a layered window shows nothing until set
