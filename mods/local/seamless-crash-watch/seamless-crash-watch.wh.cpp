@@ -2,7 +2,7 @@
 // @id              seamless-crash-watch
 // @name            Impeccable Notifier
 // @description     Replaces Windows notification pop-ups with Mocha glass notices in any corner of any screen, warns when a disk runs low, cleans old temp files, and catches crashes and freezes. Click a notice and an AI agent in T3 Code or a terminal takes a look, like Omarchy
-// @version         1.5.0
+// @version         1.5.1
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -115,6 +115,10 @@ thread, or in a terminal.
 - Everything is a setting: corner and screen, size, timing, the text, font,
   sizes and weights, every colour, glass, corners, border, the agent, its
   model and extra instructions, and where it opens.
+
+## What's new in 1.5.1
+
+- Low disk space and temp cleaner notices show even while Do not disturb is on.
 
 ## What's new in 1.5.0
 
@@ -5716,7 +5720,7 @@ static void DiskTick() {
     const Config& c = g_cfg;
     SetTimer(g_msgWnd, kTimerDisk, (UINT)c.diskMinutes * 60000, nullptr);
     if (!c.diskOn || g_paused) return;
-    if ((c.notifyDnd && DndOn()) || FullscreenFront()) {  // Ask again once the game or quiet time is over.
+    if (FullscreenFront()) {  // Ask again once the game or presentation is over.
         SetTimer(g_msgWnd, kTimerDisk, (UINT)std::min(c.diskMinutes, 5) * 60000, nullptr);
         return;
     }
@@ -5930,8 +5934,8 @@ static void TempTick() {
     SetTimer(g_msgWnd, kTimerTemp, (UINT)c.tempMinutes * 60000, nullptr);
     Trace(L"temp: tick on=%d paused=%d", c.tempOn ? 1 : 0, g_paused ? 1 : 0);
     if (!c.tempOn || g_paused) return;
-    if ((c.notifyDnd && DndOn()) || FullscreenFront()) {  // Ask again once the game or quiet time is over.
-        Trace(L"temp: waiting, dnd or full screen");
+    if (FullscreenFront()) {  // Ask again once the game or presentation is over.
+        Trace(L"temp: waiting, full screen");
         SetTimer(g_msgWnd, kTimerTemp, (UINT)std::min(c.tempMinutes, 5) * 60000, nullptr);
         return;
     }
