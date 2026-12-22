@@ -1,0 +1,15 @@
+{
+  "format": "seamless-workshop-preset-1",
+  "mods": [
+    {
+      "id": "local@seamless-system-informer",
+      "enabled": true,
+      "settings": {
+        "glass.debugLog": 1,
+        "glass.skipBackground": 1,
+        "glass.tint": "992E1E1E",
+        "icon.enabled": 1
+      }
+    }
+  ]
+}

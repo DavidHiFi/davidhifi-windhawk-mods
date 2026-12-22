@@ -1013,5 +1013,12 @@
     "exclude": "",
     "architecture": "",
     "version": "1.0.1"
+  },
+  "local@seamless-system-informer": {
+    "disabled": false,
+    "include": "SystemInformer.exe",
+    "exclude": "dwm.exe",
+    "architecture": "x86-64",
+    "version": "0.2.1"
   }
 }

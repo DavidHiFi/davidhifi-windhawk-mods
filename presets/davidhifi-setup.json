@@ -589,7 +589,7 @@
         "helium.colorsEnabled": 1,
         "helium.edgeWidth": 2,
         "helium.frameStrength": 40,
-        "helium.glassTint": 55,
+        "helium.glassTint": 82,
         "helium.hoverEdgeInset": 0,
         "helium.hoverEdgeRadius": 0,
         "helium.keepPageOffset": 0,
@@ -3396,6 +3396,16 @@
         "typingCaretGradient": 0,
         "typingCaretTop": "#CDD6F4",
         "typingCaretWidth": 1
+      }
+    },
+    {
+      "id": "local@seamless-system-informer",
+      "enabled": true,
+      "settings": {
+        "glass.debugLog": 1,
+        "glass.skipBackground": 1,
+        "glass.tint": "992E1E1E",
+        "icon.enabled": 1
       }
     },
     {

@@ -1,12 +1,12 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-22T08:59:25+08:00",
+  "generatedAt": "2026-12-22T11:10:21+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
-    "mods": 51,
-    "enabled": 51,
-    "local": 45
+    "mods": 52,
+    "enabled": 52,
+    "local": 46
   },
   "mods": [
     {
@@ -639,6 +639,18 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/keystone/keystone.wh.cpp",
+      "enabled": true
+    },
+    {
+      "id": "local@seamless-system-informer",
+      "name": "Seamless System Informer",
+      "author": "DavidHiFi",
+      "github": "https://github.com/DavidHiFi",
+      "version": "0.2.1",
+      "license": "GPL-3.0",
+      "origin": "local",
+      "upstream": "",
+      "source": "mods/local/seamless-system-informer/seamless-system-informer.wh.cpp",
       "enabled": true
     }
   ]
