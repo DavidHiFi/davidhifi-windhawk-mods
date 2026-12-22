@@ -11,8 +11,6 @@
   ·
   <a href="#features">Features</a>
   ·
-  <a href="https://discord.gg/PETWgTfS9x">Discord</a>
-  ·
   <a href="https://github.com/DavidHiFi/davids-windhawk-mods/releases">Releases</a>
 </h6>
 
@@ -25,7 +23,6 @@
 <a href="LICENSE"><img src="https://img.shields.io/github/license/DavidHiFi/davids-windhawk-mods?style=for-the-badge&label=license&colorA=313244&colorB=a6e3a1&logo=github&logoColor=cdd6f4" alt="License"></a>
 <a href="https://github.com/DavidHiFi/davids-windhawk-mods/releases"><img src="https://img.shields.io/github/downloads/DavidHiFi/davids-windhawk-mods/total?style=for-the-badge&label=downloads&colorA=313244&colorB=89b4fa&logo=github&logoColor=cdd6f4" alt="Total downloads"></a>
 <br>
-<a href="https://discord.gg/PETWgTfS9x"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Fv10%2Finvites%2FPETWgTfS9x%3Fwith_counts%3Dtrue&query=%24.approximate_presence_count&suffix=%20online&label=chat&style=for-the-badge&colorA=313244&color=cba6f7&logo=discord&logoColor=cdd6f4" alt="People online in the Discord server"></a>
 <img src="https://img.shields.io/badge/platform-Windows%2011-fab387?style=for-the-badge&colorA=313244&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iI0NERDZGNCIgZD0iTTMgM2g4LjV2OC41SDN6TTEyLjUgM0gyMXY4LjVoLTguNXpNMyAxMi41aDguNVYyMUgzek0xMi41IDEyLjVIMjFWMjFoLTguNXoiLz48L3N2Zz4=" alt="Platform: Windows 11">
 <a href="https://github.com/DavidHiFi/davids-windhawk-mods/releases"><img src="https://img.shields.io/badge/scanned-VirusTotal-94e2d5?style=for-the-badge&colorA=313244&logo=virustotal&logoColor=cdd6f4" alt="Every release file is scanned on VirusTotal and listed with its SHA-256 checksum"></a>
 
@@ -33,8 +30,10 @@
 
 <p>Every mod's source, my settings for it and the feed that keeps them updated live here. Find them in Windhawk's Explore tab to install and update.</p>
 
+<p>
 <a href="#install"><img src="https://img.shields.io/badge/install-the%20mods-a6e3a1?style=for-the-badge&colorA=313244&logo=github&logoColor=cdd6f4" alt="Install the mods" height="40"></a>
 <a href="https://discord.gg/PETWgTfS9x"><img src="https://img.shields.io/badge/join%20the%20discord-HaloCord-b4befe?style=for-the-badge&colorA=313244&logo=discord&logoColor=cdd6f4" alt="Join the Discord server" height="40"></a>
+</p>
 
 <br><br>
 
