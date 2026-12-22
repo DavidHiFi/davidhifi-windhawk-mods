@@ -2,7 +2,7 @@
 // @id              seamless-system-informer
 // @name            Seamless System Informer
 // @description     Mocha glass and a consistent frosted look for System Informer
-// @version         0.2.1
+// @version         0.2.3
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -132,10 +132,13 @@ static BOOL WINAPI SetWindowCompositionAttribute_Hook(HWND hWnd, WINDOWCOMPOSITI
     if (data && data->Attrib == 19 /* WCA_ACCENT_POLICY */ && data->pvData &&
         data->cbData >= sizeof(ACCENT_POLICY)) {
         ACCENT_POLICY* accent = (ACCENT_POLICY*)data->pvData;
-        if (accent->AccentState == 4 /* ACCENT_ENABLE_ACRYLICBLURBEHIND */) {
-            LogLine("SetWCA hwnd=%p state=%d flags=%d gradient=%08X -> %08X", hWnd,
+        // Whatever accent a mod or the app applies last decides the material,
+        // so every blur/acrylic call is turned into the house acrylic tint.
+        if (accent->AccentState == 4 /* acrylic */ || accent->AccentState == 3 /* blur */) {
+            LogLine("SetWCA hwnd=%p state=%d flags=%d gradient=%08X -> 4/%08X", hWnd,
                     accent->AccentState, accent->AccentFlags, accent->GradientColor, g_tint);
             ACCENT_POLICY copy = *accent;
+            copy.AccentState = 4;
             copy.GradientColor = g_tint;
             WINDOWCOMPOSITIONATTRIBDATA changed = *data;
             changed.pvData = &copy;
@@ -186,10 +189,9 @@ static int WINAPI FillRect_Hook(HDC hdc, const RECT* rect, HBRUSH brush) {
             DWORD color = (DWORD)lb.lbColor;
             int r = color & 0xFF, g = (color >> 8) & 0xFF, b = (color >> 16) & 0xFF;
             HWND hw = WindowFromDC(hdc);
-            // The header control paints its background into one huge memory
-            // buffer (the summed column width); solid Mocha there replaces the
-            // black band the glass could not reach.
-            if (g_skipsOn && color == 0x000000 && w >= 30000 && h <= 80) {
+            // Solid backgrounds that cover the glass: paint them in the same
+            // Mocha the tinted blur shows, so the window reads as one sheet.
+            if (g_skipsOn && (color == 0x414141 || (color == 0x000000 && w >= 20000))) {
                 HBRUSH brush2;
                 {
                     std::lock_guard<std::mutex> lock(g_fillMutex);
