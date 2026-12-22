@@ -69,6 +69,8 @@ Step 2 adds mods that are still waiting for review to **Explore**. Of mine, only
 
 My sign-ins, folders, device names and other personal settings are left out, so set those yourself. Auto Clean is off until you turn it on. To move your own setup between PCs, use **Export ...** on the old one and **Import ...** on the new one.
 
+One setting to check: my setup has Seamless Defender let every app accept incoming connections without asking, on every network. To be asked first, turn off **Allow every app by itself** in its settings.
+
 ## Choose a release
 
 [Stable](https://github.com/DavidHiFi/davids-windhawk-mods/releases/latest) has the latest tested release. [Nightly](https://github.com/DavidHiFi/davids-windhawk-mods/releases) previews appear under **Pre-release** when a change is ready to try. Each release lists the mods it covers.
