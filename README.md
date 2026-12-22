@@ -49,7 +49,7 @@
    <img src="media/install/show-external-mods.png" alt="Windhawk Settings with Show external mods turned on" width="100%">
 
 3. On this page, open [mods/local](mods/local), then the folder of the mod you want, then its `.wh.cpp` file. Press the **Copy raw file** button.
-4. In Windhawk, make a **new mod**, delete the example code, paste mine and compile it.
+4. In Windhawk, make a **new mod**, delete the example code, paste mine and compile it. If there is no button for a new mod, turn on **Developer mode** in **Settings**.
 5. To update a mod later, open its code in Windhawk, paste the newer version and compile again.
 
 Step 2 adds mods that are still waiting for review to **Explore**. Of mine, only ZoomIt shows there so far, so the rest need steps 3 and 4.
@@ -60,7 +60,7 @@ Step 2 adds mods that are still waiting for review to **Explore**. Of mine, only
 > **Remove your other mods first.** An import replaces any mod it also contains, along with its settings. Mods it does not contain keep running, and two mods changing the same window will fight. Export your own setup first so you can go back.
 
 1. On this page, press **Code** > **Download ZIP** and unpack it.
-2. In the unpacked folder, open a terminal and run `powershell -ExecutionPolicy Bypass -File tools\Make-ImportFile.ps1`. It makes `windhawk-import.json`.
+2. Open the unpacked folder that has `README.md` in it. Right-click an empty spot, choose **Open in Terminal** and run `powershell -ExecutionPolicy Bypass -File tools\Make-ImportFile.ps1`. It makes `windhawk-import.json`.
 3. In Windhawk, open **Settings**, scroll to **Backup & restore** and press **Import ...**.
 
    <img src="media/install/backup-restore.png" alt="Windhawk Settings with the Export and Import buttons" width="100%">
