@@ -28198,6 +28198,7 @@ static std::string g_dictProv;                        // Providers page: the one
 static std::wstring g_dictStyleEdit;                  // Lists page: the style being edited ("" = the list, "new" = a new one).
 static long long g_dictHistId = -1;                   // History page: the dictation opened (-1 = the list).
 static int g_dictTermEdit = -1;                       // Lists page: the dictionary term being edited (-1 = adding).
+static int g_dictSection = 0;                         // Lists page: 0 menu, 1 styles, 2 dictionary, 3 apps.
 static ULONGLONG g_dictHistClearAt = 0;               // History page: when Clear was first pressed.
 static std::map<std::string, std::wstring> g_dictTests;  // "text:groq": the last test's result.
 static std::map<std::string, bool> g_dictTestOk;
@@ -29138,6 +29139,17 @@ static void Dict_BuildListsPage(SetWindow& w, float& y) {
         w.items.push_back(it);
     };
 
+    if (g_dictSection == 0) {  // The menu: each list opens on its own screen.
+        group(L"Lists");
+        link(L"Your styles \u00B7 " + std::to_wstring(c.customStyles.size()),
+             L"Your own ways to rewrite the text", L"dictate:page:sec:styles");
+        link(L"Dictionary \u00B7 " + std::to_wstring(c.dictionary.size()),
+             L"Names, brands and words it keeps mishearing", L"dictate:page:sec:dict");
+        link(L"Styles per app \u00B7 " + std::to_wstring(c.appStyles.size()),
+             L"One style for each app you dictate into", L"dictate:page:sec:apps");
+        return;
+    }
+
     const std::vector<::StyleView> styles = ::AllStyles(c);
     auto styleName = [&](const std::string& id) {
         for (const ::StyleView& s : styles) {
@@ -29154,8 +29166,24 @@ static void Dict_BuildListsPage(SetWindow& w, float& y) {
     };
 
     // ---- Custom styles ----
-    group(L"Custom styles \u00B7 " + std::to_wstring(c.customStyles.size()));
-    if (g_dictStyleEdit.empty()) {
+    if (g_dictSection == 1) {
+        if (!g_dictStyleEdit.empty()) {  // The editor: one screen, one Save, one way back.
+            std::wstring editing = L"New style";
+            for (const ::StyleView& s : styles)
+                if (s.id == ::WideToUtf8(g_dictStyleEdit)) editing = s.name;
+            link(L"Back to the styles", L"", L"dictate:page:style:cancel");
+            group(L"Editing \u00B7 " + editing);
+            row(L"dict.styleName");
+            row(L"dict.styleDesc");
+            row(L"dict.stylePrompt");
+            link(L"Save the style", L"", L"dictate:page:style:save");
+            if (g_dictStyleEdit != L"new")
+                link(L"Delete this style", L"Also removes the app rules that use it",
+                     L"dictate:page:style:delete:" + g_dictStyleEdit);
+            return;
+        }
+        link(L"Back to the lists", L"", L"dictate:page:sec:back");
+        group(L"Custom styles \u00B7 " + std::to_wstring(c.customStyles.size()));
         if (c.customStyles.empty()) banner(L"No styles of your own yet. New style adds one.");
         for (const ::StyleView& s : styles) {
             if (s.builtin) continue;
@@ -29167,40 +29195,33 @@ static void Dict_BuildListsPage(SetWindow& w, float& y) {
         } else {
             banner(L"That is the most custom styles the mod keeps. Take one out to add another.");
         }
-    } else {
-        std::wstring editing = L"New style";
-        for (const ::StyleView& s : styles)
-            if (s.id == ::WideToUtf8(g_dictStyleEdit)) editing = s.name;
-        link(L"Back to the styles", L"", L"dictate:page:style:cancel");
-        group(L"Editing \u00B7 " + editing);
-        row(L"dict.styleName");
-        row(L"dict.styleDesc");
-        row(L"dict.stylePrompt");
-        link(L"Save the style", L"", L"dictate:page:style:save");
-        if (g_dictStyleEdit != L"new")
-            link(L"Delete this style", L"Also removes the app rules that use it",
-                 L"dictate:page:style:delete:" + g_dictStyleEdit);
+        return;
     }
 
     // ---- Dictionary ----
-    group(L"Dictionary \u00B7 " + std::to_wstring(c.dictionary.size()));
-    if (const int termK = Dict_Field(w, L"dict.newTerm"); termK >= 0)
-        w.fields[termK].label = g_dictTermEdit >= 0 ? L"Edit the term" : L"Add a dictionary term";
-    row(L"dict.newTerm");
-    if (g_dictTermEdit >= 0) {
-        link(L"Save the term", L"", L"dictate:page:dict:save");
-        link(L"Cancel", L"Back to the terms", L"dictate:page:dict:cancel");
-    } else {
-        link(L"Add the term", L"Names and brands written your way. To fix a misheard word: wintalk = Windhawk",
-             L"dictate:page:dict:add");
+    if (g_dictSection == 2) {
+        link(L"Back to the lists", L"", L"dictate:page:sec:back");
+        group(L"Dictionary \u00B7 " + std::to_wstring(c.dictionary.size()));
+        if (const int termK = Dict_Field(w, L"dict.newTerm"); termK >= 0)
+            w.fields[termK].label = g_dictTermEdit >= 0 ? L"Edit the term" : L"Add a dictionary term";
+        row(L"dict.newTerm");
+        if (g_dictTermEdit >= 0) {
+            link(L"Save the term", L"", L"dictate:page:dict:save");
+            link(L"Cancel", L"Back to the terms", L"dictate:page:dict:cancel");
+        } else {
+            link(L"Add the term", L"Names and brands written your way. To fix a misheard word: wintalk = Windhawk",
+                 L"dictate:page:dict:add");
+        }
+        if (c.dictionary.empty()) banner(L"No terms yet. Add one above.");
+        for (size_t i = 0; i < c.dictionary.size(); i++)
+            link(::Utf8ToWide(c.dictionary[i]), L"Tap to edit it", L"dictate:page:dict:edit:" + std::to_wstring(i),
+                 L"dictate:page:dict:rm:" + std::to_wstring(i));
+        return;
     }
-    if (c.dictionary.empty()) banner(L"No terms yet. Add one above.");
-    for (size_t i = 0; i < c.dictionary.size(); i++)
-        link(::Utf8ToWide(c.dictionary[i]), L"Tap to edit it", L"dictate:page:dict:edit:" + std::to_wstring(i),
-             L"dictate:page:dict:rm:" + std::to_wstring(i));
 
     // ---- Styles per app ----
-    group(L"Styles per app");
+    link(L"Back to the lists", L"", L"dictate:page:sec:back");
+    group(L"Styles per app \u00B7 " + std::to_wstring(c.appStyles.size()));
     row(L"appStylesEnabled");
     if (!c.appStylesEnabled) banner(L"Off: every app uses the active style for now.");
     for (size_t i = 0; i < c.appStyles.size(); i++) {
@@ -29514,6 +29535,13 @@ static WCHAR Dict_LinkGlyph(const std::wstring& url) {
     if (rest.starts_with(L"rule:")) return rest.starts_with(L"rule:rm:") ? 0xE74D : 0xE71D;
     if (rest.starts_with(L"dict:")) return rest.starts_with(L"dict:rm:") ? 0xE74D : 0xE82D;
     if (rest.starts_with(L"style:")) return rest.starts_with(L"style:delete:") ? 0xE74D : 0xE771;
+    if (rest.starts_with(L"sec:")) {
+        if (rest == L"sec:back") return 0xE72B;
+        if (rest == L"sec:styles") return 0xE771;
+        if (rest == L"sec:dict") return 0xE82D;
+        if (rest == L"sec:apps") return 0xE71D;
+        return 0xE8A5;
+    }
     if (rest.starts_with(L"hist:")) return 0xE81C;
     if (rest == L"dive:toggle") return 0xE7E8;
     if (rest == L"dive:refresh") return 0xE72C;
@@ -30145,6 +30173,11 @@ static void Dict_PageAction(PCWSTR url) {
             g_dictStyleEdit.clear();
             Set_BuildAndClamp(w);
         }
+    } else if (rest.starts_with(L"sec:")) {
+        const std::wstring rest2 = rest.substr(4);
+        g_dictSection = rest2 == L"styles" ? 1 : rest2 == L"dict" ? 2 : rest2 == L"apps" ? 3 : 0;
+        w.scrollY = w.scrollTarget = 0;
+        Set_BuildAndClamp(w);
     } else if (rest.starts_with(L"dict:")) {
         const std::wstring rest2 = rest.substr(5);
         if (rest2 == L"add" || rest2 == L"save") {
@@ -30328,7 +30361,7 @@ DWORD WINAPI SettingsThread(void*) {
  while (g_settingsWnd && GetMessageW(&msg,nullptr,0,0)>0) { TranslateMessage(&msg); DispatchMessageW(&msg); }
  Settings_Close(); UnregisterClassW(kSettingsClass,(HINSTANCE)&__ImageBase); Set_ReleaseFactories();
  g_dictText.clear(); g_dictProv.clear(); g_dictTests.clear(); g_dictTestOk.clear(); g_dictTestKey.clear();
- g_dictStyleEdit.clear(); g_dictHistId = -1; g_dictTermEdit = -1;
+ g_dictStyleEdit.clear(); g_dictHistId = -1; g_dictTermEdit = -1; g_dictSection = 0;
  g_dictDiveAgents = ::Json{}; g_dictDiveSaved = ::Json{}; g_dictDiveSavedAt = 0; g_dictDiveReadAt = 0; g_dictDiveUpdated = -1;
  g_dictDiveSig.clear(); g_dictDiveFill.clear(); g_dictDiveWait = 0; g_dictDiveFailAt = 0; g_dictDiveError = false;
  Dict_RecordingStopped(); CoUninitialize(); return 0;
