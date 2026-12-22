@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Seamless Chromium Browsers
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.19
+// @version         1.4.20
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,10 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.4.20
+
+- Diagnostic build: the mod writes which setting names the browser process really sees. No look change.
 
 ## What's new in 1.4.19
 
@@ -1507,12 +1511,16 @@ static void LoadSettings() {
     Wh_FreeStringSetting(a);
     Wh_FreeStringSetting(b);
     {
-        // 1.4.19: what the process really read, so a silent default is visible.
-        char msg[160];
+        // 1.4.20: which setting names this process really sees.
+        char msg[220];
         int l = wsprintfA(msg,
-                          "glass: settings acrylic=%d backdrop=%d native=%d popup=%d frame=%d tint=%d\r\n",
-                          s.acrylic ? 1 : 0, s.systemBackdrop ? 1 : 0, s.nativeFrame ? 1 : 0,
-                          s.popupAcrylic ? 1 : 0, (int)aBase, (int)aGlass);
+                          "glass: settings dotted ac=%d bd=%d tint=%d bare ac=%d bd=%d tint=%d\r\n",
+                          Wh_GetIntSetting(L"helium.acrylicEnabled"),
+                          Wh_GetIntSetting(L"helium.systemBackdrop"),
+                          Wh_GetIntSetting(L"helium.glassTint"),
+                          Wh_GetIntSetting(L"acrylicEnabled"),
+                          Wh_GetIntSetting(L"systemBackdrop"),
+                          Wh_GetIntSetting(L"glassTint"));
         ModTrace(msg, l);
     }
 }
