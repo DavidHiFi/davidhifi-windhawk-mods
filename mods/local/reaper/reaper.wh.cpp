@@ -3822,7 +3822,7 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
         }
 
         case WM_REAPER_FOCUS_CHECK: {
-            if (!s || s->closing || s->animPhase == 2 || s->noActivate || !s->everActivated) return 0;
+            if (!s || s->closing || s->animPhase == 2 || !s->everActivated) return 0;
             if (s->cfg.stayOpenWhenUnfocused) return 0;
             HWND fg = GetForegroundWindow();
             if (fg == hwnd) return 0;
