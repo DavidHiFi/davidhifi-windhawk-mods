@@ -2,7 +2,7 @@
 // @id              seamless-taskbar
 // @name            Seamless Taskbar
 // @description     The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch
-// @version         0.5.91
+// @version         0.5.92
 // @author          DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs, Fernweh2026
 // @github          https://github.com/DavidHiFi
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -95,6 +95,10 @@ These small mods are folded in. Each keeps its own license and credit.
 | Open real file place | Makes "Open file location" in Start pick the real file, not the shortcut. | Alchemy | MIT |
 | Game crosshair | Puts a crosshair in the middle of the screen for games, with a tray icon and shortcuts. It starts off. | DavidHiFi | MIT |
 | Dock | A dock of pinned and open apps at the edge of the screen. It starts off. | DavidHiFi | GPL-3.0 |
+
+## What's new in 0.5.92
+
+- The Grok account shows its email under the name, blurred until you hover, like the other accounts.
 
 ## What's new in 0.5.91
 
@@ -60563,6 +60567,7 @@ struct StoredToken {
     std::wstring accessToken;
     std::wstring refreshToken;
     std::wstring accountId;  // ChatGPT ID or Antigravity project; empty for Anthropic.
+    std::wstring email;      // The account's own address when the CLI stores it (Grok).
     ULONGLONG expiresMs = 0;  // 0 = unknown; refresh is then driven reactively by 401s.
 };
 
@@ -62262,6 +62267,7 @@ static bool ReadCliLogin(const std::wstring& provider, StoredToken* out, std::ws
                     auto session = value.GetObject();
                     out->accessToken = GetStr(session, L"key");
                     if (out->accessToken.empty()) continue;
+                    out->email = GetStr(session, L"email");
                     out->expiresMs = ParseIso8601Ms(GetStr(session, L"expires_at"));
                     parsed = true;
                     break;
@@ -64775,7 +64781,7 @@ static void FetchAntigravityAccount(const AccountConfig& account, AccountData* d
 
 // Grok's CLI sign-in. Read-only: the mod never stores or refreshes the key. The weekly figure is
 // creditUsagePercent (amount used). The period start and end come from the same reply.
-static void FetchGrokAccount(AccountData* d, int* retryAfterSec) {
+static void FetchGrokAccount(AccountData* d, int* retryAfterSec, uint64_t identity) {
     StoredToken tok;
     std::wstring cliError;
     if (!ReadCliLogin(L"grok", &tok, &cliError)) {
@@ -64784,6 +64790,8 @@ static void FetchGrokAccount(AccountData* d, int* retryAfterSec) {
         WipeBuffer(tok.accessToken);
         return;
     }
+    // The sign-in file carries the account's address; the flyout shows it under the name.
+    if (!tok.email.empty()) SetAccountEmail(identity, tok.email);
     std::wstring headers = L"Authorization: Bearer " + tok.accessToken +
                            L"\r\nx-xai-token-auth: xai-grok-cli\r\nAccept: application/json\r\n";
     WipeBuffer(tok.accessToken);
@@ -64840,7 +64848,7 @@ static void FetchAccount(const AccountConfig& acc, AccountData* d, int* retryAft
     d->needsLogin = false;
 
     if (acc.provider == L"grok") {
-        FetchGrokAccount(d, retryAfterSec);
+        FetchGrokAccount(d, retryAfterSec, AccountIdentityHash(acc));
         return;
     }
 
