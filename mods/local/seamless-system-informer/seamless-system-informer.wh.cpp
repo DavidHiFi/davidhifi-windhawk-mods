@@ -2,7 +2,7 @@
 // @id              seamless-system-informer
 // @name            Seamless System Informer
 // @description     Mocha glass and a consistent frosted look for System Informer
-// @version         0.2.3
+// @version         0.3.4
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -11,42 +11,50 @@
 // @include         SystemInformer.exe
 // @exclude         dwm.exe
 // @architecture    x86-64
-// @compilerOptions -lgdi32 -luser32 -lcrypt32 -lcomctl32
+// @compilerOptions -lgdi32 -luser32 -lcrypt32 -lcomctl32 -ldwmapi
 // ==/WindhawkMod==
 
 // ==WindhawkModReadme==
 /*
 # Seamless System Informer
 
-Makes System Informer's window one consistent sheet of Mocha frosted glass.
-System Informer already blurs its window; this mod gives that blur the house
-Mocha tint, so the title bar and the body read as the same material.
+Makes System Informer's title bar and body one sheet of Mocha frosted glass.
+System Informer paints its own title bar solid; this mod clears that colour and
+runs the blur up behind it, with the same tint as the rest of the window. It
+also turns the app's flat dark grey backgrounds clear, because any grey painted
+over glass washes it out. The open tab gets a blue to mauve line.
 
 It also gives System Informer the blue and mauve app icon on its window and
 taskbar button.
 
+Add SystemInformer.exe to the excluded apps of any mod that colours title bars,
+or that colour will cover the glass.
+
 ## Settings
 
-- **Glass tint.** The tint over the blur, in AABBGGRR hex. The default is
-  Mocha base, the same glass the title bars use.
-- **Debug log.** Writes what the window paints to probe.log in the mod's own
-  folder. Leave it off.
+- **Glass tint.** The tint over the blur, in AABBGGRR hex. Put the default back
+  to reset it.
+- **Clear backgrounds.** Off keeps the app's own grey backgrounds.
+- **Tab line.** The blue to mauve line under the open tab.
+- **Glass title bar.** Off gives System Informer its own solid title bar.
 */
 // ==/WindhawkModReadme==
 
 // ==WindhawkModSettings==
 /*
 - glass:
-  - tint: "992E1E1E"
+  - tint: "B82E1E1E"
     $name: Glass tint
-    $description: >-
-      The tint over the blur, AABBGGRR hex. The default matches the title bar glass
-  - debugLog: true
-    $name: Debug log
-    $description: "Write what the window paints to probe.log in the mod's own folder. Leave it off"
-  - skipBackground: true
-    $name: Glass background
-    $description: "Let the blur show through the window's own background fills. Off gives the plain dark background back"
+    $description: "The tint over the blur, AABBGGRR hex. A higher first pair is darker. Default B82E1E1E"
+  - clearBackground: true
+    $name: Clear backgrounds
+    $description: "Turn the app's dark grey backgrounds clear so only the glass shows. Restart System Informer after changing this"
+  - tabLine: true
+    $name: Tab line
+    $description: "A blue to mauve line under the open tab"
+  - titleBar: true
+    $name: Glass title bar
+    $description: "Run the same glass behind the title bar. Restart System Informer after turning this off"
 - icon:
   - enabled: true
     $name: App icon
@@ -57,6 +65,8 @@ taskbar button.
 #include <windhawk_api.h>
 #include <windhawk_utils.h>
 #include <windows.h>
+#include <dwmapi.h>
+#include <commctrl.h>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -67,48 +77,6 @@ taskbar button.
 #include <set>
 #include <vector>
 #include <atomic>
-
-// ---------------------------------------------------------------- logging
-
-static HANDLE g_logFile = INVALID_HANDLE_VALUE;
-static std::mutex g_logMutex;
-
-static void LogLine(const char* fmt, ...);
-
-static void OpenLog() {
-    WCHAR storage[MAX_PATH];
-    std::wstring path;
-    if (Wh_GetModStoragePath(storage, ARRAYSIZE(storage))) {
-        std::error_code ec;
-        std::filesystem::create_directories(storage, ec);
-        wchar_t name[64];
-        swprintf_s(name, L"\\probe-%lu.log", GetCurrentProcessId());
-        path = std::wstring(storage) + name;
-    } else {
-        CreateDirectoryW(L"C:\\Temp", nullptr);
-        CreateDirectoryW(L"C:\\Temp\\wh", nullptr);
-        wchar_t name[64];
-        swprintf_s(name, L"si-probe-%lu.log", GetCurrentProcessId());
-        path = std::wstring(L"C:\\Temp\\wh\\") + name;
-    }
-    // fresh log each run
-    g_logFile = CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
-                            FILE_ATTRIBUTE_NORMAL, nullptr);
-    LogLine("log at %ls (%d)", path.c_str(), g_logFile != INVALID_HANDLE_VALUE);
-}
-
-static void LogLine(const char* fmt, ...) {
-    if (g_logFile == INVALID_HANDLE_VALUE) return;
-    char buffer[512];
-    va_list args;
-    va_start(args, fmt);
-    _vsnprintf_s(buffer, sizeof(buffer), _TRUNCATE, fmt, args);
-    va_end(args);
-    std::lock_guard<std::mutex> lock(g_logMutex);
-    DWORD written = 0;
-    WriteFile(g_logFile, buffer, (DWORD)strlen(buffer), &written, nullptr);
-    WriteFile(g_logFile, "\r\n", 2, &written, nullptr);
-}
 
 // ---------------------------------------------------------------- glass tint
 
@@ -126,111 +94,129 @@ struct WINDOWCOMPOSITIONATTRIBDATA {
 
 using SetWindowCompositionAttribute_t = BOOL(WINAPI*)(HWND, WINDOWCOMPOSITIONATTRIBDATA*);
 static SetWindowCompositionAttribute_t SetWindowCompositionAttribute_Original;
-static DWORD g_tint = 0x992E1E1E;
+using DwmSetWindowAttribute_t = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
+static DwmSetWindowAttribute_t DwmSetWindowAttribute_Original;
+static std::atomic<DWORD> g_tint{0xB82E1E1E};
+static std::atomic_bool g_titleGlass{true};
 
+static constexpr DWORD kCaptionColor = 35;  // DWMWA_CAPTION_COLOR
+static constexpr COLORREF kColorNone = 0xFFFFFFFE;
+
+// GDI paint has no alpha, so on glass DWM adds its colour to the blur. Only black
+// leaves the glass as it is, so every dark neutral background becomes black. Text,
+// icons and the brighter selection colours stay.
+static std::atomic_bool g_clearBg{true};
+static COLORREF Cleared(COLORREF c) {
+    if (!g_clearBg || (c & 0xFF000000)) return c;
+    int r = GetRValue(c), g = GetGValue(c), b = GetBValue(c);
+    int hi = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    int lo = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    if (c == RGB(60, 60, 60)) return RGB(16, 16, 22);  // search box: a faint field
+    return hi <= 70 && hi - lo <= 24 ? RGB(0, 0, 0) : c;
+}
+
+using CreateSolidBrush_t = decltype(&CreateSolidBrush);
+using SetColor_t = decltype(&SetBkColor);
+static CreateSolidBrush_t CreateSolidBrush_Original;
+static SetColor_t SetBkColor_Original;
+static SetColor_t SetDCBrushColor_Original;
+static HBRUSH WINAPI CreateSolidBrush_Hook(COLORREF c) { return CreateSolidBrush_Original(Cleared(c)); }
+static COLORREF WINAPI SetBkColor_Hook(HDC dc, COLORREF c) { return SetBkColor_Original(dc, Cleared(c)); }
+static COLORREF WINAPI SetDCBrushColor_Hook(HDC dc, COLORREF c) { return SetDCBrushColor_Original(dc, Cleared(c)); }
+
+// With the greys gone the open tab needs a marker. System Informer's own theme
+// paints the tabs, so the line goes on as each paint of a tab control ends.
+static std::atomic_bool g_tabLine{true};
+
+using EndPaint_t = decltype(&EndPaint);
+static EndPaint_t EndPaint_Original;
+static BOOL WINAPI EndPaint_Hook(HWND hWnd, const PAINTSTRUCT* ps) {
+    WCHAR name[32];
+    if (g_tabLine && ps && GetClassNameW(hWnd, name, 32) && (!_wcsicmp(name, L"PhTabNew") || !_wcsicmp(name, WC_TABCONTROLW))) {
+        RECT r;
+        int sel = (int)SendMessageW(hWnd, TCM_GETCURSEL, 0, 0);
+        if (sel >= 0 && SendMessageW(hWnd, TCM_GETITEMRECT, sel, (LPARAM)&r)) {
+            HBRUSH brush = (HBRUSH)GetStockObject(DC_BRUSH);
+            COLORREF old = GetDCBrushColor(ps->hdc);
+            int left = r.left + 8, width = r.right - r.left - 16;
+            for (int x = 0; x < width; x++) {
+                // Blue 89B4FA to mauve CBA6F7.
+                SetDCBrushColor(ps->hdc, RGB(0x89 + (0xCB - 0x89) * x / width,
+                                             0xB4 - (0xB4 - 0xA6) * x / width,
+                                             0xFA - (0xFA - 0xF7) * x / width));
+                RECT column = {left + x, r.bottom - 3, left + x + 1, r.bottom - 1};
+                FillRect(ps->hdc, &column, brush);
+            }
+            SetDCBrushColor(ps->hdc, old);
+        }
+    }
+    return EndPaint_Original(hWnd, ps);
+}
+
+static BOOL CALLBACK RepaintAll(HWND hWnd, LPARAM) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hWnd, &pid);
+    if (pid == GetCurrentProcessId()) RedrawWindow(hWnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+    return TRUE;
+}
+
+// Lets the window's blur reach the caption strip: the sheet frame, an empty
+// blur region, and no solid caption colour on top.
+static void GlassCaption(HWND hWnd) {
+    if (!g_titleGlass || (GetWindowLongPtrW(hWnd, GWL_STYLE) & WS_CHILD)) return;
+    MARGINS margins = {-1, -1, -1, -1};
+    DwmExtendFrameIntoClientArea(hWnd, &margins);
+    HRGN region = CreateRectRgn(0, 0, -1, -1);
+    if (region) {
+        DWM_BLURBEHIND bb = {DWM_BB_ENABLE | DWM_BB_BLURREGION, TRUE, region, FALSE};
+        DwmEnableBlurBehindWindow(hWnd, &bb);
+        DeleteObject(region);
+    }
+    COLORREF none = kColorNone;
+    DwmSetWindowAttribute_Original(hWnd, kCaptionColor, &none, sizeof(none));
+}
+
+static HRESULT WINAPI DwmSetWindowAttribute_Hook(HWND hWnd, DWORD attribute, LPCVOID data, DWORD size) {
+    if (attribute == kCaptionColor && g_titleGlass && data && size >= sizeof(COLORREF)) {
+        COLORREF none = kColorNone;
+        return DwmSetWindowAttribute_Original(hWnd, attribute, &none, sizeof(none));
+    }
+    return DwmSetWindowAttribute_Original(hWnd, attribute, data, size);
+}
+
+// Whatever accent the app or another mod applies decides the material, so each
+// blur or acrylic call gets the one house tint.
 static BOOL WINAPI SetWindowCompositionAttribute_Hook(HWND hWnd, WINDOWCOMPOSITIONATTRIBDATA* data) {
     if (data && data->Attrib == 19 /* WCA_ACCENT_POLICY */ && data->pvData &&
         data->cbData >= sizeof(ACCENT_POLICY)) {
         ACCENT_POLICY* accent = (ACCENT_POLICY*)data->pvData;
-        // Whatever accent a mod or the app applies last decides the material,
-        // so every blur/acrylic call is turned into the house acrylic tint.
         if (accent->AccentState == 4 /* acrylic */ || accent->AccentState == 3 /* blur */) {
-            LogLine("SetWCA hwnd=%p state=%d flags=%d gradient=%08X -> 4/%08X", hWnd,
-                    accent->AccentState, accent->AccentFlags, accent->GradientColor, g_tint);
             ACCENT_POLICY copy = *accent;
             copy.AccentState = 4;
+            copy.AccentFlags = 2;
             copy.GradientColor = g_tint;
             WINDOWCOMPOSITIONATTRIBDATA changed = *data;
             changed.pvData = &copy;
+            GlassCaption(hWnd);
             return SetWindowCompositionAttribute_Original(hWnd, &changed);
         }
-        LogLine("SetWCA hwnd=%p state=%d flags=%d gradient=%08X (kept)", hWnd, accent->AccentState,
-                accent->AccentFlags, accent->GradientColor);
     }
     return SetWindowCompositionAttribute_Original(hWnd, data);
 }
 
-// ---------------------------------------------------------------- paint probe
-
-using FillRect_t = int(WINAPI*)(HDC, const RECT*, HBRUSH);
-static FillRect_t FillRect_Original;
-static std::mutex g_fillMutex;
-static std::map<DWORD, int> g_fillSeen;
-static std::map<DWORD, int> g_fillSkipped;
-static std::atomic_bool g_skipsOn{true};
-static HBRUSH g_mochaBrush;
-
-// Background fills that hide the window's own blur. The class comes from the
-// window DC; SI double-buffers some controls, so those show as "?" and only
-// colours that are known backgrounds are matched.
-static bool SkipBackground(HWND hw, DWORD color) {
+// Windows that were already open when the settings changed or the mod loaded.
+static BOOL CALLBACK RetintWindow(HWND hWnd, LPARAM) {
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hWnd, &pid);
     WCHAR cls[64];
-    if (!hw || !GetClassNameW(hw, cls, ARRAYSIZE(cls))) return false;
-    if (wcscmp(cls, L"MainWindowClassName") == 0) return color == 0x2B2B2B;
-    if (wcscmp(cls, L"ReBarWindow32") == 0) return color == 0x2B2B2B || color == 0x000000;
-    return false;
-}
-
-static int WINAPI FillRect_Hook(HDC hdc, const RECT* rect, HBRUSH brush) {
-    static volatile LONG calls = 0;
-    LONG n = InterlockedIncrement(&calls);
-    if (n <= 8) {
-        HWND hw = WindowFromDC(hdc);
-        WCHAR cls[64] = L"?";
-        if (hw) GetClassNameW(hw, cls, ARRAYSIZE(cls));
-        LogLine("FillRect call %ld %ls brush=%p rect=%ld,%ld %ldx%ld", n, cls, brush,
-                rect ? rect->left : 0, rect ? rect->top : 0,
-                rect ? rect->right - rect->left : 0, rect ? rect->bottom - rect->top : 0);
+    if (pid == GetCurrentProcessId() && IsWindowVisible(hWnd) && GetClassNameW(hWnd, cls, ARRAYSIZE(cls)) &&
+        wcscmp(cls, L"MainWindowClassName") == 0) {
+        ACCENT_POLICY accent = {4, 2, g_tint, 0};
+        WINDOWCOMPOSITIONATTRIBDATA data = {19, &accent, sizeof(accent)};
+        SetWindowCompositionAttribute_Original(hWnd, &data);
+        GlassCaption(hWnd);
     }
-    if (brush && (ULONG_PTR)brush > 32 && GetObjectType(brush) == OBJ_BRUSH && rect) {
-        LOGBRUSH lb{};
-        if (GetObjectW(brush, sizeof(lb), &lb) == sizeof(lb) && lb.lbStyle == BS_SOLID) {
-            long w = rect->right - rect->left, h = rect->bottom - rect->top;
-            DWORD color = (DWORD)lb.lbColor;
-            int r = color & 0xFF, g = (color >> 8) & 0xFF, b = (color >> 16) & 0xFF;
-            HWND hw = WindowFromDC(hdc);
-            // Solid backgrounds that cover the glass: paint them in the same
-            // Mocha the tinted blur shows, so the window reads as one sheet.
-            if (g_skipsOn && (color == 0x414141 || (color == 0x000000 && w >= 20000))) {
-                HBRUSH brush2;
-                {
-                    std::lock_guard<std::mutex> lock(g_fillMutex);
-                    if (!g_mochaBrush) g_mochaBrush = CreateSolidBrush(RGB(0x1E, 0x1E, 0x2E));
-                    brush2 = g_mochaBrush;
-                }
-                FillRect_Original(hdc, rect, brush2);
-                return TRUE;
-            }
-            if (g_skipsOn && SkipBackground(hw, color)) {
-                int seen;
-                {
-                    std::lock_guard<std::mutex> lock(g_fillMutex);
-                    seen = g_fillSkipped[color]++;
-                }
-                if (seen < 6) {
-                    WCHAR cls[64] = L"?";
-                    if (hw) GetClassNameW(hw, cls, ARRAYSIZE(cls));
-                    LogLine("SKIP %ls color=%06X rect=%ld,%ld %ldx%ld", cls, color,
-                            rect->left, rect->top, w, h);
-                }
-                return TRUE;
-            }
-            if (g_logFile != INVALID_HANDLE_VALUE && w * h >= 2000 && r + g + b < 240) {
-                int seen;
-                {
-                    std::lock_guard<std::mutex> lock(g_fillMutex);
-                    seen = g_fillSeen[color]++;
-                }
-                if (seen < 6) {
-                    WCHAR cls[64] = L"?";
-                    if (hw) GetClassNameW(hw, cls, ARRAYSIZE(cls));
-                    LogLine("FillRect %ls color=%06X rgb=%d,%d,%d rect=%ld,%ld %ldx%ld", cls, color, r, g, b,
-                            rect->left, rect->top, w, h);
-                }
-            }
-        }
-    }
-    return FillRect_Original(hdc, rect, brush);
+    return TRUE;
 }
 
 // The System Informer app icon (blue to mauve tile, dark mark), the same
@@ -1064,22 +1050,26 @@ static void LoadSettings() {
     PCWSTR tint = Wh_GetStringSetting(L"glass.tint");
     if (tint && *tint) g_tint = wcstoul(tint, nullptr, 16);
     Wh_FreeStringSetting(tint);
-    g_skipsOn = Wh_GetIntSetting(L"glass.skipBackground") != 0;
+    g_titleGlass = Wh_GetIntSetting(L"glass.titleBar") != 0;
+    g_tabLine = Wh_GetIntSetting(L"glass.tabLine") != 0;
+    g_clearBg = Wh_GetIntSetting(L"glass.clearBackground") != 0;
 }
 
 BOOL Wh_ModInit() {
     LoadSettings();
-    OpenLog();  // probe round: always log
-    LogLine("mod init tint=%08X", g_tint);
 
     HMODULE user32 = GetModuleHandleW(L"user32.dll");
     auto setWca = user32 ? (void*)GetProcAddress(user32, "SetWindowCompositionAttribute") : nullptr;
-    bool wca = false, fill = false;
     if (setWca)
-        wca = Wh_SetFunctionHook(setWca, (void*)SetWindowCompositionAttribute_Hook,
-                                 (void**)&SetWindowCompositionAttribute_Original);
-    fill = Wh_SetFunctionHook((void*)FillRect, (void*)FillRect_Hook, (void**)&FillRect_Original);
-    LogLine("hooks setwca=%d fillrect=%d", wca, fill);
+        Wh_SetFunctionHook(setWca, (void*)SetWindowCompositionAttribute_Hook,
+                           (void**)&SetWindowCompositionAttribute_Original);
+    Wh_SetFunctionHook((void*)DwmSetWindowAttribute, (void*)DwmSetWindowAttribute_Hook,
+                       (void**)&DwmSetWindowAttribute_Original);
+
+    Wh_SetFunctionHook((void*)CreateSolidBrush, (void*)CreateSolidBrush_Hook, (void**)&CreateSolidBrush_Original);
+    Wh_SetFunctionHook((void*)SetBkColor, (void*)SetBkColor_Hook, (void**)&SetBkColor_Original);
+    Wh_SetFunctionHook((void*)SetDCBrushColor, (void*)SetDCBrushColor_Hook, (void**)&SetDCBrushColor_Original);
+    Wh_SetFunctionHook((void*)EndPaint, (void*)EndPaint_Hook, (void**)&EndPaint_Original);
 
     g_windowsOn = Wh_GetIntSetting(L"icon.enabled") != 0;
     g_applyMsg = RegisterWindowMessageW(L"SeamlessSystemInformer.Apply");
@@ -1089,7 +1079,14 @@ BOOL Wh_ModInit() {
     return TRUE;
 }
 
+void Wh_ModAfterInit() {
+    EnumWindows(RepaintAll, 0);
+    if (SetWindowCompositionAttribute_Original) EnumWindows(RetintWindow, 0);
+}
+
 void Wh_ModUninit() {
+    g_tabLine = false;
+    EnumWindows(RepaintAll, 0);
     if (g_worker) {
         SetEvent(g_stopEvent);
         WaitForSingleObject(g_worker, 30000);
@@ -1108,15 +1105,11 @@ void Wh_ModUninit() {
     if (g_stopEvent) CloseHandle(g_stopEvent);
     if (g_settingsEvent) CloseHandle(g_settingsEvent);
     g_stopEvent = g_settingsEvent = nullptr;
-    std::lock_guard<std::mutex> lock(g_logMutex);
-    if (g_logFile != INVALID_HANDLE_VALUE) {
-        CloseHandle(g_logFile);
-        g_logFile = INVALID_HANDLE_VALUE;
-    }
 }
 
 void Wh_ModSettingsChanged() {
     LoadSettings();
+    if (SetWindowCompositionAttribute_Original) EnumWindows(RetintWindow, 0);
     g_windowsOn = Wh_GetIntSetting(L"icon.enabled") != 0;
     if (g_settingsEvent) SetEvent(g_settingsEvent);
 }
