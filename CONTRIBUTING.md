@@ -4,7 +4,7 @@ Thanks for helping. Bug reports, ideas and pull requests are all welcome.
 
 ## Reporting a bug
 
-[Open an issue](https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new) and include:
+[Open an issue](https://github.com/DavidHiFi/davids-windhawk-mods/issues/new) and include:
 
 - what you did, what you expected and what happened instead
 - the mod's name and version, your Windhawk version and your Windows build (`winver`)

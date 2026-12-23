@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-20",
+  "updated": "2026-12-23",
   "mods": [
     {
       "id": "local@harbour",
@@ -1312,7 +1312,7 @@
     {
       "id": "local@nest",
       "name": "Nest",
-      "tagline": "Change how Windhawk looks and manage mods and apps on the Extra tab.",
+      "tagline": "Change how Windhawk itself looks.",
       "accent": "#F5E0DC",
       "glyph": "E80F",
       "kind": "mod",
@@ -1327,7 +1327,7 @@
         "windhawk-ui.exe",
         "windhawk.exe"
       ],
-      "why": "The Extra tab is part of Windhawk Enhanced Styler.",
+      "why": "It only styles the Windhawk window, so it stays its own mod.",
       "state": "on"
     },
     {
@@ -1554,6 +1554,38 @@
       ],
       "why": "Windfall shows spoken requests and replies. Dictate types what you say.",
       "state": "on"
+    },
+    {
+      "id": "local@keystone",
+      "name": "Keystone",
+      "tagline": "Registry Editor in Catppuccin glass with fast search, tabs, favorites, undo and history.",
+      "accent": "#B4BEFE",
+      "glyph": "E8D7",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [],
+      "replaces": [],
+      "includes": [
+        "regedit.exe"
+      ],
+      "why": "Registry Editor only. Replaces Registry Finder and the Registry Editor part of Seamless Look.",
+      "state": "on"
+    },
+    {
+      "id": "local@seamless-system-informer",
+      "name": "Seamless System Informer",
+      "tagline": "Mocha frosted glass from the title bar down in System Informer, with a matching app icon.",
+      "accent": "#89B4FA",
+      "glyph": "E95E",
+      "kind": "mod",
+      "settingsKit": "native",
+      "members": [],
+      "replaces": [],
+      "includes": [
+        "SystemInformer.exe"
+      ],
+      "why": "System Informer only, so it stays its own mod.",
+      "state": "on"
     }
   ],
   "apps": [
@@ -1715,11 +1747,11 @@
     },
     {
       "id": "local@seamless-workshop",
-      "why": "Manage mods and apps on the Extra tab in Windhawk Enhanced Styler."
+      "why": "Manage mods and apps in Windhawk itself, with Show external mods on."
     },
     {
       "id": "local@seamless-hub",
-      "why": "Manage mods and apps on the Extra tab in Windhawk Enhanced Styler."
+      "why": "Manage mods and apps in Windhawk itself, with Show external mods on."
     }
   ]
 }
