@@ -3243,11 +3243,19 @@ std::wstring NormalizeAppId(std::wstring_view exeOrName) {
         {L"claude desktop", L"claude"},
     };
     std::wstring base = Trim(exeOrName);
+    if (!base.empty() && (base.front() == L'"' || base.front() == L'\'')) {  // A quoted path.
+        const size_t end = base.find(base.front(), 1);
+        base = base.substr(1, end == std::wstring::npos ? std::wstring::npos : end - 1);
+    }
+    if (const size_t exe = Lower(base).find(L".exe"); exe != std::wstring::npos) {  // Drop arguments after it.
+        base = base.substr(0, exe + 4);
+    }
     const size_t slash = base.find_last_of(L"\\/");
     if (slash != std::wstring::npos) {
         base = base.substr(slash + 1);
     }
     base = Lower(Trim(base));
+    while (!base.empty() && (base.back() == L'.' || base.back() == L' ')) base.pop_back();
     if (base.ends_with(L".exe")) {
         base = Trim(base.substr(0, base.size() - 4));
     }
@@ -22619,8 +22627,8 @@ static const SetPageInfo kSetPages[] = {
 {L"Providers", L"", 0xE753},
 {L"Look", L"", 0xE790},
 {L"Setup", L"Connect a provider, pick your shortcut and try it.", 0xE7C1},
-{L"Lists", L"", 0xE8A5},
-{L"History", L"", 0xE81C},
+{L"Lists", L"Your own styles, spellings and per-app rules.", 0xE8A5},
+{L"History", L"This session's dictations.", 0xE81C},
 {L"About", L"", 0xE946},
 #endif
 };
@@ -22678,6 +22686,7 @@ struct SetItem {
     int field = -1;  // Row: index into fields.
     float y = 0, h = 0;
     std::wstring text, sub, url;
+    std::wstring xUrl;  // Link: a second action, drawn as an X at the row's right.
     float x = 0, w = 0;  // Set_Reflow: the column box; w 0 means the full content width.
     std::wstring icon;   // About links: "gh:<owner>", "site:<host>", an image URL or "none"; empty reads url.
 };
@@ -22699,6 +22708,7 @@ static bool Dict_FormatHotkey(const struct SetWindow& w, int field, UINT mods, U
 static void Dict_RecordingStarted();
 static void Dict_RecordingStopped();
 static void Dict_PageAction(PCWSTR url);
+static bool Dict_FootDone(const SetWindow& w);
 constexpr UINT WM_APP_DICT_REFRESH = WM_APP + 20;  // After a click or a key: rebuild the provider pages if needed.
 static void Dict_BuildPage(struct SetWindow& w, float& y);
 static WCHAR Dict_LinkGlyph(const std::wstring& url);
@@ -23857,7 +23867,7 @@ static void Set_LoadFields(SetWindow& w) {
 static int Set_ChangedCount(const SetWindow& w) {
     int n = 0;
     for (auto& f : w.fields)
-        if (Set_FieldValue(f) != f.value) n++;
+        if (f.page >= 0 && Set_FieldValue(f) != f.value) n++;  // A scratch field is never saved.
     return n;
 }
 
@@ -24435,6 +24445,7 @@ static float Set_FooterButtonsW() { return kSetFootW[0] + kSetFootW[1] + kSetFoo
 
 // Width the status text gets inside the footer dock (0 when there is none).
 static bool Set_FootShown(const SetWindow& w, int which) {
+    if (Dict_FootDone(w)) return which == 1;  // Lists and History apply at once: only Done.
     if (!Set_AutoApplyOn(w)) return true;
     if (which == 1) return false;
     if (which == 2) return Set_ConfirmPending(w) > 0;
@@ -24570,7 +24581,9 @@ static float Set_GlowOf(const SetWindow& w, int id) {
 static void Set_HoverIds(const SetHit& h, int ids[2]) {
     ids[0] = h.id;
     ids[1] = -1;
-    if (h.kind == SetHit::Control || h.kind == SetHit::Slider || h.kind == SetHit::Clear || h.kind == SetHit::Chip)
+    if (h.kind == SetHit::Clear)
+        ids[1] = h.b == 1 ? -1 : 7000 + h.a;  // A link's X has its own id; a hotkey's X glows red.
+    else if (h.kind == SetHit::Control || h.kind == SetHit::Slider || h.kind == SetHit::Chip)
         ids[1] = 6000 + h.a;
 }
 
@@ -25187,7 +25200,7 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     p.Edge(row, kSetRadius, mocha::surface1, 1 - hov);
     p.GradRing(row, kSetRadius, hov);
     if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
-    if (!w.render && !Set_IsDefault(f)) {  // Changed from the suggested value.
+    if (!w.render && f.page >= 0 && !Set_IsDefault(f)) {  // Changed from the suggested value.
         float mid = (row.top + row.bottom) / 2;
         p.Round({row.left + 5, mid - 3, row.left + 11, mid + 3}, 3, mocha::blue, 0.9f);
     }
@@ -25446,6 +25459,10 @@ static float Set_DrawLinkIcon(SetPaint& p, SetWindow& w, const SetItem& it, cons
     if (key == L"none") return row.left + kSetRowPad;
     float mid = (row.top + row.bottom) / 2;
     D2D1_RECT_F slot{row.left + 14, mid - 14, row.left + 42, mid + 14};
+    if (key.empty() && it.url.starts_with(L"dictate:page:")) {  // This window's own actions.
+        if (WCHAR g = Dict_LinkGlyph(it.url)) p.Glyph(w.fIcon.get(), g, slot, mocha::blue);
+        return row.left + 56;
+    }
     if (ID2D1Bitmap* bmp = Set_LinkIcon(w, p.rt, key)) {
         D2D1_SIZE_F sz = bmp->GetSize();
         SetCom<ID2D1BitmapBrush> brush;
@@ -25501,7 +25518,7 @@ static float Set_ItemNeed(const SetWindow& w, const SetItem& it, float width) {
         return 14 + std::max(24.0f, Set_TextH(w.fLabel.get(), it.text, tw) + 2) + Set_TextH(w.fHint.get(), it.sub, tw) + 10;
     }
     if (it.type == SetItem::Link) {
-        float tw = width - 50 - tx;
+        float tw = width - (it.xUrl.empty() ? 50 : 58) - tx;
         return 9 + std::max(21.0f, Set_TextH(w.fLabel.get(), it.text, tw)) + Set_TextH(w.fHint.get(), it.sub, tw) + 5;
     }
     return 0;
@@ -25571,17 +25588,27 @@ static void Set_DrawViewSwitch(SetPaint& p, SetWindow& w, const D2D1_RECT_F& r, 
     p.Glyph(w.fIconS.get(), 0xEA37, Set_ViewSwitchPart(r, 1), list ? mocha::text : mocha::subtext0);  // List
 }
 
+// The X at a link row's right, where the trailing glyph sits when there is no X.
+static D2D1_RECT_F Set_LinkXRect(const D2D1_RECT_F& row) { return {row.right - 46, row.top, row.right - 12, row.bottom}; }
+
 static void Set_DrawLinkRow(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
     D2D1_RECT_F row = Set_RowRect(w, it);
     float hov = Set_GlowOf(w, 3000 + idx);
     Set_DrawCard(p, row, hov);
     p.GradRing(row, kSetRadius, hov);
     float tx = Set_DrawLinkIcon(p, w, it, row);
-    float lh = std::max(21.0f, std::ceil(Set_TextH(w.fLabel.get(), it.text, row.right - 50 - tx)));
-    p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, row.right - 50, row.top + 9 + lh}, mocha::text);
+    const bool hasX = !it.xUrl.empty();
+    const float textR = row.right - (hasX ? 58 : 50);
+    float lh = std::max(21.0f, std::ceil(Set_TextH(w.fLabel.get(), it.text, textR - tx)));
+    p.Text(w.fLabel.get(), it.text, {tx, row.top + 9, textR, row.top + 9 + lh}, mocha::text);
     const bool upd = it.url == L"upd:check";  // The update check shows its live answer.
-    p.Text(w.fHint.get(), upd ? Set_UpdStatus() : it.sub, {tx, row.top + 9 + lh, row.right - 50, row.bottom - 4}, mocha::subtext0);
-    if (WCHAR glyph = upd ? 0xE72C : Dict_LinkGlyph(it.url))
+    p.Text(w.fHint.get(), upd ? Set_UpdStatus() : it.sub, {tx, row.top + 9 + lh, textR, row.bottom - 4}, mocha::subtext0);
+    if (hasX) {  // The remove X: quiet at rest, red under the pointer.
+        float xg = Set_GlowOf(w, 3200 + idx);
+        p.Glyph(w.fIconS.get(), 0xE711, Set_LinkXRect(row), xg > 0.5f ? mocha::red : mocha::overlay1);
+        return;
+    }
+    if (WCHAR glyph = upd ? 0xE72C : (it.url.starts_with(L"dictate:page:") ? 0 : Dict_LinkGlyph(it.url)))
         p.Glyph(w.fIcon.get(), glyph, {row.right - 46, row.top, row.right - 12, row.bottom}, mocha::subtext1);
 }
 
@@ -25745,7 +25772,7 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
         p.Round(b, brad, mocha::base, 0.98f);
         p.Edge(b, brad, mocha::surface1, 1 - hov);
         p.GradRing(b, brad, hov);
-        p.Text(w.fButton.get(), i == 2 && Set_AutoApplyOn(w) ? L"Apply" : names[i], b, mocha::text,
+        p.Text(w.fButton.get(), i == 1 && Dict_FootDone(w) ? L"Done" : (i == 2 && Set_AutoApplyOn(w) ? L"Apply" : names[i]), b, mocha::text,
                w.saving ? 0.5f : 1.0f);
         if (w.kbd && w.focus == -1 - i) p.GradRing(b, brad, 1);
     }
@@ -26167,9 +26194,16 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         D2D1_RECT_F row = Set_RowRect(w, it);
         if (!Set_In(row, x, cy)) continue;
         if (it.type == SetItem::Link) {
-            h.kind = SetHit::Link;
-            h.a = (int)i;
-            h.id = 3000 + (int)i;
+            if (!it.xUrl.empty() && Set_In(Set_LinkXRect(row), x, cy)) {
+                h.kind = SetHit::Clear;
+                h.a = (int)i;
+                h.b = 1;  // The link's X, not a field's clear.
+                h.id = 3200 + (int)i;
+            } else {
+                h.kind = SetHit::Link;
+                h.a = (int)i;
+                h.id = 3000 + (int)i;
+            }
         } else if (it.type == SetItem::Support) {
             h.id = 3700 + (int)i;  // The card lights up; only its button clicks.
             if (Set_In(Set_SupportButton(w, it), x, cy)) {
@@ -26808,11 +26842,12 @@ static void Set_ResetToSuggested(SetWindow& w) {
         }
         w.resetArm = 0;
         for (auto& f : w.fields)
-            if (!Set_KeyEnds(f.key, L"settingsAutoApply")) Set_PutValue(f, f.def);
+            if (f.page >= 0 && !Set_KeyEnds(f.key, L"settingsAutoApply")) Set_PutValue(f, f.def);
         Set_SetStatus(w, L"Suggested values are back.");
         return;
     }
-    for (auto& f : w.fields) Set_PutValue(f, f.def);
+    for (auto& f : w.fields)
+        if (f.page >= 0) Set_PutValue(f, f.def);
     Set_SetStatus(w, L"Suggested values are filled in. Press Save to keep them.");
 }
 
@@ -27764,8 +27799,16 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                     Set_FooterAction(*w, h.a);
                     return 0;  // The window may be gone.
                 case SetHit::Control:
-                case SetHit::Clear:
                 case SetHit::Chip:
+                    w->focus = h.a;
+                    Set_ActivateField(*w, h.a, &h);
+                    break;
+                case SetHit::Clear:
+                    if (h.b == 1) {  // A link row's X runs its second action.
+                        std::wstring x = w->items[h.a].xUrl;
+                        Set_OpenLink(x.c_str());
+                        break;
+                    }
                     w->focus = h.a;
                     Set_ActivateField(*w, h.a, &h);
                     break;
@@ -28149,10 +28192,14 @@ static std::deque<std::wstring> g_dictText;  // Option texts the field table poi
 //   model:<id>, stt:<id>, base:custom   the text and voice models, the custom server's address.
 //   order:llm, order:stt   the fallback orders, provider ids comma separated.
 constexpr int kDictProvidersPage = 3, kDictSetupPage = 5, kDictListsPage = 6, kDictHistoryPage = 7;
+// Pages whose rows act at once and save nothing: the footer only offers Done.
+static bool Dict_FootDone(const SetWindow& w) { return w.page == kDictListsPage || w.page == kDictHistoryPage; }
 static std::string g_dictProv;                        // Providers page: the one open ("" = the list).
 static std::wstring g_dictStyleEdit;                  // Lists page: the style being edited ("" = the list, "new" = a new one).
 static long long g_dictHistId = -1;                   // History page: the dictation opened (-1 = the list).
-static int g_dictRuleStyle = 0;                       // Lists page: the style the next per-app rule gets.
+static int g_dictTermEdit = -1;                       // Lists page: the dictionary term being edited (-1 = adding).
+static int g_dictSection = 0;                         // Lists page: 0 menu, 1 styles, 2 dictionary, 3 apps.
+static ULONGLONG g_dictHistClearAt = 0;               // History page: when Clear was first pressed.
 static std::map<std::string, std::wstring> g_dictTests;  // "text:groq": the last test's result.
 static std::map<std::string, bool> g_dictTestOk;
 static std::string g_dictTestKey;                     // The test running now.
@@ -29034,10 +29081,10 @@ static void Dict_ResetField(SetWindow& w, PCWSTR key) {
     }
 }
 
-// The Lists page: the old editor window's custom styles, dictionary and per-app
-// rules, moved into this window. The edit boxes are scratch fields (page -1, so
-// the engine's field loop never draws them and Save never stores them); the
-// links act at once.
+// The Lists page: your own styles, the dictionary and the per-app rules. Its rows act at
+// once and nothing here is saved by the footer, so the footer only offers Done. The edit
+// boxes are scratch fields (page -1, so the engine's field loop never draws them and Save
+// never stores them); Dict_PageAction reads them back.
 static void Dict_BuildListsPage(SetWindow& w, float& y) {
     const ::Config c = ::CurrentConfig();
     bool first = true;
@@ -29061,14 +29108,16 @@ static void Dict_BuildListsPage(SetWindow& w, float& y) {
         y += it.h + kSetRowGap + 8;
         w.items.push_back(it);
     };
-    auto link = [&](const std::wstring& text, const std::wstring& sub, const std::wstring& url) {
+    auto link = [&](const std::wstring& text, const std::wstring& sub, const std::wstring& url,
+                   const std::wstring& xUrl = L"") {
         SetItem it;
         it.type = SetItem::Link;
         it.text = text;
         it.sub = sub;
         it.url = url;
+        it.xUrl = xUrl;
         it.y = y;
-        it.h = std::max(56.0f, 30 + Set_TextH(w.fHint.get(), sub, w.contentW - kSetRowPad - 50) + 10);
+        it.h = std::max(56.0f, 30 + Set_TextH(w.fHint.get(), sub, w.contentW - kSetRowPad - (xUrl.empty() ? 50 : 58)) + 10);
         y += it.h + kSetRowGap;
         first = false;
         w.items.push_back(it);
@@ -29090,43 +29139,17 @@ static void Dict_BuildListsPage(SetWindow& w, float& y) {
         w.items.push_back(it);
     };
 
-    group(L"Custom styles");
-    if (g_dictStyleEdit.empty()) {
-        for (const ::StyleView& s : ::AllStyles(c)) {
-            if (s.builtin) continue;
-            const std::wstring sub =
-                s.description.empty() ? std::wstring(L"Tap to edit it or take it out") : s.description;
-            link(L"Edit " + s.name, sub, L"dictate:page:style:edit:" + ::Utf8ToWide(s.id));
-        }
-        if (c.customStyles.size() < kCustomStylesMax) {
-            link(L"New style", L"Adds your own way to rewrite the text", L"dictate:page:style:new");
-        } else {
-            banner(L"That is the most custom styles the mod keeps. Take one out to add another.");
-        }
-    } else {
-        row(L"dict.styleName");
-        row(L"dict.styleDesc");
-        row(L"dict.stylePrompt");
-        link(L"Save the style", L"", L"dictate:page:style:save");
-        if (g_dictStyleEdit != L"new") {
-            link(L"Delete this style", L"", L"dictate:page:style:delete:" + g_dictStyleEdit);
-        }
-        link(L"Cancel", L"Back to the style list", L"dictate:page:style:cancel");
+    if (g_dictSection == 0) {  // The menu: each list opens on its own screen.
+        group(L"Lists");
+        link(L"Your styles \u00B7 " + std::to_wstring(c.customStyles.size()),
+             L"Your own ways to rewrite the text", L"dictate:page:sec:styles");
+        link(L"Dictionary \u00B7 " + std::to_wstring(c.dictionary.size()),
+             L"Names, brands and words it keeps mishearing", L"dictate:page:sec:dict");
+        link(L"Styles per app \u00B7 " + std::to_wstring(c.appStyles.size()),
+             L"One style for each app you dictate into", L"dictate:page:sec:apps");
+        return;
     }
 
-    group(L"Dictionary");
-    banner(L"Names, brands and terms written your way. To fix a word it keeps mishearing, add it as: wintalk = Windhawk");
-    for (size_t i = 0; i < c.dictionary.size(); i++) {
-        link(L"Remove " + ::Utf8ToWide(c.dictionary[i]), L"Tap to take this word out",
-             L"dictate:page:dict:rm:" + std::to_wstring(i));
-    }
-    row(L"dict.newTerm");
-    link(L"Add the term", L"", L"dictate:page:dict:add");
-
-    group(L"Styles per app");
-    link(c.appStylesEnabled ? L"Use a style per app: on" : L"Use a style per app: off",
-         L"Dictating into one of these apps uses its style instead of the active one. Tap to switch.",
-         L"dictate:page:rule:toggle");
     const std::vector<::StyleView> styles = ::AllStyles(c);
     auto styleName = [&](const std::string& id) {
         for (const ::StyleView& s : styles) {
@@ -29134,32 +29157,98 @@ static void Dict_BuildListsPage(SetWindow& w, float& y) {
         }
         return std::wstring(L"?");
     };
-    for (size_t i = 0; i < c.appStyles.size(); i++) {
-        link(::FriendlyAppName(::Utf8ToWide(c.appStyles[i].app)) + L" \u00B7 " +
-                 styleName(c.appStyles[i].style),
-             L"Tap to switch the style it uses", L"dictate:page:rule:cycle:" + std::to_wstring(i));
-    }
-    for (size_t i = 0; i < c.appStyles.size(); i++) {
-        link(L"Remove the rule for " + ::FriendlyAppName(::Utf8ToWide(c.appStyles[i].app)), L"",
-             L"dictate:page:rule:rm:" + std::to_wstring(i));
-    }
-    if (c.appStylesEnabled) {
-        row(L"dict.ruleApp");
-        link(L"Add the rule (it uses the active style)", L"", L"dictate:page:rule:add");
-        // The apps dictated into lately, one tap away.
-        std::vector<std::wstring> recent;
-        for (const ::HistoryItem& item : ::HistorySnapshot()) {
-            const std::wstring id = item.appId;
-            if (!id.empty() && std::find(recent.begin(), recent.end(), id) == recent.end() &&
-                std::none_of(c.appStyles.begin(), c.appStyles.end(),
-                             [&](const ::AppRule& r) { return ::Utf8ToWide(r.app) == id; })) {
-                recent.push_back(id);
-            }
+    // The id is only worth showing when the friendly name is not just its capitalisation.
+    auto appSub = [&](const std::wstring& id) {
+        std::wstring l = ::FriendlyAppName(id);
+        CharLowerBuffW(l.data(), (DWORD)l.size());
+        return l == id ? std::wstring(L"Tap to change the style")
+                       : L"Tap to change the style \u00B7 app: " + id;
+    };
+
+    // ---- Custom styles ----
+    if (g_dictSection == 1) {
+        if (!g_dictStyleEdit.empty()) {  // The editor: one screen, one Save, one way back.
+            std::wstring editing = L"New style";
+            for (const ::StyleView& s : styles)
+                if (s.id == ::WideToUtf8(g_dictStyleEdit)) editing = s.name;
+            link(L"Back to the styles", L"", L"dictate:page:style:cancel");
+            group(L"Editing \u00B7 " + editing);
+            row(L"dict.styleName");
+            row(L"dict.styleDesc");
+            row(L"dict.stylePrompt");
+            link(L"Save the style", L"", L"dictate:page:style:save");
+            if (g_dictStyleEdit != L"new")
+                link(L"Delete this style", L"Also removes the app rules that use it",
+                     L"dictate:page:style:delete:" + g_dictStyleEdit);
+            return;
         }
-        for (size_t i = 0; i < recent.size() && i < 8; i++) {
-            link(L"+ " + ::FriendlyAppName(recent[i]), L"Adds a rule for this app with the active style",
-                 L"dictate:page:rule:add:" + recent[i]);
+        link(L"Back to the lists", L"", L"dictate:page:sec:back");
+        group(L"Custom styles \u00B7 " + std::to_wstring(c.customStyles.size()));
+        if (c.customStyles.empty()) banner(L"No styles of your own yet. New style adds one.");
+        for (const ::StyleView& s : styles) {
+            if (s.builtin) continue;
+            link(L"Edit " + s.name, s.description.empty() ? std::wstring(L"Tap to edit it or take it out") : s.description,
+                 L"dictate:page:style:edit:" + ::Utf8ToWide(s.id));
         }
+        if (c.customStyles.size() < kCustomStylesMax) {
+            link(L"New style", L"Adds your own way to rewrite the text", L"dictate:page:style:new");
+        } else {
+            banner(L"That is the most custom styles the mod keeps. Take one out to add another.");
+        }
+        return;
+    }
+
+    // ---- Dictionary ----
+    if (g_dictSection == 2) {
+        link(L"Back to the lists", L"", L"dictate:page:sec:back");
+        group(L"Dictionary \u00B7 " + std::to_wstring(c.dictionary.size()));
+        if (const int termK = Dict_Field(w, L"dict.newTerm"); termK >= 0)
+            w.fields[termK].label = g_dictTermEdit >= 0 ? L"Edit the term" : L"Add a dictionary term";
+        row(L"dict.newTerm");
+        if (g_dictTermEdit >= 0) {
+            link(L"Save the term", L"", L"dictate:page:dict:save");
+            link(L"Cancel", L"Back to the terms", L"dictate:page:dict:cancel");
+        } else {
+            link(L"Add the term", L"Names and brands written your way. To fix a misheard word: wintalk = Windhawk",
+                 L"dictate:page:dict:add");
+        }
+        if (c.dictionary.empty()) banner(L"No terms yet. Add one above.");
+        for (size_t i = 0; i < c.dictionary.size(); i++)
+            link(::Utf8ToWide(c.dictionary[i]), L"Tap to edit it", L"dictate:page:dict:edit:" + std::to_wstring(i),
+                 L"dictate:page:dict:rm:" + std::to_wstring(i));
+        return;
+    }
+
+    // ---- Styles per app ----
+    link(L"Back to the lists", L"", L"dictate:page:sec:back");
+    group(L"Styles per app \u00B7 " + std::to_wstring(c.appStyles.size()));
+    row(L"appStylesEnabled");
+    if (!c.appStylesEnabled) banner(L"Off: every app uses the active style for now.");
+    for (size_t i = 0; i < c.appStyles.size(); i++) {
+        const ::AppRule& r = c.appStyles[i];
+        const std::wstring id = ::Utf8ToWide(r.app);
+        link(::FriendlyAppName(id) + L" \u00B7 " + styleName(r.style), appSub(id),
+             L"dictate:page:rule:cycle:" + id, L"dictate:page:rule:rm:" + id);
+    }
+    row(L"dict.ruleApp");
+    std::string addStyle = c.style;
+    if (std::none_of(styles.begin(), styles.end(), [&](const ::StyleView& s) { return s.id == addStyle; }))
+        addStyle = styles.empty() ? std::string() : styles[0].id;
+    link(L"Add the app", L"It gets your active style, " + styleName(addStyle), L"dictate:page:rule:add");
+    // The apps dictated into lately, one tap away.
+    std::vector<std::wstring> recent;
+    for (const ::HistoryItem& item : ::HistorySnapshot()) {
+        const std::wstring id = item.appId;
+        if (!id.empty() && std::find(recent.begin(), recent.end(), id) == recent.end() &&
+            std::none_of(c.appStyles.begin(), c.appStyles.end(),
+                         [&](const ::AppRule& r) { return ::Utf8ToWide(r.app) == id; })) {
+            recent.push_back(id);
+        }
+    }
+    if (!recent.empty()) group(L"Recent apps");
+    for (size_t i = 0; i < recent.size() && i < 8; i++) {
+        link(L"+ " + ::FriendlyAppName(recent[i]), L"Adds a rule with the active style",
+             L"dictate:page:rule:add:" + recent[i]);
     }
 }
 
@@ -29443,6 +29532,17 @@ static WCHAR Dict_LinkGlyph(const std::wstring& url) {
     if (rest == L"back") return 0xE72B;
     if (rest.starts_with(L"test:")) return 0xE768;
     if (rest.starts_with(L"rm:")) return 0xE74D;
+    if (rest.starts_with(L"rule:")) return rest.starts_with(L"rule:rm:") ? 0xE74D : 0xE71D;
+    if (rest.starts_with(L"dict:")) return rest.starts_with(L"dict:rm:") ? 0xE74D : 0xE82D;
+    if (rest.starts_with(L"style:")) return rest.starts_with(L"style:delete:") ? 0xE74D : 0xE771;
+    if (rest.starts_with(L"sec:")) {
+        if (rest == L"sec:back") return 0xE72B;
+        if (rest == L"sec:styles") return 0xE771;
+        if (rest == L"sec:dict") return 0xE82D;
+        if (rest == L"sec:apps") return 0xE71D;
+        return 0xE8A5;
+    }
+    if (rest.starts_with(L"hist:")) return 0xE81C;
     if (rest == L"dive:toggle") return 0xE7E8;
     if (rest == L"dive:refresh") return 0xE72C;
     if (rest == L"dive:try") return 0xE768;
@@ -30073,12 +30173,38 @@ static void Dict_PageAction(PCWSTR url) {
             g_dictStyleEdit.clear();
             Set_BuildAndClamp(w);
         }
+    } else if (rest.starts_with(L"sec:")) {
+        const std::wstring rest2 = rest.substr(4);
+        g_dictSection = rest2 == L"styles" ? 1 : rest2 == L"dict" ? 2 : rest2 == L"apps" ? 3 : 0;
+        w.scrollY = w.scrollTarget = 0;
+        Set_BuildAndClamp(w);
     } else if (rest.starts_with(L"dict:")) {
         const std::wstring rest2 = rest.substr(5);
-        if (rest2 == L"add") {
+        if (rest2 == L"add" || rest2 == L"save") {
             const std::string term = ::WideToUtf8(::Trim(fieldText(L"dict.newTerm")));
-            if (term.empty()) return;
-            ::UpdateConfig([&](::Config& c) { c.dictionary.push_back(term); });
+            if (term.empty()) {
+                Set_SetStatus(w, L"Type the term first.");
+                Set_BuildAndClamp(w);
+                return;
+            }
+            ::UpdateConfig([&](::Config& c) {
+                if (g_dictTermEdit >= 0 && (size_t)g_dictTermEdit < c.dictionary.size())
+                    c.dictionary[g_dictTermEdit] = term;
+                else
+                    c.dictionary.push_back(term);
+            });
+            g_dictTermEdit = -1;
+            Dict_ResetField(w, L"dict.newTerm");
+            Set_BuildAndClamp(w);
+        } else if (rest2.starts_with(L"edit:")) {
+            const size_t index = (size_t)_wtoi(rest2.c_str() + 5);
+            const ::Config c = ::CurrentConfig();
+            if (index >= c.dictionary.size()) return;
+            g_dictTermEdit = (int)index;
+            if (int k = Dict_Field(w, L"dict.newTerm"); k >= 0) w.fields[k].cur = ::Utf8ToWide(c.dictionary[index]);
+            Set_BuildAndClamp(w);
+        } else if (rest2 == L"cancel") {
+            g_dictTermEdit = -1;
             Dict_ResetField(w, L"dict.newTerm");
             Set_BuildAndClamp(w);
         } else if (rest2.starts_with(L"rm:")) {
@@ -30086,49 +30212,67 @@ static void Dict_PageAction(PCWSTR url) {
             ::UpdateConfig([&](::Config& c) {
                 if (index < c.dictionary.size()) c.dictionary.erase(c.dictionary.begin() + index);
             });
+            if (g_dictTermEdit == (int)index) {
+                g_dictTermEdit = -1;
+                Dict_ResetField(w, L"dict.newTerm");
+            } else if (g_dictTermEdit > (int)index) {
+                g_dictTermEdit--;
+            }
             Set_BuildAndClamp(w);
         }
     } else if (rest.starts_with(L"rule:")) {
         const std::wstring rest2 = rest.substr(5);
-        if (rest2 == L"toggle") {
-            ::UpdateConfig([](::Config& c) { c.appStylesEnabled = !c.appStylesEnabled; });
-            Set_BuildAndClamp(w);
-        } else if (rest2 == L"add" || rest2.starts_with(L"add:")) {
-            const std::wstring rawApp = rest2 == L"add" ? ::Trim(fieldText(L"dict.ruleApp"))
-                                                        : rest2.substr(4);
+        if (rest2 == L"add" || rest2.starts_with(L"add:")) {
+            const std::wstring rawApp = rest2 == L"add" ? ::Trim(fieldText(L"dict.ruleApp")) : rest2.substr(4);
             const std::string app = ::WideToUtf8(::NormalizeAppId(rawApp));
-            const std::vector<::StyleView> styles = ::AllStyles(::CurrentConfig());
-            if (app.empty() || styles.empty()) {
+            const ::Config c = ::CurrentConfig();
+            const std::vector<::StyleView> styles = ::AllStyles(c);
+            const std::wstring name = ::FriendlyAppName(::Utf8ToWide(app));
+            if (app.empty()) {
                 if (rest2 == L"add") Set_SetStatus(w, L"Type the app's name first, for example outlook.");
                 Set_BuildAndClamp(w);
                 return;
             }
-            const std::string style = styles[std::min<size_t>(g_dictRuleStyle, styles.size() - 1)].id;
-            ::UpdateConfig([&](::Config& c) {
-                std::erase_if(c.appStyles, [&](const ::AppRule& r) { return r.app == app; });
-                c.appStyles.push_back({app, style});
-            });
+            if (styles.empty()) {
+                Set_SetStatus(w, L"There is no style to give it.");
+                Set_BuildAndClamp(w);
+                return;
+            }
+            if (std::any_of(c.appStyles.begin(), c.appStyles.end(), [&](const ::AppRule& r) { return r.app == app; })) {
+                Set_SetStatus(w, (name + L" is already listed. Tap its row to change the style.").c_str());
+                Set_BuildAndClamp(w);
+                return;
+            }
+            std::string style = c.style;
+            if (std::none_of(styles.begin(), styles.end(), [&](const ::StyleView& s) { return s.id == style; }))
+                style = styles[0].id;
+            ::UpdateConfig([&](::Config& cfg) { cfg.appStyles.push_back({app, style}); });
             if (rest2 == L"add") Dict_ResetField(w, L"dict.ruleApp");
+            Set_SetStatus(w, (L"Added " + name + L".").c_str());
             Set_BuildAndClamp(w);
         } else if (rest2.starts_with(L"cycle:")) {
-            const size_t index = (size_t)_wtoi(rest2.c_str() + 6);
+            const std::string app = ::WideToUtf8(rest2.substr(6));
             const std::vector<::StyleView> styles = ::AllStyles(::CurrentConfig());
             ::UpdateConfig([&](::Config& c) {
-                if (index >= c.appStyles.size() || styles.empty()) return;
-                ::AppRule& rule = c.appStyles[index];
-                for (size_t s = 0; s < styles.size(); s++) {
-                    if (styles[s].id == rule.style) {
-                        rule.style = styles[(s + 1) % styles.size()].id;
-                        break;
+                for (::AppRule& rule : c.appStyles) {
+                    if (rule.app != app) continue;
+                    for (size_t s = 0; s < styles.size(); s++) {
+                        if (styles[s].id == rule.style) {
+                            rule.style = styles[(s + 1) % styles.size()].id;
+                            return;
+                        }
                     }
+                    if (!styles.empty()) rule.style = styles[0].id;  // It held a style that is gone.
+                    return;
                 }
             });
             Set_BuildAndClamp(w);
         } else if (rest2.starts_with(L"rm:")) {
-            const size_t index = (size_t)_wtoi(rest2.c_str() + 3);
+            const std::string app = ::WideToUtf8(rest2.substr(3));
             ::UpdateConfig([&](::Config& c) {
-                if (index < c.appStyles.size()) c.appStyles.erase(c.appStyles.begin() + index);
+                std::erase_if(c.appStyles, [&](const ::AppRule& r) { return r.app == app; });
             });
+            Set_SetStatus(w, (L"Removed " + ::FriendlyAppName(::Utf8ToWide(app)) + L".").c_str());
             Set_BuildAndClamp(w);
         }
     } else if (rest.starts_with(L"hist:")) {
@@ -30140,6 +30284,15 @@ static void Dict_PageAction(PCWSTR url) {
             g_dictHistId = -1;
             Set_BuildAndClamp(w);
         } else if (rest2 == L"clear") {
+            // Two presses: the history is this session's only copy.
+            const ULONGLONG now = GetTickCount64();
+            if (!g_dictHistClearAt || now - g_dictHistClearAt > kSetResetArmMs) {
+                g_dictHistClearAt = now;
+                Set_SetStatus(w, L"Press Clear again to forget every dictation from this session.");
+                Set_BuildAndClamp(w);
+                return;
+            }
+            g_dictHistClearAt = 0;
             ::ClearHistory();
             g_dictHistId = -1;
             Set_BuildAndClamp(w);
@@ -30208,7 +30361,7 @@ DWORD WINAPI SettingsThread(void*) {
  while (g_settingsWnd && GetMessageW(&msg,nullptr,0,0)>0) { TranslateMessage(&msg); DispatchMessageW(&msg); }
  Settings_Close(); UnregisterClassW(kSettingsClass,(HINSTANCE)&__ImageBase); Set_ReleaseFactories();
  g_dictText.clear(); g_dictProv.clear(); g_dictTests.clear(); g_dictTestOk.clear(); g_dictTestKey.clear();
- g_dictStyleEdit.clear(); g_dictHistId = -1; g_dictRuleStyle = 0;
+ g_dictStyleEdit.clear(); g_dictHistId = -1; g_dictTermEdit = -1; g_dictSection = 0;
  g_dictDiveAgents = ::Json{}; g_dictDiveSaved = ::Json{}; g_dictDiveSavedAt = 0; g_dictDiveReadAt = 0; g_dictDiveUpdated = -1;
  g_dictDiveSig.clear(); g_dictDiveFill.clear(); g_dictDiveWait = 0; g_dictDiveFailAt = 0; g_dictDiveError = false;
  Dict_RecordingStopped(); CoUninitialize(); return 0;

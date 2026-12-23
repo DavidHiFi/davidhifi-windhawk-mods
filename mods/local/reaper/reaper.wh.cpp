@@ -2,7 +2,7 @@
 // @id              reaper
 // @name            Reaper
 // @description     Press Ctrl+Alt+F4 to open a live list of busy apps and pick one to end
-// @version         1.0.2
+// @version         1.0.3
 // @author          DavidHiFi, Math Shamenson
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
@@ -27,7 +27,9 @@ to end, then check your choice before you confirm.
 - **A live list.** The list keeps measuring while it is open. Click a column to sort it, drag column dividers to resize, right-click the column header bar to show or hide columns, or click **Auto-fit** to size every column cleanly.
 - **Checks twice.** Reaper only ends the exact process you picked. If it closed and something else took its number, Reaper leaves it alone.
 - **Windows stays safe.** Core Windows parts and the apps you list are never offered or ended.
-- **Your look.** Dark glass, Catppuccin Mocha blue-to-mauve gradient border and hover edges, text size and row height, and a gentle fade that follows your motion setting.
+- **Stays until you are done.** After ending an app Reaper stays on screen so you can read what happened. Click Close or click another app and it goes away.
+- **Resizes like a normal window.** Drag any window edge or corner to resize it, and Reaper remembers the size you picked.
+- **Your look.** Dark glass, Catppuccin Mocha blue-to-mauve gradient border and hover edges, text size and row height, and an open and close animation that follows your motion setting.
 
 ## How to use
 
@@ -96,15 +98,24 @@ Based on [Resource-Aware Task Terminator](https://windhawk.net/mods/resource-awa
 - show_result_summary: true
   $name: Show what happened
   $description: "When on, Reaper shows how many processes ended and why any could not."
+- closeAfterEnd: false
+  $name: Close when an app ends
+  $description: "Off, Reaper stays on screen after ending an app until you close it or click another app."
+- stayOpenWhenUnfocused: false
+  $name: Stay open when unfocused
+  $description: "Off, Reaper closes by itself as soon as another app takes focus. On, it stays open until you close it."
+- resetSizeOnOpen: false
+  $name: Start at the default size
+  $description: "Off, Reaper remembers the size you drag its border to. On, it forgets that size and opens at its usual size."
 - protected_apps: "explorer.exe, windhawk.exe, taskmgr.exe, conhost.exe, lsass.exe, csrss.exe, wininit.exe, services.exe, winlogon.exe, dwm.exe"
   $name: Apps never to end
   $description: "File names split by commas, like explorer.exe, My App.exe. Core Windows parts are always kept safe, listed or not."
 - accentColor: "#89B4FA"
   $name: Accent color
   $description: "Hex like #89B4FA, or red, green, blue like 137, 180, 250 (Suggested #89B4FA). Used for active switches and highlights."
-- borderWidth: 2
+- borderWidth: 4
   $name: Window border width
-  $description: "1 to 4 pixels (Suggested 2). Thickness of the rounded border around Reaper."
+  $description: "1 to 10 pixels (Suggested 4). Thickness of the rounded border around Reaper."
 - borderRestColor: "#585B70"
   $name: Border resting color
   $description: "Hex color shown when Reaper is unfocused and not hovered (Suggested #585B70)."
@@ -131,7 +142,14 @@ Based on [Resource-Aware Task Terminator](https://windhawk.net/mods/resource-awa
   $description: "When on, Reaper uses light colors and no glass."
 - flyoutAnimation: true
   $name: Open and close animation
-  $description: "When on, the window fades in and out. It stays still when Windows animation effects are off."
+  $description: "When on, Reaper animates as it opens and closes. It stays still when Windows animation effects are off."
+- animationStyle: fadeRise
+  $name: Open and close animation style
+  $description: "How Reaper appears and disappears."
+  $options:
+    - fadeRise: Fade and rise
+    - scale: Unfold from the middle
+    - fade: Fade only
 - animationSpeed: global
   $name: Animation speed
   $description: "How fast the window fades. Follow the global speed uses your shared motion setting."
@@ -145,6 +163,9 @@ Based on [Resource-Aware Task Terminator](https://windhawk.net/mods/resource-awa
 - rememberSort: true
   $name: Remember the sort
   $description: "When on, the list opens sorted the way you last sorted it. When off, it sorts by the main number."
+- streamerMode: false
+  $name: Streamer mode
+  $description: "Hides Reaper from clips, recordings and screen shares. You still see and use it."
 - super_cpu_weight: 45
   $name: Overall score, processor share
   $description: "0 to 100 (Suggested 45). How much processor use counts in Heaviest app overall."
@@ -193,6 +214,7 @@ using std::min;
 #define WM_REAPER_RETHEME (WM_APP + 11)
 #define WM_REAPER_ACTIVATE (WM_APP + 12)
 #define WM_REAPER_RELOAD_HOTKEY (WM_APP + 13)
+#define WM_REAPER_FOCUS_CHECK (WM_APP + 14)
 
 #define TIMER_LIVE 1
 #define TIMER_ANIM 2
@@ -221,6 +243,12 @@ enum class KillMode {
     AggregateSuperScore,
 };
 
+enum class AnimStyle {
+    FadeRise,
+    Scale,
+    Fade,
+};
+
 struct Settings {
     UINT modifiers = MOD_NOREPEAT | MOD_CONTROL | MOD_ALT;
     UINT vk = VK_F4;
@@ -236,10 +264,13 @@ struct Settings {
     int wCpu = 45, wFault = 20, wIo = 25, wMem = 10;
     bool confirm = true;
     bool showResult = true;
+    bool closeAfterEnd = false;
+    bool stayOpenWhenUnfocused = false;
+    bool resetSizeOnOpen = false;
     std::vector<std::wstring> protectedNames;
     COLORREF accent = RGB(0x89, 0xB4, 0xFA);
     bool accentIsDefault = true;
-    int borderWidth = 2;
+    int borderWidth = 4;
     COLORREF borderRest = RGB(0x58, 0x5B, 0x70);
     COLORREF borderGradStart = RGB(0x89, 0xB4, 0xFA);
     COLORREF borderGradEnd = RGB(0xCB, 0xA6, 0xF7);
@@ -248,8 +279,10 @@ struct Settings {
     int fontScale = 100;
     int rowHeight = 34;
     bool rememberSort = true;
+    bool streamerMode = false;
     bool animate = true;
     float animScale = 0.0f;  // 0 = follow the global speed
+    AnimStyle animStyle = AnimStyle::FadeRise;
 };
 
 std::mutex g_settingsMutex;
@@ -482,6 +515,9 @@ static void LoadSettings() {
     c.wMem = std::clamp(Wh_GetIntSetting(L"super_memory_weight"), 0, 100);
     c.confirm = Wh_GetIntSetting(L"disable_confirmation") == 0;
     c.showResult = Wh_GetIntSetting(L"show_result_summary") != 0;
+    c.closeAfterEnd = Wh_GetIntSetting(L"closeAfterEnd") != 0;
+    c.stayOpenWhenUnfocused = Wh_GetIntSetting(L"stayOpenWhenUnfocused") != 0;
+    c.resetSizeOnOpen = Wh_GetIntSetting(L"resetSizeOnOpen") != 0;
 
     {
         auto appsStr = WindhawkUtils::StringSetting::make(L"protected_apps");
@@ -503,7 +539,7 @@ static void LoadSettings() {
         if (accent.get() && ParseColor(accent.get(), parsed)) c.accent = parsed;
         c.accentIsDefault = c.accent == RGB(0x89, 0xB4, 0xFA);
     }
-    c.borderWidth = num(Wh_GetIntSetting(L"borderWidth"), 1, 4, 2);
+    c.borderWidth = num(Wh_GetIntSetting(L"borderWidth"), 1, 10, 4);
     {
         auto br = WindhawkUtils::StringSetting::make(L"borderRestColor");
         COLORREF parsed = c.borderRest;
@@ -528,6 +564,7 @@ static void LoadSettings() {
         c.rowHeight = rh == 0 ? 34 : std::clamp(rh, 28, 56);
     }
     c.rememberSort = Wh_GetIntSetting(L"rememberSort") != 0;
+    c.streamerMode = Wh_GetIntSetting(L"streamerMode") != 0;
     c.animate = Wh_GetIntSetting(L"flyoutAnimation") != 0;
     {
         auto sp = WindhawkUtils::StringSetting::make(L"animationSpeed");
@@ -535,6 +572,13 @@ static void LoadSettings() {
         c.animScale = s == L"veryQuick" ? 0.5f : s == L"quick" ? 0.75f
                     : s == L"normal" ? 1.0f : s == L"relaxed" ? 1.5f
                     : s == L"slow" ? 2.0f : 0.0f;
+    }
+    {
+        auto st = WindhawkUtils::StringSetting::make(L"animationStyle");
+        std::wstring s = st.get() ? st.get() : L"";
+        c.animStyle = s == L"scale" ? AnimStyle::Scale
+                    : s == L"fade" ? AnimStyle::Fade
+                    : AnimStyle::FadeRise;
     }
 
     std::lock_guard<std::mutex> lock(g_settingsMutex);
@@ -1375,11 +1419,13 @@ static COLORREF SeverityColor(const Pal& p, double normalized) {
 struct AnimCfg {
     bool on = true;
     float scale = 1.0f;
+    AnimStyle style = AnimStyle::FadeRise;
 };
 
 static AnimCfg ReadAnimCfg(const Settings& c) {
     AnimCfg a;
     a.on = c.animate;
+    a.style = c.animStyle;
     BOOL sysAnim = TRUE;
     SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &sysAnim, 0);
     if (!sysAnim) a.on = false;
@@ -1432,6 +1478,16 @@ static void SetAccent(HWND hwnd, int state, DWORD tint) {
     ACCENT_POLICY_ policy{state, state ? 2 : 0, tint, 0};
     WINCOMPATTRDATA_ data{19 /* WCA_ACCENT_POLICY */, &policy, sizeof(policy)};
     fn(hwnd, &data);
+}
+
+// Streamer mode: keeps Reaper's own windows out of clips and screen shares.
+// The window is still drawn on screen; capture APIs skip it. docs\recipe\streamer-mode.md
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011  // Windows 10 2004 and newer
+#endif
+
+static void ApplyStreamerMode(HWND hwnd, bool on) {
+    if (hwnd) SetWindowDisplayAffinity(hwnd, on ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
 }
 
 static void ApplyFrameLook(HWND hwnd, const Pal& p) {
@@ -1552,14 +1608,19 @@ struct Session {
     float dragStartW = 0.0f;
     HWND colMenuHwnd{};
 
-    // Window hover/focus state for smooth 2px gradient border transition.
+    // Window hover/focus state for smooth gradient border transition.
     bool windowHovered = false;
     bool windowFocused = false;
+    bool everActivated = false;
     float borderBlend = 1.0f;
     ULONGLONG borderFadeStart = 0;
     float borderFadeFrom = 1.0f;
     float borderFadeTo = 1.0f;
     bool borderFadeActive = false;
+
+    // Remembered user size (logical 96-DPI pixels; 0 = fit content).
+    int userW = 0, userH = 0;
+    RECT closeRect{};  // window rect when the close animation started
 
     KillDecision chosen;
     std::vector<std::wstring> preSkips;
@@ -1575,7 +1636,7 @@ struct Session {
     int animPhase = 0;  // 1 opening, 2 closing
     ULONGLONG animStart = 0;
     DWORD animMs = 0;
-    int restX = 0, restY = 0;
+    int restX = 0, restY = 0, restW = 0, restH = 0;
     bool glassOn = false;
     AnimCfg anim;
 
@@ -1708,9 +1769,15 @@ static int InfoPageHeight(Session* s, int width) {
 static int PageWidth(const Session* s) { return s->S(s->compact ? 640 : 1200); }
 
 static SIZE DesiredClientSize(Session* s, bool growOnly) {
-    int w = PageWidth(s);
-    int h = (s->page == Page::List || s->page == Page::Sampling) ? ListPageHeight(s)
+    int w, h;
+    if (s->userW > 0 && s->userH > 0) {
+        w = s->S(s->userW);
+        h = s->S(s->userH);
+    } else {
+        w = PageWidth(s);
+        h = (s->page == Page::List || s->page == Page::Sampling) ? ListPageHeight(s)
                                                                 : InfoPageHeight(s, w);
+    }
     if (growOnly && s->hwnd) {
         RECT rc{};
         GetClientRect(s->hwnd, &rc);
@@ -1743,6 +1810,8 @@ static void PlaceWindow(Session* s, bool center, bool growOnly) {
     }
     s->restX = x;
     s->restY = y;
+    s->restW = w;
+    s->restH = h;
     SetWindowPos(s->hwnd, nullptr, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
@@ -2267,15 +2336,26 @@ static void ShowNoticePage(Session* s, const std::wstring& title, Tone tone,
 
 static void BeginClose(Session* s);
 
+static void ShowEndedState(Session* s, const KillOutcome& out) {
+    Settings now = Cfg();
+    if (now.showResult) {
+        ShowResultPage(s, out);
+    } else {
+        bool allOk = out.failures.empty();
+        ShowNoticePage(s, allOk ? L"App ended" : L"Could not end the app",
+                       allOk ? T_GREEN : T_YELLOW, {}, L"");
+    }
+}
+
 static void RunKill(Session* s) {
     StopRefresh(s);
     KillOutcome out = ExecuteKill(s->chosen, s->preSkips);
     Settings now = Cfg();
-    if (now.showResult && !CancellationRequested()) {
-        ShowResultPage(s, out);
-    } else {
+    if (now.closeAfterEnd || CancellationRequested()) {
         BeginClose(s);
+        return;
     }
+    ShowEndedState(s, out);
 }
 
 static void ChooseCandidate(Session* s, int index) {
@@ -3246,6 +3326,9 @@ static LRESULT CALLBACK ColMenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_ACTIVATE:
             if (m && LOWORD(wParam) == WA_INACTIVE) {
                 FadeOutColMenu(m);
+                if (m->owner && m->owner->hwnd) {
+                    PostMessageW(m->owner->hwnd, WM_REAPER_FOCUS_CHECK, 0, 0);
+                }
                 return 0;
             }
             break;
@@ -3293,6 +3376,7 @@ static void OpenColumnMenu(Session* s, POINT screenPt) {
         return;
     }
     s->colMenuHwnd = hwnd;
+    ApplyStreamerMode(hwnd, s->cfg.streamerMode);
     if (s->anim.on) {
         SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
         m->animStart = GetTickCount64();
@@ -3358,7 +3442,8 @@ static void SetLayered(HWND hwnd, bool on) {
 static void FinishOpen(Session* s) {
     KillTimer(s->hwnd, TIMER_ANIM);
     s->animPhase = 0;
-    SetWindowPos(s->hwnd, nullptr, s->restX, s->restY, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowPos(s->hwnd, nullptr, s->restX, s->restY, s->restW, s->restH,
+                 SWP_NOZORDER | SWP_NOACTIVATE);
     SetLayered(s->hwnd, false);
     // Glass goes on once the fade has settled; acrylic cannot fade on a normal window.
     if (WantGlass(s)) {
@@ -3371,6 +3456,7 @@ static void FinishOpen(Session* s) {
 static void BeginClose(Session* s) {
     if (s->closing || s->animPhase == 2) return;
     StopRefresh(s);
+    CloseColumnMenu(s);
     bool stopping;
     {
         std::lock_guard<std::mutex> lock(g_winMutex);
@@ -3392,9 +3478,10 @@ static void BeginClose(Session* s) {
         SetLayeredWindowAttributes(s->hwnd, 0, 255, LWA_ALPHA);
     }
     RedrawWindow(s->hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+    GetWindowRect(s->hwnd, &s->closeRect);
     s->animPhase = 2;
     s->animStart = GetTickCount64();
-    s->animMs = static_cast<DWORD>(120 * s->anim.scale);
+    s->animMs = static_cast<DWORD>(140 * s->anim.scale);
     if (!SetTimer(s->hwnd, TIMER_ANIM, 10, nullptr)) DestroyWindow(s->hwnd);
 }
 
@@ -3403,13 +3490,36 @@ static void AnimTick(Session* s) {
     double t = s->animMs ? std::min(1.0, static_cast<double>(elapsed) / s->animMs) : 1.0;
     if (s->animPhase == 1) {
         double e = 1.0 - std::pow(1.0 - t, 3.0);
-        SetLayeredWindowAttributes(s->hwnd, 0, static_cast<BYTE>(255 * e), LWA_ALPHA);
-        int rise = static_cast<int>(std::lround(s->S(8) * (1.0 - e)));
-        SetWindowPos(s->hwnd, nullptr, s->restX, s->restY + rise, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        SetLayeredWindowAttributes(s->hwnd, 0, static_cast<BYTE>(std::lround(255 * e)), LWA_ALPHA);
+        if (s->anim.style == AnimStyle::Scale) {
+            double sc = 0.90 + 0.10 * e;
+            int sw = std::max(80, static_cast<int>(std::lround(s->restW * sc)));
+            int sh = std::max(60, static_cast<int>(std::lround(s->restH * sc)));
+            int x = s->restX + (s->restW - sw) / 2;
+            int y = s->restY + (s->restH - sh) / 2;
+            SetWindowPos(s->hwnd, nullptr, x, y, sw, sh, SWP_NOZORDER | SWP_NOACTIVATE);
+        } else if (s->anim.style == AnimStyle::FadeRise) {
+            int rise = static_cast<int>(std::lround(s->S(8) * (1.0 - e)));
+            SetWindowPos(s->hwnd, nullptr, s->restX, s->restY + rise, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
         if (t >= 1.0) FinishOpen(s);
     } else if (s->animPhase == 2) {
         double e = t * t;
-        SetLayeredWindowAttributes(s->hwnd, 0, static_cast<BYTE>(255 * (1.0 - e)), LWA_ALPHA);
+        SetLayeredWindowAttributes(s->hwnd, 0, static_cast<BYTE>(std::lround(255 * (1.0 - e))), LWA_ALPHA);
+        if (s->anim.style == AnimStyle::Scale) {
+            int bw = s->closeRect.right - s->closeRect.left;
+            int bh = s->closeRect.bottom - s->closeRect.top;
+            double sc = 1.0 - 0.10 * e;
+            int sw = std::max(80, static_cast<int>(std::lround(bw * sc)));
+            int sh = std::max(60, static_cast<int>(std::lround(bh * sc)));
+            int x = s->closeRect.left + (bw - sw) / 2;
+            int y = s->closeRect.top + (bh - sh) / 2;
+            SetWindowPos(s->hwnd, nullptr, x, y, sw, sh, SWP_NOZORDER | SWP_NOACTIVATE);
+        } else if (s->anim.style == AnimStyle::FadeRise) {
+            int drop = static_cast<int>(std::lround(s->S(6) * e));
+            SetWindowPos(s->hwnd, nullptr, s->closeRect.left, s->closeRect.top + drop, 0, 0,
+                         SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
         if (t >= 1.0) {
             KillTimer(s->hwnd, TIMER_ANIM);
             DestroyWindow(s->hwnd);
@@ -3430,6 +3540,10 @@ static void Retheme(Session* s) {
     s->pollMs = std::clamp<DWORD>(s->pollMs, 1000, 60000);
     if (s->pollMs != next.pollMs) {
         s->pollMs = next.pollMs;
+    }
+    ApplyStreamerMode(s->hwnd, next.streamerMode);
+    if (s->colMenuHwnd && IsWindow(s->colMenuHwnd)) {
+        ApplyStreamerMode(s->colMenuHwnd, next.streamerMode);
     }
     ApplyFrameLook(s->hwnd, s->pal);
     if (s->animPhase == 0) {
@@ -3629,6 +3743,20 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
             BuildFonts(s);
             return 0;
 
+        case WM_NCCALCSIZE:
+            // The frame is ours: keep the whole window as client area even with WS_THICKFRAME.
+            if (wParam) return 0;
+            break;
+
+        case WM_SYSCOMMAND:
+            // WS_THICKFRAME brings the system menu; Reaper is a tool popup, so never maximize or minimize.
+            if ((wParam & 0xFFF0) == SC_MAXIMIZE || (wParam & 0xFFF0) == SC_MINIMIZE) return 0;
+            break;
+
+        case WM_NCLBUTTONDBLCLK:
+            if (wParam == HTCAPTION) return 0;
+            break;
+
         case WM_GETMINMAXINFO: {
             if (!s) break;
             auto mmi = reinterpret_cast<MINMAXINFO*>(lParam);
@@ -3643,7 +3771,7 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
             ScreenToClient(hwnd, &pt);
             RECT rc{};
             GetClientRect(hwnd, &rc);
-            int grip = s->S(6);
+            int grip = std::max(s->S(10), s->S(s->cfg.borderWidth) + s->S(4));
             bool left = pt.x >= 0 && pt.x < grip;
             bool right = pt.x >= rc.right - grip && pt.x <= rc.right;
             bool top = pt.y >= 0 && pt.y < grip;
@@ -3677,12 +3805,61 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
             return TRUE;
         }
 
-        case WM_ACTIVATE:
+        case WM_ACTIVATE: {
             if (s) {
-                s->windowFocused = (LOWORD(wParam) != WA_INACTIVE);
+                bool active = LOWORD(wParam) != WA_INACTIVE;
+                bool wasFocused = s->windowFocused;
+                s->windowFocused = active;
+                if (active) {
+                    s->everActivated = true;
+                } else if (wasFocused) {
+                    // Give nested menus and activation hand-offs a moment to settle.
+                    PostMessageW(hwnd, WM_REAPER_FOCUS_CHECK, 0, 0);
+                }
                 UpdateBorderTarget(s);
             }
             return 0;
+        }
+
+        case WM_REAPER_FOCUS_CHECK: {
+            if (!s || s->closing || s->animPhase == 2 || !s->everActivated) return 0;
+            if (s->cfg.stayOpenWhenUnfocused) return 0;
+            HWND fg = GetForegroundWindow();
+            if (fg == hwnd) return 0;
+            if (fg && GetWindow(fg, GW_OWNER) == hwnd) return 0;
+            if (s->colMenuHwnd && IsWindow(s->colMenuHwnd) && IsWindowVisible(s->colMenuHwnd) &&
+                (fg == s->colMenuHwnd || GetWindow(fg, GW_OWNER) == hwnd)) {
+                return 0;
+            }
+            BeginClose(s);
+            return 0;
+        }
+
+        case WM_EXITSIZEMOVE: {
+            if (s) {
+                RECT wr{}, cr{};
+                GetWindowRect(hwnd, &wr);
+                GetClientRect(hwnd, &cr);
+                s->restX = wr.left;
+                s->restY = wr.top;
+                s->restW = wr.right - wr.left;
+                s->restH = wr.bottom - wr.top;
+                if (cr.right > 0 && cr.bottom > 0) {
+                    float scale = s->dpi > 0 ? static_cast<float>(s->dpi) / 96.0f : 1.0f;
+                    int lw = static_cast<int>(std::lround(cr.right / scale));
+                    int lh = static_cast<int>(std::lround(cr.bottom / scale));
+                    if (lw >= 680 && lh >= 320 && lw <= 8000 && lh <= 8000) {
+                        s->userW = lw;
+                        s->userH = lh;
+                        if (!s->cfg.resetSizeOnOpen) {
+                            Wh_SetIntValue(L"windowW", lw);
+                            Wh_SetIntValue(L"windowH", lh);
+                        }
+                    }
+                }
+            }
+            return 0;
+        }
 
         case WM_ERASEBKGND:
             return 1;
@@ -3942,8 +4119,9 @@ static HWND CreateSessionWindow(Session* s) {
     MONITORINFO mi{sizeof(mi)};
     POINT origin{0, 0};
     if (GetMonitorInfoW(s->monitor, &mi)) origin = {mi.rcWork.left, mi.rcWork.top};
-    HWND hwnd = CreateWindowExW(ex, kWindowClass, L"Reaper", WS_POPUP | WS_SYSMENU, origin.x, origin.y, 100, 100,
-                                nullptr, nullptr, GetModuleHandleW(nullptr), s);
+    HWND hwnd = CreateWindowExW(ex, kWindowClass, L"Reaper", WS_POPUP | WS_THICKFRAME | WS_SYSMENU,
+                                origin.x, origin.y, 100, 100, nullptr, nullptr,
+                                GetModuleHandleW(nullptr), s);
     if (!hwnd) {
         Wh_Log(L"CreateWindowExW failed for Reaper window (error=%lu).", GetLastError());
         // Only a refused WM_NCCREATE or a pre-create failure gets here, and neither ran
@@ -3951,13 +4129,22 @@ static HWND CreateSessionWindow(Session* s) {
         delete s;
         return nullptr;
     }
+    ApplyStreamerMode(hwnd, s->cfg.streamerMode);
     PlaceWindow(s, true, false);
     if (s->anim.on) {
         SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
-        SetWindowPos(hwnd, nullptr, s->restX, s->restY + s->S(8), 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        if (s->anim.style == AnimStyle::Scale) {
+            int sw = std::max(80, static_cast<int>(std::lround(s->restW * 0.90)));
+            int sh = std::max(60, static_cast<int>(std::lround(s->restH * 0.90)));
+            SetWindowPos(hwnd, nullptr, s->restX + (s->restW - sw) / 2, s->restY + (s->restH - sh) / 2,
+                         sw, sh, SWP_NOZORDER | SWP_NOACTIVATE);
+        } else if (s->anim.style == AnimStyle::FadeRise) {
+            SetWindowPos(hwnd, nullptr, s->restX, s->restY + s->S(8), 0, 0,
+                         SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
         s->animPhase = 1;
         s->animStart = GetTickCount64();
-        s->animMs = static_cast<DWORD>(160 * s->anim.scale);
+        s->animMs = static_cast<DWORD>(200 * s->anim.scale);
         ShowWindow(hwnd, s->noActivate ? SW_SHOWNOACTIVATE : SW_SHOW);
         if (!SetTimer(hwnd, TIMER_ANIM, 10, nullptr)) FinishOpen(s);
     } else {
@@ -3980,6 +4167,17 @@ static Session* NewSession(const Settings& cfg) {
     s->live = cfg.liveDefault;
     s->pollMs = cfg.pollMs;
     LoadColumnState(s);
+    if (cfg.resetSizeOnOpen) {
+        Wh_SetIntValue(L"windowW", 0);
+        Wh_SetIntValue(L"windowH", 0);
+    } else {
+        int w = Wh_GetIntValue(L"windowW", 0);
+        int h = Wh_GetIntValue(L"windowH", 0);
+        if (w >= 680 && h >= 320 && w <= 8000 && h <= 8000) {
+            s->userW = w;
+            s->userH = h;
+        }
+    }
     if (cfg.rememberSort) {
         int col = Wh_GetIntValue(L"sortColumn", 3);
         s->sortCol = col >= 1 && col < kColumns ? col : 3;
@@ -4042,11 +4240,12 @@ static DWORD WINAPI KillWorkflowThread(LPVOID) {
                 ShowConfirmPage(s);
             } else {
                 KillOutcome out = ExecuteKill(s->chosen, s->preSkips);
-                if (!cfg.showResult || CancellationRequested()) {
+                Settings now = Cfg();
+                if (now.closeAfterEnd || CancellationRequested()) {
                     delete s;
                     return 0;
                 }
-                ShowResultPage(s, out);
+                ShowEndedState(s, out);
             }
         } else {
             // The app in front is protected (taskbar, desktop, a Windows part): offer the

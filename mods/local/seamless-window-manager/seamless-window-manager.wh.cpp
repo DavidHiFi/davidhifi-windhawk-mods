@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.3.20
+// @version         3.3.22
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -297,6 +297,41 @@ static BOOL WINAPI SeamlessShim_GetWindowSubclass(HWND h, SUBCLASSPROC p, UINT_P
 #include <shellscalingapi.h>
 #include <regex>
 #include <shobjidl.h>
+
+// ----- Streamer mode -----
+// Keeps the mod's own windows out of clips, recordings and screen shares.
+// The windows stay drawn on screen; capture APIs skip them. The setting is read
+// where it is used so every module and process sees the same value.
+// docs\recipe\streamer-mode.md
+namespace streamer {
+
+std::mutex g_mutex;
+std::vector<HWND> g_windows;
+
+bool On() { return Wh_GetIntSetting(L"streamerMode") != 0; }
+
+// After creating one of the mod's own top-level windows.
+void Apply(HWND hwnd) {
+    if (!hwnd) return;
+    bool on = On();
+    SetWindowDisplayAffinity(hwnd, on ? 0x11 /* WDA_EXCLUDEFROMCAPTURE */ : WDA_NONE);
+    std::lock_guard<std::mutex> lock(g_mutex);
+    if (std::find(g_windows.begin(), g_windows.end(), hwnd) == g_windows.end()) {
+        g_windows.push_back(hwnd);
+    }
+}
+
+// Again for every window still alive, after the setting changed.
+void Reapply() {
+    bool on = On();
+    std::lock_guard<std::mutex> lock(g_mutex);
+    std::erase_if(g_windows, [](HWND h) { return !IsWindow(h); });
+    for (HWND h : g_windows) {
+        SetWindowDisplayAffinity(h, on ? 0x11 /* WDA_EXCLUDEFROMCAPTURE */ : WDA_NONE);
+    }
+}
+
+}  // namespace streamer
 
 // ----- Title bar menu icons (3.2.0) -----
 // The helper adds entries to a window's title bar menu from its own process, but
@@ -2504,6 +2539,7 @@ DWORD WINAPI FocusPulseThread(LPVOID param) {
         L"STATIC", nullptr, WS_POPUP, ext.left, ext.top, W, H, nullptr, nullptr, nullptr,
         nullptr);
     if (!ghost) return finish(nullptr, nullptr);
+    streamer::Apply(ghost);
     HTHUMBNAIL thumb = nullptr;
     if (FAILED(DwmRegisterThumbnail(ghost, hWnd, &thumb))) return finish(ghost, nullptr);
     // Only the visible frame, not the invisible resize border around it.
@@ -2713,6 +2749,7 @@ DWORD WINAPI PictureGlideThread(LPVOID param) {
         L"STATIC", nullptr, WS_POPUP, box.left, box.top, box.right - box.left,
         box.bottom - box.top, nullptr, nullptr, nullptr, nullptr);
     if (!ghost) return finish();
+    streamer::Apply(ghost);
     if (FAILED(DwmRegisterThumbnail(ghost, hWnd, &thumb))) {
         thumb = nullptr;
         return finish();
@@ -3925,6 +3962,7 @@ HWND CreateDragOverlay(POINT pt, PCWSTR cursor) {
         Wh_Log(L"CreateWindowEx error: %u", GetLastError());
         return nullptr;
     }
+    streamer::Apply(hWnd);
 
     // The class is registered once and kept, with the cursor of that time.
     SetClassLongPtr(hWnd, GCLP_HCURSOR, (LONG_PTR)wc.hCursor);
@@ -7613,6 +7651,11 @@ static void MoveWindowToMonitor(HWND hwnd, const MonitorInfo& src, const Monitor
         newH = (int)(wh * (float)dstH / srcH);
     }
 
+    // Keeping the size only works while it fits: on a smaller screen the
+    // window is cut down to it instead of hanging off the edge.
+    newW = std::max(1, std::min(newW, dstW));
+    newH = std::max(1, std::min(newH, dstH));
+
     int newX, newY;
     if (g_settings.centerOnMove) {
         newX = dst.rcWork.left + (dstW - newW) / 2;
@@ -8647,6 +8690,9 @@ void ToolModUninit() {
 - settingsTrayIcon: true
   $name: Tray icon
   $description: A window manager icon in the system tray. Click it to open these settings, right-click it for a menu.
+- streamerMode: false
+  $name: Streamer mode
+  $description: Hides this mod from clips, recordings and screen shares. You still see and use it.
 - alwaysOnTop:
   - enabled: true
     $name: Use Always on top
@@ -10486,6 +10532,7 @@ static DWORD WINAPI GhostThread(LPVOID param)
     HWND ghost = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
                                  cls, L"", WS_POPUP, job->x, job->y, job->w, job->h, nullptr, nullptr, mod, nullptr);
     if (ghost) {
+        streamer::Apply(ghost);
         HDC screen = GetDC(nullptr);
         HDC src = CreateCompatibleDC(screen);
         HGDIOBJ oldSrc = SelectObject(src, job->dib);
@@ -11518,6 +11565,7 @@ bool EnsureWindow() {
                                kOsdClassName, L"", WS_POPUP, 0, 0, 0, 0, nullptr,
                                nullptr, wc.hInstance, nullptr);
     if (g_window) {
+        streamer::Apply(g_window);
         SetAlpha(0);
     }
     return g_window != nullptr;
@@ -11734,6 +11782,7 @@ bool EnsureWindow() {
         WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_LAYERED,
         kFocusRingClassName, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, wc.hInstance,
         nullptr);
+    if (g_window) streamer::Apply(g_window);
     return g_window != nullptr;
 }
 
@@ -14029,6 +14078,12 @@ void SendMonitorCommand(int index) {
     HMONITOR here = MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST);
     if (here == dst.hMon) return;
     auto it = g_leaves.find(hWnd);
+    // A maximized window is restored first, so it joins the layout of the
+    // screen it is sent to instead of covering that whole screen.
+    if (it != g_leaves.end() && IsZoomed(hWnd) && g_active && !TilingOffOn(dst.hMon)) {
+        Unzoom(hWnd);
+        it = g_leaves.find(hWnd);  // the restore may have re-tiled or dropped it
+    }
     if (it != g_leaves.end() && !IsZoomed(hWnd)) {
         Workspace* ws = it->second.ws;
         Workspace* dest = GetWorkspace(dst.hMon, ws->desktop);
@@ -14038,11 +14093,17 @@ void SendMonitorCommand(int index) {
         JumpCursor(hWnd);
         return;
     }
-    // Floating or maximized: the move keeps its state; the enforcer re-homes
-    // a maximized tile.
+    // Floating: the move keeps its size and place, unless it would tile on
+    // that screen anyway (waiting, never placed): then it joins its layout.
     for (const auto& src : monitors) {
         if (src.hMon == here) {
             moveToMonitor::MoveWindowToMonitor(hWnd, src, dst);
+            if (!IsZoomed(hWnd) && g_active && !TilingOffOn(dst.hMon) &&
+                !g_floated.count(hWnd) && !g_borderless.count(hWnd) &&
+                !g_waiting.count(hWnd) && CanTile(hWnd, false)) {
+                Layout(AddWindow(hWnd));
+                PublishTiled();
+            }
             JumpCursor(hWnd);
             return;
         }
@@ -16080,7 +16141,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"gameGuard.skip", L"Also skip these apps", L"Extra apps to leave alone, written the same way.", L"", {}, 0, 100, 7, L"Game guard"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 7, L"Settings window"},
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 7, L"Settings window"},
-{K::Check, L"settingsTrayIcon", L"Tray icon", L"A window manager icon in the system tray. Click it to open these settings, right-click it for a menu.", L"1", {}, 0, 100, 7, L"Settings window"}
+{K::Check, L"settingsTrayIcon", L"Tray icon", L"A window manager icon in the system tray. Click it to open these settings, right-click it for a menu.", L"1", {}, 0, 100, 7, L"Settings window"},
+{K::Check, L"streamerMode", L"Streamer mode", L"Hides this mod from clips, recordings and screen shares. You still see and use it.", L"0", {}, 0, 100, 7, L"Settings window"}
     };
     Dyn_AddFields(out);
     return out;
@@ -16790,6 +16852,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
+    streamer::Apply(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
@@ -21567,6 +21630,7 @@ static bool Set_Create(bool render) {
         return false;
     }
     w->hwnd = hwnd;
+    streamer::Apply(hwnd);
     SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
@@ -23233,6 +23297,7 @@ static DWORD WINAPI CardThread(LPVOID) {
             kNotifyClassName, L"", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, nullptr, nullptr);
     }
     if (g_cardWnd) {
+        streamer::Apply(g_cardWnd);
         CardApplyGlass(g_cardWnd);
     } else {
         Wh_Log(L"[aot-plus] the status card could not be created");
@@ -23687,6 +23752,7 @@ static bool AssignBorder(HWND target) {
         return false;
     }
 
+    streamer::Apply(border);
     stored.border = border;
     SetWindowLongPtrW(border, GWLP_USERDATA, (LONG_PTR)&stored);
 
@@ -33026,6 +33092,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
+    streamer::Apply(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
@@ -37660,6 +37727,7 @@ static bool Set_Create(bool render) {
         return false;
     }
     w->hwnd = hwnd;
+    streamer::Apply(hwnd);
     SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
@@ -41772,7 +41840,8 @@ void CubeRenderer::ComputeGeometry(int total) {
 // taskbar is not hidden from capture either, so a recording shows exactly what is on screen.
 void CubeRenderer::ApplyCaptureAffinity(bool recordingMode) {
     if (!m_hwnd) return;
-    if (recordingMode) {
+    // Streamer mode wins over recording mode: the cube stays out of the capture.
+    if (recordingMode && !streamer::On()) {
         SetWindowDisplayAffinity(m_hwnd, 0 /*WDA_NONE*/);
         m_canExclude = false;
         return;
@@ -48695,6 +48764,7 @@ DWORD WINAPI SwitchingAnimThread(LPVOID lpParam) {
         ghostX, ghostY, ghostW, ghostH,
         NULL, NULL, NULL, NULL);
     if (!hGhost) return 0;
+    streamer::Apply(hGhost);
     HTHUMBNAIL hThumb = NULL;
     HRESULT hr = DwmRegisterThumbnail(hGhost, hWnd, &hThumb);
     if (FAILED(hr)) {
@@ -52669,6 +52739,7 @@ public:
             boundLeft, boundTop, boundW, boundH,
             NULL, NULL, NULL, NULL);
         if (!hGhost) return false;
+        streamer::Apply(hGhost);
         g_animationGhostCount.fetch_add(1, std::memory_order_acq_rel);
         ghostCounted = true;
         SetPropW(hGhost, kPropAnimationGhost,
@@ -58775,6 +58846,7 @@ BOOL WhTool_ModInit() {
 }
 
 void WhTool_ModSettingsChanged() {
+    streamer::Reapply();
     swm::LoadSettings();
     swm::OnSettingsChanged();
     PostThreadMessage(altSnapDrag::g_lowLevelMouseHookOwnThreadId, WM_APP + 91, 0, 0);
@@ -59536,6 +59608,7 @@ void SwmPerProcess_ModUninit() {
 
 void SwmPerProcess_ModSettingsChanged(BOOL* reload) {
     *reload = TRUE;
+    streamer::Reapply();
     if (g_packDragInited) altSnapDrag::ModSettingsChanged();
     suite::LauncherSettingsChanged();
 }

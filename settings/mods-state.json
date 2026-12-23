@@ -312,7 +312,7 @@
     "include": "*|windhawk.exe",
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "",
-    "version": "3.3.20"
+    "version": "3.3.22"
   },
   "local@simple-window-switcher-plus": {
     "disabled": false,
@@ -732,7 +732,7 @@
     "include": "windhawk-mod.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "0.6.47"
+    "version": "0.6.49"
   },
   "local@network-speedtest-plus": {
     "disabled": false,
@@ -819,7 +819,7 @@
     "version": "0.1.22"
   },
   "local@seamless-controls": {
-    "disabled": false,
+    "disabled": true,
     "include": "*|windhawk.exe|winlogon.exe|logonui.exe",
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "x86-64",
@@ -861,7 +861,7 @@
     "version": "1.1.6"
   },
   "local@seamless-chromium-browsers": {
-    "disabled": false,
+    "disabled": true,
     "include": "chrome.exe|brave.exe|msedge.exe|vivaldi.exe|thorium.exe",
     "exclude": "",
     "architecture": "x86-64",
@@ -998,7 +998,7 @@
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.0.1"
+    "version": "1.1.6"
   },
   "local@seamless-menu-uninstaller": {
     "disabled": false,

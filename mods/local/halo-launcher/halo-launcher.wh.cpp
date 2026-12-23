@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              halo-launcher
 // @name            Halo Launcher
-// @description     Press a key, type a few letters, press Enter: apps, files, sums, web searches and every module
-// @version         0.6.47
+// @description     Type a few letters to open apps, find files, search the web or do a calculation.
+// @version         0.6.49
 // @author          DavidHiFi, David Ravelo
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -228,21 +228,21 @@ Every key in that list can be changed on the Keys page of the settings.
 - typingCaret: false
   $name: Gradient typing cursor
   $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
-- typingCaretGradient: true
+- typingCaretGradient: false
   $name: Typing cursor gradient
   $description: On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).
 - typingCaretTop: "#89B4FA"
-  $name: Typing cursor top color
-  $description: In hexadecimal, like #89B4FA.
+  $name: "Typing cursor top colour"
+  $description: "Use a colour code such as #89B4FA for blue."
 - typingCaretBottom: "#CBA6F7"
-  $name: Typing cursor bottom color
-  $description: In hexadecimal, like #CBA6F7.
+  $name: "Typing cursor bottom colour"
+  $description: "Use a colour code such as #CBA6F7 for mauve."
 - typingCaretWidth: 2
   $name: Typing cursor width
-  $description: "1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling."
+  $description: "1 to 4 pixels at 100% display scale (Suggested: 2). Sets the width of the typing cursor."
 - typingCaretGap: 3
   $name: Typing cursor gap
-  $description: "2 to 4 (Suggested: 3). The space between the typing cursor and the text, in DIP at 100% scaling. Centered boxes ignore it."
+  $description: "2 to 4 pixels at 100% display scale (Suggested: 3). Sets the gap between the cursor and the text. Centred boxes ignore this."
 - typingCaretBlink: true
   $name: Typing cursor blink
   $description: On, the typing cursor fades in and out calmly. Off, it stays solid. It stays solid when Windows animation effects are off.
@@ -319,47 +319,47 @@ Every key in that list can be changed on the Keys page of the settings.
   $name: "Folder the agents start in"
   $description: "Leave it empty for your user folder."
 - aiClaudeCommand: "claude"
-  $name: "Claude Code command"
-  $description: "What Windows Terminal runs for Claude Code."
+  $name: "Start Claude Code"
+  $description: "What Windows Terminal runs when you choose Claude Code."
 - aiClaudeHidden: false
   $name: "Hide Claude Code"
-  $description: ""
+  $description: "Leave Claude Code out of the list of coding agents."
 - aiCodexCommand: "codex"
-  $name: "Codex command"
-  $description: "What Windows Terminal runs for Codex."
+  $name: "Start Codex"
+  $description: "What Windows Terminal runs when you choose Codex."
 - aiCodexHidden: false
   $name: "Hide Codex"
-  $description: ""
+  $description: "Leave Codex out of the list of coding agents."
 - aiOpencodeCommand: "opencode"
-  $name: "OpenCode command"
-  $description: "What Windows Terminal runs for OpenCode."
+  $name: "Start OpenCode"
+  $description: "What Windows Terminal runs when you choose OpenCode."
 - aiOpencodeHidden: false
   $name: "Hide OpenCode"
-  $description: ""
+  $description: "Leave OpenCode out of the list of coding agents."
 - aiAntigravityCommand: "antigravity"
-  $name: "Antigravity command"
-  $description: "What Windows Terminal runs for Antigravity."
+  $name: "Start Antigravity"
+  $description: "What Windows Terminal runs when you choose Antigravity."
 - aiAntigravityHidden: false
   $name: "Hide Antigravity"
-  $description: ""
+  $description: "Leave Antigravity out of the list of coding agents."
 - aiGrokCommand: "grok"
-  $name: "Grok command"
-  $description: "What Windows Terminal runs for Grok."
+  $name: "Start Grok"
+  $description: "What Windows Terminal runs when you choose Grok."
 - aiGrokHidden: false
   $name: "Hide Grok"
-  $description: ""
+  $description: "Leave Grok out of the list of coding agents."
 - aiGeminiCommand: "gemini"
-  $name: "Gemini CLI command"
-  $description: "What Windows Terminal runs for Gemini CLI."
+  $name: "Start Gemini"
+  $description: "What Windows Terminal runs when you choose Gemini."
 - aiGeminiHidden: false
-  $name: "Hide Gemini CLI"
-  $description: ""
+  $name: "Hide Gemini"
+  $description: "Leave Gemini out of the list of coding agents."
 - projectsEnabled: true
   $name: "Recent projects"
   $description: "The p word lists the projects in your project folders, newest first. Enter opens one in a Windows Terminal tab. Ctrl + Enter opens it in your editor."
 - projectsKeyword: "p"
-  $name: "Word for recent projects"
-  $description: ""
+  $name: "Recent projects shortcut"
+  $description: "Type this word, such as p, to list your recent projects."
 - projectsFolders: ""
   $name: "Project folders"
   $description: "Separate folders with semicolons. Leave it empty to look in H:\\ and your source\\repos folder."
@@ -368,16 +368,16 @@ Every key in that list can be changed on the Keys page of the settings.
   $description: 'The program Ctrl + Enter opens a project with (Suggested: code).'
 - clipboardEnabled: true
   $name: "Clipboard history"
-  $description: "The c word searches what Seamless Clipboard Manager saved. Enter puts the clip back on the clipboard."
+  $description: "Search clips saved by Clipboard Manager. Press Enter to copy a clip again."
 - clipboardKeyword: "c"
-  $name: "Word for clipboard history"
-  $description: ""
+  $name: "Clipboard shortcut"
+  $description: "Type this word followed by part of a saved clip, such as c invoice."
 - chatEnabled: true
   $name: "AI chat"
   $description: "Type the chat word and a question, then press Enter. Halo asks your chat server and shows the reply in the list. Ctrl + Enter clears the conversation."
 - chatKeyword: "chat"
-  $name: "Word for AI chat"
-  $description: ""
+  $name: "Chat shortcut"
+  $description: "Type this word before a question, such as chat How many hours are in a week?"
 - chatBaseUrl: "http://127.0.0.1:11434/v1"
   $name: "Chat server address"
   $description: "An OpenAI-compatible address. Local servers like Ollama or LM Studio work."
@@ -385,8 +385,8 @@ Every key in that list can be changed on the Keys page of the settings.
   $name: "Chat model"
   $description: "Leave empty to use llama3.1."
 - chatApiKey: ""
-  $name: "Chat server key"
-  $description: "Used as a Bearer token when set. Leave empty for local servers with no key."
+  $name: "Chat access key"
+  $description: "Enter the key your chat server needs. Leave blank if it accepts requests without a key."
 - chatSystem: "You are a helpful assistant. Answer briefly."
   $name: "Chat instructions"
   $description: "Sent first, before your questions."
@@ -394,14 +394,14 @@ Every key in that list can be changed on the Keys page of the settings.
   $name: "Media controls"
   $description: "The media word shows play or pause, next track and previous track, for whatever Windows is playing."
 - mediaKeyword: "media"
-  $name: "Word for media controls"
-  $description: ""
+  $name: "Media shortcut"
+  $description: "Type this word, such as media, to play, pause or skip tracks."
 - notesEnabled: true
   $name: "Quick notes"
   $description: "Type the word, a space and some text, then press Enter to add a dated note. The word alone lists your latest notes."
 - notesKeyword: "n"
-  $name: "Word for quick notes"
-  $description: ""
+  $name: "Notes shortcut"
+  $description: "Type this word alone to see recent notes. Add text after it to save a note, such as n Buy milk."
 - notesFile: ""
   $name: "Notes file"
   $description: "Leave it empty for Halo Notes.md in Documents. Halo makes it with your first note."
@@ -463,6 +463,7 @@ void CloseSettingsWindow();
 int ShowTrayMenu(HWND owner, const POINT* at);
 int ShowMenu(HWND owner, const std::vector<HaloMenuItem>& items, const POINT* at);
 extern std::atomic<HWND> g_settingsWnd;
+extern std::atomic<bool> g_settingsSaving;
 }  // namespace haloset
 
 struct HaloBridgePlugin {
@@ -1117,7 +1118,18 @@ void StartCaretTimer() {
 
 constexpr int kExitRestart = 75;      // the launcher starts the process again at once
 constexpr int kExitEngineDied = 76;   // the launcher starts it again, with a pause, a few times at most
+constexpr int kExitCrash = 77;        // unhandled exception caught: auto-restart with backoff
+constexpr int kExitHang = 78;         // UI thread freeze detected by watchdog: auto-restart with backoff
 constexpr int kEngineRunning = INT_MIN;
+constexpr int kMaxRecoveryTries = 4;
+constexpr ULONGLONG kHealthyUptimeMs = 60000;
+
+ULONGLONG g_processStartTick = 0;
+std::atomic<bool> g_relaunched{false};
+LPTOP_LEVEL_EXCEPTION_FILTER g_prevCrashFilter = nullptr;
+HANDLE g_watchdogThread = nullptr;
+HANDLE g_watchdogStop = nullptr;
+UINT g_recoveryTestMsg = 0;
 
 struct EngineAbi {
     void(__cdecl* toMod)(const char*, int);
@@ -2671,7 +2683,9 @@ void Render() {
                 float bw = hm.width + 12, bh = hm.height + 8;
                 D2D1_RECT_F badge = D2D1::RectF(right - 10 - 12 - bw, y + (L.rowH - bh) / 2, right - 10 - 12,
                                                 y + (L.rowH + bh) / 2);
-                FillRound(badge, 4, D2D1::ColorF(0x8A / 255.0f, 0x8A / 255.0f, 0x8A / 255.0f, 0x13 / 255.0f));
+                // Edge only: a grey fill here showed as a lighter patch on the glass.
+                g.brush->SetColor(Rgb(cBorder));
+                g.rt->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(badge.left + 1, badge.top + 1, badge.right - 1, badge.bottom - 1), 4, 4), g.brush.Get(), 2);
                 DrawStr(label, g.fHint.Get(), badge, Rgb(selected ? cAccent : cHint));
                 textRight = badge.left - 12;
             }
@@ -2760,12 +2774,15 @@ void ForceForeground(HWND w) {
     SendInput(2, in, sizeof(INPUT));
     SetForegroundWindow(w);
     if (GetForegroundWindow() == w) return;
-    DWORD other = GetWindowThreadProcessId(GetForegroundWindow(), nullptr), me = GetCurrentThreadId();
-    if (other && other != me) {
-        AttachThreadInput(me, other, TRUE);
-        BringWindowToTop(w);
-        SetForegroundWindow(w);
-        AttachThreadInput(me, other, FALSE);
+    DWORD otherPid = 0;
+    DWORD other = GetWindowThreadProcessId(GetForegroundWindow(), &otherPid), me = GetCurrentThreadId();
+    // Never attach input queues across processes: a hung or modal foreign thread deadlocks our UI thread.
+    if (other && other != me && otherPid == GetCurrentProcessId()) {
+        if (AttachThreadInput(me, other, TRUE)) {
+            BringWindowToTop(w);
+            SetForegroundWindow(w);
+            AttachThreadInput(me, other, FALSE);
+        }
     }
 }
 
@@ -8468,6 +8485,7 @@ int ActiveRowAt(float dipX, float dipY) {
 // launcher must not close for it; afterwards a click elsewhere closes Halo, anything else
 // hands the keyboard back.
 int RunLauncherMenu(const std::vector<HaloMenuItem>& items, POINT at) {
+    if (g.menuOpen) return 0;
     g.menuOpen = true;
     KillTimer(g.wnd, kTimerHide);
     int id = haloset::ShowMenu(g.wnd, items, &at);
@@ -8497,6 +8515,7 @@ int RunLauncherMenu(const std::vector<HaloMenuItem>& items, POINT at) {
 
 // Right-click on the launcher's empty space.
 void ShowLauncherMenu(POINT at) {
+    if (g.menuOpen) return;
     enum { kSettings = 1, kPlugins, kRestart, kHide };
     std::vector<HaloMenuItem> items(5);
     items[0] = {kSettings, L"\uEB51", L"Settings", SetStr(L"SettingWindowHotkey", L"Ctrl+I")};
@@ -8610,9 +8629,10 @@ bool RareMenuEntry(const std::wstring& key) {
 }
 
 void ShellMenuToItems(IContextMenu* cm, IContextMenu3* cm3, IContextMenu2* cm2, HMENU menu,
-                      std::vector<HaloMenuItem>& out, int depth) {
+                      std::vector<HaloMenuItem>& out, int depth, DWORD deadline) {
     int count = GetMenuItemCount(menu);
     for (int i = 0; i < count; i++) {
+        if (depth > 0 && (int)(GetTickCount() - deadline) >= 0) break;
         wchar_t text[260] = {};
         MENUITEMINFOW mi{sizeof(mi)};
         mi.fMask = MIIM_FTYPE | MIIM_ID | MIIM_SUBMENU | MIIM_STATE | MIIM_STRING;
@@ -8632,7 +8652,8 @@ void ShellMenuToItems(IContextMenu* cm, IContextMenu3* cm3, IContextMenu2* cm2, 
             continue;
         }
         std::wstring verb;
-        if (!mi.hSubMenu && mi.wID >= kShellFirst && mi.wID <= kShellLast) {
+        if (!mi.hSubMenu && mi.wID >= kShellFirst && mi.wID <= kShellLast &&
+            (int)(GetTickCount() - deadline) < 0) {
             wchar_t v[128] = {};
             if (SUCCEEDED(cm->GetCommandString(mi.wID - kShellFirst, GCS_VERBW, nullptr, (LPSTR)v, ARRAYSIZE(v)))) verb = v;
             // Windows takes these from File Explorer only; Halo offers them through Seamless Taskbar.
@@ -8642,11 +8663,11 @@ void ShellMenuToItems(IContextMenu* cm, IContextMenu3* cm3, IContextMenu2* cm2, 
         item.disabled = (mi.fState & MFS_DISABLED) != 0;
         item.checked = (mi.fState & MFS_CHECKED) != 0;
         if (mi.hSubMenu) {
-            if (depth >= 2) continue;
+            if (depth >= 2 || (int)(GetTickCount() - deadline) >= 0) continue;
             // "Send to" and "Open with" fill themselves when they are about to open.
             if (cm3) cm3->HandleMenuMsg2(WM_INITMENUPOPUP, (WPARAM)mi.hSubMenu, i, nullptr);
             else if (cm2) cm2->HandleMenuMsg(WM_INITMENUPOPUP, (WPARAM)mi.hSubMenu, i);
-            ShellMenuToItems(cm, cm3, cm2, mi.hSubMenu, item.sub, depth + 1);
+            ShellMenuToItems(cm, cm3, cm2, mi.hSubMenu, item.sub, depth + 1, deadline);
             while (!item.sub.empty() && item.sub.back().separator) item.sub.pop_back();
             if (item.sub.empty()) continue;
         } else {
@@ -8662,7 +8683,8 @@ LRESULT AskTaskbarPin(DWORD code, const std::wstring& name) {
     if (!bridge || name.empty()) return 0;
     COPYDATASTRUCT cd{code, (DWORD)(name.size() * sizeof(wchar_t)), (void*)name.data()};
     DWORD_PTR result = 0;
-    if (!SendMessageTimeoutW(bridge, WM_COPYDATA, (WPARAM)g.wnd, (LPARAM)&cd, SMTO_ABORTIFHUNG | SMTO_BLOCK, 1500, &result))
+    // Never use SMTO_BLOCK: blocking incoming sent messages while waiting on Explorer can deadlock.
+    if (!SendMessageTimeoutW(bridge, WM_COPYDATA, (WPARAM)g.wnd, (LPARAM)&cd, SMTO_ABORTIFHUNG | SMTO_NORMAL, 300, &result))
         return 0;
     return (LRESULT)result;
 }
@@ -8688,8 +8710,10 @@ void RequestAppMenuForSelection() {
 }
 
 void ShowAppMenu() {
+    if (g.menuOpen || !g.visible) return;
     AppMenuData d = g.appMenu;
     DWORD t0 = GetTickCount();
+    DWORD deadline = t0 + 450;  // Keep slow shell extensions from stalling the UI thread.
     std::wstring name = !d.aumid.empty() ? L"shell:AppsFolder\\" + d.aumid : d.path;
 
     ComPtr<IContextMenu> cm;
@@ -8710,7 +8734,7 @@ void ShowAppMenu() {
                 g_menuHidden.clear();
                 UINT flags = CMF_NORMAL | (g_menuShift ? CMF_EXTENDEDVERBS : 0);
                 if (menu && SUCCEEDED(cm->QueryContextMenu(menu, 0, kShellFirst, kShellLast, flags)))
-                    ShellMenuToItems(cm.Get(), cm3.Get(), cm2.Get(), menu, items, 0);
+                    ShellMenuToItems(cm.Get(), cm3.Get(), cm2.Get(), menu, items, 0, deadline);
             }
             CoTaskMemFree(pidl);
         }
@@ -8846,6 +8870,12 @@ LRESULT CALLBACK LauncherProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
         case WM_CAPTURECHANGED:
             if (g_sizing && (HWND)lp != hwnd) EndSizing();
+            if (g.selecting && (HWND)lp != hwnd) g.selecting = false;
+            break;
+        case WM_CANCELMODE:
+            if (g_sizing) EndSizing();
+            g.selecting = false;
+            if (GetCapture() == hwnd) ReleaseCapture();
             break;
         case WM_APP_APPMENU:
             ShowAppMenu();
@@ -9228,8 +9258,11 @@ void UpdateTray(bool add) {
 }
 
 void ShowTrayMenu(POINT pt) {
+    if (g.menuOpen) return;
+    g.menuOpen = true;
     enum { kOpen = 1, kSettings, kRestart, kClipList, kClipSettings };
     int cmd = haloset::ShowTrayMenu(g.msgWnd, &pt);
+    g.menuOpen = false;
     if (cmd == kOpen) {
         if (!g.visible) RequestToggle();
     } else if (cmd == kSettings) {
@@ -9266,6 +9299,23 @@ LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == WM_TIMER && wp == kTimerLaunchpadKeys) {
         KillTimer(hwnd, kTimerLaunchpadKeys);
         RegisterKeys();
+        return 0;
+    }
+    if (g_recoveryTestMsg && msg == g_recoveryTestMsg) {
+        // Opt-in Test PC recovery hook: strictly gated by HKCU\Software\DavidHiFi\HaloLauncher\AllowTestCrash == 1.
+        DWORD allow = 0, cb = sizeof(allow);
+        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\DavidHiFi\\HaloLauncher", L"AllowTestCrash",
+                         RRF_RT_REG_DWORD, nullptr, &allow, &cb) == ERROR_SUCCESS && allow == 1) {
+            if (wp == 1) {
+                Wh_Log(L"Recovery test: triggering access violation");
+                volatile int* p = nullptr;
+                *p = 0x48414C4F;
+            } else if (wp == 2) {
+                Wh_Log(L"Recovery test: simulating 20s UI hang");
+                Sleep(20000);
+            }
+            return 1;
+        }
         return 0;
     }
     if (g_toggleMsg && msg == g_toggleMsg) {
@@ -9371,28 +9421,113 @@ int RelaunchTries() {
     return t ? _wtoi(t + 13) : 0;
 }
 
+// Stack-only relaunch so it stays safe inside HaloCrashFilter even if the heap is damaged.
 void RelaunchSelf(int code) {
-    int tries = code == kExitRestart ? 0 : RelaunchTries() + 1;
-    if (tries > 3) {
-        Wh_Log(L"Engine failed %d times in a row, not starting again", tries - 1);
-        return;
+    if (g_unloading.load()) return;
+    if (g_relaunched.exchange(true)) return;
+    int tries = 0;
+    int delayMs = 0;
+    if (code != kExitRestart) {
+        ULONGLONG uptime = g_processStartTick ? (GetTickCount64() - g_processStartTick) : 0;
+        tries = (uptime >= kHealthyUptimeMs) ? 1 : (RelaunchTries() + 1);
+        if (tries > kMaxRecoveryTries) {
+            Wh_Log(L"Halo failed %d times within 60 s (code %d), stopping auto-restart to prevent a loop",
+                   tries - 1, code);
+            return;
+        }
+        static const int kBackoffMs[] = {500, 1500, 3000, 5000};
+        delayMs = kBackoffMs[std::clamp(tries - 1, 0, (int)ARRAYSIZE(kBackoffMs) - 1)];
     }
-    WCHAR exe[MAX_PATH];
+    WCHAR exe[MAX_PATH]{};
     DWORD n = GetModuleFileNameW(nullptr, exe, ARRAYSIZE(exe));
     if (!n || n == ARRAYSIZE(exe)) return;
-    wchar_t tail[96];
-    swprintf(tail, 96, L" -halo-after %u -halo-tries %d", GetCurrentProcessId(), tries);
-    std::wstring cmd = std::wstring(L"\"") + exe + L"\" -windhawk-tool-mod \"" WH_MOD_ID L"\"" + tail;
+    WCHAR cmd[MAX_PATH + 192]{};
+    swprintf_s(cmd, ARRAYSIZE(cmd),
+               L"\"%s\" -windhawk-tool-mod \"" WH_MOD_ID L"\" -halo-after %u -halo-tries %d -halo-delay %d",
+               exe, GetCurrentProcessId(), tries, delayMs);
     STARTUPINFOW si{};
     si.cb = sizeof(si);
     si.dwFlags = STARTF_FORCEOFFFEEDBACK;
     PROCESS_INFORMATION pi{};
-    if (CreateProcessW(exe, cmd.data(), nullptr, nullptr, FALSE, NORMAL_PRIORITY_CLASS, nullptr, nullptr, &si, &pi)) {
+    if (CreateProcessW(exe, cmd, nullptr, nullptr, FALSE, CREATE_NO_WINDOW | NORMAL_PRIORITY_CLASS,
+                       nullptr, nullptr, &si, &pi)) {
         CloseHandle(pi.hThread);
         CloseHandle(pi.hProcess);
-        Wh_Log(L"Started the next copy (pid %u, tries %d)", pi.dwProcessId, tries);
+        Wh_Log(L"Started replacement copy (pid %u, code %d, tries %d, delay %d ms)",
+               pi.dwProcessId, code, tries, delayMs);
     } else {
-        Wh_Log(L"Could not start the next copy: %u", GetLastError());
+        Wh_Log(L"Could not start replacement copy: %u", GetLastError());
+    }
+}
+
+LONG WINAPI HaloCrashFilter(EXCEPTION_POINTERS* ep) {
+    if (g_unloading.load()) return EXCEPTION_CONTINUE_SEARCH;
+    DWORD code = (ep && ep->ExceptionRecord) ? ep->ExceptionRecord->ExceptionCode : 0;
+    void* addr = (ep && ep->ExceptionRecord) ? ep->ExceptionRecord->ExceptionAddress : nullptr;
+    Wh_Log(L"Unhandled exception 0x%08X at %p; auto-restarting Halo Launcher", (unsigned)code, addr);
+    RemoveTray();
+    RelaunchSelf(kExitCrash);
+    TerminateProcess(GetCurrentProcess(), kExitCrash);
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+DWORD WINAPI HaloWatchdogThreadProc(void*) {
+    int uiMissed = 0;
+    int setMissed = 0;
+    while (WaitForSingleObject(g_watchdogStop, 4000) == WAIT_TIMEOUT) {
+        if (g_unloading.load()) break;
+        HWND mw = g.msgWnd;
+        if (mw && IsWindow(mw)) {
+            DWORD_PTR res = 0;
+            if (!SendMessageTimeoutW(mw, WM_NULL, 0, 0, SMTO_ABORTIFHUNG | SMTO_NORMAL, 4000, &res) &&
+                GetLastError() == ERROR_TIMEOUT) {
+                uiMissed++;
+            } else {
+                uiMissed = 0;
+            }
+        } else {
+            uiMissed = 0;
+        }
+        HWND sw = haloset::g_settingsWnd.load();
+        if (sw && IsWindow(sw) && !haloset::g_settingsSaving.load()) {
+            DWORD_PTR res = 0;
+            if (!SendMessageTimeoutW(sw, WM_NULL, 0, 0, SMTO_ABORTIFHUNG | SMTO_NORMAL, 4000, &res) &&
+                GetLastError() == ERROR_TIMEOUT) {
+                setMissed++;
+            } else {
+                setMissed = 0;
+            }
+        } else {
+            setMissed = 0;
+        }
+        if ((uiMissed >= 3 || setMissed >= 3) && !g_unloading.load()) {
+            Wh_Log(L"UI freeze detected (launcher=%d settings=%d), auto-restarting Halo Launcher",
+                   uiMissed, setMissed);
+            RemoveTray();
+            RelaunchSelf(kExitHang);
+            TerminateProcess(GetCurrentProcess(), kExitHang);
+        }
+    }
+    return 0;
+}
+
+void StartWatchdog() {
+    if (g_watchdogThread) return;
+    g_watchdogStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (g_watchdogStop)
+        g_watchdogThread = CreateThread(nullptr, 0, HaloWatchdogThreadProc, nullptr, 0, nullptr);
+}
+
+void StopWatchdog() {
+    if (g_watchdogStop) SetEvent(g_watchdogStop);
+    if (g_watchdogThread) {
+        WaitForSingleObject(g_watchdogThread, 3000);
+        CloseHandle(g_watchdogThread);
+        g_watchdogThread = nullptr;
+    }
+    if (g_watchdogStop) {
+        CloseHandle(g_watchdogStop);
+        g_watchdogStop = nullptr;
     }
 }
 
@@ -9407,6 +9542,11 @@ struct WaitForOldCopy {
             if (HANDLE h = pid ? OpenProcess(SYNCHRONIZE, FALSE, pid) : nullptr) {
                 WaitForSingleObject(h, 20000);
                 CloseHandle(h);
+            }
+            const wchar_t* d = wcsstr(cmd, L" -halo-delay ");
+            if (d) {
+                int delayMs = std::clamp(_wtoi(d + 13), 0, 10000);
+                if (delayMs > 0) Sleep((DWORD)delayMs);
             }
             return;
         }
@@ -9439,6 +9579,7 @@ DWORD WINAPI ThreadProc(void*) {
     // engine's notifications are named Halo Launcher instead of after Windhawk's helper.
     SetCurrentProcessExplicitAppUserModelID(L"DavidHiFi.HaloLauncher");
     g_toggleMsg = RegisterWindowMessageW(L"HaloLauncher.Toggle");
+    g_recoveryTestMsg = RegisterWindowMessageW(L"HaloLauncher.TestRecovery");
     g_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
     g_launchpadKeysMsg = RegisterWindowMessageW(L"SeamlessLaunchpad.KeysChanged");
     EnableDarkMenus();
@@ -9473,6 +9614,7 @@ DWORD WINAPI ThreadProc(void*) {
     UpdateTray(true);
 
     StartEngine();
+    StartWatchdog();
     // Boot arms the sleep gate too: a minute after start, still hidden, the caches go
     // and the host (engine included) has its memory paged out until it is next shown.
     SetTimer(g.wnd, kTimerTrim, 60000, nullptr);
@@ -9484,6 +9626,7 @@ DWORD WINAPI ThreadProc(void*) {
         DispatchMessageW(&msg);
     }
 
+    StopWatchdog();
     HideLauncher();
     RestoreTaskbarOrder();
     RemoveTray();
@@ -9512,6 +9655,7 @@ DWORD WINAPI ThreadProc(void*) {
     int code = g_engine.exitCode;
     if (code && !g_unloading) {
         Wh_Log(L"Ending the process with %d so it starts fresh", code);
+        RelaunchSelf(code);
         ExitProcess(code);
     }
     return 0;
@@ -10282,9 +10426,30 @@ static VOID PlaceSubmenu(HWND hWnd, WINDOWPOS* wp)
         wp->x = (toLeft >= mi.rcWork.left) ? toLeft : (toRight + w <= mi.rcWork.right ? toRight : wp->x);
 }
 
+static const WCHAR* const kEffectsProp = L"SeamlessMenuSkinEffects";
+static const WCHAR* const kEdgesProp = L"SeamlessMenuSkinEdgesPending";
+
+static VOID ApplyEffectsOnce(HWND hWnd)
+{
+    if (GetPropW(hWnd, kEffectsProp)) return;
+    SetPropW(hWnd, kEffectsProp, (HANDLE)1);
+    ApplyEffects(hWnd);
+}
+
+static VOID PostEdgesOnce(HWND hWnd)
+{
+    if (!g_edgesMsg || GetPropW(hWnd, kEdgesProp)) return;
+    SetPropW(hWnd, kEdgesProp, (HANDLE)1);
+    if (!PostMessageW(hWnd, g_edgesMsg, 0, 0)) RemovePropW(hWnd, kEdgesProp);
+}
+
 static LRESULT CALLBACK MenuProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
 {
-    if (msg == g_edgesMsg && g_edgesMsg) { PaintSeparatorEdges(hWnd); return 0; }
+    if (msg == g_edgesMsg && g_edgesMsg) {
+        RemovePropW(hWnd, kEdgesProp);
+        PaintSeparatorEdges(hWnd);
+        return 0;
+    }
     if (msg == WM_TIMER && wParam == kSubclassId) {
         KillTimer(hWnd, kSubclassId);
         PaintSeparatorEdges(hWnd);
@@ -10292,20 +10457,21 @@ static LRESULT CALLBACK MenuProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
     }
     if (msg == WM_NCDESTROY) {
         KillTimer(hWnd, kSubclassId);
+        RemovePropW(hWnd, kEffectsProp);
+        RemovePropW(hWnd, kEdgesProp);
         RemoveWindowSubclass(hWnd, MenuProc, kSubclassId);
         return DefSubclassProc(hWnd, msg, wParam, lParam);
     }
     if (msg == WM_WINDOWPOSCHANGING && lParam && !(reinterpret_cast<WINDOWPOS*>(lParam)->flags & SWP_NOMOVE))
         PlaceSubmenu(hWnd, reinterpret_cast<WINDOWPOS*>(lParam));
-    if (msg == WM_NCPAINT)
-        ApplyEffects(hWnd);
     LRESULT result = DefSubclassProc(hWnd, msg, wParam, lParam);
     if (msg == WM_CREATE)
-        ApplyEffects(hWnd);
+        ApplyEffectsOnce(hWnd);
     if (msg == WM_NCPAINT || msg == WM_PAINT)
-        PostMessageW(hWnd, g_edgesMsg, 0, 0);
+        PostEdgesOnce(hWnd);
     if (msg == WM_WINDOWPOSCHANGED && lParam && (reinterpret_cast<WINDOWPOS*>(lParam)->flags & SWP_SHOWWINDOW)) {
-        PostMessageW(hWnd, g_edgesMsg, 0, 0);
+        ApplyEffectsOnce(hWnd);
+        PostEdgesOnce(hWnd);
         SetTimer(hWnd, kSubclassId, 150, nullptr);
     }
     return result;
@@ -10320,7 +10486,7 @@ static VOID OnMenuCreated(HWND hWnd)
     if (GetPropW(hWnd, kSkinProp)) return;
     SetPropW(hWnd, kSkinProp, (HANDLE)1);
     SetWindowSubclass(hWnd, MenuProc, kSubclassId, 0);
-    ApplyEffects(hWnd);
+    ApplyEffectsOnce(hWnd);
 }
 
 // Delivered synchronously on this thread during the menu window's creation, before
@@ -10508,6 +10674,8 @@ static VOID Uninit()
 
 BOOL WhTool_ModInit() {
     Wh_Log(L">");
+    g_processStartTick = GetTickCount64();
+    g_prevCrashFilter = SetUnhandledExceptionFilter(HaloCrashFilter);
     // The tray menu gets the same look as every other mod's menus.
     SeamlessMenuSkin::Init();
     g_ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -10525,6 +10693,7 @@ void WhTool_ModSettingsChanged() {
 void WhTool_ModUninit() {
     Wh_Log(L">");
     g_unloading = true;
+    StopWatchdog();
     haloset::CloseSettingsWindow();
     if (g.msgWnd) PostMessageW(g.msgWnd, WM_CLOSE, 0, 0);
     if (g_thread) {
@@ -10532,6 +10701,9 @@ void WhTool_ModUninit() {
         CloseHandle(g_thread);
     }
     SeamlessMenuSkin::Uninit();
+    LPTOP_LEVEL_EXCEPTION_FILTER cur = SetUnhandledExceptionFilter(g_prevCrashFilter);
+    if (cur != HaloCrashFilter) SetUnhandledExceptionFilter(cur);
+    g_prevCrashFilter = nullptr;
 }
 
 // ===========================================================================
@@ -10549,6 +10721,7 @@ constexpr WCHAR kSettingsClass[] = L"WindhawkHaloLauncherSettings";
 constexpr UINT WM_APP_SETTINGS_RELOAD = WM_APP + 1, WM_APP_SETTINGS_ACTIVATE = WM_APP + 2;
 HANDLE g_settingsThread = nullptr;
 std::atomic<HWND> g_settingsWnd;
+std::atomic<bool> g_settingsSaving{false};
 std::atomic<bool> g_settingsStop;
 void Settings_Close();
 constexpr int kHaloBuiltPage = 4;    // Halo's own modules.
@@ -10709,8 +10882,8 @@ struct SetMenuSession {
 // The typing caret every engine edit box draws (gradient bar, calm blink, gap to the text).
 // One source: rice-caret-win32.h.txt. Settings: the "Typing cursor" rows.
 struct SetCaretOpts {
-    bool on = true;             // false: leave the system caret alone
-    bool gradient = true;       // false: solid `top`
+    bool on = false;            // false: leave the system caret alone
+    bool gradient = false;      // false: solid `top`
     COLORREF top = RGB(0x89, 0xB4, 0xFA);
     COLORREF bottom = RGB(0xCB, 0xA6, 0xF7);
     int width = 2;              // DIPs, 1 to 4
@@ -11072,7 +11245,7 @@ struct SetWindow {
     bool nativeTitle = false;  // Windows draws the title bar and its buttons.
     bool glass = false;        // Acrylic behind the window; the page is drawn see-through.
     ULONGLONG lastTick = 0;
-    int page = 0, recording = -1, editing = -1, focus = -1, openSel = -1;
+    int page = 0, recording = -1, editing = -1, focus = -1000, openSel = -1;
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first option shown when the dropdown scrolls.
@@ -12237,7 +12410,7 @@ static void Set_AddCaretFields(SetWindow& w) {
     struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
     static const Row rows[] = {
         {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"0", 0, 100},
-        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"1", 0, 100},
+        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"0", 0, 100},
         {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
         {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
         {SetField::Number, L"typingCaretWidth", L"Typing cursor width", L"1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling.", L"2", 1, 4},
@@ -12326,7 +12499,7 @@ static void Set_LoadFields(SetWindow& w) {
                     f.loaded = true;
                 }
             }
-            w.focus = -1;
+            w.focus = -1000;
             if (w.hwnd) Set_BuildAndClamp(w);
         }
     }
@@ -13802,7 +13975,7 @@ static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
             using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
             if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
                 WCHAR url[200];
-                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/feed.json?t=%llu",
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/feed.json?t=%llu",
                            Set_UpdNowSec());
                 std::wstring part = file + L".part";
                 std::vector<std::pair<std::wstring, std::wstring>> probe;
@@ -14087,15 +14260,19 @@ static void Set_AddUpdateItems(SetWindow& w) {
 
 // True unless "Gradient typing cursor" is on: the box then draws the ordinary Windows cursor.
 static bool Set_PlainCaret(const SetWindow& w) {
-    for (const auto& f : w.fields)
-        if (Set_KeyEnds(f.key, L"typingCaret")) return f.cur.empty() || f.cur == L"0";
-    return true;
+    bool custom = false, gradient = false;
+    for (const auto& f : w.fields) {
+        if (Set_KeyEnds(f.key, L"typingCaret")) custom = f.cur == L"1";
+        else if (Set_KeyEnds(f.key, L"typingCaretGradient")) gradient = f.cur == L"1";
+    }
+    return !custom || !gradient;
 }
 
 static float Set_CaretAlpha(const SetWindow& w) {
     if (Set_PlainCaret(w)) {  // On, off, at the speed set in Windows; solid when blinking is off there.
-        const UINT ms = GetCaretBlinkTime();
-        return !ms || ms == INFINITE || (GetTickCount64() - w.editTick) / ms % 2 == 0 ? 1.0f : 0.0f;
+        UINT ms = GetCaretBlinkTime();
+        if (!ms) ms = 530;
+        return ms == INFINITE || (GetTickCount64() - w.editTick) / ms % 2 == 0 ? 1.0f : 0.0f;
     }
     if (!Set_Anim(w)) return 1;
     float t = std::fmod((float)(GetTickCount64() - w.editTick), kSetCaretBlink) / kSetCaretBlink;
@@ -15211,19 +15388,23 @@ static void Halo_ReapPanels(bool all) {
     }
 }
 
+static std::atomic<bool> g_haloPanelsQueued{false};
+
 static void Halo_ClosePanel(const std::wstring& id, HaloPanelHost& h) {
     HaloBridgePanel bp;
     HWND child = ::halobridge::Panel(id, &bp) ? bp.child : nullptr;
     ::halobridge::DropPanel(id);
     ::halobridge::SendLine({L"panelclose", id});
     if (h.clip) {
-        ShowWindow(h.clip, SW_HIDE);
+        SetWindowPos(h.clip, nullptr, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_HIDEWINDOW | SWP_ASYNCWINDOWPOS);
         g_haloPanelsDying.push_back({h.clip, child, GetTickCount()});
     }
 }
 
 // The settings window is going: the engine lets go of every panel (their windows go with ours).
 static void Halo_DropAllPanels() {
+    g_haloPanelsQueued = false;
     for (auto& kv : g_haloPanels) ::halobridge::DropPanel(kv.first);
     if (!g_haloPanels.empty() || !g_haloPanelsDying.empty()) ::halobridge::SendLine({L"panelclose", L"*"});
     g_haloPanels.clear();
@@ -15233,18 +15414,20 @@ static void Halo_DropAllPanels() {
 static void Halo_PlacePanels(SetWindow& w);
 
 // Halo's own messages on the settings window: a panel came, changed height or went (wParam 1: a
-// new engine, ask it again), and the window going. Hooked here so the shared window code stays
-// the same as every other mod's.
+// new engine, ask it again; wParam 2: deferred layout from Set_Draw), and the window going.
 static LRESULT CALLBACK Halo_SetHook(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_PTR id, DWORD_PTR) {
     if (m == WM_APP_SETTINGS_PANELS) {
+        g_haloPanelsQueued = false;
         SetWindow* w = g_setWin && g_setWin->hwnd == h ? g_setWin.get() : nullptr;
         if (wp == 1)
             for (auto& kv : g_haloPanels) kv.second.askedW = 0;
         Halo_ReapPanels(false);
-        if (w && w->page == kHaloPluginsPage) {
-            Set_BuildAndClamp(*w);
+        if (w) {
+            if (wp != 2 && w->page == kHaloPluginsPage) {
+                Set_BuildAndClamp(*w);
+                InvalidateRect(h, nullptr, FALSE);
+            }
             Halo_PlacePanels(*w);
-            InvalidateRect(h, nullptr, FALSE);
         }
         return 0;
     }
@@ -15300,7 +15483,9 @@ static void Halo_PlacePanels(SetWindow& w) {
         at.bottom = at.top + (live ? bp.px : 0);
         RECT vis{};
         if (!live || w.pageT < 1 || !IntersectRect(&vis, &at, &view)) {
-            if (h.shown) ShowWindow(h.clip, SW_HIDE);
+            if (h.shown)
+                SetWindowPos(h.clip, nullptr, 0, 0, 0, 0,
+                             SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_HIDEWINDOW | SWP_ASYNCWINDOWPOS);
             h.shown = false;
             continue;
         }
@@ -15322,13 +15507,14 @@ static void Halo_PlacePanels(SetWindow& w) {
         }
         if (!EqualRect(&at, &h.at) || !h.shown) {
             SetWindowPos(h.clip, HWND_TOP, at.left, at.top, at.right - at.left, at.bottom - at.top,
-                         SWP_NOACTIVATE | SWP_NOCOPYBITS | (h.shown ? 0 : SWP_SHOWWINDOW));
+                         SWP_NOACTIVATE | SWP_NOCOPYBITS | SWP_ASYNCWINDOWPOS | (h.shown ? 0 : SWP_SHOWWINDOW));
             h.at = at;
             dirty = dirty || h.shown;
         }
         if (dirty) RedrawWindow(h.clip, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN);
         if (!h.shown) {
-            ShowWindow(h.clip, SW_SHOWNA);
+            SetWindowPos(h.clip, nullptr, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_ASYNCWINDOWPOS);
             h.shown = true;
         }
     }
@@ -15358,7 +15544,11 @@ static void Set_Draw(SetWindow& w, ID2D1RenderTarget* rt) {
             }
         }
     }
-    Halo_PlacePanels(w);
+    // Never manipulate cross-thread WPF child HWNDs synchronously inside WM_PAINT: queue placement.
+    if (!w.render && w.hwnd && (w.page == kHaloPluginsPage || !g_haloPanels.empty() || !g_haloPanelsDying.empty())) {
+        SetWindowSubclass(w.hwnd, Halo_SetHook, 0x4841, 0);
+        if (!g_haloPanelsQueued.exchange(true)) PostMessageW(w.hwnd, WM_APP_SETTINGS_PANELS, 2, 0);
+    }
     SetPaint p(w, rt);
     const auto base = D2D1::Matrix3x2F::Translation(0, kSetCapH);
     rt->BeginDraw();
@@ -16131,7 +16321,7 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
         return RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
     };
     o.on = on(L"typingCaret", false);
-    o.gradient = on(L"typingCaretGradient", true);
+    o.gradient = on(L"typingCaretGradient", false);
     o.top = col(L"typingCaretTop", o.top);
     o.bottom = col(L"typingCaretBottom", o.bottom);
     o.width = num(L"typingCaretWidth", 2, 1, 4);
@@ -16143,7 +16333,7 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
 
 static void Set_CaretOnEdit(SetWindow& w) {
     SetCaretOpts o = Set_CaretOptsOf(w);
-    Set_CaretAttach(w.edit, &o);
+    if (o.on) Set_CaretAttach(w.edit, &o);
 }
 
 static LRESULT CALLBACK Set_EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR) {
@@ -16276,7 +16466,7 @@ static void Set_GoPage(SetWindow& w, int page) {
     w.page = page;
     if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
-    w.focus = -1;
+    w.focus = -1000;  // No control selected. Reset uses -1.
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
     Set_BuildAndClamp(w);
 }
@@ -16597,6 +16787,7 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
         return;
     }
     w.saving = true;
+    g_settingsSaving = true;
     Set_SetStatus(w, L"Saving...");
     // Keep painting and handling input while windhawk-cli works.
     bool quit = false, timedOut = false;
@@ -16631,6 +16822,7 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     if (!finished) TerminateProcess(info.hProcess, ERROR_TIMEOUT);
     CloseHandle(info.hProcess);
     w.saving = false;
+    g_settingsSaving = false;
     if (quit) PostQuitMessage(quitCode);
     if (w.destroyed || !IsWindow(w.hwnd)) return;
     if (!finished && timedOut) {
@@ -17395,6 +17587,17 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             }
             return 0;
         }
+        case WM_CANCELMODE:
+            if (w->autoScroll) Set_AutoScrollStop(*w);
+            w->editDrag = false;
+            w->capDown = 0;
+            w->dragSlider = -1;
+            w->dragScroll = false;
+            w->dragRail = false;
+            if (w->openSel >= 0) Set_ClosePopup(*w);
+            if (GetCapture() == hwnd) ReleaseCapture();
+            Set_Invalidate(*w);
+            return 0;
         case WM_LBUTTONUP:
         case WM_CAPTURECHANGED:
             if (w->editDrag) {  // The end of a drag-select in the typing box.
@@ -17804,6 +18007,412 @@ void CloseSettingsWindow() {
  if(g_settingsThread) { WaitForSingleObject(g_settingsThread,15000); CloseHandle(g_settingsThread); g_settingsThread=nullptr; }
 }
 
+// Hardened menu runner for Halo Launcher (row menus, empty-space menu, tray menu):
+// - No cross-process AttachThreadInput deadlocks.
+// - Ignores hover/click/submenu opens once closing.
+// - Caps dying submenu levels to 2 so rapid submenu sweeping never stalls DWM/D2D.
+// - Handles WM_DESTROY / WM_NCDESTROY / WM_CANCELMODE and enforces a 1 s close-fade deadline
+//   with a bounded MsgWaitForMultipleObjects loop so the modal menu can never freeze.
+static void Halo_MenuFinish(int id) {
+    SetMenuSession* s = Set_MenuCur();
+    if (!s || s->done || s->closing) return;
+    s->result = id;
+    if (!s->motionOn || s->levels.empty() || !s->levels[0] || !s->levels[0]->hwnd) {
+        s->done = true;
+        return;
+    }
+    s->closing = true;
+    s->fadeStart = GetTickCount64();
+    if (!SetTimer(s->levels[0]->hwnd, kSetMenuTimerFade, 12, nullptr)) s->done = true;
+}
+
+static void Halo_MenuCloseFrom(size_t n) {
+    SetMenuSession* s = Set_MenuCur();
+    if (!s) return;
+    if (n == 0) {
+        auto gone = std::move(s->dying);
+        s->dying.clear();
+        for (auto& l : gone) Set_MenuDestroyLevel(l);
+    }
+    while (s->levels.size() > n) {
+        auto l = std::move(s->levels.back());
+        s->levels.pop_back();
+        if (n > 0 && s->motionOn && !s->closing && l && l->hwnd && IsWindowVisible(l->hwnd)) {
+            l->hover = l->open = -1;
+            Set_MenuLevelMotion(*s, *l, true);
+            s->dying.push_back(std::move(l));
+            // Bound concurrent fading submenu windows so rapid sweeping never stalls DWM/D2D.
+            while (s->dying.size() > 2) {
+                auto old = std::move(s->dying.front());
+                s->dying.erase(s->dying.begin());
+                Set_MenuDestroyLevel(old);
+            }
+        } else {
+            Set_MenuDestroyLevel(l);
+        }
+    }
+    if (n > 0 && !s->levels.empty() && s->levels.back()) s->levels.back()->open = -1;
+    Set_MenuInvalidate();
+}
+
+static void Halo_MenuOpenSub(size_t level, int item, bool keyboard) {
+    SetMenuSession* s = Set_MenuCur();
+    if (!s || s->closing || s->done || level >= s->levels.size() || !s->levels[level]) return;
+    const auto* items = s->levels[level]->items;
+    if (!items || item < 0 || (size_t)item >= items->size()) return;
+    const SetMenuItem& m = (*items)[(size_t)item];
+    if (m.sub.empty() || m.disabled) return;
+    Halo_MenuCloseFrom(level + 1);
+    if (level >= s->levels.size() || !s->levels[level] || !s->levels[level]->hwnd) return;
+    SetMenuLevel& parent = *s->levels[level];
+    auto lv = std::make_unique<SetMenuLevel>();
+    lv->items = &m.sub;
+    RECT pr{};
+    GetWindowRect(parent.hwnd, &pr);
+    SetMenuLevel* raw = lv.get();
+    s->levels.push_back(std::move(lv));
+    parent.open = item;
+    if (!Set_MenuCreateWindow(*s, *raw, POINT{pr.right, pr.top}, &pr, (int)(parent.top[(size_t)item] * parent.scale))) {
+        Halo_MenuCloseFrom(level + 1);
+        return;
+    }
+    if (keyboard) raw->hover = Set_MenuNext(*raw, -1, +1);
+    if (s->motionOn) Set_MenuLevelMotion(*s, *raw, false);
+    ShowWindow(raw->hwnd, SW_SHOWNOACTIVATE);
+    Set_MenuInvalidate();
+}
+
+static void Halo_MenuActivate(size_t level, int item, bool keyboard) {
+    SetMenuSession* s = Set_MenuCur();
+    if (!s || s->closing || s->done || level >= s->levels.size() || !s->levels[level]) return;
+    const auto* items = s->levels[level]->items;
+    if (!items || item < 0 || (size_t)item >= items->size()) return;
+    const SetMenuItem& m = (*items)[(size_t)item];
+    if (!Set_MenuSelectable(m)) return;
+    if (!m.sub.empty()) Halo_MenuOpenSub(level, item, keyboard);
+    else Halo_MenuFinish(m.id);
+}
+
+static void Halo_MenuHoverChanged(size_t level, int item) {
+    SetMenuSession* s = Set_MenuCur();
+    if (!s || s->closing || s->done || level >= s->levels.size() || !s->levels[level] ||
+        s->levels.empty() || !s->levels[0] || !s->levels[0]->hwnd)
+        return;
+    SetMenuLevel& lv = *s->levels[level];
+    HWND root = s->levels[0]->hwnd;
+    KillTimer(root, kSetMenuTimerSub);
+    s->pendingItem = -1;
+    bool wantsSub = item >= 0 && (size_t)item < lv.items->size() &&
+                    Set_MenuSelectable((*lv.items)[(size_t)item]) && !(*lv.items)[(size_t)item].sub.empty();
+    if (wantsSub && lv.open != item) {
+        s->pendingLevel = (int)level;
+        s->pendingItem = item;
+        SetTimer(root, kSetMenuTimerSub, kSetMenuSubDelayMs, nullptr);
+    } else if (!wantsSub && lv.open != -1 && s->levels.size() > level + 1) {
+        s->pendingLevel = (int)level;
+        s->pendingItem = -1;
+        SetTimer(root, kSetMenuTimerSub, kSetMenuSubDelayMs, nullptr);
+    }
+}
+
+static void Halo_MenuKey(WPARAM vk) {
+    SetMenuSession* s = Set_MenuCur();
+    if (!s || s->closing || s->done || s->levels.empty()) return;
+    size_t li = s->levels.size() - 1;
+    if (!s->levels[li] || !s->levels[li]->items) return;
+    SetMenuLevel& cur = *s->levels[li];
+    const auto& items = *cur.items;
+    switch (vk) {
+        case VK_DOWN: cur.hover = Set_MenuNext(cur, cur.hover, +1); break;
+        case VK_UP: cur.hover = Set_MenuNext(cur, cur.hover, -1); break;
+        case VK_HOME: cur.hover = Set_MenuNext(cur, -1, +1); break;
+        case VK_END: cur.hover = Set_MenuNext(cur, (int)items.size(), -1); break;
+        case VK_RIGHT:
+            if (cur.hover >= 0 && (size_t)cur.hover < items.size() && !items[(size_t)cur.hover].sub.empty())
+                Halo_MenuActivate(li, cur.hover, true);
+            break;
+        case VK_LEFT:
+            if (li > 0) Halo_MenuCloseFrom(li);
+            break;
+        case VK_RETURN:
+        case VK_SPACE:
+            if (cur.hover >= 0) Halo_MenuActivate(li, cur.hover, true);
+            break;
+        case VK_ESCAPE:
+        case VK_MENU:
+            if (li > 0 && vk == VK_ESCAPE) Halo_MenuCloseFrom(li);
+            else Halo_MenuFinish(0);
+            break;
+        default: return;
+    }
+    Set_MenuInvalidate();
+}
+
+static LRESULT CALLBACK Halo_MenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    SetMenuSession* s = Set_MenuCur();
+    int li = Set_MenuIndexOf(hwnd);
+    SetMenuLevel* dead = (s && li < 0) ? Set_MenuDyingOf(hwnd) : nullptr;
+    if (dead) {
+        if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+        if (msg == WM_ERASEBKGND) return 1;
+        if (msg == WM_PAINT) {
+            PAINTSTRUCT ps;
+            BeginPaint(hwnd, &ps);
+            if (dead->rt) {
+                dead->rt->BeginDraw();
+                Set_MenuPaint(*s, *dead);
+                dead->rt->EndDraw();
+                Set_MenuApplyAlpha(*s, *dead);
+            }
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
+        return DefWindowProcW(hwnd, msg, wParam, lParam);
+    }
+    if (!s || li < 0) return DefWindowProcW(hwnd, msg, wParam, lParam);
+    SetMenuLevel& lv = *s->levels[(size_t)li];
+    switch (msg) {
+        case WM_ERASEBKGND: return 1;
+        case WM_MOUSEACTIVATE: return li == 0 ? MA_ACTIVATE : MA_NOACTIVATE;
+        case WM_CANCELMODE:
+            Halo_MenuFinish(0);
+            return 0;
+        case WM_DESTROY:
+        case WM_NCDESTROY:
+            if (li == 0) s->done = true;
+            return DefWindowProcW(hwnd, msg, wParam, lParam);
+        case WM_PAINT: {
+            PAINTSTRUCT ps;
+            BeginPaint(hwnd, &ps);
+            if (lv.rt) {
+                lv.rt->BeginDraw();
+                D2D1_RECT_F clip{ps.rcPaint.left / lv.scale, ps.rcPaint.top / lv.scale, ps.rcPaint.right / lv.scale,
+                                 ps.rcPaint.bottom / lv.scale};
+                const bool part = lv.shownAlpha >= 0 && !IsRectEmpty(&ps.rcPaint);
+                if (part) lv.rt->PushAxisAlignedClip(clip, D2D1_ANTIALIAS_MODE_ALIASED);
+                Set_MenuPaint(*s, lv);
+                if (part) lv.rt->PopAxisAlignedClip();
+                HRESULT drawn = lv.rt->EndDraw();
+                if (SUCCEEDED(drawn)) Set_MenuApplyAlpha(*s, lv);
+                if (drawn == D2DERR_RECREATE_TARGET) {
+                    lv.shownAlpha = -1;
+                    RECT rc;
+                    GetClientRect(hwnd, &rc);
+                    lv.rt.reset();
+                    D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
+                        D2D1_RENDER_TARGET_TYPE_DEFAULT,
+                        D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96 * lv.scale,
+                        96 * lv.scale);
+                    s->d2d->CreateHwndRenderTarget(
+                        props, D2D1::HwndRenderTargetProperties(hwnd, D2D1::SizeU((UINT32)rc.right, (UINT32)rc.bottom)),
+                        lv.rt.put());
+                    InvalidateRect(hwnd, nullptr, FALSE);
+                }
+            }
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
+        case WM_MOUSEMOVE: {
+            if (s->closing || s->done) return 0;
+            if (s->pendingLevel > li && !s->levels.empty() && s->levels[0]) {
+                KillTimer(s->levels[0]->hwnd, kSetMenuTimerSub);
+                s->pendingItem = s->pendingLevel = -1;
+            }
+            TRACKMOUSEEVENT tme{sizeof(tme), TME_LEAVE, hwnd, 0};
+            TrackMouseEvent(&tme);
+            int i = Set_MenuItemAt(lv, (short)LOWORD(lParam) / lv.scale, (short)HIWORD(lParam) / lv.scale);
+            if (i >= 0 && !Set_MenuSelectable((*lv.items)[(size_t)i])) i = -1;
+            if (i != lv.hover) {
+                Set_MenuInvalidateRow(lv, lv.hover);
+                lv.hover = i;
+                Set_MenuInvalidateRow(lv, i);
+                Halo_MenuHoverChanged((size_t)li, i);
+            }
+            return 0;
+        }
+        case WM_MOUSELEAVE:
+            if (lv.hover != -1 && lv.open != lv.hover) {
+                Set_MenuInvalidateRow(lv, lv.hover);
+                lv.hover = -1;
+            }
+            return 0;
+        case WM_LBUTTONUP:
+        case WM_RBUTTONUP: {
+            if (s->closing || s->done || !s->pressed) return 0;
+            int i = Set_MenuItemAt(lv, (short)LOWORD(lParam) / lv.scale, (short)HIWORD(lParam) / lv.scale);
+            if (i >= 0) Halo_MenuActivate((size_t)li, i, false);
+            return 0;
+        }
+        case WM_ACTIVATE:
+            if (li == 0 && LOWORD(wParam) != WA_INACTIVE) s->wasActive = true;
+            if (li == 0 && LOWORD(wParam) == WA_INACTIVE && Set_MenuIndexOf((HWND)lParam) < 0 &&
+                !Set_MenuDyingOf((HWND)lParam))
+                Halo_MenuFinish(0);
+            return 0;
+        case WM_TIMER:
+            if (wParam == kSetMenuTimerSub) {
+                KillTimer(hwnd, kSetMenuTimerSub);
+                if (s->closing || s->done) return 0;
+                int pl = s->pendingLevel, pi = s->pendingItem;
+                s->pendingLevel = s->pendingItem = -1;
+                if (pl >= 0 && (size_t)pl < s->levels.size()) {
+                    if (pi >= 0) Halo_MenuOpenSub((size_t)pl, pi, false);
+                    else Halo_MenuCloseFrom((size_t)pl + 1);
+                }
+            } else if (wParam == kSetMenuTimerFade) {
+                if (!s->fadeStart) s->fadeStart = GetTickCount64();
+                float dur = std::max(30.0f, (s->closing ? 120.0f : 160.0f) * s->motionScale);
+                float t = std::min(1.0f, (GetTickCount64() - s->fadeStart) / dur);
+                float p = s->closing ? (1.0f - t * t) : (1.0f - (1.0f - t) * (1.0f - t));
+                s->progress = std::clamp(p, 0.0f, 1.0f);
+                s->alpha = (s->motionStyle == 3) ? 1.0f : s->progress;
+                for (auto& l : s->levels) if (l) Set_MenuPlace(*s, *l);
+                for (auto& l : s->dying) if (l) Set_MenuPlace(*s, *l);
+                for (auto& l : s->levels) if (l && l->shownAlpha >= 0) Set_MenuApplyAlpha(*s, *l);
+                for (auto& l : s->dying) if (l && l->shownAlpha >= 0) Set_MenuApplyAlpha(*s, *l);
+                if (t >= 1.0f) {
+                    KillTimer(hwnd, kSetMenuTimerFade);
+                    if (s->closing) {
+                        s->done = true;
+                        return 0;
+                    }
+                }
+                if (s->motionStyle == 2) Set_MenuInvalidate();
+            } else if (wParam == kSetMenuTimerLevel) {
+                Set_MenuLevelStep(*s);
+            } else if (wParam == kSetMenuTimerPoll) {
+                if (s->closing && s->fadeStart && GetTickCount64() - s->fadeStart > 1000) {
+                    s->done = true;
+                    return 0;
+                }
+                if (!s->closing && !s->levels.empty() && s->levels[0] &&
+                    GetForegroundWindow() != s->levels[0]->hwnd &&
+                    ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON) | GetAsyncKeyState(VK_MBUTTON)) & 0x8000)) {
+                    POINT pt;
+                    GetCursorPos(&pt);
+                    HWND at = WindowFromPoint(pt);
+                    if (Set_MenuIndexOf(at) < 0 && !Set_MenuDyingOf(at)) Halo_MenuFinish(0);
+                }
+            }
+            return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+static int Halo_RunMenu(HWND owner, const std::vector<SetMenuItem>& items, const POINT* at = nullptr) {
+    if (Set_MenuCur()) {
+        Halo_MenuFinish(0);
+        return 0;
+    }
+    if (items.empty()) return 0;
+    POINT pt{};
+    if (at) pt = *at;
+    else GetCursorPos(&pt);
+    SetMenuSession session;
+    if (!Set_MenuFormats(session)) return 0;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)(void*)&Halo_MenuProc, &session.inst);
+    session.cls = L"HaloStyledMenu_" + std::to_wstring((unsigned long long)(uintptr_t)(void*)&Halo_MenuProc);
+    PCWSTR cls = session.cls.c_str();
+    WNDCLASSEXW wc{sizeof(wc)};
+    wc.hInstance = session.inst;
+    wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+    wc.lpfnWndProc = Halo_MenuProc;
+    wc.lpszClassName = cls;
+    RegisterClassExW(&wc);
+    session.radius = Set_MenuCornerRadius();
+    Set_MenuCur() = &session;
+    session.levels.push_back(std::make_unique<SetMenuLevel>());
+    SetMenuLevel* root = session.levels[0].get();
+    root->items = &items;
+    if (!Set_MenuCreateWindow(session, *root, pt, nullptr, 0)) {
+        Halo_MenuCloseFrom(0);
+        Set_MenuCur() = nullptr;
+        UnregisterClassW(cls, session.inst);
+        return 0;
+    }
+    Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
+    session.progress = session.motionOn ? 0.0f : 1.0f;
+    session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
+    session.fadeStart = 0;
+    if (session.motionOn && (session.motionStyle == 0 || session.motionStyle == 3)) {
+        RECT rc{};
+        if (GetWindowRect(root->hwnd, &rc)) {
+            int off = (int)std::round((session.motionStyle == 3 ? 10.0f : 8.0f) * root->scale);
+            SetWindowPos(root->hwnd, nullptr, rc.left, root->baseY + off, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
+    if (owner && IsWindow(owner)) SetForegroundWindow(owner);
+    ShowWindow(root->hwnd, SW_SHOW);
+    if (!SetForegroundWindow(root->hwnd)) {
+        // Safe foreground handoff without cross-process AttachThreadInput deadlocks.
+        INPUT in[2]{};
+        in[0].type = in[1].type = INPUT_KEYBOARD;
+        in[0].ki.wVk = in[1].ki.wVk = 0xE8;
+        in[1].ki.dwFlags = KEYEVENTF_KEYUP;
+        SendInput(2, in, sizeof(INPUT));
+        if (!SetForegroundWindow(root->hwnd)) {
+            DWORD fgPid = 0;
+            DWORD fg = GetWindowThreadProcessId(GetForegroundWindow(), &fgPid), me = GetCurrentThreadId();
+            if (fg && fg != me && fgPid == GetCurrentProcessId() && AttachThreadInput(me, fg, TRUE)) {
+                SetForegroundWindow(root->hwnd);
+                AttachThreadInput(me, fg, FALSE);
+            }
+        }
+    }
+    SetFocus(root->hwnd);
+    if (session.motionOn) SetTimer(root->hwnd, kSetMenuTimerFade, 12, nullptr);
+    SetTimer(root->hwnd, kSetMenuTimerPoll, 50, nullptr);
+    MSG m;
+    while (!session.done) {
+        if (session.levels.empty() || !session.levels[0] || !IsWindow(session.levels[0]->hwnd)) break;
+        if (session.closing && session.fadeStart && GetTickCount64() - session.fadeStart > 1000) {
+            session.done = true;
+            break;
+        }
+        DWORD w = MsgWaitForMultipleObjects(0, nullptr, FALSE, 250, QS_ALLINPUT);
+        if (w == WAIT_FAILED) break;
+        while (!session.done && PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
+            if (m.message == WM_QUIT) {
+                PostQuitMessage((int)m.wParam);
+                session.done = true;
+                break;
+            }
+            switch (m.message) {
+                case WM_KEYDOWN:
+                case WM_SYSKEYDOWN:
+                    Halo_MenuKey(m.wParam);
+                    continue;
+                case WM_KEYUP:
+                case WM_SYSKEYUP:
+                case WM_CHAR:
+                case WM_SYSCHAR:
+                    continue;
+                case WM_LBUTTONDOWN:
+                case WM_RBUTTONDOWN:
+                case WM_MBUTTONDOWN:
+                case WM_NCLBUTTONDOWN:
+                case WM_NCRBUTTONDOWN:
+                    if (session.closing || Set_MenuDyingOf(m.hwnd)) continue;
+                    if (Set_MenuIndexOf(m.hwnd) < 0) {
+                        Halo_MenuFinish(0);
+                        continue;
+                    }
+                    session.pressed = true;
+                    break;
+            }
+            TranslateMessage(&m);
+            DispatchMessageW(&m);
+        }
+    }
+    int result = session.result;
+    Halo_MenuCloseFrom(0);
+    Set_MenuCur() = nullptr;
+    UnregisterClassW(cls, session.inst);
+    if (owner && IsWindow(owner)) PostMessageW(owner, WM_NULL, 0, 0);
+    return result;
+}
+
 // Halo's own menus (empty-area and result right-click) in the engine's look. Core builds
 // plain rows; they become the engine's rows here, submenus included.
 static SetMenuItem Set_FromHalo(const HaloMenuItem& h) {
@@ -17815,11 +18424,13 @@ static SetMenuItem Set_FromHalo(const HaloMenuItem& h) {
 int ShowMenu(HWND owner, const std::vector<HaloMenuItem>& items, const POINT* at) {
     std::vector<SetMenuItem> rows;
     for (const auto& h : items) rows.push_back(Set_FromHalo(h));
-    return Set_TrayMenu(owner, rows, at);
+    return Halo_RunMenu(owner, rows, at);
 }
 
 // The tray menu: the engine's own menu (Set_TrayMenu). Ids match the tray code's enum.
+// Pre-nudge foreground safely so Set_TrayMenu never falls back to cross-process AttachThreadInput.
 int ShowTrayMenu(HWND owner, const POINT* at) {
+    if (owner && IsWindow(owner)) ForceForeground(owner);
     return Set_TrayMenu(owner, {Set_MenuRow(1, L"\uEB44", L"Open Halo Launcher"),
                                 Set_MenuRow(2, L"\uEB51", L"Settings"),
                                 Set_MenuSep(),

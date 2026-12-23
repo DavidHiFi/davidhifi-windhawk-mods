@@ -47,6 +47,7 @@
         "monitor": "primary",
         "mutedPrograms": "",
         "nativeSettingsTitleBar": 1,
+        "notifyRespectDnd": 0,
         "onlyMine": 1,
         "playSound": 1,
         "position": "topRight",

@@ -362,7 +362,7 @@
         "controlStyles[4].target": "Taskbar.ExperienceToggleButton#LaunchListButton > Taskbar.TaskListButtonPanel#ExperienceToggleButtonRootPanel",
         "controlStyles[50].styles[0]": "FontFamily=FiraCode Nerd Font",
         "controlStyles[50].target": "Taskbar.TaskItemThumbnailView > Grid > Border#WhThumbnailStatsBorder > TextBlock",
-        "controlStyles[51].styles[0]": "Background:=$TaskbarMaterial",
+        "controlStyles[51].styles[0]": "Background:=<WindhawkBlur BlurAmount=\"48\" TintColor=\"#181825\" TintOpacity=\"0.6\" TintLuminosityOpacity=\"0.75\" TintSaturation=\"1.4\" NoiseOpacity=\"0.04\" NoiseDensity=\"0.8\" FallbackColor=\"#F0181825\"/>",
         "controlStyles[51].target": "MenuFlyoutPresenter > Border",
         "controlStyles[52].styles[0]": "Height=28",
         "controlStyles[52].styles[1]": "VerticalAlignment=Center",

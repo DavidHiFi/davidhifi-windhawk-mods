@@ -2,7 +2,7 @@
 // @id              windfall
 // @name            Windfall
 // @description     Speak a request and let your chosen agent work on your PC. Press Ctrl+Alt+H to start or stop listening.
-// @version         1.0.1
+// @version         1.1.6
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-skydive
@@ -49,30 +49,30 @@ existing Windfall shortcut and preferences carry over on first use.
 - typingCaret: false
   $name: Gradient typing cursor
   $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
-- typingCaretGradient: true
+- typingCaretGradient: false
   $name: Typing cursor gradient
   $description: On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).
 - typingCaretTop: "#89B4FA"
-  $name: Typing cursor top color
-  $description: In hexadecimal, like #89B4FA.
+  $name: "Typing cursor top colour"
+  $description: "Use a colour code such as #89B4FA for blue."
 - typingCaretBottom: "#CBA6F7"
-  $name: Typing cursor bottom color
-  $description: In hexadecimal, like #CBA6F7.
+  $name: "Typing cursor bottom colour"
+  $description: "Use a colour code such as #CBA6F7 for mauve."
 - typingCaretWidth: 2
   $name: Typing cursor width
-  $description: "1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling."
+  $description: "1 to 4 pixels at 100% display scale (Suggested: 2). Sets the width of the typing cursor."
 - typingCaretGap: 3
   $name: Typing cursor gap
-  $description: "2 to 4 (Suggested: 3). The space between the typing cursor and the text, in DIP at 100% scaling. Centered boxes ignore it."
+  $description: "2 to 4 pixels at 100% display scale (Suggested: 3). Sets the gap between the cursor and the text. Centred boxes ignore this."
 - typingCaretBlink: true
   $name: Typing cursor blink
   $description: On, the typing cursor fades in and out calmly. Off, it stays solid. It stays solid when Windows animation effects are off.
 - typingCaretBlinkMs: 1150
   $name: Typing cursor blink time
   $description: "400 to 3000 (Suggested: 1150). Milliseconds for one full fade in and out."
-- caretGradient: true
+- caretGradient: false
   $name: Gradient caret
-  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone."
+  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, Windows draws its usual typing cursor."
 - caretTop: "#89B4FA"
   $name: Caret top color
   $description: "In hexadecimal, like #89B4FA (Catppuccin blue)."
@@ -91,6 +91,9 @@ existing Windfall shortcut and preferences carry over on first use.
 - nativeSettingsTitleBar: false
   $name: Native Windows title bar
   $description: Use the normal Windows title bar and buttons on this window.
+- streamerMode: false
+  $name: Streamer mode
+  $description: Hides this mod from clips, recordings and screen shares. You still see and use it.
 - settingsTrayIcon: true
   $name: Tray icon
   $description: A Windfall icon in the system tray. Click it to open the settings window, right-click it for a menu. Turned off, the settings can only be opened from Windhawk.
@@ -141,6 +144,7 @@ existing Windfall shortcut and preferences carry over on first use.
 #include <deque>
 #include <memory>
 #include <mutex>
+#include <thread>
 #include <optional>
 #include <regex>
 #include <set>
@@ -176,8 +180,8 @@ existing Windfall shortcut and preferences carry over on first use.
 // If a mod draws its own text boxes (not EDIT controls), use the same numbers, not this block.
 
 struct DictateCaretOpts {
-    bool on = true;             // false: leave the system caret alone
-    bool gradient = true;       // false: solid `top`
+    bool on = false;            // false: leave the system caret alone
+    bool gradient = false;      // false: solid `top`
     COLORREF top = RGB(0x89, 0xB4, 0xFA);
     COLORREF bottom = RGB(0xCB, 0xA6, 0xF7);
     int width = 2;              // DIPs, 1 to 4
@@ -525,6 +529,7 @@ static bool DictateCaret_ParseHex(PCWSTR s, COLORREF& rgb) {
 static void DictateCaret_Load() {
     DictateCaretOpts o;
     o.gradient = Wh_GetIntSetting(L"caretGradient") != 0;
+    o.on = o.gradient;
     o.blink = Wh_GetIntSetting(L"caretBlink") != 0;
     o.width = Wh_GetIntSetting(L"caretWidth");
     o.gap = Wh_GetIntSetting(L"caretGap");
@@ -662,6 +667,35 @@ constexpr UINT WM_APP_ISLAND_POINT = WM_APP + 15;
 // Created by the UI thread. The overlay is also the clipboard owner.
 std::atomic<HWND> g_overlayWnd;
 std::atomic<HWND> g_settingsWnd;
+
+// Streamer mode: keeps the mod's own windows out of clips and screen shares.
+// The window stays on screen; capture APIs skip it. docs\recipe\streamer-mode.md
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011  // Windows 10 2004 and newer
+#endif
+bool g_streamerMode = false;
+static std::mutex g_streamerLock;
+static std::vector<HWND> g_streamerWnds;
+
+void ApplyStreamerMode(HWND hwnd) {
+    if (!hwnd) return;
+    std::lock_guard<std::mutex> hold(g_streamerLock);
+    if (std::find(g_streamerWnds.begin(), g_streamerWnds.end(), hwnd) == g_streamerWnds.end()) {
+        g_streamerWnds.push_back(hwnd);
+    }
+    SetWindowDisplayAffinity(hwnd, g_streamerMode ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
+}
+
+// Again for every window still alive, after the setting changes.
+void ApplyStreamerModeAll() {
+    std::lock_guard<std::mutex> hold(g_streamerLock);
+    g_streamerWnds.erase(std::remove_if(g_streamerWnds.begin(), g_streamerWnds.end(),
+                                       [](HWND h) { return !IsWindow(h); }),
+                         g_streamerWnds.end());
+    for (HWND h : g_streamerWnds) {
+        SetWindowDisplayAffinity(h, g_streamerMode ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
+    }
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 // The log
@@ -3155,8 +3189,26 @@ struct Config {
     std::string skydiveMotionStyle = "spring";
     int skydiveSpeed = 100;
     bool skydiveWords = true;
+    // Keeps the mod's own windows out of clips and screen shares.
+    bool streamerMode = false;
     // Where it was dragged to, per display: "device=offset;..." (DIPs).
     std::string skydiveOffsets;
+    // The pop-up's look: two glow colours, the background tint and how strong it
+    // is, and its shape. Colours are "#RRGGBB".
+    std::string skydiveAccent = "#89B4FA";
+    std::string skydiveAccent2 = "#CBA6F7";
+    std::string skydiveTint = "#1E1E2E";
+    int skydiveOpacity = 62;
+    int skydiveRadius = 28;
+    int skydiveShadow = 100;
+    int skydiveWidth = 460;
+    int skydiveTextScale = 100;
+    std::string skydiveText = "#CDD6F4";
+    std::string skydiveText2 = "#A6ADC8";
+    std::string skydiveBubble = "#313244";
+    int skydiveOrbScale = 100;
+    int skydiveLines = 2;
+    int skydiveBounce = 72;
     // "windows" (offline voices), "gemini" or "openai" (the saved keys).
     std::string ttsEngine = "windows";
     // The voice's name ("" = the engine's default).
@@ -3480,6 +3532,20 @@ void NormalizeConfig(Config* c) {
     }
     c->skydiveSpeed = std::clamp(c->skydiveSpeed, 50, 200);
     c->skydiveOffsets = CleanText(c->skydiveOffsets, 600);
+    if (!ParseAccent(c->skydiveAccent)) c->skydiveAccent = Config{}.skydiveAccent;
+    if (!ParseAccent(c->skydiveAccent2)) c->skydiveAccent2 = Config{}.skydiveAccent2;
+    if (!ParseAccent(c->skydiveTint)) c->skydiveTint = Config{}.skydiveTint;
+    if (!ParseAccent(c->skydiveText)) c->skydiveText = Config{}.skydiveText;
+    if (!ParseAccent(c->skydiveText2)) c->skydiveText2 = Config{}.skydiveText2;
+    if (!ParseAccent(c->skydiveBubble)) c->skydiveBubble = Config{}.skydiveBubble;
+    c->skydiveOpacity = std::clamp(c->skydiveOpacity, 30, 100);
+    c->skydiveRadius = std::clamp(c->skydiveRadius, 0, 28);
+    c->skydiveShadow = std::clamp(c->skydiveShadow, 0, 100);
+    c->skydiveWidth = std::clamp(c->skydiveWidth, 300, 560);
+    c->skydiveTextScale = std::clamp(c->skydiveTextScale, 80, 140);
+    c->skydiveOrbScale = std::clamp(c->skydiveOrbScale, 50, 150);
+    c->skydiveLines = std::clamp(c->skydiveLines, 1, 4);
+    c->skydiveBounce = std::clamp(c->skydiveBounce, 0, 100);
     if (!c->polishStyle.empty() && !StyleExists(*c, c->polishStyle)) {
         c->polishStyle = "fix";
     }
@@ -3591,8 +3657,22 @@ std::string ConfigToJson(const Config& c) {
                        ",\"skydiveMotion\":" + boolean(c.skydiveMotion) +
                        ",\"skydiveMotionStyle\":" + JsonQuote(c.skydiveMotionStyle) +
                        ",\"skydiveSpeed\":" + std::to_string(c.skydiveSpeed) +
-                       ",\"skydiveWords\":" + boolean(c.skydiveWords) +
+                       ",\"skydiveWords\":" + boolean(c.skydiveWords) + ",\"streamerMode\":" + boolean(c.streamerMode) +
                        ",\"skydiveOffsets\":" + JsonQuote(c.skydiveOffsets) +
+                       ",\"skydiveAccent\":" + JsonQuote(c.skydiveAccent) +
+                       ",\"skydiveAccent2\":" + JsonQuote(c.skydiveAccent2) +
+                       ",\"skydiveTint\":" + JsonQuote(c.skydiveTint) +
+                       ",\"skydiveOpacity\":" + std::to_string(c.skydiveOpacity) +
+                       ",\"skydiveRadius\":" + std::to_string(c.skydiveRadius) +
+                       ",\"skydiveShadow\":" + std::to_string(c.skydiveShadow) +
+                       ",\"skydiveWidth\":" + std::to_string(c.skydiveWidth) +
+                       ",\"skydiveTextScale\":" + std::to_string(c.skydiveTextScale) +
+                       ",\"skydiveText\":" + JsonQuote(c.skydiveText) +
+                       ",\"skydiveText2\":" + JsonQuote(c.skydiveText2) +
+                       ",\"skydiveBubble\":" + JsonQuote(c.skydiveBubble) +
+                       ",\"skydiveOrbScale\":" + std::to_string(c.skydiveOrbScale) +
+                       ",\"skydiveLines\":" + std::to_string(c.skydiveLines) +
+                       ",\"skydiveBounce\":" + std::to_string(c.skydiveBounce) +
                        ",\"ttsEngine\":" + JsonQuote(c.ttsEngine) +
                        ",\"ttsVoice\":" + JsonQuote(c.ttsVoice) +
                        ",\"ttsSpeed\":" + std::to_string(c.ttsSpeed) +
@@ -3702,7 +3782,24 @@ Config ConfigFromJson(std::string_view text) {
         c.skydiveSpeed = (int)v->number;
     }
     boolean("skydiveWords", &c.skydiveWords);
+    boolean("streamerMode", &c.streamerMode);
     str("skydiveOffsets", &c.skydiveOffsets);
+    str("skydiveAccent", &c.skydiveAccent);
+    str("skydiveAccent2", &c.skydiveAccent2);
+    str("skydiveTint", &c.skydiveTint);
+    str("skydiveText", &c.skydiveText);
+    str("skydiveText2", &c.skydiveText2);
+    str("skydiveBubble", &c.skydiveBubble);
+    {
+        const struct { const char* key; int* value; } numbers[] = {
+            {"skydiveOpacity", &c.skydiveOpacity}, {"skydiveRadius", &c.skydiveRadius},
+            {"skydiveShadow", &c.skydiveShadow},   {"skydiveWidth", &c.skydiveWidth},
+            {"skydiveTextScale", &c.skydiveTextScale}, {"skydiveOrbScale", &c.skydiveOrbScale},
+            {"skydiveLines", &c.skydiveLines},     {"skydiveBounce", &c.skydiveBounce},
+        };
+        for (const auto& n : numbers)
+            if (const Json* v = json.Get(n.key); v && v->type == Json::Type::Number) *n.value = (int)v->number;
+    }
     str("ttsEngine", &c.ttsEngine);
     str("ttsVoice", &c.ttsVoice);
     if (const Json* v = json.Get("ttsSpeed"); v && v->type == Json::Type::Number) {
@@ -5773,7 +5870,9 @@ void LoadConfig() {
     }
     AcquireSRWLockExclusive(&g_configLock);
     g_config = std::move(config);
+    g_streamerMode = g_config.streamerMode;
     ReleaseSRWLockExclusive(&g_configLock);
+    ApplyStreamerModeAll();
 }
 
 Config CurrentConfig() {
@@ -9431,6 +9530,90 @@ bool DiveInstalled() {
     return attributes != INVALID_FILE_ATTRIBUTES && !(attributes & FILE_ATTRIBUTE_DIRECTORY);
 }
 
+// The helper, fetched from the project's latest release into its own path.
+// (The mod cannot carry it: a Windhawk mod is one source file loaded into every program.)
+constexpr WCHAR kDiveHelperUrl[] =
+    L"https://github.com/DavidHiFi/seamless-skydive/releases/latest/download/seamless-skydive.exe";
+std::atomic<bool> g_helperGetting{false};
+
+static bool FetchHelper(const std::wstring& dest) {
+    URL_COMPONENTS parts{};
+    parts.dwStructSize = sizeof(parts);
+    parts.dwHostNameLength = (DWORD)-1;
+    parts.dwUrlPathLength = (DWORD)-1;
+    parts.dwSchemeLength = (DWORD)-1;
+    if (!WinHttpCrackUrl(kDiveHelperUrl, 0, 0, &parts)) return false;
+    const std::wstring host(parts.lpszHostName, parts.dwHostNameLength);
+    const std::wstring path(parts.lpszUrlPath, parts.dwUrlPathLength);
+    const size_t slash = dest.find_last_of(L'\\');
+    if (slash != std::wstring::npos) CreateDirectoryW(dest.substr(0, slash).c_str(), nullptr);
+    HINTERNET session = WinHttpOpen(L"Windfall", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+                                   WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!session) return false;
+    bool ok = false;
+    HINTERNET connection = WinHttpConnect(session, host.c_str(), parts.nPort, 0);
+    if (connection) {
+        HINTERNET request = WinHttpOpenRequest(
+            connection, L"GET", path.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
+            parts.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0);
+        if (request) {
+            if (WinHttpSendRequest(request, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) &&
+                WinHttpReceiveResponse(request, nullptr)) {
+                DWORD status = 0, size = sizeof(status);
+                WinHttpQueryHeaders(request, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+                                    WINHTTP_HEADER_NAME_BY_INDEX, &status, &size, WINHTTP_NO_HEADER_INDEX);
+                const std::wstring part = dest + L".part";
+                HANDLE file = CreateFileW(part.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                                          FILE_ATTRIBUTE_NORMAL, nullptr);
+                if (status == 200 && file != INVALID_HANDLE_VALUE) {
+                    ok = true;
+                    ULONGLONG total = 0;
+                    char buffer[65536];
+                    DWORD got = 0;
+                    while (ok && WinHttpReadData(request, buffer, sizeof(buffer), &got) && got > 0) {
+                        DWORD written = 0;
+                        if (!WriteFile(file, buffer, got, &written, nullptr) || written != got) ok = false;
+                        total += got;
+                    }
+                    DWORD head = 0, read = 0;
+                    if (ok && total > 1024 * 1024) {
+                        // A real program: it starts with MZ.
+                        if (SetFilePointer(file, 0, nullptr, FILE_BEGIN) == 0 &&
+                            ReadFile(file, &head, sizeof(head), &read, nullptr) && read == sizeof(head) &&
+                            (head & 0xFFFF) == 0x5A4D) {
+                            CloseHandle(file);
+                            file = INVALID_HANDLE_VALUE;
+                            ok = MoveFileExW(part.c_str(), dest.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+                        } else {
+                            ok = false;
+                        }
+                    } else {
+                        ok = false;
+                    }
+                }
+                if (file != INVALID_HANDLE_VALUE) CloseHandle(file);
+                if (!ok) DeleteFileW(part.c_str());
+            }
+            WinHttpCloseHandle(request);
+        }
+        WinHttpCloseHandle(connection);
+    }
+    WinHttpCloseHandle(session);
+    return ok;
+}
+
+// Starts the download once; the settings page is rebuilt when it ends.
+static void Dict_GetHelper(HWND hwnd) {
+    if (g_helperGetting.exchange(true)) return;
+    const std::wstring dest = DiveExePath();
+    std::thread([hwnd, dest] {
+        const bool ok = FetchHelper(dest);
+        g_helperGetting = false;
+        Log(L"Windfall helper download %s", ok ? L"done" : L"failed");
+        if (hwnd) PostMessageW(hwnd, WM_APP + 20 /* WM_APP_DICT_REFRESH */, ok ? 1 : 2, 0);
+    }).detach();
+}
+
 std::wstring DiveMissingText() {
     return T(L"The Windfall helper is not installed. Click here to get it.",
              L"O assistente do Windfall não está instalado. Clique aqui para obtê-lo.");
@@ -9704,11 +9887,14 @@ struct DivePoint {
     POINT at{};
     std::wstring label;
     bool act = true;
+    // Draw only the words, with no marker ring (the draw_text tool).
+    bool text = false;
     int ms = 0;
 };
 
 SRWLOCK g_diveLock = SRWLOCK_INIT;
 DiveState g_diveState;
+std::atomic<bool> g_diveShortcutFailed{false};
 std::deque<DiveTurn> g_diveTurns;
 UINT64 g_diveTurnsSeq = 0;
 DivePoint g_divePoint;
@@ -9853,8 +10039,7 @@ class DiveLink {
     }
     bool Muted() const { return m_on && m_muted; }
     bool On() const { return m_on; }
-    // The mod is unloading: the helper is told to quit at once, and Close
-    // waits for the thread.
+    // Unload stops our own child and releases any existing companion.
     void BeginClose() {
         m_quit = true;
         Wake();
@@ -9921,6 +10106,7 @@ class DiveLink {
     // The rest runs on the worker only.
     void Run();
     void Pump();
+    DWORD ContactWait() const;
     DWORD NextWait() const;
     void TurnOn(bool quiet);
     void TurnOff();
@@ -9932,7 +10118,7 @@ class DiveLink {
     void ProcessEnded();
     void Crashed();
     void Failed(const std::wstring& text, bool missing);
-    void EndHelper(DWORD patience);
+    void EndHelper(DWORD patience, bool requestOff = false);
     bool Adopt();
     bool Tell(const std::string& json);
     void ReadSettings();
@@ -9947,6 +10133,8 @@ class DiveLink {
 
     HWND m_hwnd = nullptr;
     HANDLE m_process = nullptr;
+    DWORD m_helperPid = 0;
+    bool m_adopted = false;
     ULONGLONG m_startedAt = 0;
     // When to start it (again): 0 = nothing planned.
     ULONGLONG m_startAt = 0;
@@ -10066,6 +10254,13 @@ void DiveLink::Run() {
         if (!m_on || (!m_process && !m_watchWindow)) {
             continue;
         }
+        if (ContactWait() == 0) {
+            Failed(T(L"The Windfall helper didn't answer. Try turning Windfall on again.",
+                     L"O assistente do Windfall não respondeu. Tente ativar o Windfall de novo."),
+                   false);
+            EndHelper(3000);
+            continue;
+        }
         if (!m_hello) {
             m_hello = Tell("{\"cmd\":\"hello\",\"hwnd\":" +
                            std::to_string((unsigned long long)(UINT_PTR)m_hwnd) + "}");
@@ -10096,24 +10291,35 @@ void DiveLink::Run() {
     UnregisterClass(kDiveClass, g_module);
 }
 
+// Bound first contact only. A first status such as Downloading can last much longer.
+DWORD DiveLink::ContactWait() const {
+    if ((!m_process && !m_watchWindow) || (m_hello && m_stateSeen)) return INFINITE;
+    constexpr DWORD timeoutMs = 30000;
+    const ULONGLONG elapsed = GetTickCount64() - m_startedAt;
+    return elapsed >= timeoutMs ? 0 : timeoutMs - (DWORD)elapsed;
+}
+
 DWORD DiveLink::NextWait() const {
     if (!m_on) {
         return INFINITE;
     }
+    // A synchronous reply can arrive inside Tell, before this thread waits again.
+    if (!m_inbox.empty()) return 0;
     if (m_startAt) {
         const ULONGLONG now = GetTickCount64();
         return m_startAt > now ? (DWORD)(m_startAt - now) : 0;
     }
-    if ((m_process || m_watchWindow) &&
-        (!m_hello || !m_outbox.empty())) {
-        return 200;
-    }
-    return m_watchWindow ? 2000 : INFINITE;
+    DWORD wait = m_watchWindow ? 2000 : INFINITE;
+    if ((m_process || m_watchWindow) && (!m_hello || !m_outbox.empty())) wait = 200;
+    return std::min(wait, ContactWait());
 }
 
 bool DiveLink::Tell(const std::string& json) {
     const HWND host = FindWindowEx(HWND_MESSAGE, nullptr, kDiveHostClass, nullptr);
-    if (!host) {
+    // The named window can change hands between launches or while we wait.
+    DWORD processId = 0;
+    if (!host || !m_helperPid || !GetWindowThreadProcessId(host, &processId) ||
+        processId != m_helperPid) {
         return false;
     }
     std::string sealed = json;
@@ -10217,6 +10423,9 @@ void DiveLink::Failed(const std::wstring& text, bool missing) {
 
 void DiveLink::Launch() {
     const std::wstring exe = DiveExePath();
+    m_adopted = false;
+    m_helperPid = 0;
+    m_seal.clear();
     m_hello = false;
     m_stateSeen = false;
     m_watchWindow = false;
@@ -10295,6 +10504,7 @@ void DiveLink::Launch() {
     }
     CloseHandle(info.hThread);
     m_process = info.hProcess;
+    m_helperPid = info.dwProcessId;
     m_startedAt = GetTickCount64();
     Log(L"Windfall: helper started (%u)", info.dwProcessId);
 }
@@ -10308,12 +10518,17 @@ bool DiveLink::Adopt() {
     }
     DWORD processId = 0;
     GetWindowThreadProcessId(host, &processId);
-    m_process = processId ? OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION |
-                                            PROCESS_TERMINATE,
-                                        FALSE, processId)
-                          : nullptr;
+    if (!processId) {
+        return false;
+    }
+    m_process = OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, processId);
+    m_helperPid = processId;
+    m_seal.clear();
     m_watchWindow = !m_process;
+    m_adopted = true;
+    m_startedAt = GetTickCount64();
     m_hello = false;
+    m_stateSeen = false;
     Log(L"Windfall: the running helper is used (%u)", processId);
     return true;
 }
@@ -10366,19 +10581,31 @@ void DiveLink::Crashed() {
     DivePublish(std::move(state));
 }
 
-// Told to quit, then given `patience` ms; ended only if it's still there.
-void DiveLink::EndHelper(DWORD patience) {
-    m_outbox.clear();
-    m_hello = false;
-    if (!m_process && !m_watchWindow) {
+void DiveLink::EndHelper(DWORD patience, bool requestOff) {
+    auto release = [&] {
+        if (m_process) CloseHandle(m_process);
+        m_process = nullptr;
+        m_helperPid = 0;
+        m_watchWindow = false;
+        m_adopted = false;
+        m_hello = false;
+        m_stateSeen = false;
+        m_seal.clear();
+        m_outbox.clear();
+        m_inbox.clear();
+    };
+    // A companion found already running may belong to another session.
+    // Explicit Off can request a graceful stop after first contact.
+    if (m_adopted || !m_process) {
+        if (m_adopted && requestOff && m_hello && m_stateSeen) {
+            if (!Tell("{\"cmd\":\"quit\"}")) Log(L"Windfall: existing helper didn't answer Off");
+        }
+        release();
         return;
     }
+    // Only the handle returned by our own CreateProcess can reach this path.
     const ULONGLONG deadline = GetTickCount64() + patience;
     bool told = Tell("{\"cmd\":\"quit\"}");
-    m_watchWindow = false;
-    if (!m_process) {
-        return;
-    }
     bool ended = false;
     while (!ended) {
         const ULONGLONG now = GetTickCount64();
@@ -10560,8 +10787,10 @@ void DiveLink::TakePoint(const Json& json) {
     DivePoint point;
     point.at.x = (LONG)DiveNumber(json, "x");
     point.at.y = (LONG)DiveNumber(json, "y");
-    point.label = DiveShort(DiveText(json, "label"), 80);
-    point.act = DiveText(json, "kind") != "show";
+    point.label = DiveShort(DiveText(json, "label"), 120);
+    const std::string kind = DiveText(json, "kind");
+    point.text = kind == "text";
+    point.act = kind != "show" && !point.text;
     point.ms = (int)std::clamp(DiveNumber(json, "ms"), 0.0, 60000.0);
     AcquireSRWLockExclusive(&g_diveLock);
     g_divePoint = std::move(point);
@@ -12377,6 +12606,7 @@ DWORD WINAPI PillThreadProc(void*) {
                                kPillClass, L"Seamless Dictate", WS_POPUP, 0, 0, 10, 10, nullptr,
                                nullptr, g_module, nullptr);
     if (pill.hwnd) {
+        ApplyStreamerMode(pill.hwnd);
         // Layered so the glass fades with the content on open and close.
         SetLayeredWindowAttributes(pill.hwnd, 0, 0, LWA_ALPHA);
         // Windows 11's rounded corners; the edge is drawn in PillPaint (the
@@ -13822,6 +14052,22 @@ HICON MakeWindowIcon_Big(int size) {
     HDC dc = CreateCompatibleDC(nullptr);
     HGDIOBJ old = SelectObject(dc, glyph);
     memset(glyphBits, 0, (size_t)size * size * 4);
+#ifdef WINDFALL_STANDALONE
+    // Windfall's own mark: a gust of three rounded strokes, not the microphone
+    // Seamless Dictate wears. Same shape as Set_DrawMark's.
+    {
+        HGDIOBJ oldBrush = SelectObject(dc, GetStockObject(WHITE_BRUSH));
+        HGDIOBJ oldPen = SelectObject(dc, GetStockObject(NULL_PEN));
+        const float t = size * 0.15f;
+        const float strokes[][3] = {{0.10f, 0.28f, 0.82f}, {0.22f, 0.50f, 0.64f}, {0.10f, 0.72f, 0.50f}};
+        for (const auto& s : strokes) {
+            RoundRect(dc, (int)(s[0] * size - t / 2), (int)(s[1] * size - t / 2),
+                      (int)(s[2] * size + t / 2 + 1), (int)(s[1] * size + t / 2 + 1), (int)t, (int)t);
+        }
+        SelectObject(dc, oldPen);
+        SelectObject(dc, oldBrush);
+    }
+#else
     HFONT font = CreateFontW(-(int)(size * 0.84f), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0,
                              ANTIALIASED_QUALITY, 0, L"Segoe Fluent Icons");
     HGDIOBJ oldFont = SelectObject(dc, font);
@@ -13830,9 +14076,10 @@ HICON MakeWindowIcon_Big(int size) {
     RECT r{0, 0, size, size};
     WCHAR g[2] = {(WCHAR)0xE720, 0};  // Microphone.
     DrawTextW(dc, g, 1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-    GdiFlush();
     SelectObject(dc, oldFont);
     DeleteObject(font);
+#endif
+    GdiFlush();
     SelectObject(dc, old);
     DeleteDC(dc);
 
@@ -14040,6 +14287,7 @@ bool Glass::Ensure() {
     if (!m_hwnd) {
         return false;
     }
+    ApplyStreamerMode(m_hwnd);
     SetLayeredWindowAttributes(m_hwnd, 0, 255, LWA_ALPHA);
     const BOOL hostBackdrop = TRUE;
     winrt::check_hresult(DwmSetWindowAttribute(m_hwnd, kDwmUseHostBackdropBrush, &hostBackdrop,
@@ -14444,6 +14692,7 @@ bool Overlay::Create() {
         WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
         kOverlayClass, kToolTitle, WS_POPUP, 0, 0, 1, 1, nullptr,
         nullptr, g_module, this);
+    ApplyStreamerMode(m_hwnd);
 #endif
     if (!m_hwnd) {
         Log(L"CreateWindowEx failed: %u", GetLastError());
@@ -14604,7 +14853,13 @@ void Overlay::RegisterHotkeys() {
         shortcut.text = wantedExtra[i];
         shortcut.registered = add(shortcut.id, shortcut.text, &shortcut.vk) && shortcut.vk;
     }
-#ifndef WINDFALL_STANDALONE
+#ifdef WINDFALL_STANDALONE
+    const bool failed = !m_extra[0].text.empty() && !m_extra[0].registered;
+    if (failed) m_hotkeysSet = false;  // Retry on reload even if the saved shortcut is unchanged.
+    if (g_diveShortcutFailed.exchange(failed) != failed) {
+        if (HWND settings = dictset::g_settingsWnd) PostMessage(settings, WM_APP_DIVE, 0, 0);
+    }
+#else
     if (!problems.empty()) {
         ShowError(problems + T(L" Choose another one in the settings (Shortcuts).",
                                L" Escolha outro nas configurações (Atalhos)."));
@@ -17527,6 +17782,7 @@ void SettingsWindow::Open(Page page) {
         T(L"Seamless Dictate", L"Seamless Dictate"),
         WS_OVERLAPPEDWINDOW, (work.left + work.right - w) / 2,
         (work.top + work.bottom - h) / 2, w, h, nullptr, nullptr, g_module, this);
+    if (m_hwnd) ApplyStreamerMode(m_hwnd);
     if (!m_hwnd) {
         Log(L"Settings window not created: %u", GetLastError());
         return;
@@ -17843,7 +18099,7 @@ void SettingsWindow::AddEdit(float x, float y, float w, float h, const std::stri
     SendMessage(edit, EM_SETCUEBANNER, TRUE, (LPARAM)placeholder.c_str());
     SendMessage(edit, EM_SETLIMITTEXT, multiline ? 3000 : 400, 0);
     SetWindowSubclass(edit, SettingsEditProc, 0, 0);
-    DictateCaret_Attach(edit, &g_dictateCaretOpts);
+    if (g_dictateCaretOpts.on) DictateCaret_Attach(edit, &g_dictateCaretOpts);
     m_edits.push_back({key, edit, multiline, true});
 }
 
@@ -22520,8 +22776,8 @@ struct SetMenuSession {
 // The typing caret every engine edit box draws (gradient bar, calm blink, gap to the text).
 // One source: rice-caret-win32.h.txt. Settings: the "Typing cursor" rows.
 struct SetCaretOpts {
-    bool on = true;             // false: leave the system caret alone
-    bool gradient = true;       // false: solid `top`
+    bool on = false;            // false: leave the system caret alone
+    bool gradient = false;      // false: solid `top`
     COLORREF top = RGB(0x89, 0xB4, 0xFA);
     COLORREF bottom = RGB(0xCB, 0xA6, 0xF7);
     int width = 2;              // DIPs, 1 to 4
@@ -22646,7 +22902,12 @@ struct SetPageInfo {
 };
 static const SetPageInfo kSetPages[] = {
 #ifdef WINDFALL_STANDALONE
-{L"Windfall", L"", 0xE99A},
+{L"Windfall", L"Turn it on, then just talk.", 0xE99A},
+{L"Agent", L"Who answers, and with what.", 0xE753},
+{L"Listening", L"What wakes it, and what it hears.", 0xE720},
+{L"Voice", L"The microphone, the speaker, and how it sounds.", 0xE767},
+{L"Safety", L"What it may do on its own, and what is kept.", 0xE765},
+{L"Look", L"The pop-up: where it sits, its colours and its shape.", 0xE790},
 #else
 {L"Dictation", L"", 0xE70F},
 {L"Speech", L"", 0xE720},
@@ -22664,9 +22925,21 @@ constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
 #ifdef WINDFALL_STANDALONE
 constexpr int kSetAboutPage = -1;
 constexpr int kSetSkydivePage = 0;
+constexpr int kSetAgentPage = 1;
+constexpr int kSetListenPage = 2;
+constexpr int kSetVoicePage = 3;
+constexpr int kSetSafetyPage = 4;
+constexpr int kSetLookPage = 5;
+constexpr int kSetLastPage = 5;  // The last page this build has.
 #else
 constexpr int kSetAboutPage = kSetPageCount - 1;
 constexpr int kSetSkydivePage = -1;
+// Dictate has none of Windfall's pages.
+constexpr int kSetAgentPage = -2;
+constexpr int kSetListenPage = -3;
+constexpr int kSetVoicePage = -4;
+constexpr int kSetSafetyPage = -5;
+constexpr int kSetLookPage = -6;
 #endif
 constexpr float kSetAboutGap = 17;
 constexpr int kSetDropMax = 9;  // A dropdown with more options than this scrolls.
@@ -22719,7 +22992,7 @@ struct SetItem {
 
 // What the pointer is over. id picks the hover glow.
 struct SetHit {
-    enum Kind { None, Rail, Row, Control, Slider, Clear, Chip, Footer, Drop, Link, Scroll, Popup, Caption, RailToggle, RailEdge, Nav } kind = None;
+    enum Kind { None, Rail, Row, Control, Slider, Clear, Chip, Footer, Drop, Link, Scroll, Popup, Caption, RailToggle, RailEdge, Nav, DropScroll } kind = None;
     int a = -1, b = -1;
     int id = -1;
 };
@@ -22765,10 +23038,11 @@ struct SetWindow {
     bool nativeButtons = false;  // Own title bar, but Windows draws minimize, maximize and close.
     bool glass = false;        // Acrylic behind the window; the page is drawn see-through.
     ULONGLONG lastTick = 0;
-    int page = 0, recording = -1, editing = -1, focus = -1, openSel = -1;
+    int page = 0, recording = -1, editing = -1, focus = -1000, openSel = -1;
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first visible option.
+    bool dropDrag = false;           // The list's own scrollbar is held.
     ULONGLONG dropStart = 0, ghostStart = 0;
     bool dropMotion = false, dropUp = false, ghostUp = false;
     int dropStyle = 0, ghostSel = -1, ghostTop = 0, ghostHover = -1;
@@ -23361,6 +23635,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent || s.quiet ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
+    ApplyStreamerMode(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
@@ -23821,8 +24096,8 @@ static void Set_AddCaretFields(SetWindow& w) {
         if (w.fields[i].page == page) at = i + 1;
     struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
     static const Row rows[] = {
-        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"1", 0, 100},
-        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"1", 0, 100},
+        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"0", 0, 100},
+        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"0", 0, 100},
         {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
         {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
         {SetField::Number, L"typingCaretWidth", L"Typing cursor width", L"1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling.", L"2", 1, 4},
@@ -24188,6 +24463,8 @@ static void Set_BuildPage(SetWindow& w) {
         y += it.h + kSetRowGap;
         w.items.push_back(it);
     }
+#ifndef WINDFALL_STANDALONE
+    // (The Windfall build has no Lists or History pages for these to open.)
     PCWSTR linkGroup = nullptr;
     for (const SetListLink& l : kSetListLinks) {
         if (l.page != w.page) continue;
@@ -24212,6 +24489,7 @@ static void Set_BuildPage(SetWindow& w) {
         y += it.h + kSetRowGap;
         w.items.push_back(it);
     }
+#endif
     if (w.page == kSetAboutPage) {
         auto add = [&](SetItem::Type t, float h, PCWSTR text, PCWSTR sub, PCWSTR url) {
             SetItem it;
@@ -24532,7 +24810,7 @@ static D2D1_RECT_F Set_ScrollThumb(const SetWindow& w) {
     if (range <= 0) return {};
     float th = std::max(36.0f, view * view / w.contentH);
     float top = (w.scrollY / range) * (view - th - 8) + 4;
-    return {w.cw - 18, top + 4, w.cw - 12, top + th - 4};
+    return {w.cw - 12, top + 4, w.cw - 4, top + th - 4};
 }
 
 // ---- Painting ---------------------------------------------------------------
@@ -24792,7 +25070,7 @@ static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
             using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
             if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
                 WCHAR url[200];
-                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/feed.json?t=%llu",
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/feed.json?t=%llu",
                            Set_UpdNowSec());
                 std::wstring part = file + L".part";
                 std::vector<std::pair<std::wstring, std::wstring>> probe;
@@ -25076,12 +25354,20 @@ static void Set_AddUpdateItems(SetWindow& w) {
 }
 
 static bool Set_PlainCaret(const SetWindow& w) {
-    for (const auto& f : w.fields)
-        if (Set_KeyEnds(f.key, L"typingCaret")) return f.cur.empty() || f.cur == L"0";
-    return true;
+    bool custom = false, gradient = false;
+    for (const auto& f : w.fields) {
+        if (Set_KeyEnds(f.key, L"typingCaret")) custom = f.cur == L"1";
+        else if (Set_KeyEnds(f.key, L"typingCaretGradient")) gradient = f.cur == L"1";
+    }
+    return !custom || !gradient;
 }
 
 static float Set_CaretAlpha(const SetWindow& w) {
+    if (Set_PlainCaret(w)) {  // On, off, at the speed set in Windows; solid when blinking is off there.
+        UINT ms = GetCaretBlinkTime();
+        if (!ms) ms = 530;
+        return ms == INFINITE || (GetTickCount64() - w.editTick) / ms % 2 == 0 ? 1.0f : 0.0f;
+    }
     if (!Set_Anim(w)) return 1;
     float t = std::fmod((float)(GetTickCount64() - w.editTick), kSetCaretBlink) / kSetCaretBlink;
     auto ease = [](float x) { return x * x * (3 - 2 * x); };
@@ -25156,6 +25442,14 @@ static void Set_DrawEditText(SetPaint& p, SetWindow& w, const D2D1_RECT_F& area,
         if (w.editCaret == 0) x = x0 - kSetCaretGap - kSetCaretW;  // The gap before the first letter.
         else if (w.editCaret >= s.size()) x = x0 + cx + kSetCaretGap;  // And after the last.
         float mid = (area.top + area.bottom) / 2, ch = std::min(h - 4, 13 * 1.3f);
+        if (Set_PlainCaret(w)) {  // One whole pixel wide, square, in the colour of the words.
+            float dx = 96, dy = 96;
+            p.rt->GetDpi(&dx, &dy);
+            const float px = 96 / std::max(dx, 1.0f), left = std::round((x0 + cx) / px) * px;
+            p.Fill({left, mid - ch / 2, left + px, mid + ch / 2}, mocha::text, ca);
+            p.rt->PopAxisAlignedClip();
+            return;
+        }
         D2D1_RECT_F bar{x, mid - ch / 2, x + kSetCaretW, mid + ch / 2};
         SetCom<ID2D1GradientStopCollection> stops;
         D2D1_GRADIENT_STOP gs[2] = {{0, D2DColor(mocha::blue, ca * p.fade)}, {1, D2DColor(mocha::mauve, ca * p.fade)}};
@@ -25872,38 +26166,51 @@ static int Set_CapButtonAt(const SetWindow& w, float x, float y) {
 // Icon and title are centered on the whole width, laid out from the current size on every paint,
 // so a move or snap can never leave them off center.
 static D2D1_RECT_F Set_CapTitleRect(const SetWindow& w) {
-    float tw = std::min(Set_TextW(w.fCap.get(), kSetTitle) + 2, std::max(0.0f, w.cw - 4 * kSetCapBtnW - 40));
-    float x = std::round((w.cw - (16 + 8 + tw)) / 2);
-    return {x, 0, x + 16 + 8 + tw, kSetCapH};
+    float tw = std::min(Set_TextW(w.fCap.get(), kSetTitle) + 2, std::max(0.0f, w.cw - 4 * kSetCapBtnW - 44));
+    float x = std::round((w.cw - (18 + 8 + tw)) / 2);
+    return {x, 0, x + 18 + 8 + tw, kSetCapH};
 }
 
 static void Set_DrawMark(SetPaint& p, IDWriteTextFormat* glyph, const D2D1_RECT_F& r, float a) {
-    // The mod's glyph alone in the blue to mauve gradient on a clear background, no plate
-    // (owner, 2026-11-24), scaled up about its centre to fill the room the plate had.
+    // The app's orb - the same blue to mauve ball as the Windfall pop-up - with the mod's
+    // glyph in dark on top (owner, 2026-12-22: the title bar had no icon).
     const float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
-    const float ix = (r.right - r.left) * 0.31f, iy = (r.bottom - r.top) * 0.31f;
-    SetCom<ID2D1LinearGradientBrush> g;
+    const float rad = std::min(r.right - r.left, r.bottom - r.top) / 2 + 2;
     D2D1_GRADIENT_STOP stops[2] = {{0, D2DColor(mocha::blue, a * p.fade)}, {1, D2DColor(mocha::mauve, a * p.fade)}};
     SetCom<ID2D1GradientStopCollection> coll;
+    SetCom<ID2D1LinearGradientBrush> g;
     if (FAILED(p.rt->CreateGradientStopCollection(stops, 2, coll.put())) ||
         FAILED(p.rt->CreateLinearGradientBrush(
-            D2D1::LinearGradientBrushProperties(D2D1::Point2F(cx - ix, cy - iy), D2D1::Point2F(cx + ix, cy + iy)),
+            D2D1::LinearGradientBrushProperties(D2D1::Point2F(cx - rad, cy - rad), D2D1::Point2F(cx + rad, cy + rad)),
             coll.get(), g.put())))
         return;
-    D2D1_MATRIX_3X2_F old;
-    p.rt->GetTransform(&old);
-    p.rt->SetTransform(D2D1::Matrix3x2F::Scale(1.4f, 1.4f, D2D1::Point2F(cx, cy)) * old);
+    p.rt->FillEllipse(D2D1::Ellipse({cx, cy}, rad, rad), g.get());
+#ifdef WINDFALL_STANDALONE
+    // Windfall's own mark: three gusts, the same as its tray and taskbar icon.
+    (void)glyph;
+    const float side = rad * 1.5f, gx = cx - side / 2, gy = cy - side / 2, th = side * 0.15f;
+    if (auto* ink = p.B(mocha::crust, a)) {
+        const float gust[3][3] = {{0.10f, 0.28f, 0.82f}, {0.22f, 0.50f, 0.64f}, {0.10f, 0.72f, 0.50f}};
+        for (const auto& q : gust) {
+            const D2D1_RECT_F bar{gx + q[0] * side, gy + q[1] * side - th / 2,
+                                  gx + (q[0] + q[2]) * side, gy + q[1] * side + th / 2};
+            p.rt->FillRoundedRectangle(D2D1::RoundedRect(bar, th / 2, th / 2), ink);
+        }
+    }
+#else
     const WCHAR mark = 0xE720;
-    p.rt->DrawText(&mark, 1, glyph, r, g.get());
-    p.rt->SetTransform(old);
+    p.rt->DrawText(&mark, 1, glyph, r, p.B(mocha::crust, a));
+#endif
 }
 
 static void Set_DrawCaption(SetPaint& p, SetWindow& w) {
     if (!w.glass) p.Fill({0, 0, w.cw, kSetCapH}, mocha::crust);  // Glass: the window tint already covers it.
     D2D1_RECT_F t = Set_CapTitleRect(w);
     float mid = kSetCapH / 2;
-    Set_DrawMark(p, w.fCapGlyph.get(), {t.left, mid - 8, t.left + 16, mid + 8}, w.active ? 1.0f : 0.6f);
-    p.Text(w.fCap.get(), kSetTitle, {t.left + 24, 0, t.right, kSetCapH}, w.active ? mocha::text : mocha::overlay1);
+    Set_DrawMark(p, w.fCapGlyph.get(), {t.left, mid - 9, t.left + 18, mid + 9}, w.active ? 1.0f : 0.6f);
+    p.Text(w.fCap.get(), kSetTitle, {t.left + 26, 0, t.right, kSetCapH}, w.active ? mocha::text : mocha::overlay1);
+    // A hairline gives the title bar an edge against the page.
+    p.Fill({0, kSetCapH - 1, w.cw, kSetCapH}, mocha::surface0, 0.65f);
     for (int i = 0; i < 3; i++) {
         D2D1_RECT_F b = Set_CapButton(w, i);
         float hov = Set_GlowOf(w, 20 + i);
@@ -26116,6 +26423,10 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
     if (w.openSel >= 0) {
         if (Set_In(w.dropRect, x, y)) {
             int v = (int)((y - w.dropRect.top - 4) / kSetDropItem), i = w.dropTop + v;
+            if (Set_DropVisible(w) < (int)w.fields[w.openSel].options.size() && x >= w.dropRect.right - 12 && y >= w.dropRect.top + 4) {
+                h.kind = SetHit::DropScroll;
+                return h;
+            }
             if (v >= 0 && v < Set_DropVisible(w) && i < (int)w.fields[w.openSel].options.size() &&
                 y >= w.dropRect.top + 4 && x < w.dropRect.right - (Set_DropVisible(w) < (int)w.fields[w.openSel].options.size() ? 12 : 4)) {
                 h.kind = SetHit::Drop;
@@ -26176,7 +26487,8 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
         return h;
     }
     D2D1_RECT_F th = Set_ScrollThumb(w);
-    if (th.bottom > th.top && x >= w.cw - 16 && y >= th.top && y <= th.bottom) {
+    // The whole strip is grabbable, not only the thin thumb.
+    if (th.bottom > th.top && x >= w.cw - 20 && y >= 0 && y <= Set_ViewH(w)) {
         h.kind = SetHit::Scroll;
         return h;
     }
@@ -26229,7 +26541,7 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
 static bool Set_Clickable(const SetHit& h) {
     return h.kind == SetHit::Rail || h.kind == SetHit::Footer || h.kind == SetHit::Control || h.kind == SetHit::Slider ||
            h.kind == SetHit::Clear || h.kind == SetHit::Chip || h.kind == SetHit::Drop || h.kind == SetHit::Link ||
-           h.kind == SetHit::Scroll || h.kind == SetHit::RailToggle || h.kind == SetHit::Nav;
+           h.kind == SetHit::Scroll || h.kind == SetHit::DropScroll || h.kind == SetHit::RailToggle || h.kind == SetHit::Nav;
 }
 
 // Sidebar width from a drag: below the snap point it collapses to the icon rail.
@@ -26667,7 +26979,7 @@ static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
     s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
     if (!SetWindowSubclass(h, Set_CaretProc, kSetCaretSub, (DWORD_PTR)s)) { delete s; return false; }
     Set_CaretUpdate(h, &s->o);
-    if (GetFocus() == h) {  // Attached while the box already has focus.
+    if (s->o.on && GetFocus() == h) {  // Attached while the box already has focus.
         HideCaret(h);
         Set_CaretFocus(h, s, true);
     }
@@ -26709,8 +27021,8 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
         if (!f || !Set_ParseHex(f->cur, rgb)) return def;
         return RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
     };
-    o.on = on(L"typingCaret", true);
-    o.gradient = on(L"typingCaretGradient", true);
+    o.on = on(L"typingCaret", false);
+    o.gradient = on(L"typingCaretGradient", false);
     o.top = col(L"typingCaretTop", o.top);
     o.bottom = col(L"typingCaretBottom", o.bottom);
     o.width = num(L"typingCaretWidth", 2, 1, 4);
@@ -26722,7 +27034,7 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
 
 static void Set_CaretOnEdit(SetWindow& w) {
     SetCaretOpts o = Set_CaretOptsOf(w);
-    Set_CaretAttach(w.edit, &o);
+    if (o.on) Set_CaretAttach(w.edit, &o);
 }
 
 static LRESULT CALLBACK Set_EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR) {
@@ -26855,7 +27167,7 @@ static void Set_GoPage(SetWindow& w, int page) {
     w.page = page;
     if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
-    w.focus = -1;
+    w.focus = -1000;  // No control selected. Reset uses -1.
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
     Set_BuildAndClamp(w);
 }
@@ -27697,6 +28009,15 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 Set_Invalidate(*w);
                 return 0;
             }
+            if (w->dropDrag) {
+                // The option under the pointer follows it.
+                int vis = Set_DropVisible(*w), n = w->openSel < 0 ? 0 : (int)w->fields[w->openSel].options.size();
+                float top = w->dropRect.top + 4, listH = std::max(1.0f, vis * kSetDropItem);
+                float t = std::clamp((y - top) / listH, 0.0f, 1.0f);
+                w->dropTop = std::clamp((int)std::lround(t * (n - vis)), 0, std::max(0, n - vis));
+                Set_Invalidate(*w);
+                return 0;
+            }
             SetHit h = Set_Hit(*w, x, y);
             int dh = h.kind == SetHit::Drop ? h.b : -1;
             if (h.kind != w->hover.kind || h.id != w->hover.id || h.a != w->hover.a || h.b != w->hover.b ||
@@ -27796,12 +28117,25 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                     Set_SliderTo(*w, h.a, x);
                     break;
                 case SetHit::Scroll: {
+                    // A click on the empty track jumps there first, then it follows the pointer.
+                    D2D1_RECT_F th = Set_ScrollThumb(*w);
+                    if (y < th.top || y > th.bottom) {
+                        float view = Set_ViewH(*w), thh = th.bottom - th.top, range = view - thh - 8;
+                        float t = range > 0 ? std::clamp((y - 4) / range, 0.0f, 1.0f) : 0;
+                        w->scrollTarget = w->scrollY = t * std::max(0.0f, w->contentH - view);
+                        Set_PlaceEdit(*w);
+                    }
                     w->dragScroll = true;
                     w->dragOff = y - Set_ScrollThumb(*w).top;
                     SetCapture(hwnd);
                     Set_Invalidate(*w);
                     break;
                 }
+                case SetHit::DropScroll:
+                    w->dropDrag = true;
+                    SetCapture(hwnd);
+                    Set_Invalidate(*w);
+                    break;
                 case SetHit::Link:
                     Set_OpenLink(w->items[h.a].url.c_str());
                     break;
@@ -27838,10 +28172,11 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 Set_Invalidate(*w);
                 return 0;
             }
-            if (w->dragSlider >= 0 || w->dragScroll || w->dragRail) {
+            if (w->dragSlider >= 0 || w->dragScroll || w->dragRail || w->dropDrag) {
                 w->dragSlider = -1;
                 w->dragScroll = false;
                 w->dragRail = false;
+                w->dropDrag = false;
                 if (msg == WM_LBUTTONUP && GetCapture() == hwnd) ReleaseCapture();
                 Set_Invalidate(*w);
             }
@@ -28050,6 +28385,7 @@ static bool Set_Create(bool render) {
         // An owned window gets no taskbar button.
         w->owner = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                                    GetModuleHandleW(nullptr), nullptr);
+        if (w->owner) ApplyStreamerMode(w->owner);
     }
     const int offX = GetSystemMetrics(SM_XVIRTUALSCREEN) - 6000, offY = GetSystemMetrics(SM_YVIRTUALSCREEN);
     // The built-in title bar until Set_ApplyFrame reads the switches.
@@ -28059,6 +28395,7 @@ static bool Set_Create(bool render) {
     HWND hwnd = CreateWindowExW(0, kSettingsClass, title.c_str(), style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
+    if (hwnd) ApplyStreamerMode(hwnd);
     if (!hwnd) {
         g_setWin.reset();
         return false;
@@ -28289,6 +28626,16 @@ static bool Dict_Read(const ::Config& c, const std::wstring& k, std::wstring& ou
     if (k == L"skydiveSize") { out = std::to_wstring(c.skydiveSize); return true; }
     if (k == L"skydiveRest") { out = std::to_wstring(c.skydiveRest); return true; }
     if (k == L"skydiveSpeed") { out = std::to_wstring(c.skydiveSpeed); return true; }
+    DICT_STR(skydiveAccent) DICT_STR(skydiveAccent2) DICT_STR(skydiveTint) DICT_STR(skydiveText)
+    DICT_STR(skydiveText2) DICT_STR(skydiveBubble)
+    if (k == L"skydiveOpacity") { out = std::to_wstring(c.skydiveOpacity); return true; }
+    if (k == L"skydiveRadius") { out = std::to_wstring(c.skydiveRadius); return true; }
+    if (k == L"skydiveShadow") { out = std::to_wstring(c.skydiveShadow); return true; }
+    if (k == L"skydiveWidth") { out = std::to_wstring(c.skydiveWidth); return true; }
+    if (k == L"skydiveTextScale") { out = std::to_wstring(c.skydiveTextScale); return true; }
+    if (k == L"skydiveOrbScale") { out = std::to_wstring(c.skydiveOrbScale); return true; }
+    if (k == L"skydiveLines") { out = std::to_wstring(c.skydiveLines); return true; }
+    if (k == L"skydiveBounce") { out = std::to_wstring(c.skydiveBounce); return true; }
     DICT_STR(ttsEngine) DICT_STR(ttsVoice)
     DICT_BOOL(removeFillers) DICT_BOOL(livePreview) DICT_BOOL(micPrivacy) DICT_BOOL(appStylesEnabled)
     DICT_BOOL(autoPaste) DICT_BOOL(historyEnabled) DICT_BOOL(sounds) DICT_BOOL(glassLight) DICT_BOOL(waveGradient) DICT_BOOL(windowGlass)
@@ -28333,6 +28680,28 @@ static void Dict_Write(::Config& c, const std::wstring& k, const std::wstring& v
     if (k == L"skydiveSize") { c.skydiveSize = std::clamp(_wtoi(v.c_str()), 80, 140); return; }
     if (k == L"skydiveRest") { c.skydiveRest = std::clamp(_wtoi(v.c_str()), 20, 100); return; }
     if (k == L"skydiveSpeed") { c.skydiveSpeed = std::clamp(_wtoi(v.c_str()), 50, 200); return; }
+    if (k == L"skydiveOpacity") { c.skydiveOpacity = std::clamp(_wtoi(v.c_str()), 30, 100); return; }
+    if (k == L"skydiveRadius") { c.skydiveRadius = std::clamp(_wtoi(v.c_str()), 0, 28); return; }
+    if (k == L"skydiveShadow") { c.skydiveShadow = std::clamp(_wtoi(v.c_str()), 0, 100); return; }
+    if (k == L"skydiveWidth") { c.skydiveWidth = std::clamp(_wtoi(v.c_str()), 300, 560); return; }
+    if (k == L"skydiveTextScale") { c.skydiveTextScale = std::clamp(_wtoi(v.c_str()), 80, 140); return; }
+    if (k == L"skydiveOrbScale") { c.skydiveOrbScale = std::clamp(_wtoi(v.c_str()), 50, 150); return; }
+    if (k == L"skydiveLines") { c.skydiveLines = std::clamp(_wtoi(v.c_str()), 1, 4); return; }
+    if (k == L"skydiveBounce") { c.skydiveBounce = std::clamp(_wtoi(v.c_str()), 0, 100); return; }
+    if (k == L"skydiveAccent" || k == L"skydiveAccent2" || k == L"skydiveTint" ||
+        k == L"skydiveText" || k == L"skydiveText2" || k == L"skydiveBubble") {
+        std::string colour = u;
+        if (!colour.empty() && colour[0] != '#') colour = "#" + colour;
+        if (!::ParseAccent(colour)) return;
+        for (char& ch : colour) ch = (char)toupper((unsigned char)ch);
+        if (k == L"skydiveAccent") c.skydiveAccent = colour;
+        else if (k == L"skydiveAccent2") c.skydiveAccent2 = colour;
+        else if (k == L"skydiveTint") c.skydiveTint = colour;
+        else if (k == L"skydiveText") c.skydiveText = colour;
+        else if (k == L"skydiveText2") c.skydiveText2 = colour;
+        else c.skydiveBubble = colour;
+        return;
+    }
     DICT_BOOL(removeFillers) DICT_BOOL(livePreview) DICT_BOOL(micPrivacy) DICT_BOOL(appStylesEnabled)
     DICT_BOOL(autoPaste) DICT_BOOL(historyEnabled) DICT_BOOL(sounds) DICT_BOOL(glassLight) DICT_BOOL(waveGradient) DICT_BOOL(windowGlass)
     DICT_BOOL(providerFailover)
@@ -28689,21 +29058,21 @@ static void Dict_AddSkydiveFields(std::vector<SetField>& fields) {
         L"This shortcut works in any app.", L"Ctrl+Alt+H");
     add(K::Check, L"skydiveAutoStart", L"Turn Windfall on with the mod",
         L"When Windows starts and whenever the mod loads.", L"0");
-    add(K::Text, L"skydiveExe", L"Helper program",
-        L"Where seamless-skydive.exe is. Keep the default unless you moved it.",
+    add(K::Text, L"skydiveExe", L"Helper app",
+        L"The small program Windfall runs. Leave this unless you moved it.",
         L"%LOCALAPPDATA%\\SeamlessSkydive\\bin\\seamless-skydive.exe");
-    add(K::Choice, L"skydiveShow", L"Expand the status bubble",
-        L"The compact bubble stays visible while Windfall is on. Click it to open the full view.",
+    add(K::Choice, L"skydiveShow", L"Open the big view by itself",
+        L"The small pill always shows. This decides when it opens on its own.",
         L"never", 0, 0,
-        {{L"always", L"Whenever Windfall is on"}, {L"busy", L"Only while it hears you or works"},
-         {L"never", L"Never automatically"}});
+        {{L"always", L"Whenever Windfall is on"}, {L"busy", L"Only while it listens or works"},
+         {L"never", L"Only when I click it"}});
     add(K::Choice, L"skydivePlace", L"Where", L"You can also drag it.", L"top", 0, 0,
         {{L"top", L"Top centre"}, {L"top-left", L"Top left"}, {L"top-right", L"Top right"},
          {L"bottom", L"Bottom centre"}});
     add(K::Choice, L"skydiveDisplay", L"Screen", nullptr, L"focused");
     add(K::Number, L"skydiveSize", L"Size", L"Percent.", L"100", 80, 140);
     add(K::Choice, L"skydiveGlass", L"Look", nullptr, L"glass", 0, 0, {{L"glass", L"Glass"}, {L"solid", L"Solid"}});
-    add(K::Number, L"skydiveRest", L"Resting pill brightness", L"Percent, while it waits for you to speak.", L"85",
+    add(K::Number, L"skydiveRest", L"Brightness when idle", L"How bright it stays while it waits.", L"85",
         20, 100);
     add(K::Check, L"skydiveWords", L"Show the words", L"Show what you asked and what it says in the pop-up.",
         L"1");
@@ -28711,36 +29080,53 @@ static void Dict_AddSkydiveFields(std::vector<SetField>& fields) {
     add(K::Choice, L"skydiveMotionStyle", L"Animation style", nullptr, L"spring", 0, 0,
         {{L"spring", L"Springy"}, {L"smooth", L"Smooth"}, {L"fade", L"Fade only"}});
     add(K::Number, L"skydiveSpeed", L"Animation speed", L"Percent.", L"100", 50, 200);
+    add(K::Color, L"skydiveAccent", L"Glow colour", L"The colour around it and of the circle.", L"#89B4FA");
+    add(K::Color, L"skydiveAccent2", L"Glow colour, second", L"The colour the glow fades into.", L"#CBA6F7");
+    add(K::Color, L"skydiveTint", L"Background colour", L"The colour behind the words.", L"#1E1E2E");
+    add(K::Number, L"skydiveOpacity", L"Background strength", L"Lower shows more of what is behind it.", L"62", 30, 100);
+    add(K::Number, L"skydiveRadius", L"Corner roundness", L"0 is square corners, 28 is a full pill.", L"28", 0, 28);
+    add(K::Number, L"skydiveShadow", L"Shadow", L"The soft shadow under it. 0 removes it.", L"100", 0, 100);
+    add(K::Number, L"skydiveWidth", L"Width", L"How wide the short view can get.", L"460", 300, 560);
+    add(K::Number, L"skydiveTextScale", L"Text size", L"Makes every word bigger or smaller.", L"100", 80, 140);
+    add(K::Color, L"skydiveText", L"Text colour", L"The main words.", L"#CDD6F4");
+    add(K::Color, L"skydiveText2", L"Small text colour", L"The seconds, the agent's name and the second line.", L"#A6ADC8");
+    add(K::Color, L"skydiveBubble", L"Your words", L"The colour behind what you said.", L"#313244");
+    add(K::Number, L"skydiveOrbScale", L"Circle size", L"Percent.", L"100", 50, 150);
+    add(K::Number, L"skydiveLines", L"Lines of text", L"How many lines show before it cuts with an ellipsis.", L"2", 1, 4);
+    add(K::Number, L"skydiveBounce", L"Bounce", L"How springy it feels when it opens.", L"72", 0, 100);
+    add(K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1");
+    add(K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0");
+    add(K::Check, L"streamerMode", L"Streamer mode", L"Keeps this mod out of clips and screen shares. You still see and use it.", L"0");
     // The helper's (settings.json).
-    add(K::Text, L"dive:name", L"Wake names",
-        L"Up to three, separated by commas. Used when \"Wait for its name\" is on.", L"Hey Windfall");
-    add(K::Number, L"dive:sensitivity", L"Wake sensitivity",
-        L"5 wakes on a faint hint of its name; 1 needs it said clearly.", L"3", 1, 5);
-    add(K::Check, L"dive:name_needed", L"Wait for its name",
-        L"Off: anything you say is a request. On: only listens after its name.",
+    add(K::Text, L"dive:name", L"Its name",
+        L"Up to three, separated by commas.", L"Hey Windfall");
+    add(K::Number, L"dive:sensitivity", L"How easily it hears its name",
+        L"5 is very easy; 1 needs it said clearly.", L"3", 1, 5);
+    add(K::Check, L"dive:name_needed", L"Only listen after its name",
+        L"Off, anything you say is a request.",
         L"0");
     add(K::Check, L"dive:hands_free_filter", L"Ignore talk that isn't for it",
         L"Without its name, it skips what sounds like talk with other people, calls or thinking aloud.", L"1");
     add(K::Check, L"dive:hands_free_queue", L"Line up requests while busy",
         L"Off: while it works, only requests that start with its name wait their turn.", L"0");
-    add(K::Choice, L"dive:provider", L"Provider", L"Use an agent's own account or connect OpenCode to a model server.", L"", 0, 0,
-        {{L"", L"Agent account"}, {L"ollama", L"Ollama"}, {L"local", L"Local model server"},
-         {L"custom", L"Custom API"}});
+    add(K::Choice, L"dive:provider", L"Who answers", L"Your agent's own account, or another service.", L"", 0, 0,
+        {{L"", L"My agent's account"}, {L"ollama", L"Ollama on this PC"}, {L"local", L"Another model on this PC"},
+         {L"custom", L"Another service"}});
     add(K::Text, L"dive:endpoint", L"API endpoint",
         L"Enter the OpenAI-compatible base URL. Ollama defaults to 127.0.0.1:11434/v1 and local to 127.0.0.1:8091/v1.", L"");
     add(K::Text, L"dive:api_key_env", L"API key variable",
         L"Optional. Enter the variable name only. Use an explicit HTTPS or loopback URL.", L"");
-    add(K::Choice, L"dive:agent", L"Agent", L"The program that carries out your requests.", L"opencode-free");
+    add(K::Choice, L"dive:agent", L"The app that does the work", L"Claude Code, OpenCode, Codex or your own command.", L"opencode-free");
     add(K::Choice, L"dive:model", L"Model", nullptr, L"");
-    add(K::Choice, L"dive:backup_agent", L"Backup agent", L"Used if the main agent fails.", L"");
-    add(K::Choice, L"dive:effort", L"Reasoning effort",
-        L"Options depend on the agent. OpenCode models may support only some variants.", L"auto");
+    add(K::Choice, L"dive:backup_agent", L"If that one fails", L"Tried when the main one can't answer.", L"");
+    add(K::Choice, L"dive:effort", L"How hard it thinks",
+        L"Some apps offer only a few choices.", L"auto");
     add(K::Text, L"dive:custom_command", L"Your own command",
         L"Runs for each request. {prompt} is replaced with what you asked.", L"");
-    add(K::Text, L"dive:work_folder", L"Work folder",
-        L"Where the agent starts. Empty uses Windfall's own workspace folder.", L"");
-    add(K::Text, L"dive:instructions", L"Extra instructions",
-        L"Sent with every request, like \"answer in one sentence\".", L"");
+    add(K::Text, L"dive:work_folder", L"Starting folder",
+        L"Empty uses Windfall's own folder.", L"");
+    add(K::Text, L"dive:instructions", L"Extra notes for it",
+        L"Added to every request, like \"answer in one sentence\".", L"");
     add(K::Choice, L"dive:freedom", L"What it may do without asking",
         L"When it asks, it waits for a spoken yes or a click.", L"ask_risky", 0, 0,
         {{L"ask_everything", L"Ask before changing anything"},
@@ -29663,7 +30049,8 @@ static int Dict_DiveStage(const ::DiveState& s, bool on) {
 static std::wstring Dict_DiveLayoutSig(const SetWindow& w) {
     const ::DiveState s = ::DiveCurrent();
     return std::to_wstring(Dict_DiveStage(s, ::g_dive.On())) + L"|" + std::to_wstring((int)::DiveInstalled()) + L"|" +
-           s.problem + L"|" + Dict_Cur(w, L"dive:agent") + L"|" + Dict_Cur(w, L"dive:provider") + L"|" +
+           s.problem + L"|" + std::to_wstring(::g_diveShortcutFailed.load()) + L"|" + Dict_Cur(w, L"skydiveHotkey") + L"|" +
+           Dict_Cur(w, L"dive:agent") + L"|" + Dict_Cur(w, L"dive:provider") + L"|" +
            Dict_Cur(w, L"dive:phone") + L"|" +
            Dict_Cur(w, L"dive:name_needed") + L"|" + Dict_Cur(w, L"skydiveMotion") + L"|" +
            std::to_wstring(g_dictDiveUpdated) + L"|" + std::to_wstring(w.page);
@@ -29678,6 +30065,7 @@ static void Dict_BuildSkydivePage(SetWindow& w, float& y) {
     const ::DiveState s = ::DiveCurrent();
     const bool on = ::g_dive.On();
     const std::wstring first = ::DiveFirstName(Dict_DiveSaved());
+    const bool nameNeeded = Dict_Cur(w, L"dive:name_needed") == L"1";
 
     bool firstGroup = true;
     auto group = [&](const std::wstring& text) {
@@ -29735,149 +30123,178 @@ static void Dict_BuildSkydivePage(SetWindow& w, float& y) {
         w.items.push_back(it);
     };
 
-    if (!::DiveInstalled()) {
-        link(L"The Windfall helper is not installed",
-             L"Windfall needs its free helper program. Click to open its download page, then place it in the Helper "
-             L"program path below.",
-             ::kDiveDownloadUrl);
-    }
-    if (!s.problem.empty()) banner(L"Last problem: " + s.problem);
-
-    const bool nameNeeded = Dict_Cur(w, L"dive:name_needed") == L"1";
-    group(L"Windfall");
-    std::wstring hotkey = Dict_Cur(w, L"skydiveHotkey");
-    if (hotkey.empty()) hotkey = L"its shortcut";
-    std::wstring status;
-    switch (Dict_DiveStage(s, on)) {
-        case 0: status = L"Off. Click here or press " + hotkey + L" to turn it on."; break;
-        case 1: status = L"Starting. The first time it also downloads its speech files."; break;
-        case 2: status = L"On, but something went wrong (see above)."; break;
-        case 4: status = L"Off because of the problem above. Click here to try again."; break;
-        default: status = nameNeeded ? L"On. Say \"" + first + L"\" and ask for anything." : std::wstring(L"On. Just say what you want, no name needed."); break;
-    }
-    link(on ? L"Turn Windfall off" : L"Turn Windfall on", status, L"dictate:page:dive:toggle");
-    row(L"skydiveHotkey");
-    row(L"skydiveAutoStart");
-
-    group(L"Listening");
-    row(L"dive:name_needed");
-    if (nameNeeded) {
-        row(L"dive:name");
-        row(L"dive:sensitivity");
-    } else {
-        row(L"dive:hands_free_filter");
-        row(L"dive:hands_free_queue");
-    }
-
-    group(L"Agent");
-    if (const ::Json* a = Dict_DiveAgent(agent)) {
-        const ::Json* ready = a->Get("ready");
-        if (ready && ready->type == ::Json::Type::Bool && !ready->boolean) {
-            const std::wstring note = Dict_JsonText(*a, "note");
-            banner(Dict_DiveAgentName(agent) + L" is not ready" + (note.empty() ? std::wstring(L".") : L": " + note));
+    if (w.page == kSetSkydivePage) {
+        if (!::DiveInstalled()) {
+            link(L"The helper app is missing",
+                 L"Click here to download it now (it is free), or open its download page.",
+                 L"dictate:page:dive:get-helper");
+            link(L"Open the helper's download page", ::kDiveDownloadUrl, ::kDiveDownloadUrl);
         }
-    }
-    row(L"dive:provider");
-    if (provider.empty()) {
-        row(L"dive:agent");
-    } else {
-        row(L"dive:endpoint");
-        row(L"dive:api_key_env");
-    }
-    if (agent == L"custom") {
-        row(L"dive:custom_command");
-    } else {
-        row(L"dive:model");
+        if (!s.problem.empty()) banner(L"Last problem: " + s.problem);
+        const bool shortcutFailed = ::g_diveShortcutFailed.load();
+        if (shortcutFailed) banner(L"Windows couldn't register this shortcut. Choose another one below.");
+
+        group(L"Windfall");
+        const std::wstring hotkey = Dict_Cur(w, L"skydiveHotkey");
+        std::wstring status;
+        switch (Dict_DiveStage(s, on)) {
+            case 0:
+                status = shortcutFailed || hotkey.empty() ? L"Off. Click to turn it on."
+                                                         : L"Off. Click here or press " + hotkey + L" to turn it on.";
+                break;
+            case 1: status = L"Starting. The first time it also downloads what it needs to hear you."; break;
+            case 2: status = L"On, but something went wrong (see above)."; break;
+            case 4: status = L"Off because of the problem above. Click here to try again."; break;
+            default: status = nameNeeded ? L"On. Say \"" + first + L"\" and ask for anything."
+                                        : std::wstring(L"On. Just say what you want, no name needed."); break;
+        }
+        link(on ? L"Turn Windfall off" : L"Turn Windfall on", status, L"dictate:page:dive:toggle");
+        row(L"skydiveHotkey");
+        row(L"skydiveAutoStart");
+        row(L"dive:auto_off_minutes");
+
+        group(L"Settings window");
+        row(L"settingsGlass");
+        row(L"nativeSettingsTitleBar");
+        row(L"streamerMode");
+
+        group(L"The app it needs");
+        row(L"skydiveExe");
+        link(L"Open the error log", L"What happened, if something goes wrong.", L"dictate:page:dive:log");
+        link(L"Reset everything", L"Puts every Windfall setting back to its suggested value.", L"dictate:page:dive:reset");
+    } else if (w.page == kSetAgentPage) {
+        group(L"Who does the work");
+        if (const ::Json* a = Dict_DiveAgent(agent)) {
+            const ::Json* ready = a->Get("ready");
+            if (ready && ready->type == ::Json::Type::Bool && !ready->boolean) {
+                const std::wstring note = Dict_JsonText(*a, "note");
+                banner(Dict_DiveAgentName(agent) + L" is not ready" + (note.empty() ? std::wstring(L".") : L": " + note));
+            }
+        }
+        row(L"dive:provider");
         if (provider.empty()) {
-            link(w.diveTypeModel ? L"Choose from the model list" : L"Enter a model ID",
-                 L"", L"dictate:page:dive:model-entry");
-        }
-        if (agent == L"codex" || agent == L"claude" || agent == L"claude-pool" ||
-            agent == L"opencode" || agent == L"opencode-free") {
-            row(L"dive:effort");
-        }
-    }
-    row(L"dive:backup_agent");
-    row(L"dive:work_folder");
-    row(L"dive:instructions");
-    link(L"Look for agents again",
-         Dict_DiveList("agents") ? L"Checks which agents, microphones and voices this PC has."
-                                 : L"The lists fill in once Windfall has run. Click to check now.",
-         L"dictate:page:dive:refresh");
-
-    group(L"Safety");
-    row(L"dive:freedom");
-    row(L"dive:confirm_seconds");
-    row(L"dive:screen_control");
-    row(L"dive:show_clicks");
-
-    group(L"Microphone and speaker");
-    row(L"dive:mic");
-    row(L"dive:speaker");
-
-    group(L"Voice");
-    row(L"dive:voice");
-    row(L"dive:voice_speed");
-    row(L"dive:voice_volume");
-    link(L"Try the voice", L"Saves Windfall settings and speaks a short line.", L"dictate:page:dive:try");
-    row(L"dive:speak_replies");
-    row(L"dive:sounds");
-    row(L"dive:pause_media");
-
-    group(L"Timing");
-    row(L"dive:end_silence_ms");
-    row(L"dive:follow_up_seconds");
-    row(L"dive:follow_up_always");
-    row(L"dive:new_chat_minutes");
-    row(L"dive:task_minutes");
-    row(L"dive:auto_off_minutes");
-
-    group(L"Speech");
-    row(L"dive:speech_model");
-    row(L"dive:speech_cloud");
-    row(L"dive:free_memory_minutes");
-
-    group(L"Phone page");
-    row(L"dive:phone");
-    if (Dict_Cur(w, L"dive:phone") == L"1") {
-        row(L"dive:phone_port");
-        const std::wstring url = Dict_JsonText(g_dictDiveAgents, "phone_url");
-        if (Dict_DiveSafeUrl(url)) {
-            link(L"Copy the address", url, L"dictate:page:dive:copy");
-            link(L"Open the phone page", url, url);
+            row(L"dive:agent");
         } else {
-            link(L"The address shows here once Windfall is on",
-                 L"Needs Tailscale on this PC and on your phone.", L"dictate:page:none");
+            row(L"dive:endpoint");
+            row(L"dive:api_key_env");
         }
+        if (agent == L"custom") {
+            row(L"dive:custom_command");
+        } else {
+            row(L"dive:model");
+            if (provider.empty()) {
+                link(w.diveTypeModel ? L"Choose from the model list" : L"Enter a model ID",
+                     L"", L"dictate:page:dive:model-entry");
+            }
+            if (agent == L"codex" || agent == L"claude" || agent == L"claude-pool" ||
+                agent == L"opencode" || agent == L"opencode-free") {
+                row(L"dive:effort");
+            }
+        }
+        row(L"dive:backup_agent");
+        row(L"dive:work_folder");
+        row(L"dive:instructions");
+        link(L"Look for agents again",
+             Dict_DiveList("agents") ? L"Checks which agents, microphones and voices this PC has."
+                                     : L"The lists fill in once Windfall has run. Click to check now.",
+             L"dictate:page:dive:refresh");
+    } else if (w.page == kSetListenPage) {
+        group(L"Listening");
+        row(L"dive:name_needed");
+        if (nameNeeded) {
+            row(L"dive:name");
+            row(L"dive:sensitivity");
+        } else {
+            row(L"dive:hands_free_filter");
+            row(L"dive:hands_free_queue");
+        }
+
+        group(L"Timing");
+        row(L"dive:end_silence_ms");
+        row(L"dive:follow_up_seconds");
+        row(L"dive:follow_up_always");
+        row(L"dive:new_chat_minutes");
+        row(L"dive:task_minutes");
+
+        group(L"How it hears you");
+        row(L"dive:speech_model");
+        row(L"dive:speech_cloud");
+        row(L"dive:free_memory_minutes");
+
+        group(L"Phone page");
+        row(L"dive:phone");
+        if (Dict_Cur(w, L"dive:phone") == L"1") {
+            row(L"dive:phone_port");
+            const std::wstring url = Dict_JsonText(g_dictDiveAgents, "phone_url");
+            if (Dict_DiveSafeUrl(url)) {
+                link(L"Copy the address", url, L"dictate:page:dive:copy");
+                link(L"Open the phone page", url, url);
+            } else {
+                link(L"The address shows here once Windfall is on",
+                     L"Needs Tailscale on this PC and on your phone.", L"dictate:page:none");
+            }
+        }
+    } else if (w.page == kSetVoicePage) {
+        group(L"Microphone and speaker");
+        row(L"dive:mic");
+        row(L"dive:speaker");
+        group(L"How it sounds");
+        row(L"dive:voice");
+        row(L"dive:voice_speed");
+        row(L"dive:voice_volume");
+        link(L"Try the voice", L"Saves Windfall settings and speaks a short line.", L"dictate:page:dive:try");
+        row(L"dive:speak_replies");
+        group(L"While it works");
+        row(L"dive:sounds");
+        row(L"dive:pause_media");
+    } else if (w.page == kSetSafetyPage) {
+        group(L"What it may do");
+        row(L"dive:freedom");
+        row(L"dive:confirm_seconds");
+        row(L"dive:screen_control");
+        row(L"dive:show_clicks");
+        group(L"History");
+        row(L"dive:keep_history");
+    } else if (w.page == kSetLookPage) {
+        group(L"Its look");
+        row(L"skydiveShow");
+        row(L"skydivePlace");
+        row(L"skydiveDisplay");
+        row(L"skydiveSize");
+        row(L"skydiveGlass");
+        row(L"skydiveRest");
+        row(L"skydiveWords");
+        row(L"skydiveMotion");
+        if (Dict_Cur(w, L"skydiveMotion") == L"1") {
+            row(L"skydiveMotionStyle");
+            row(L"skydiveSpeed");
+        }
+        group(L"Colours and shape");
+        row(L"skydiveAccent");
+        row(L"skydiveAccent2");
+        row(L"skydiveTint");
+        row(L"skydiveOpacity");
+        row(L"skydiveRadius");
+        row(L"skydiveShadow");
+        row(L"skydiveWidth");
+        row(L"skydiveTextScale");
+        row(L"skydiveText");
+        row(L"skydiveText2");
+        row(L"skydiveBubble");
+        row(L"skydiveOrbScale");
+        row(L"skydiveLines");
+        row(L"skydiveBounce");
+        link(L"Reset pop-up position", L"Puts the pop-up back where it started.", L"dictate:page:dive:recentre");
     }
-
-    group(L"Pop-up");
-    row(L"skydiveShow");
-    row(L"skydivePlace");
-    row(L"skydiveDisplay");
-    row(L"skydiveSize");
-    row(L"skydiveGlass");
-    row(L"skydiveRest");
-    row(L"skydiveWords");
-    row(L"skydiveMotion");
-    if (Dict_Cur(w, L"skydiveMotion") == L"1") {
-        row(L"skydiveMotionStyle");
-        row(L"skydiveSpeed");
-    }
-    link(L"Reset pop-up position", L"Puts the pop-up back where it started.", L"dictate:page:dive:recentre");
-
-    group(L"History");
-    row(L"dive:keep_history");
-
-    group(L"Helper");
-    row(L"skydiveExe");
-    link(L"Open the record", L"Windfall's log, for when something goes wrong.", L"dictate:page:dive:log");
-    link(L"Reset this page", L"Puts every Windfall setting back to its suggested value.", L"dictate:page:dive:reset");
 }
 
 // The helper's state changed (WM_APP_DIVE), or a click or a key on the page.
 static void Dict_DiveChanged(SetWindow& w) {
+#ifdef WINDFALL_STANDALONE
+    if (w.page < kSetSkydivePage || w.page > kSetLastPage) return;
+#else
     if (w.page != kSetSkydivePage) return;
+#endif
     if (w.openSel >= 0 || w.dragSlider >= 0 || w.recording >= 0) {
         Set_Invalidate(w);
         return;
@@ -29910,12 +30327,19 @@ static VOID CALLBACK Dict_DiveTimerProc(HWND hwnd, UINT, UINT_PTR id, DWORD) {
     g_dictDiveWait = 0;
     Set_SetStatus(w, fresh ? L"The lists are up to date." : L"The helper didn't answer. The lists stay as they were.",
                   !fresh);
+#ifdef WINDFALL_STANDALONE
+    if (w.page >= kSetSkydivePage && w.page <= kSetLastPage) Set_BuildAndClamp(w);
+#else
     if (w.page == kSetSkydivePage) Set_BuildAndClamp(w);
+#endif
 }
 
 // The Windfall page's links ("dictate:page:dive:<what>").
 static void Dict_DiveAction(SetWindow& w, const std::wstring& what) {
-    if (what == L"toggle") {
+    if (what == L"get-helper") {
+        Dict_GetHelper(w.hwnd);
+        Set_SetStatus(w, L"Downloading the helper. This page updates when it is done.");
+    } else if (what == L"toggle") {
         Set_SetStatus(w, ::g_dive.On() ? L"Turning Windfall off" : L"Turning Windfall on");
         ::DiveToggle();
     } else if (what == L"model-entry") {
@@ -30029,7 +30453,7 @@ static void Dict_PageAction(PCWSTR url) {
         if (w.page != kDictProvidersPage) Set_GoPage(w, kDictProvidersPage);
         g_dictProv = rest == L"back" ? "" : after(L"prov:");
         w.scrollY = w.scrollTarget = 0;
-        w.focus = -1;
+        w.focus = -1000;
         Set_BuildAndClamp(w);
     } else if (rest.starts_with(L"goto:")) {
         Set_GoPage(w, _wtoi(rest.c_str() + 5));
@@ -30341,6 +30765,7 @@ bool TrayIcon::Create() {
     m_hwnd = CreateWindowEx(WS_EX_TOOLWINDOW, kTrayClass, kToolTitle,
                             WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, g_module,
                             this);
+    if (m_hwnd) ApplyStreamerMode(m_hwnd);
     if (!m_hwnd) {
         Log(L"Tray window not created: %u", GetLastError());
         return false;
@@ -31098,11 +31523,13 @@ bool Island::Create() {
         Log(L"Windfall pop-up: CreateWindowEx failed: %u", GetLastError());
         return false;
     }
+    ApplyStreamerMode(m_hwnd);
     // The click marker: the mouse always goes through it.
     m_mark = CreateWindowEx(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW |
                                 WS_EX_NOACTIVATE,
                             kIslandMarkClass, L"", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr,
                             g_module, nullptr);
+    if (m_mark) ApplyStreamerMode(m_mark);
     g_islandWnd = m_hwnd;
     RefreshAgent();
     // (Windfall may be on already: it starts with the mod.)
@@ -31151,7 +31578,11 @@ void Island::Reload() {
         return;
     }
     const std::string display = m_cfg.skydiveDisplay;
+    const std::string colours = m_cfg.skydiveAccent + m_cfg.skydiveAccent2;
     m_cfg = CurrentConfig();
+    if (colours != m_cfg.skydiveAccent + m_cfg.skydiveAccent2) {
+        ResetTarget();  // The gradient brushes are made once, so new colours need a fresh target.
+    }
     if (m_cfg.skydiveDisplay != display) {
         m_pickDisplay = true;
     }
@@ -31640,8 +32071,8 @@ IslandLook Island::MakeBar() {
     k.view = IslandView::Bar;
     k.phase = s.phase;
     const bool compact = s.phase == DivePhase::Paused;
-    const D2D1_COLOR_F text = Rgba(0xCDD6F4);
-    const D2D1_COLOR_F text2 = Rgba(0xA6ADC8);
+    const D2D1_COLOR_F text = Rgba(ParseAccent(m_cfg.skydiveText).value_or(0xCDD6F4));
+    const D2D1_COLOR_F text2 = Rgba(ParseAccent(m_cfg.skydiveText2).value_or(0xA6ADC8));
     k.text1 = Line1();
     std::wstring line2;
     int maxLines = 2;
@@ -31733,11 +32164,12 @@ IslandLook Island::MakeBar() {
             maxLines = 1;
             break;
     }
+    maxLines = std::min(maxLines, (int)m_cfg.skydiveLines);
     float rightW = 0;
     for (const IslandButton& b : right) {
         rightW += (b.box.right - b.box.left) + (rightW > 0 ? 6 : 0);
     }
-    const float maxW = maxLines >= 3 ? 480.0f : 460.0f;
+    const float maxW = (float)m_cfg.skydiveWidth + (maxLines >= 3 ? 20.0f : 0.0f);
     const float textX = compact ? 46.0f : 54.0f;
     const float tail = right.empty() ? 18.0f : 14 + rightW + 14;
     const float avail = maxW - textX - tail;
@@ -31753,8 +32185,9 @@ IslandLook Island::MakeBar() {
     k.w = std::clamp(textX + textW + tail, compact ? 220.0f : 300.0f, maxW);
     k.h = compact ? std::max(44.0f, block + 20) : std::max(56.0f, block + 26);
     const float top = (k.h - block) / 2;
+    const float orbScale = m_cfg.skydiveOrbScale / 100.0f;
     k.orb = {compact ? 22.0f : 28.0f, k.h / 2};
-    k.orbR = compact ? 12.0f : 14.0f;
+    k.orbR = (compact ? 12.0f : 14.0f) * orbScale;
     if (l1.layout) {
         l1.at = {textX, top};
         k.lines.push_back(l1);
@@ -31806,8 +32239,8 @@ void Island::LayTurns(float width) {
     m_turnLinesName = name;
     m_turnLinesNameNeeded = m_nameNeeded;
     m_turnLines.clear();
-    const D2D1_COLOR_F text = Rgba(0xCDD6F4);
-    const D2D1_COLOR_F text2 = Rgba(0xA6ADC8);
+    const D2D1_COLOR_F text = Rgba(ParseAccent(m_cfg.skydiveText).value_or(0xCDD6F4));
+    const D2D1_COLOR_F text2 = Rgba(ParseAccent(m_cfg.skydiveText2).value_or(0xA6ADC8));
     float y = 0;
     for (const DiveTurn& turn : m_turns) {
         if (turn.text.empty()) {
@@ -31864,8 +32297,8 @@ IslandLook Island::MakeOpen() {
     k.h = 420;
     k.orb = {28, 28};
     k.orbR = 12;
-    const D2D1_COLOR_F text = Rgba(0xCDD6F4);
-    const D2D1_COLOR_F text2 = Rgba(0xA6ADC8);
+    const D2D1_COLOR_F text = Rgba(ParseAccent(m_cfg.skydiveText).value_or(0xCDD6F4));
+    const D2D1_COLOR_F text2 = Rgba(ParseAccent(m_cfg.skydiveText2).value_or(0xA6ADC8));
     k.text1 = Line1();
     // The header's buttons, from the right.
     std::vector<IslandButton> right;
@@ -32100,7 +32533,9 @@ void Island::Frame() {
     if (Animate() && m_cfg.skydiveMotionStyle != "fade") {
         const float speed = Speed();
         const float stiffness = 260 * speed * speed;
-        const float zeta = m_cfg.skydiveMotionStyle == "smooth" ? 1.0f : 0.72f;
+        const float zeta = m_cfg.skydiveMotionStyle == "smooth"
+                               ? 1.0f
+                               : std::clamp(1.0f - 0.28f * m_cfg.skydiveBounce / 72.0f, 0.25f, 1.0f);
         const float damping = 2 * zeta * std::sqrt(stiffness);
         for (IslandSpring* spring : {&m_w, &m_h, &m_ox, &m_oy, &m_or}) {
             spring->Step(dt, stiffness, damping);
@@ -32170,7 +32605,8 @@ UINT Island::NextInterval(ULONGLONG now) const {
         return 16;
     }
     if (m_look.view == IslandView::Rest) {
-        return 0;
+        // The orb turns even while it waits, so it looks alive; a slow frame rate keeps it light.
+        return animate ? 80 : 0;
     }
     if (!animate) {
         if (m_state.phase == DivePhase::Asking) {
@@ -32224,13 +32660,16 @@ bool Island::EnsureTarget() {
                    D2D1::LinearGradientBrushProperties({0, 0}, {0, 1}), collection.Get(),
                    brush->GetAddressOf()));
     };
-    const UINT32 tones[5][2] = {{0x89B4FA, 0xCBA6F7},
+    const UINT32 tones[5][2] = {{ParseAccent(m_cfg.skydiveAccent).value_or(0x89B4FA),
+                                 ParseAccent(m_cfg.skydiveAccent2).value_or(0xCBA6F7)},
                                 {0xF9E2AF, 0xFAB387},
                                 {0xA6E3A1, 0x94E2D5},
                                 {0x6C7086, 0x585B70},
                                 {0xF38BA8, 0xEBA0AC}};
     bool ok = SUCCEEDED(m_target->CreateSolidColorBrush(Rgba(0xFFFFFF), m_brush.GetAddressOf())) &&
-              linear({{0.0f, Rgba(0x89B4FA)}, {1.0f, Rgba(0xCBA6F7)}}, &m_rim) &&
+              linear({{0.0f, Rgba(ParseAccent(m_cfg.skydiveAccent).value_or(0x89B4FA))},
+                      {1.0f, Rgba(ParseAccent(m_cfg.skydiveAccent2).value_or(0xCBA6F7))}},
+                     &m_rim) &&
               linear({{0.0f, Rgba(0xA6ADC8)}, {0.5f, Rgba(0xFFFFFF)}, {1.0f, Rgba(0xA6ADC8)}},
                      &m_shimmer) &&
               linear({{0.0f, Rgba(0xFFFFFF, 0)}, {0.5f, Rgba(0xFFFFFF, 0.42f)},
@@ -32267,6 +32706,7 @@ void Island::ResetTarget() {
 }
 
 IDWriteTextFormat* Island::Format(float size, DWRITE_FONT_WEIGHT weight, bool icon, bool wrap) {
+    if (!icon) size = std::max(6.0f, size * m_cfg.skydiveTextScale / 100.0f);
     if (m_formatsLanguage != g_uiLanguage) {
         m_formats.clear();
         m_formatsLanguage = g_uiLanguage;
@@ -32445,7 +32885,8 @@ void Island::Render(ULONGLONG now) {
     // Arriving: from 96% and 6 DIPs nearer its edge.
     const float grow = 0.96f + 0.04f * ease;
     const float slide = (1 - ease) * 6 * (m_top ? -1 : 1);
-    const float radius = m_look.view == IslandView::Open ? 12.0f : std::min(h / 2, 28.0f);
+    const float radius = m_look.view == IslandView::Open ? 12.0f
+                                                       : std::min(h / 2, (float)m_cfg.skydiveRadius);
     const D2D1_MATRIX_3X2_F world =
         D2D1::Matrix3x2F::Scale(grow, grow, D2D1::Point2F(w / 2, h / 2)) *
         D2D1::Matrix3x2F::Translation(0, slide) * D2D1::Matrix3x2F::Scale(m_u, m_u) *
@@ -32472,14 +32913,15 @@ void Island::Render(ULONGLONG now) {
     // A soft shadow under it.
     for (int i = 5; i >= 0; i--) {
         const float g = i * 1.4f;
-        m_brush->SetColor(Rgba(0x000000, 0.06f * (1 - i / 6.0f)));
+        m_brush->SetColor(Rgba(0x000000, 0.06f * (1 - i / 6.0f) * m_cfg.skydiveShadow / 100.0f));
         m_target->FillRoundedRectangle(
             D2D1::RoundedRect(D2D1::RectF(-g, -g + 4, w + g, h + g + 4), radius + g, radius + g),
             m_brush.Get());
     }
-    // Acrylic: a dense Mocha tint over the blur (solid without it).
-    D2D1_COLOR_F tint =
-        glass ? WithAlpha(Mix(Rgba(0x1E1E2E), Rgba(0x11111B), 0.35f), 0.86f) : Rgba(0x1E1E2E);
+    // Acrylic: a tint over the blur (solid without it).
+    const D2D1_COLOR_F base = Rgba(ParseAccent(m_cfg.skydiveTint).value_or(0x1E1E2E));
+    const float strength = m_cfg.skydiveOpacity / 100.0f;
+    D2D1_COLOR_F tint = glass ? WithAlpha(Mix(base, Rgba(0x11111B), 0.35f), strength) : base;
     if (error) {
         tint = Mix(tint, Rgba(0xF38BA8, tint.a), 0.08f);
     }
@@ -32547,8 +32989,8 @@ void Island::Render(ULONGLONG now) {
 }
 
 void Island::DrawButton(const IslandButton& b, float oy, float alpha, float hot) {
-    const D2D1_COLOR_F text = Rgba(0xCDD6F4);
-    const D2D1_COLOR_F text2 = Rgba(0xA6ADC8);
+    const D2D1_COLOR_F text = Rgba(ParseAccent(m_cfg.skydiveText).value_or(0xCDD6F4));
+    const D2D1_COLOR_F text2 = Rgba(ParseAccent(m_cfg.skydiveText2).value_or(0xA6ADC8));
     const D2D1_RECT_F box = D2D1::RectF(b.box.left, b.box.top + oy, b.box.right, b.box.bottom + oy);
     const float bw = box.right - box.left;
     const float bh = box.bottom - box.top;
@@ -32628,7 +33070,7 @@ void Island::DrawLook(const IslandLook& look, float w, float h, float alpha, boo
             const D2D1_RECT_F r = line.bubbleBox;
             m_target->FillRoundedRectangle(
                 D2D1::RoundedRect(D2D1::RectF(r.left, r.top + dy, r.right, r.bottom + dy), 12, 12),
-                Solid(Rgba(0x313244), alpha));
+                Solid(Rgba(ParseAccent(m_cfg.skydiveBubble).value_or(0x313244)), alpha));
         }
         ID2D1Brush* brush = nullptr;
         if (line.shimmer && animate) {
@@ -32737,11 +33179,15 @@ void Island::DrawOrb(float w, float h, ULONGLONG now) {
         m_target->FillEllipse(D2D1::Ellipse(c, R + 5, R + 5),
                               Solid(Rgba(0xF9E2AF, 0.08f + 0.08f * pulse)));
     }
-    // The body: its colour's gradient (turning slowly while it works),
-    // cross-fading to a new colour.
+    // The body: its colour's gradient, turning all the time like a little turbine
+    // (slowly at rest, quicker while it works), cross-fading to a new colour.
     float angle = kIslandPi / 4;
-    if (phase == DivePhase::Working && animate) {
-        angle += t * 2 * kIslandPi / 6;
+    if (animate) {
+        const float turn = phase == DivePhase::Working   ? 3.0f
+                           : (phase == DivePhase::Heard || phase == DivePhase::Thinking ||
+                              phase == DivePhase::Speaking) ? 5.0f
+                                                         : 12.0f;
+        angle += t * 2 * kIslandPi / turn;
     }
     const D2D1_POINT_2F from{c.x - r * std::cos(angle), c.y - r * std::sin(angle)};
     const D2D1_POINT_2F to{c.x + r * std::cos(angle), c.y + r * std::sin(angle)};
@@ -32876,10 +33322,13 @@ void Island::RenderMark(ULONGLONG now) {
     }
     const float s = m_pointScale;
     const bool label = m_pointLine.layout.Get() != nullptr;
-    const float wd = std::max(72.0f, label ? m_pointLine.w + 28 : 0.0f);
-    const float hd = 72 + (label ? m_pointLine.h + 16 : 0);
+    const float wd = m_point.text ? (label ? m_pointLine.w + 20 : 72.0f)
+                                 : std::max(72.0f, label ? m_pointLine.w + 28 : 0.0f);
+    const float hd = m_point.text ? (label ? m_pointLine.h + 10 : 72.0f)
+                                 : 72 + (label ? m_pointLine.h + 16 : 0);
     const SIZE size{(LONG)std::ceil(wd * s), (LONG)std::ceil(hd * s)};
-    POINT pos{m_point.at.x - (LONG)std::lround(wd / 2 * s), m_point.at.y - (LONG)std::lround(36 * s)};
+    POINT pos{m_point.at.x - (LONG)std::lround(wd / 2 * s),
+              m_point.at.y - (LONG)std::lround((m_point.text ? hd / 2 : 36) * s)};
     if (!EnsureTarget() || !m_markSurface.Ensure(size)) {
         return;
     }
@@ -32891,18 +33340,21 @@ void Island::RenderMark(ULONGLONG now) {
     m_target->BeginDraw();
     m_target->Clear(D2D1::ColorF(0, 0));
     m_target->SetTransform(D2D1::Matrix3x2F::Scale(s, s));
-    const D2D1_POINT_2F c{wd / 2, 36};
-    m_target->DrawEllipse(D2D1::Ellipse(c, r, r), Solid(Rgba(0x11111B, 0.35f), alpha), 6);
-    m_rim->SetStartPoint({c.x - r, c.y - r});
-    m_rim->SetEndPoint({c.x + r, c.y + r});
-    m_rim->SetOpacity(alpha);
-    m_target->DrawEllipse(D2D1::Ellipse(c, r, r), m_rim.Get(), 3);
-    m_rim->SetOpacity(1);
-    m_target->FillEllipse(D2D1::Ellipse(c, 3, 3), Solid(Rgba(0x89B4FA, 0.9f), alpha));
+    const D2D1_POINT_2F c{wd / 2, m_point.text ? hd / 2 : 36};
+    if (!m_point.text) {
+        m_target->DrawEllipse(D2D1::Ellipse(c, r, r), Solid(Rgba(0x11111B, 0.35f), alpha), 6);
+        m_rim->SetStartPoint({c.x - r, c.y - r});
+        m_rim->SetEndPoint({c.x + r, c.y + r});
+        m_rim->SetOpacity(alpha);
+        m_target->DrawEllipse(D2D1::Ellipse(c, r, r), m_rim.Get(), 3);
+        m_rim->SetOpacity(1);
+        m_target->FillEllipse(D2D1::Ellipse(c, 3, 3), Solid(Rgba(0x89B4FA, 0.9f), alpha));
+    }
     if (label) {
         const float lw = m_pointLine.w + 20;
         const float lh = m_pointLine.h + 10;
-        const D2D1_RECT_F box = D2D1::RectF(c.x - lw / 2, 72, c.x + lw / 2, 72 + lh);
+        const D2D1_RECT_F box = m_point.text ? D2D1::RectF(c.x - lw / 2, c.y - lh / 2, c.x + lw / 2, c.y + lh / 2)
+                                            : D2D1::RectF(c.x - lw / 2, 72, c.x + lw / 2, 72 + lh);
         const D2D1_ROUNDED_RECT pill = D2D1::RoundedRect(box, lh / 2, lh / 2);
         m_target->FillRoundedRectangle(pill, Solid(Rgba(0x1E1E2E, 0.92f), alpha));
         m_target->DrawRoundedRectangle(pill, Solid(Rgba(0x45475A), alpha), 1.5f);
@@ -33314,6 +33766,7 @@ void Island::OpenTypeBox() {
     m_typeRect = {};
     m_type = CreateWindowEx(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, kIslandTypeClass, L"Windfall",
                             WS_POPUP, 0, 0, 1, 1, m_hwnd, nullptr, g_module, this);
+    if (m_type) ApplyStreamerMode(m_type);
     if (!m_type) {
         Log(L"Windfall pop-up: the typing box failed: %u", GetLastError());
         return;
@@ -33331,7 +33784,7 @@ void Island::OpenTypeBox() {
     SendMessage(m_edit, EM_SETCUEBANNER, TRUE, (LPARAM)T(L"Type instead", L"Digite em vez de falar"));
     SendMessage(m_edit, EM_SETLIMITTEXT, 2000, 0);
     SetWindowSubclass(m_edit, EditProc, kIslandEditSubclass, (DWORD_PTR)this);
-    DictateCaret_Attach(m_edit, &g_dictateCaretOpts);
+    if (g_dictateCaretOpts.on) DictateCaret_Attach(m_edit, &g_dictateCaretOpts);
     PlaceTypeBox();
     ShowWindow(m_type, SW_SHOW);
     SetForegroundWindow(m_type);
@@ -34516,6 +34969,7 @@ static DWORD WINAPI GhostThread(LPVOID param)
     HWND ghost = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
                                  cls, L"", WS_POPUP, job->x, job->y, job->w, job->h, nullptr, nullptr, mod, nullptr);
     if (ghost) {
+        ApplyStreamerMode(ghost);
         HDC screen = GetDC(nullptr);
         HDC src = CreateCompatibleDC(screen);
         HGDIOBJ oldSrc = SelectObject(src, job->dib);
