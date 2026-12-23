@@ -1,11 +1,11 @@
 {
   "name": "davidhifi-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-23T02:23:43+08:00",
+  "generatedAt": "2026-12-23T10:46:08+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 52,
-    "enabled": 52,
+    "enabled": 50,
     "local": 46
   },
   "mods": [
@@ -87,7 +87,7 @@
       "name": "Halo Launcher",
       "author": "DavidHiFi, David Ravelo",
       "github": "https://github.com/DavidHiFi",
-      "version": "0.6.47",
+      "version": "0.6.49",
       "license": "MIT",
       "origin": "local",
       "upstream": "https://windhawk.net/mods/spotlight-launcher",
@@ -154,7 +154,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-chromium-browsers/seamless-chromium-browsers.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@seamless-clipboard-manager",
@@ -191,7 +191,7 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-controls/seamless-controls.wh.cpp",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "local@seamless-crash-watch",
@@ -399,7 +399,7 @@
       "name": "Seamless Windows",
       "author": "DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag",
       "github": "https://github.com/DavidHiFi",
-      "version": "3.3.20",
+      "version": "3.3.22",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
