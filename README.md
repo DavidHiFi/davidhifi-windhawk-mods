@@ -67,9 +67,7 @@ Step 2 adds mods that are still waiting for review to **Explore**. Of mine, only
 
 4. Pick `windhawk-import.json`, let it finish, then reopen Windhawk.
 
-My sign-ins, folders, device names and other personal settings are left out, so set those yourself. Auto Clean is off until you turn it on. To move your own setup between PCs, use **Export ...** on the old one and **Import ...** on the new one.
-
-One setting to check: my setup has Seamless Defender let every app accept incoming connections without asking, on every network. To be asked first, turn off **Allow every app by itself** in its settings.
+My sign-ins, folders, device names and other personal settings are left out, so set those yourself. Two settings I use are off in this file until you turn them on: Auto Clean, which deletes files by itself, and Seamless Defender's **Allow every app by itself**, which stops asking before an app accepts connections. To move your own setup between PCs, use **Export ...** on the old one and **Import ...** on the new one.
 
 ## Choose a release
 

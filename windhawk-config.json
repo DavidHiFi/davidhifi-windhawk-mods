@@ -6890,7 +6890,7 @@
         "warnOnVpnOrRemote": 1,
         "replaceFirewallPrompt": 1,
         "allowOnPublicNetworks": 0,
-        "autoAllowConnections": 1,
+        "autoAllowConnections": 0,
         "confirmBoxSize": "large",
         "confirmBoxGlass": 1,
         "confirmBoxBackdrop": 1,

@@ -6445,7 +6445,7 @@
   "local@seamless-windows-firewall": {
     "allowOnPublicNetworks": 0,
     "animationSpeed": "global",
-    "autoAllowConnections": 1,
+    "autoAllowConnections": 0,
     "autoBlockedApps[0].appPath": "",
     "autoBlockedApps[0].direction": "fully_offline",
     "autoBlockedApps[0].includeChildProcesses": 1,
@@ -7869,7 +7869,7 @@
     "autoClean.aiAgentProtection.agentTempPatterns[8]": ".openclaw*",
     "autoClean.aiAgentProtection.agentTempPatterns[9]": "gemini-*",
     "autoClean.aiAgentProtection.protectionMode": "Enabled",
-    "autoClean.enabled": 1,
+    "autoClean.enabled": 0,
     "autoClean.recycleBinCleaner.cooldownSeconds": 15,
     "autoClean.recycleBinCleaner.countThresholdEnabled": 0,
     "autoClean.recycleBinCleaner.fullSweep": 0,
