@@ -28,7 +28,7 @@
 
 <br><br>
 
-<p>Every mod's source, my settings for it and the feed that keeps them updated live here. Find them in Windhawk's Explore tab to install and update.</p>
+<p>Every mod's source, my settings for it and the feed that keeps them updated live here. Install one mod, or bring in my whole setup.</p>
 
 <p>
 <a href="#install"><img src="https://img.shields.io/badge/install-the%20mods-a6e3a1?style=for-the-badge&colorA=313244&logo=github&logoColor=cdd6f4" alt="Install the mods" height="40"></a>
@@ -48,20 +48,26 @@
 
    <img src="media/install/show-external-mods.png" alt="Windhawk Settings with Show external mods turned on" width="100%">
 
-3. Open **Explore**. My mods carry a yellow caution mark because they are not in the official catalog yet.
-4. Open a mod and press **Install**. Press **Update** when a new version shows.
+3. On this page, open [mods/local](mods/local), then the folder of the mod you want, then its `.wh.cpp` file. Press the **Copy raw file** button.
+4. In Windhawk, make a **new mod**, delete the example code, paste mine and compile it. If there is no button for a new mod, turn on **Developer mode** in **Settings**.
+5. To update a mod later, open its code in Windhawk, paste the newer version and compile again.
 
-## Move your setup to another PC
+Step 2 adds mods that are still waiting for review to **Explore**. Of mine, only ZoomIt shows there so far, so the rest need steps 3 and 4.
 
-1. On the old PC, open **Settings**, scroll to **Backup & restore** and press **Export ...**. Keep the file it saves.
+## Import my whole setup
+
+> [!CAUTION]
+> **Remove your other mods first.** An import replaces any mod it also contains, along with its settings. Mods it does not contain keep running, and two mods changing the same window will fight. Export your own setup first so you can go back.
+
+1. On this page, press **Code** > **Download ZIP** and unpack it.
+2. Open the unpacked folder that has `README.md` in it. Right-click an empty spot, choose **Open in Terminal** and run `powershell -ExecutionPolicy Bypass -File tools\Make-ImportFile.ps1`. It makes `windhawk-import.json`.
+3. In Windhawk, open **Settings**, scroll to **Backup & restore** and press **Import ...**.
 
    <img src="media/install/backup-restore.png" alt="Windhawk Settings with the Export and Import buttons" width="100%">
 
-2. On the new PC, install Windhawk 2 and remove the mods it already has.
-3. Open **Settings** > **Backup & restore**, press **Import ...**, pick the file and reopen Windhawk.
+4. Pick `windhawk-import.json`, let it finish, then reopen Windhawk.
 
-> [!WARNING]
-> An import replaces your mods and their settings. Remove the other mods first, or two copies of the same mod will fight over the same windows.
+My sign-ins, folders, device names and other personal settings are left out, so set those yourself. Two settings I use are off in this file until you turn them on: Auto Clean, which deletes files by itself, and Seamless Defender's **Allow every app by itself**, which stops asking before an app accepts connections. To move your own setup between PCs, use **Export ...** on the old one and **Import ...** on the new one.
 
 ## Choose a release
 
@@ -77,7 +83,7 @@ For a specific version, download the mod's `.wh.cpp` file from that release and 
 - Retired mods keep their last source, with a note on what replaced them.
 
 > [!NOTE]
-> A yellow caution mark means Windhawk has not reviewed that mod yet. That is expected for my mods, not an error. A mod with no mark is in the official catalog.
+> A yellow caution mark in **Explore** means Windhawk has not reviewed that mod yet. A mod with no mark is in the official catalog.
 
 > [!IMPORTANT]
 > Turn off the original library mod before you turn on its "Plus" version.
@@ -97,11 +103,13 @@ For a specific version, download the mod's `.wh.cpp` file from that release and 
 - [Seamless Explorer Search](mods/local/seamless-explorer-search): Explorer's search box searches the Seamless File Indexer.
 - [Seamless Explorer View](mods/local/seamless-explorer-view): smooth scrolling file lists and full right-click submenus.
 - [Seamless File Indexer](mods/local/seamless-file-indexer): a fast file index with folder sizes for every drive.
+- [Seamless Scrawling](mods/local/seamless-scrawling): smooth mouse wheel scrolling that glides to a stop.
 
 **Icons**
 - [Seamless Icons](mods/local/seamless-icons): icon themes, app icons and shortcut arrows.
 
 **Windows**
+- [Seamless Borders](mods/local/seamless-borders): coloured borders around windows, menus and notifications.
 - [Seamless Title Bars](mods/local/seamless-title-bars): one title bar look in every kind of app.
 - [Seamless Windows](mods/local/seamless-window-manager): move, snap, pin, switch and arrange windows.
 - [Seamless Wobbly Windows](mods/local/seamless-wobbly-windows): jelly window dragging that keeps Snap.
@@ -117,13 +125,18 @@ For a specific version, download the mod's `.wh.cpp` file from that release and 
 - [Seamless Apps](mods/local/seamless-apps): small fixes and dark looks for Windows apps and browsers.
 - [Seamless Chromium Browsers](mods/local/seamless-chromium-browsers): see-through Helium and Brave in Catppuccin colours.
 - [Seamless Settings Styler](mods/local/seamless-settings-styler): Catppuccin Mocha for Windows Settings.
+- [Seamless System Informer](mods/local/seamless-system-informer): a frosted Mocha look for System Informer.
 
 **Wallpaper**
 - [Seamless Wallpaper](mods/local/seamless-wallpaper): parallax, live video, lock screen pictures and a wallpaper picker.
 
 **Tools**
+- [Keystone](mods/local/keystone): a registry editor with search, favourites, tabs and undo.
+- [Menu Uninstaller](mods/local/seamless-menu-uninstaller): right-click an app to uninstall it and deal with what it leaves behind.
+- [Reaper](mods/local/reaper): press Ctrl+Alt+F4 to pick a busy app and end it.
 - [Seamless Bulk Rename](mods/local/seamless-bulk-rename): rename many files at once with a live before and after list.
 - [Seamless File Unlocker](mods/local/seamless-file-unlocker): find what holds a file and let go of it.
+- [Seamless Input](mods/local/seamless-input): keyboard, mouse and text tweaks, each with its own switch.
 - [Seamless Tools](mods/local/seamless-tools): small tray tools, window borders, auto clean and fixes.
 - [ZoomIt](mods/local/zoomit): zoom and draw on the screen with a hotkey.
 
@@ -141,9 +154,10 @@ For a specific version, download the mod's `.wh.cpp` file from that release and 
 - [Seamless Snipper](mods/local/seamless-snipper): snip a region, a window or the whole screen.
 - [Seamless Sound Manager](mods/local/seamless-sound-manager): change every Windows sound with one of 161 schemes.
 - [Seamless Volume Mixer](mods/local/better-volume-mixer-plus): per-app volume up to 1000% and per-app devices.
-- [Seamless Defender](mods/local/seamless-windows-firewall): turn Windows Defender off or back on without a restart, and block or allow any app's internet in one click.
+- [Seamless Defender](mods/local/seamless-windows-firewall): turn Windows Defender off or on without a restart, and block or allow any app's internet in one click.
 - [Seamless Windows Optimizer](mods/local/seamless-windows-optimizer): free up space and turn off tracking and ads.
 - [Startup Control](mods/local/startup-control): manage startup apps and scheduled tasks.
+- [Windfall](mods/local/windfall): speak a request and an AI agent of your choice works on your PC.
 - [Windhawk Enhanced Styler](mods/local/windhawk-enhanced-styler): your own colours, font and blur for Windhawk itself.
 
 **Themes**
@@ -159,7 +173,6 @@ Retired mods and what replaced them are in [mods/retired](mods/retired).
 
 <br>
 
-- **One mod on its own:** copy the `.wh.cpp` from its folder into a new mod in Windhawk and compile.
 - **Only update Windhawk:** run [Update-Windhawk.ps1](Update-Windhawk.ps1). Add `-Check` to see versions without changing anything.
 - **The whole setup by script:** follow [AGENTS.md](AGENTS.md).
 
@@ -174,7 +187,8 @@ Retired mods and what replaced them are in [mods/retired](mods/retired).
 - `mods/catalog/`: the Windhawk library mods in this setup, as installed, with their authors and licenses.
 - `mods/retired/`: the last source of mods that now live somewhere else, Seamless Workshop included.
 - `presets/` and `feed.json`: my settings and the update feed, written by the publisher.
-- `windhawk-config.json`: my whole Windhawk setup, exported from Settings > Backup & restore.
+- `windhawk-config.json`: the settings for my whole setup, written by a script that takes personal data out.
+- `tools\Make-ImportFile.ps1`: joins those settings with the mod sources into one file Windhawk can import.
 - `tools\Build-Repo.ps1`: refreshes the snapshot from a live Windhawk install.
 
 My own work is MIT. Mods based on GPL code keep the GPL; each mod's header says which.

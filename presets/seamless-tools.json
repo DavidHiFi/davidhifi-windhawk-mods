@@ -47,7 +47,7 @@
         "autoClean.aiAgentProtection.agentTempPatterns[8]": ".openclaw*",
         "autoClean.aiAgentProtection.agentTempPatterns[9]": "gemini-*",
         "autoClean.aiAgentProtection.protectionMode": "Enabled",
-        "autoClean.enabled": 1,
+        "autoClean.enabled": 0,
         "autoClean.recycleBinCleaner.cooldownSeconds": 15,
         "autoClean.recycleBinCleaner.countThresholdEnabled": 0,
         "autoClean.recycleBinCleaner.fullSweep": 0,
