@@ -259,8 +259,8 @@
     "version": "1.0.7"
   },
   "local@seamless-clipboard-manager": {
-    "disabled": false,
-    "include": "windhawk.exe",
+    "disabled": true,
+    "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "x86-64",
     "version": "1.5.12"
