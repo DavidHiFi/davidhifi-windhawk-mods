@@ -2,7 +2,7 @@
 // @id              seamless-crash-watch
 // @name            Impeccable Notifier
 // @description     Replaces Windows notification pop-ups with Mocha glass notices in any corner of any screen, warns when a disk runs low, cleans old temp files, and catches crashes and freezes. Click a notice and an AI agent in T3 Code or a terminal takes a look, like Omarchy
-// @version         1.5.6
+// @version         1.5.7
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -118,6 +118,10 @@ thread, or in a terminal.
   sizes and weights, every colour, glass, corners, border, the agent, its
   model and extra instructions, and where it opens.
 
+## What's new in 1.5.7
+
+- The notification centre uses the same dark look as the notices. The pale chips are gone. Turn it off under Notifications.
+
 ## What's new in 1.5.6
 
 - A settings button sits beside the X and opens this mod's settings.
@@ -216,6 +220,12 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
 - notifySound: false
   $name: "Play a sound for app notices"
   $description: "Off by default because Windows may still play the app's own sound."
+- panelMatch: true
+  $name: "Notification centre matches the notices"
+  $description: "The notification panel uses the same dark look as these notices. Off puts the panel back how it was."
+- panelCountBubble: false
+  $name: "Show the grouped count bubble"
+  $description: "The +N notifications chip. Off, that count is plain text and still opens the group."
 - diskOn: true
   $name: "Warn when a disk is low"
   $description: "Show a notice when a fixed drive runs low on space. Click it and an agent looks at what fills the drive."
@@ -1328,6 +1338,7 @@ struct Config {
     int monitorNumber = 1;
     // App notifications (1.4.0).
     bool notifyOn = true, notifyDnd = true, notifyQuietFull = false, notifyImage = true, notifySound = false;
+    bool panelMatch = true, panelCountBubble = false;
     std::vector<std::wstring> notifyKeep, notifyMuted;
     int notifyTimeout = 3, notifyLines = 3;
     // Low disk space (1.4.0).
@@ -1390,6 +1401,8 @@ static void LoadSettings() {
     c.notifyLines = Clamp(IntOr(L"notifyLines", 3), 1, 8);
     c.notifyImage = IntOr(L"notifyShowImage", 1) != 0;
     c.notifySound = IntOr(L"notifySound", 0) != 0;
+    c.panelMatch = IntOr(L"panelMatch", 1) != 0;
+    c.panelCountBubble = IntOr(L"panelCountBubble", 0) != 0;
     c.diskOn = IntOr(L"diskOn", 1) != 0;
     c.diskPercent = Clamp(IntOr(L"diskPercent", 10), 1, 50);
     c.diskGb = Clamp(IntOr(L"diskGb", 20), 1, 2000);
@@ -1994,6 +2007,328 @@ struct Notice {
 
 static std::vector<Notice*> g_notices;  // Newest first.
 static HWND g_msgWnd;
+
+// The notification panel is drawn by the taskbar mod. These two settings keep its
+// look with the notices, and write the previous look back when the match is off.
+struct PanelWant {
+    PCWSTR key;
+    PCWSTR value;  // nullptr: this mod added the setting, so the previous look has no such row.
+};
+
+static const PanelWant kPanelMatch[] = {
+    {L"notificationCenter.styleConstants[0]", L"Background=<WindhawkBlur BlurAmount=\"32\" TintColor=\"#1E1E2E\" TintOpacity=\"0.9\" TintLuminosityOpacity=\"0\" TintSaturation=\"1\" NoiseOpacity=\"0\" NoiseDensity=\"0\" FallbackColor=\"#FF1E1E2E\"/>"},
+    {L"notificationCenter.styleConstants[3]", L"CornerRadius=16"},
+    {L"notificationCenter.controlStyles[8].styles[2]", L"Background@PointerOver=#1E1E2E"},
+    {L"notificationCenter.controlStyles[8].styles[4]", L"Background@Pressed=#181825"},
+    {L"notificationCenter.controlStyles[9].styles[2]", L"Background@PointerOver=#1E1E2E"},
+    {L"notificationCenter.controlStyles[9].styles[4]", L"Background@Pressed=#181825"},
+    {L"notificationCenter.controlStyles[98].styles[1]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[98].styles[5]", L"Background@PointerOver=#1E1E2E"},
+    {L"notificationCenter.controlStyles[99].styles[3]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[99].styles[6]", L"Background@PointerOver=#1E1E2E"},
+    {L"notificationCenter.controlStyles[121].styles[1]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[121].styles[5]", L"Background@PointerOver=#1E1E2E"},
+    {L"notificationCenter.controlStyles[121].styles[8]", L"Background@Pressed=#181825"},
+    {L"notificationCenter.controlStyles[122].styles[1]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[122].styles[5]", L"Background@PointerOver=#1E1E2E"},
+    {L"notificationCenter.controlStyles[122].styles[8]", L"Background@Pressed=#181825"},
+    {L"notificationCenter.controlStyles[99].styles[8]", L"Background@Pressed=#181825"},
+    {L"notificationCenter.controlStyles[124].styles[1]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[124].styles[5]", L"Background@PointerOver=#1E1E2E"},
+    {L"notificationCenter.controlStyles[124].styles[8]", L"Background@Pressed=#181825"},
+    {L"notificationCenter.controlStyles[125].styles[3]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[125].styles[6]", L"Background@PointerOver=#1E1E2E"},
+    {L"notificationCenter.controlStyles[125].styles[8]", L"Background@Pressed=#181825"},
+    {L"notificationCenter.controlStyles[126].styles[0]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[98].styles[7]", L"Background@Pressed=#181825"},
+    {L"notificationCenter.controlStyles[96].styles[4]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[73].styles[2]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[73].styles[5]", L"Background@PointerOver=#1E1E2E"},
+    {L"notificationCenter.controlStyles[73].styles[7]", L"Background@Pressed=#181825"},
+    {L"notificationCenter.controlStyles[74].styles[2]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[74].styles[5]", L"Background@PointerOver=#1E1E2E"},
+    {L"notificationCenter.controlStyles[74].styles[7]", L"Background@Pressed=#181825"},
+    {L"notificationCenter.controlStyles[75].styles[2]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[75].styles[5]", L"Background@PointerOver=#1E1E2E"},
+    {L"notificationCenter.controlStyles[75].styles[7]", L"Background@Pressed=#181825"},
+    {L"notificationCenter.controlStyles[76].styles[2]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[76].styles[5]", L"Background@PointerOver=#1E1E2E"},
+    {L"notificationCenter.controlStyles[76].styles[7]", L"Background@Pressed=#181825"},
+    {L"notificationCenter.controlStyles[77].styles[2]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[77].styles[5]", L"Background@PointerOver=#1E1E2E"},
+    {L"notificationCenter.controlStyles[77].styles[7]", L"Background@Pressed=#181825"},
+    {L"notificationCenter.controlStyles[78].styles[2]", L"Background=Transparent"},
+    {L"notificationCenter.controlStyles[78].styles[5]", L"Background@PointerOver=Transparent"},
+    {L"notificationCenter.controlStyles[78].styles[7]", L"Background@Pressed=Transparent"},
+    {L"notificationCenter.controlStyles[71].styles[0]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[129].styles[0]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[100].styles[3]", L"Background@PointerOver=#1E1E2E"},
+    {L"notificationCenter.controlStyles[100].styles[5]", L"Background@Pressed=#181825"},
+    {L"notificationCenter.controlStyles[132].styles[3]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[133].styles[3]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[134].styles[3]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[135].styles[3]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[138].styles[2]", L"Background=#1E1E2E"},
+    {L"notificationCenter.controlStyles[138].styles[6]", L"Background@PointerOver=#1E1E2E"},
+    {L"notificationCenter.controlStyles[138].styles[8]", L"Background@Pressed=#181825"},
+    {L"notificationCenter.themeResourceVariables[0]", L"ToggleButtonBackground:=<SolidColorBrush Color=\"#FF1E1E2E\"/>"},
+    {L"notificationCenter.themeResourceVariables[3]", L"ToggleButtonBackgroundPointerOver:=<SolidColorBrush Color=\"#FF1E1E2E\"/>"},
+    {L"notificationCenter.themeResourceVariables[6]", L"ToggleButtonBackgroundPressed:=<SolidColorBrush Color=\"#FF1E1E2E\"/>"},
+    {L"notificationCenter.themeResourceVariables[13]", L"HyperlinkButtonBackground:=<SolidColorBrush Color=\"#FF1E1E2E\"/>"},
+    {L"notificationCenter.themeResourceVariables[14]", L"HyperlinkButtonBackgroundPointerOver:=<SolidColorBrush Color=\"#FF1E1E2E\"/>"},
+    {L"notificationCenter.themeResourceVariables[15]", L"HyperlinkButtonBackgroundPressed:=<SolidColorBrush Color=\"#FF1E1E2E\"/>"},
+    {L"notificationCenter.themeResourceVariables[33]", L"ToggleButtonBackgroundChecked:=<SolidColorBrush Color=\"#FF1E1E2E\"/>"},
+    {L"notificationCenter.themeResourceVariables[36]", L"ToggleButtonBackgroundCheckedPointerOver:=<SolidColorBrush Color=\"#FF1E1E2E\"/>"},
+    {L"notificationCenter.themeResourceVariables[39]", L"ToggleButtonBackgroundCheckedPressed:=<SolidColorBrush Color=\"#FF1E1E2E\"/>"},
+    {L"notificationCenter.themeResourceVariables[42]", L"SplitToggleBackground:=<SolidColorBrush Color=\"#FF1E1E2E\"/>"},
+    {L"notificationCenter.themeResourceVariables[45]", L"SplitToggleBackgroundPointerOver:=<SolidColorBrush Color=\"#FF1E1E2E\"/>"},
+    {L"notificationCenter.themeResourceVariables[48]", L"SplitToggleBackgroundPressed:=<SolidColorBrush Color=\"#FF1E1E2E\"/>"},
+    {L"notificationCenter.themeResourceVariables[51]", L"SplitToggleBackgroundChecked:=<SolidColorBrush Color=\"#FF1E1E2E\"/>"},
+    {L"notificationCenter.themeResourceVariables[54]", L"SplitToggleBackgroundCheckedPointerOver:=<SolidColorBrush Color=\"#FF1E1E2E\"/>"},
+    {L"notificationCenter.themeResourceVariables[57]", L"SplitToggleBackgroundCheckedPressed:=<SolidColorBrush Color=\"#FF1E1E2E\"/>"},
+    {L"notificationCenter.controlStyles[78].styles[0]", L"CornerRadius=0"},
+    {L"notificationCenter.controlStyles[78].styles[1]", L"BorderThickness=0"},
+    {L"notificationCenter.controlStyles[78].styles[3]", L"BorderBrush=Transparent"},
+    {L"notificationCenter.controlStyles[78].styles[6]", L"BorderBrush@PointerOver=Transparent"},
+    {L"notificationCenter.controlStyles[78].styles[8]", L"BorderBrush@Pressed=Transparent"},
+    {L"notificationCenter.controlStyles[78].styles[9]", L"Foreground=#A6ADC8"},
+    {L"notificationCenter.controlStyles[78].styles[10]", L"Foreground@PointerOver=#89B4FA"},
+    {L"notificationCenter.controlStyles[78].styles[11]", L"Foreground@Pressed=#CBA6F7"},
+    {L"notificationCenter.controlStyles[78].styles[12]", L"FontFamily=FiraCode Nerd Font, Segoe UI Variable Text, Segoe UI"},
+    {L"notificationCenter.controlStyles[130].styles[1]", L"Background=Transparent"},
+    {L"notificationCenter.controlStyles[130].styles[2]", L"BorderThickness=0"},
+    {L"notificationCenter.controlStyles[130].styles[3]", L"BorderBrush=Transparent"},
+    {L"notificationCenter.controlStyles[99].styles[1]", L"BorderThickness=2"},
+    {L"notificationCenter.controlStyles[156].target", L"Border#AppLogoBorder"},
+    {L"notificationCenter.controlStyles[156].styles[0]", L"Background=Transparent"},
+    {L"notificationCenter.controlStyles[156].styles[1]", L"BorderThickness=0"},
+    {L"notificationCenter.controlStyles[156].styles[2]", L"BorderBrush=Transparent"},
+    {L"notificationCenter.controlStyles[157].target", L"Border#AppLogoBorder2"},
+    {L"notificationCenter.controlStyles[157].styles[0]", L"Background=Transparent"},
+    {L"notificationCenter.controlStyles[157].styles[1]", L"BorderThickness=0"},
+    {L"notificationCenter.controlStyles[157].styles[2]", L"BorderBrush=Transparent"},
+};
+static const PanelWant kPanelStock[] = {
+    {L"notificationCenter.styleConstants[0]", L"Background=<WindhawkBlur BlurAmount=\"48\" TintColor=\"#181825\" TintOpacity=\"0.55\" TintLuminosityOpacity=\"0.7\" TintSaturation=\"1.4\" NoiseOpacity=\"0.04\" NoiseDensity=\"0.8\" FallbackColor=\"#F0181825\"/>"},
+    {L"notificationCenter.styleConstants[3]", L"CornerRadius=15"},
+    {L"notificationCenter.controlStyles[8].styles[2]", L"Background@PointerOver=#BF181825"},
+    {L"notificationCenter.controlStyles[8].styles[4]", L"Background@Pressed=#BF181825"},
+    {L"notificationCenter.controlStyles[9].styles[2]", L"Background@PointerOver=#BF181825"},
+    {L"notificationCenter.controlStyles[9].styles[4]", L"Background@Pressed=#BF181825"},
+    {L"notificationCenter.controlStyles[98].styles[1]", L"Background=#B3181825"},
+    {L"notificationCenter.controlStyles[98].styles[5]", L"Background@PointerOver=#E6181825"},
+    {L"notificationCenter.controlStyles[99].styles[3]", L"Background=#80313244"},
+    {L"notificationCenter.controlStyles[99].styles[6]", L"Background@PointerOver=#BF181825"},
+    {L"notificationCenter.controlStyles[121].styles[1]", L"Background=#B3181825"},
+    {L"notificationCenter.controlStyles[121].styles[5]", L"Background@PointerOver=#BF181825"},
+    {L"notificationCenter.controlStyles[121].styles[8]", L"Background@Pressed=#E611111B"},
+    {L"notificationCenter.controlStyles[122].styles[1]", L"Background=#B3181825"},
+    {L"notificationCenter.controlStyles[122].styles[5]", L"Background@PointerOver=#BF181825"},
+    {L"notificationCenter.controlStyles[122].styles[8]", L"Background@Pressed=#E611111B"},
+    {L"notificationCenter.controlStyles[99].styles[8]", L"Background@Pressed=#E611111B"},
+    {L"notificationCenter.controlStyles[124].styles[1]", L"Background=#B3181825"},
+    {L"notificationCenter.controlStyles[124].styles[5]", L"Background@PointerOver=#BF181825"},
+    {L"notificationCenter.controlStyles[124].styles[8]", L"Background@Pressed=#E611111B"},
+    {L"notificationCenter.controlStyles[125].styles[3]", L"Background=#80313244"},
+    {L"notificationCenter.controlStyles[125].styles[6]", L"Background@PointerOver=#BF181825"},
+    {L"notificationCenter.controlStyles[125].styles[8]", L"Background@Pressed=#E611111B"},
+    {L"notificationCenter.controlStyles[126].styles[0]", L"Background=#B3181825"},
+    {L"notificationCenter.controlStyles[98].styles[7]", L"Background@Pressed=#E611111B"},
+    {L"notificationCenter.controlStyles[96].styles[4]", L"Background=#80181825"},
+    {L"notificationCenter.controlStyles[73].styles[2]", L"Background=#80181825"},
+    {L"notificationCenter.controlStyles[73].styles[5]", L"Background@PointerOver=#BF181825"},
+    {L"notificationCenter.controlStyles[73].styles[7]", L"Background@Pressed=#BF181825"},
+    {L"notificationCenter.controlStyles[74].styles[2]", L"Background=#80181825"},
+    {L"notificationCenter.controlStyles[74].styles[5]", L"Background@PointerOver=#BF181825"},
+    {L"notificationCenter.controlStyles[74].styles[7]", L"Background@Pressed=#BF181825"},
+    {L"notificationCenter.controlStyles[75].styles[2]", L"Background=#80181825"},
+    {L"notificationCenter.controlStyles[75].styles[5]", L"Background@PointerOver=#BF181825"},
+    {L"notificationCenter.controlStyles[75].styles[7]", L"Background@Pressed=#BF181825"},
+    {L"notificationCenter.controlStyles[76].styles[2]", L"Background=#80181825"},
+    {L"notificationCenter.controlStyles[76].styles[5]", L"Background@PointerOver=#BF181825"},
+    {L"notificationCenter.controlStyles[76].styles[7]", L"Background@Pressed=#BF181825"},
+    {L"notificationCenter.controlStyles[77].styles[2]", L"Background=#80181825"},
+    {L"notificationCenter.controlStyles[77].styles[5]", L"Background@PointerOver=#BF181825"},
+    {L"notificationCenter.controlStyles[77].styles[7]", L"Background@Pressed=#BF181825"},
+    {L"notificationCenter.controlStyles[78].styles[2]", L"Background=#80181825"},
+    {L"notificationCenter.controlStyles[78].styles[5]", L"Background@PointerOver=#BF181825"},
+    {L"notificationCenter.controlStyles[78].styles[7]", L"Background@Pressed=#BF181825"},
+    {L"notificationCenter.controlStyles[71].styles[0]", L"Background=#99181825"},
+    {L"notificationCenter.controlStyles[129].styles[0]", L"Background=#B3181825"},
+    {L"notificationCenter.controlStyles[100].styles[3]", L"Background@PointerOver=#BF181825"},
+    {L"notificationCenter.controlStyles[100].styles[5]", L"Background@Pressed=#BF181825"},
+    {L"notificationCenter.controlStyles[132].styles[3]", L"Background=#B3181825"},
+    {L"notificationCenter.controlStyles[133].styles[3]", L"Background=#B3181825"},
+    {L"notificationCenter.controlStyles[134].styles[3]", L"Background=#B3181825"},
+    {L"notificationCenter.controlStyles[135].styles[3]", L"Background=#B3181825"},
+    {L"notificationCenter.controlStyles[138].styles[2]", L"Background=#B3181825"},
+    {L"notificationCenter.controlStyles[138].styles[6]", L"Background@PointerOver=#E6181825"},
+    {L"notificationCenter.controlStyles[138].styles[8]", L"Background@Pressed=#E611111B"},
+    {L"notificationCenter.themeResourceVariables[0]", L"ToggleButtonBackground:=<SolidColorBrush Color=\"#B3181825\"/>"},
+    {L"notificationCenter.themeResourceVariables[3]", L"ToggleButtonBackgroundPointerOver:=<SolidColorBrush Color=\"#B3181825\"/>"},
+    {L"notificationCenter.themeResourceVariables[6]", L"ToggleButtonBackgroundPressed:=<SolidColorBrush Color=\"#B3181825\"/>"},
+    {L"notificationCenter.themeResourceVariables[13]", L"HyperlinkButtonBackground:=<SolidColorBrush Color=\"#B3181825\"/>"},
+    {L"notificationCenter.themeResourceVariables[14]", L"HyperlinkButtonBackgroundPointerOver:=<SolidColorBrush Color=\"#B3181825\"/>"},
+    {L"notificationCenter.themeResourceVariables[15]", L"HyperlinkButtonBackgroundPressed:=<SolidColorBrush Color=\"#B3181825\"/>"},
+    {L"notificationCenter.themeResourceVariables[33]", L"ToggleButtonBackgroundChecked:=<SolidColorBrush Color=\"#B3181825\"/>"},
+    {L"notificationCenter.themeResourceVariables[36]", L"ToggleButtonBackgroundCheckedPointerOver:=<SolidColorBrush Color=\"#B3181825\"/>"},
+    {L"notificationCenter.themeResourceVariables[39]", L"ToggleButtonBackgroundCheckedPressed:=<SolidColorBrush Color=\"#B3181825\"/>"},
+    {L"notificationCenter.themeResourceVariables[42]", L"SplitToggleBackground:=<SolidColorBrush Color=\"#B3181825\"/>"},
+    {L"notificationCenter.themeResourceVariables[45]", L"SplitToggleBackgroundPointerOver:=<SolidColorBrush Color=\"#B3181825\"/>"},
+    {L"notificationCenter.themeResourceVariables[48]", L"SplitToggleBackgroundPressed:=<SolidColorBrush Color=\"#B3181825\"/>"},
+    {L"notificationCenter.themeResourceVariables[51]", L"SplitToggleBackgroundChecked:=<SolidColorBrush Color=\"#B3181825\"/>"},
+    {L"notificationCenter.themeResourceVariables[54]", L"SplitToggleBackgroundCheckedPointerOver:=<SolidColorBrush Color=\"#B3181825\"/>"},
+    {L"notificationCenter.themeResourceVariables[57]", L"SplitToggleBackgroundCheckedPressed:=<SolidColorBrush Color=\"#B3181825\"/>"},
+    {L"notificationCenter.controlStyles[78].styles[0]", L"CornerRadius=8"},
+    {L"notificationCenter.controlStyles[78].styles[1]", L"BorderThickness=2"},
+    {L"notificationCenter.controlStyles[78].styles[3]", L"BorderBrush=#585B70"},
+    {L"notificationCenter.controlStyles[78].styles[6]", L"BorderBrush@PointerOver:=<LinearGradientBrush StartPoint=\"0,0\" EndPoint=\"1,1\"><GradientStop Color=\"#89B4FA\" Offset=\"0\"/><GradientStop Color=\"#CBA6F7\" Offset=\"1\"/></LinearGradientBrush>"},
+    {L"notificationCenter.controlStyles[78].styles[8]", L"BorderBrush@Pressed=#CBA6F7"},
+    {L"notificationCenter.controlStyles[78].styles[9]", nullptr},
+    {L"notificationCenter.controlStyles[78].styles[10]", nullptr},
+    {L"notificationCenter.controlStyles[78].styles[11]", nullptr},
+    {L"notificationCenter.controlStyles[78].styles[12]", nullptr},
+    {L"notificationCenter.controlStyles[130].styles[1]", nullptr},
+    {L"notificationCenter.controlStyles[130].styles[2]", nullptr},
+    {L"notificationCenter.controlStyles[130].styles[3]", nullptr},
+    {L"notificationCenter.controlStyles[99].styles[1]", L"BorderThickness=1"},
+    {L"notificationCenter.controlStyles[156].target", nullptr},
+    {L"notificationCenter.controlStyles[156].styles[0]", nullptr},
+    {L"notificationCenter.controlStyles[156].styles[1]", nullptr},
+    {L"notificationCenter.controlStyles[156].styles[2]", nullptr},
+    {L"notificationCenter.controlStyles[157].target", nullptr},
+    {L"notificationCenter.controlStyles[157].styles[0]", nullptr},
+    {L"notificationCenter.controlStyles[157].styles[1]", nullptr},
+    {L"notificationCenter.controlStyles[157].styles[2]", nullptr},
+};
+
+static const PCWSTR kPanelMod = L"local@seamless-taskbar";
+static std::atomic<int> g_panelBusy{0};
+static std::atomic<int> g_panelAgain{0};
+
+// 1 = value, 0 = not there, -1 = unreadable (leave the panel alone).
+static int PanelRead(PCWSTR key, std::wstring* out) {
+    std::wstring sub = std::wstring(L"SOFTWARE\\Windhawk\\Engine\\Mods\\") + kPanelMod + L"\\Settings";
+    DWORD bytes = 0;
+    LONG rc = RegGetValueW(HKEY_LOCAL_MACHINE, sub.c_str(), key, RRF_RT_REG_SZ, nullptr, nullptr, &bytes);
+    if (rc == ERROR_FILE_NOT_FOUND) return 0;
+    if (rc != ERROR_SUCCESS || bytes < sizeof(WCHAR)) return -1;
+    std::wstring buf(bytes / sizeof(WCHAR), L'\0');
+    rc = RegGetValueW(HKEY_LOCAL_MACHINE, sub.c_str(), key, RRF_RT_REG_SZ, nullptr, buf.data(), &bytes);
+    if (rc != ERROR_SUCCESS) return -1;
+    buf.resize(wcsnlen(buf.c_str(), buf.size()));
+    *out = std::move(buf);
+    return 1;
+}
+
+static PCWSTR PanelStock(PCWSTR key) {
+    for (const PanelWant& old : kPanelStock)
+        if (wcscmp(old.key, key) == 0) return old.value;
+    return nullptr;
+}
+
+static bool PanelChip(PCWSTR key) {
+    return wcsstr(key, L"controlStyles[78]") || wcsstr(key, L"controlStyles[130]");
+}
+
+struct PanelJob {
+    std::wstring drops;
+    std::vector<std::wstring> cli;
+};
+
+static void PanelRun(const std::wstring& file, const std::wstring& params, DWORD waitMs) {
+    if (file.empty() || params.empty()) return;
+    SHELLEXECUTEINFOW sei{sizeof(sei)};
+    sei.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
+    sei.lpVerb = L"runas";
+    sei.lpFile = file.c_str();
+    sei.lpParameters = params.c_str();
+    sei.nShow = SW_HIDE;
+    if (ShellExecuteExW(&sei) && sei.hProcess) {
+        if (WaitForSingleObject(sei.hProcess, waitMs) == WAIT_TIMEOUT) {
+            TerminateProcess(sei.hProcess, 1);
+            Wh_Log(L"Panel look update timed out");
+        }
+        CloseHandle(sei.hProcess);
+    } else {
+        Wh_Log(L"Panel look update did not start (error %lu)", GetLastError());
+    }
+}
+
+static DWORD WINAPI PanelJobThread(LPVOID param) {
+    std::unique_ptr<PanelJob> job(static_cast<PanelJob*>(param));
+    if (!job->drops.empty()) {
+        std::wstring ps = Env(L"%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe");
+        PanelRun(ps, L"-NoProfile -NonInteractive -WindowStyle Hidden -Command " + QuoteArg(job->drops), 20000);
+    }
+    std::wstring cli = CliPath();
+    for (const std::wstring& args : job->cli) PanelRun(cli, args, 30000);
+    g_workers--;
+    g_panelBusy.store(0);
+    if (g_panelAgain.exchange(0) && g_msgWnd) PostMessageW(g_msgWnd, WM_CW_SETTINGS, 0, 0);
+    return 0;
+}
+
+static void ApplyPanelLook() {
+    const bool match = g_cfg.panelMatch;
+    const bool bubble = match && g_cfg.panelCountBubble;
+    std::vector<std::wstring> sets, drops;
+    for (const PanelWant& row : kPanelMatch) {
+        PCWSTR want = row.value;
+        if (!match) want = PanelStock(row.key);
+        else if (bubble && PanelChip(row.key)) {
+            if (PCWSTR stock = PanelStock(row.key)) want = stock;
+        }
+        std::wstring cur;
+        int has = PanelRead(row.key, &cur);
+        if (has < 0) {
+            Wh_Log(L"Notification panel settings could not be read; left unchanged");
+            return;
+        }
+        if (!want) {
+            if (has == 1) drops.push_back(row.key);
+        } else if (has == 0 || cur != want) {
+            sets.emplace_back(std::wstring(row.key) + L"=" + want);
+        }
+    }
+    if (sets.empty() && drops.empty()) return;
+    if (g_panelBusy.exchange(1)) {
+        g_panelAgain.store(1);
+        return;
+    }
+    auto* job = new PanelJob;
+    for (const std::wstring& key : drops) {
+        job->drops += L"Remove-ItemProperty -LiteralPath 'HKLM:\\SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-taskbar\\Settings' -Name '" +
+                      key + L"' -ErrorAction SilentlyContinue; ";
+    }
+    std::wstring chunk = L"--quiet mod settings set " + QuoteArg(kPanelMod);
+    const size_t base = chunk.size();
+    for (const std::wstring& pair : sets) {
+        std::wstring add = L" " + QuoteArg(pair);
+        if (chunk.size() > base && chunk.size() + add.size() > 24000) {
+            job->cli.push_back(chunk);
+            chunk = L"--quiet mod settings set " + QuoteArg(kPanelMod);
+        }
+        chunk += add;
+    }
+    if (chunk.size() > base) job->cli.push_back(std::move(chunk));
+    if (job->cli.empty() && !job->drops.empty()) {
+        job->drops +=
+            L"$k='HKLM:\\SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-taskbar'; "
+            L"$n=(Get-ItemProperty -LiteralPath $k -Name SettingsChangeTime).SettingsChangeTime; "
+            L"Set-ItemProperty -LiteralPath $k -Name SettingsChangeTime -Value ([uint32]($n+1)) -Type DWord; ";
+    }
+    g_workers++;
+    HANDLE thread = CreateThread(nullptr, 0, PanelJobThread, job, 0, nullptr);
+    if (thread) {
+        CloseHandle(thread);
+    } else {
+        g_workers--;
+        g_panelBusy.store(0);
+        delete job;
+    }
+}
+
 static HINSTANCE g_inst;
 static bool g_animTimer;
 static std::map<std::wstring, ULONGLONG> g_lastShown;
@@ -6244,6 +6579,7 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_CW_SETTINGS:
             LoadSettings();
+            ApplyPanelLook();
             MakeFormats();
             Subscribe();
             ApplyFeatureTimers();
@@ -7554,6 +7890,7 @@ BOOL WhTool_ModInit() {
     g_paused = Wh_GetIntValue(L"paused", 0) != 0;
     g_userSid = CurrentUserSid();
     LoadSettings();
+    ApplyPanelLook();
     g_uiReady = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     g_uiThread = CreateThread(nullptr, 0, UiThread, nullptr, 0, &g_uiTid);
     if (g_uiThread) WaitForSingleObject(g_uiReady, 10000);
@@ -7832,6 +8169,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"notifyLines", L"Message lines", L"1 to 8 (Suggested: 3). Longer messages end with an ellipsis.", L"3", {}, 1, 8, 0, L"How they look"},
 {K::Check, L"notifyShowImage", L"Show the app icon", L"Show the app's icon, or the sender's picture when the app sends one, instead of the robot glyph.", L"1", {}, 0, 100, 0, L"How they look"},
 {K::Check, L"notifySound", L"Play a sound for app notices", L"Off by default because Windows may still play the app's own sound.", L"0", {}, 0, 100, 0, L"How they look"},
+{K::Check, L"panelMatch", L"Notification centre matches the notices", L"The notification panel uses the same dark look as these notices. Off puts the panel back how it was.", L"1", {}, 0, 100, 0, L"Notification centre"},
+{K::Check, L"panelCountBubble", L"Show the grouped count bubble", L"The +N notifications chip. Off, that count is plain text and still opens the group.", L"0", {}, 0, 100, 0, L"Notification centre"},
 {K::Check, L"diskOn", L"Warn when a disk is low", L"Show a notice when a fixed drive runs low on space. Click it and an agent looks at what fills the drive.", L"1", {}, 0, 100, 1, L"Thresholds"},
 {K::Number, L"diskPercent", L"Low below this much free (%)", L"1 to 50 (Suggested: 10).", L"10", {}, 1, 50, 1, L"Thresholds"},
 {K::Number, L"diskGb", L"Low below this much free (GB)", L"1 to 2000 (Suggested: 20).", L"20", {}, 1, 2000, 1, L"Thresholds"},

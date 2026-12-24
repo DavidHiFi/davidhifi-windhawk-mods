@@ -1,7 +1,7 @@
 {
   "name": "davids-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-24T23:53:53+08:00",
+  "generatedAt": "2026-12-25T01:11:17+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 51,
@@ -122,7 +122,7 @@
     },
     {
       "id": "local@seamless-apps",
-      "name": "Seamless Apps",
+      "name": "Tint",
       "author": "DavidHiFi, m417z, Roland Pihlakas, DanRotaru, lorenzoc01, Xetrill, metanoid18, RandomGuy5747",
       "github": "https://github.com/DavidHiFi",
       "version": "1.1.15",
@@ -146,7 +146,7 @@
     },
     {
       "id": "local@seamless-chromium-browsers",
-      "name": "Seamless Chromium Browsers",
+      "name": "Glaze",
       "author": "DavidHiFi, bardelyne",
       "github": "https://github.com/DavidHiFi/davids-windhawk-mods",
       "version": "1.4.22",
@@ -158,7 +158,7 @@
     },
     {
       "id": "local@seamless-clipboard-manager",
-      "name": "Seamless Clipboard Manager",
+      "name": "Stash",
       "author": "DavidHiFi, Scott Brogden, Ditto contributors",
       "github": "https://github.com/DavidHiFi",
       "version": "1.5.12",
@@ -171,7 +171,7 @@
     },
     {
       "id": "local@seamless-clipper",
-      "name": "Seamless Clipper",
+      "name": "Clipper",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
       "version": "1.2.21",
@@ -183,7 +183,7 @@
     },
     {
       "id": "local@seamless-controls",
-      "name": "Seamless Look",
+      "name": "Mocha",
       "author": "DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le, rounk-ctrl, namazso",
       "github": "https://github.com/DavidHiFi",
       "version": "2.1.5",
@@ -198,7 +198,7 @@
       "name": "Impeccable Notifier",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.5.6",
+      "version": "1.5.7",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
@@ -208,7 +208,7 @@
     },
     {
       "id": "local@seamless-dictate",
-      "name": "Seamless Dictate",
+      "name": "Parrot",
       "author": "DavidHiFi, caliberda",
       "github": "https://github.com/DavidHiFi",
       "version": "1.5.2",
@@ -221,7 +221,7 @@
     },
     {
       "id": "local@seamless-explorer",
-      "name": "Seamless Explorer",
+      "name": "Drawer",
       "author": "DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH, Ivan Holik, HeyOkay",
       "github": "https://github.com/DavidHiFi",
       "version": "1.2.10",
@@ -233,7 +233,7 @@
     },
     {
       "id": "local@seamless-explorer-search",
-      "name": "Seamless Explorer Search",
+      "name": "Sift",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
       "version": "2.3.12",
@@ -246,7 +246,7 @@
     },
     {
       "id": "local@seamless-explorer-view",
-      "name": "Seamless Explorer View",
+      "name": "Glide",
       "author": "DavidHiFi, DarkionAvey, crazyboyybs, Languster, valinet",
       "github": "https://github.com/DavidHiFi",
       "version": "2.0.26",
@@ -259,7 +259,7 @@
     },
     {
       "id": "local@seamless-file-indexer",
-      "name": "Seamless File Indexer",
+      "name": "Ledger",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
       "version": "2.0.11",
@@ -271,7 +271,7 @@
     },
     {
       "id": "local@seamless-file-unlocker",
-      "name": "Seamless File Unlocker",
+      "name": "Pry",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
       "version": "1.0.11",
@@ -283,7 +283,7 @@
     },
     {
       "id": "local@seamless-icons",
-      "name": "Seamless Icons",
+      "name": "Iconic",
       "author": "DavidHiFi, FireBlade, m417z, ferrys, Dev-StudioCode",
       "github": "https://github.com/DavidHiFi",
       "version": "1.0.13",
@@ -295,7 +295,7 @@
     },
     {
       "id": "local@seamless-launchpad",
-      "name": "Seamless Launchpad",
+      "name": "Launchpad",
       "author": "DavidHiFi, Rafael Mendes",
       "github": "https://github.com/DavidHiFi",
       "version": "2.8.11",
@@ -308,7 +308,7 @@
     },
     {
       "id": "local@seamless-settings-styler",
-      "name": "Seamless Settings Styler",
+      "name": "Cog",
       "author": "DavidHiFi, m417z",
       "github": "https://github.com/DavidHiFi",
       "version": "2.2.19",
@@ -320,7 +320,7 @@
     },
     {
       "id": "local@seamless-snipper",
-      "name": "Seamless Snipper",
+      "name": "Snipper",
       "author": "DavidHiFi, Jaex, ShareX contributors, Rono",
       "github": "https://github.com/DavidHiFi",
       "version": "0.10.5",
@@ -333,7 +333,7 @@
     },
     {
       "id": "local@seamless-sound-manager",
-      "name": "Seamless Sound Manager",
+      "name": "Chime",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
       "version": "1.0.20",
@@ -359,7 +359,7 @@
     },
     {
       "id": "local@seamless-title-bars",
-      "name": "Seamless Title Bars",
+      "name": "Masthead",
       "author": "DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori",
       "github": null,
       "version": "1.5.2",
@@ -372,7 +372,7 @@
     },
     {
       "id": "local@seamless-tools",
-      "name": "Seamless Tools",
+      "name": "Kit",
       "author": "DavidHiFi, DoYouNatureQ, Jaex, ShareX contributors, Dev-StudioCode, communism420, Asteski, LyricsPortal, nikitor32, Nerdworld, Ashix, d-p4d-67, hermanzamula, Narayan, m417z, meteoni",
       "github": "https://github.com/DavidHiFi",
       "version": "1.5.11",
@@ -384,7 +384,7 @@
     },
     {
       "id": "local@seamless-wallpaper",
-      "name": "Seamless Wallpaper",
+      "name": "Scenery",
       "author": "DavidHiFi, HaVeN80, AKS HAY, grn15RenS, HHeitlager, RandomGuy5747",
       "github": "https://github.com/DavidHiFi",
       "version": "1.5.0",
@@ -396,7 +396,7 @@
     },
     {
       "id": "local@seamless-window-manager",
-      "name": "Seamless Windows",
+      "name": "Wrangler",
       "author": "DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag",
       "github": "https://github.com/DavidHiFi",
       "version": "3.4.10",
@@ -409,7 +409,7 @@
     },
     {
       "id": "local@seamless-windows-firewall",
-      "name": "Seamless Defender",
+      "name": "Bouncer",
       "author": "DavidHiFi, Ashix",
       "github": "https://github.com/DavidHiFi",
       "version": "1.3.14",
@@ -421,7 +421,7 @@
     },
     {
       "id": "local@seamless-winver-configurator",
-      "name": "Seamless Winver Configurator",
+      "name": "Winver",
       "author": "DavidHiFi, ItsTauTvyDas, aubymori, Thomas Shrader, winui64, m417z",
       "github": "https://github.com/DavidHiFi",
       "version": "1.2.0",
@@ -433,7 +433,7 @@
     },
     {
       "id": "local@seamless-wobbly-windows",
-      "name": "Seamless Wobbly Windows",
+      "name": "Wobble",
       "author": "DavidHiFi, HeyJeay, HaVeN80, lalimatyus",
       "github": "https://github.com/DavidHiFi",
       "version": "1.2.33",
@@ -523,7 +523,7 @@
     },
     {
       "id": "local@seamless-gaming",
-      "name": "Seamless Gaming",
+      "name": "Arena",
       "author": "DavidHiFi, TomberWolf, tria",
       "github": "https://github.com/DavidHiFi",
       "version": "1.0.5",
@@ -547,7 +547,7 @@
     },
     {
       "id": "local@seamless-input",
-      "name": "Seamless Input",
+      "name": "Nudge",
       "author": "DavidHiFi, crazyboyybs, sidlikesgrapess, Anixx, m417z, Nuzza, Enrique Bos, Lukvbp, Kitsune, aubymori, mazany, d0gkiller87, ItsProfessional, clemmyn23, Ar4ujo_009, Artistro08, Sanekx Arcs, rockinggreninja-bot",
       "github": "https://github.com/DavidHiFi",
       "version": "1.2.1",
@@ -559,7 +559,7 @@
     },
     {
       "id": "local@seamless-borders",
-      "name": "Seamless Borders",
+      "name": "Rim",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
       "version": "1.0.7",
@@ -571,7 +571,7 @@
     },
     {
       "id": "local@seamless-scrawling",
-      "name": "Seamless Scrawling",
+      "name": "Drift",
       "author": "DavidHiFi, Asteski, rockinggreninja-bot",
       "github": "https://github.com/DavidHiFi",
       "version": "1.0.1",
@@ -631,7 +631,7 @@
     },
     {
       "id": "local@seamless-system-informer",
-      "name": "Seamless System Informer",
+      "name": "Frost",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
       "version": "0.3.4",

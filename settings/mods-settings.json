@@ -3523,6 +3523,8 @@
     "notifyRespectDnd": 0,
     "notifyTimeout": 3,
     "onlyMine": 1,
+    "panelCountBubble": 0,
+    "panelMatch": 1,
     "playSound": 1,
     "position": "topRight",
     "quietFullscreen": 1,
