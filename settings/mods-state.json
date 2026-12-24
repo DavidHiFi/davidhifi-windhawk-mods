@@ -753,7 +753,7 @@
     "include": "windhawk-mod.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.5.7"
+    "version": "1.5.8"
   },
   "local@seamless-crosshair": {
     "disabled": false,

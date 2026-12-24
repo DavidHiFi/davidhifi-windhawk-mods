@@ -2,7 +2,7 @@
 // @id              seamless-crash-watch
 // @name            Impeccable Notifier
 // @description     Replaces Windows notification pop-ups with Mocha glass notices in any corner of any screen, warns when a disk runs low, cleans old temp files, and catches crashes and freezes. Click a notice and an AI agent in T3 Code or a terminal takes a look, like Omarchy
-// @version         1.5.7
+// @version         1.5.8
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -117,6 +117,10 @@ thread, or in a terminal.
 - Everything is a setting: corner and screen, size, timing, the text, font,
   sizes and weights, every colour, glass, corners, border, the agent, its
   model and extra instructions, and where it opens.
+
+## What's new in 1.5.8
+
+- Stacked notices take turns. One fades where it is, the ones behind it then close the gap together, and a new one slides in only after that. The rest stay still, so the stack no longer shimmers.
 
 ## What's new in 1.5.7
 
@@ -1980,7 +1984,7 @@ constexpr UINT TrayIconId() {
     return hash | 0x80000000u;
 }
 constexpr UINT kTrayId = TrayIconId();
-constexpr float kPadX = 14, kPadY = 12, kSlideMs = 200, kCloseBox = 22, kBtnGap = 6;
+constexpr float kPadX = 14, kPadY = 12, kSlideMs = 180, kStackMs = 160, kCloseBox = 22, kBtnGap = 6;
 
 struct Notice {
     HWND hwnd = nullptr;
@@ -1996,6 +2000,8 @@ struct Notice {
     ULONGLONG shown = 0, closeStart = 0, deadline = 0;
     LONGLONG remaining = 0;
     bool closing = false, tracking = false, overClose = false, overGear = false, pressed = false, acrylic = false, placed = false;
+    bool zSet = false, entered = false;  // zSet: ordered once. entered: its own slide may run.
+    float stackFrom = 0;                 // Where the shared stack move started.
     float hoverFrom = 0, hoverTo = 0;
     ULONGLONG hoverStart = 0;
     toast_slots::Ticket ticket;  // Its place in the pop-up table every Seamless mod shares.
@@ -2330,7 +2336,8 @@ static void ApplyPanelLook() {
 }
 
 static HINSTANCE g_inst;
-static bool g_animTimer;
+static bool g_animTimer, g_stacking;
+static ULONGLONG g_stackStart;
 static std::map<std::wstring, ULONGLONG> g_lastShown;
 // Every crash that passed the filters, newest first: the tray menu's recent crashes and the
 // settings window's History page. Kept in %LOCALAPPDATA%\SeamlessCrashWatch\history.txt.
@@ -2486,7 +2493,7 @@ static void DrawNotice(Notice& n) {
     }
     const Config& c = g_cfg;
     ULONGLONG now = GetTickCount64();
-    float hov = HoverOf(n, now), fade = SlideOf(n, now);
+    float hov = HoverOf(n, now), fade = 1.0f;
     n.tenths = TenthsLeft(n, now);
     ID2D1HwndRenderTarget* rt = n.rt.get();
     rt->SetDpi((float)n.dpi, (float)n.dpi);
@@ -2693,10 +2700,8 @@ static void Layout() {
     int offset = 0;  // Only used if the shared table can't be opened: the old private stack.
     for (auto it = g_notices.rbegin(); it != g_notices.rend(); ++it) {  // Oldest first.
         Notice* n = *it;
-        if (n->closing) {
-            toast_slots::Release(&n->ticket);  // The notices behind it slide in while it fades.
-            continue;
-        }
+        // A closing notice keeps its slot until the fade ends. Releasing it here
+        // made the ones behind slide across a notice that was still on screen.
         if (n->dpi != dpiX) {
             n->dpi = dpiX;
             n->rt.Reset();
@@ -2717,7 +2722,8 @@ static void Layout() {
             offset += n->ph + gap;
         }
         n->slideDx = center ? 0 : MulDiv(left ? -36 : 36, dpiX, 96);
-        n->slideDy = center ? MulDiv(top ? -24 : 24, dpiX, 96) : 0;
+        // From the free side, never across the notice already in the row above or below.
+        n->slideDy = center ? MulDiv(top ? 24 : -24, dpiX, 96) : 0;
         if (!n->placed) {
             n->cy = (float)n->ty;
             n->placed = true;
@@ -2728,13 +2734,24 @@ static void Layout() {
 
 static void ApplyGeometry(Notice& n, ULONGLONG now) {
     float s = SlideOf(n, now);
-    int x = n.tx + (int)std::lround((1 - s) * n.slideDx);
-    int y = (int)std::lround(n.cy + (1 - s) * n.slideDy);
-    RECT wr;
-    GetWindowRect(n.hwnd, &wr);
+    int x = n.tx + (int)std::lround((1.0f - s) * n.slideDx);
+    int y = (int)std::lround(n.cy + (1.0f - s) * n.slideDy);
+    RECT wr{};
+    if (!GetWindowRect(n.hwnd, &wr)) return;
     bool resize = wr.right - wr.left != n.pw || wr.bottom - wr.top != n.ph;
-    SetWindowPos(n.hwnd, HWND_TOPMOST, x, y, n.pw, n.ph, SWP_NOACTIVATE | SWP_SHOWWINDOW | (resize ? 0 : SWP_NOSIZE));
-    if (resize && n.rt) n.rt->Resize(D2D1::SizeU(n.pw, n.ph));
+    bool move = wr.left != x || wr.top != y;
+    bool show = !IsWindowVisible(n.hwnd);
+    // HWND_TOPMOST on every notice, every frame, reordered the whole stack and
+    // the glass shimmered. Order once. A pure move does not repaint.
+    if (move || resize || show || !n.zSet) {
+        UINT flags = SWP_NOACTIVATE | SWP_NOREDRAW;
+        if (!resize) flags |= SWP_NOSIZE;
+        if (n.zSet) flags |= SWP_NOZORDER;
+        if (show) flags |= SWP_SHOWWINDOW;
+        SetWindowPos(n.hwnd, n.zSet ? nullptr : HWND_TOPMOST, x, y, n.pw, n.ph, flags);
+        n.zSet = true;
+        if (resize && n.rt) n.rt->Resize(D2D1::SizeU((UINT32)std::max(n.pw, 1), (UINT32)std::max(n.ph, 1)));
+    }
     if (BYTE a = AlphaOf(n, now); a != n.alpha) SetLayeredWindowAttributes(n.hwnd, 0, n.alpha = a, LWA_ALPHA);
 }
 
@@ -2755,28 +2772,102 @@ static void Dismiss(Notice* n) {
     if (!g_cfg.animations || g_cfg.fadeMs <= 0) {
         DestroyNotice(n);
         Layout();
+        ULONGLONG now = GetTickCount64();
+        for (Notice* o : g_notices) {
+            o->cy = (float)o->ty;
+            o->entered = true;
+            ApplyGeometry(*o, now);
+        }
         return;
     }
     n->closing = true;
     n->closeStart = GetTickCount64();
-    Layout();
+    n->cy = (float)n->ty;  // Fade in place. The stack moves only after it is gone.
+    StartAnim();
 }
 
+static bool StackBusy() {
+    if (g_stacking) return true;
+    for (Notice* n : g_notices) {
+        if (n->closing) return true;
+        if (n->entered && std::fabs(n->cy - (float)n->ty) >= 0.5f) return true;
+        if (n->entered && g_cfg.animations && GetTickCount64() - n->shown < (ULONGLONG)kSlideMs) return true;
+    }
+    return false;
+}
+
+static void EnterNotice(Notice* n, ULONGLONG now) {
+    n->entered = true;
+    n->shown = now;
+    n->hoverStart = now;
+    int secs = StaySeconds(n->crash);
+    n->deadline = secs > 0 ? now + (ULONGLONG)secs * 1000 : 0;
+    n->cy = (float)n->ty;
+    ApplyGeometry(*n, now);
+    DrawNotice(*n);
+    if (n->crash.kind == Crash::kToast ? (g_cfg.notifySound && !n->crash.silent) : g_cfg.sound)
+        MessageBeep(n->crash.kind == Crash::kCrash ? MB_ICONHAND : MB_OK);
+}
+
+// One thing moves at a time: a fade, then the stack closing the gap, then a
+// single notice sliding into its own row. Idle notices are not moved or redrawn.
 static void AnimTick() {
     ULONGLONG now = GetTickCount64();
     bool busy = false;
+    bool destroyed = false;
     for (Notice* n : std::vector<Notice*>(g_notices)) {
-        if (n->closing && now - n->closeStart >= (ULONGLONG)g_cfg.fadeMs) {
+        if (!n->closing) continue;
+        if (now - n->closeStart >= (ULONGLONG)std::max(g_cfg.fadeMs, 0)) {
             DestroyNotice(n);
+            destroyed = true;
             continue;
         }
-        float dy = n->ty - n->cy;
-        n->cy = std::fabs(dy) < 0.6f ? (float)n->ty : n->cy + dy * (g_cfg.animations ? 0.3f : 1.0f);
-        bool moving = n->cy != n->ty || n->closing || (g_cfg.animations && now - n->shown < (ULONGLONG)kSlideMs);
-        bool hovering = g_cfg.animations && now - n->hoverStart < (ULONGLONG)g_cfg.hoverMs + 20;
         ApplyGeometry(*n, now);
-        DrawNotice(*n);
-        busy = busy || moving || hovering;
+        busy = true;
+    }
+    if (destroyed && !busy) Layout();
+    if (busy) return;
+
+    bool shifting = false;
+    for (Notice* n : g_notices)
+        if (n->entered && std::fabs(n->cy - (float)n->ty) >= 0.5f) shifting = true;
+    if (shifting && !g_stacking) {
+        g_stacking = true;
+        g_stackStart = now;
+        for (Notice* n : g_notices) n->stackFrom = n->cy;
+    }
+    if (g_stacking) {
+        float t = Ease((float)(now - g_stackStart) / kStackMs);
+        for (Notice* n : g_notices) {
+            if (!n->entered) continue;
+            float goal = (float)n->ty;
+            n->cy = t >= 1.0f ? goal : n->stackFrom + (goal - n->stackFrom) * t;
+            ApplyGeometry(*n, now);
+        }
+        if (t >= 1.0f) g_stacking = false;
+        else return;
+    }
+
+    bool sliding = false;
+    for (Notice* n : g_notices)
+        if (n->entered && g_cfg.animations && now - n->shown < (ULONGLONG)kSlideMs) sliding = true;
+    if (!sliding) {
+        for (auto it = g_notices.rbegin(); it != g_notices.rend(); ++it) {
+            if ((*it)->entered || (*it)->closing) continue;
+            EnterNotice(*it, now);
+            break;
+        }
+    }
+    for (Notice* n : g_notices) {
+        if (!n->entered) {
+            busy = true;
+            continue;
+        }
+        ULONGLONG age = now - n->shown;
+        if (g_cfg.animations && age <= (ULONGLONG)kSlideMs) ApplyGeometry(*n, now);
+        bool hovering = g_cfg.animations && now - n->hoverStart < (ULONGLONG)g_cfg.hoverMs + 20;
+        if (hovering) DrawNotice(*n);
+        busy = busy || (g_cfg.animations && age < (ULONGLONG)kSlideMs) || hovering;
     }
     if (!busy && g_animTimer) {
         KillTimer(g_msgWnd, kTimerAnim);
@@ -3015,17 +3106,12 @@ static void ShowNotice(const Crash& crash) {
     BOOL dark = TRUE;
     DwmSetWindowAttribute(n->hwnd, 20, &dark, sizeof(dark));
     n->acrylic = c.glass && TransparencyOn() && SetAcrylic(n->hwnd, true, c.bg, c.tint);
-    n->shown = GetTickCount64();
-    n->hoverStart = n->shown;
-    int secs = StaySeconds(crash);
-    n->deadline = secs > 0 ? n->shown + (ULONGLONG)secs * 1000 : 0;
     g_notices.insert(g_notices.begin(), n);
     Layout();
-    ApplyGeometry(*n, n->shown);
-    DrawNotice(*n);
-    if (crash.kind == Crash::kToast ? (c.notifySound && !crash.silent) : c.sound)
-        MessageBeep(crash.kind == Crash::kCrash ? MB_ICONHAND : MB_OK);
-    if (!g_notices.empty()) SetTimer(g_msgWnd, kTimerTick, c.countdown ? 50 : 250, nullptr);
+    // Slide in only when nothing else is moving. The deadline starts then too.
+    if (!c.animations || !StackBusy()) EnterNotice(n, GetTickCount64());
+    StartAnim();
+    if (!g_notices.empty()) SetTimer(g_msgWnd, kTimerTick, c.countdown ? 100 : 250, nullptr);
 }
 
 static void RelayoutAll() {
