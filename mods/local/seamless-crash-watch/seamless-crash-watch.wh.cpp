@@ -2,7 +2,7 @@
 // @id              seamless-crash-watch
 // @name            Impeccable Notifier
 // @description     Replaces Windows notification pop-ups with Mocha glass notices in any corner of any screen, warns when a disk runs low, cleans old temp files, and catches crashes and freezes. Click a notice and an AI agent in T3 Code or a terminal takes a look, like Omarchy
-// @version         1.5.8
+// @version         1.5.9
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -117,6 +117,10 @@ thread, or in a terminal.
 - Everything is a setting: corner and screen, size, timing, the text, font,
   sizes and weights, every colour, glass, corners, border, the agent, its
   model and extra instructions, and where it opens.
+
+## What's new in 1.5.9
+
+- A new notice is drawn before it appears, so it no longer flashes as an empty card for a frame.
 
 ## What's new in 1.5.8
 
@@ -2740,16 +2744,16 @@ static void ApplyGeometry(Notice& n, ULONGLONG now) {
     if (!GetWindowRect(n.hwnd, &wr)) return;
     bool resize = wr.right - wr.left != n.pw || wr.bottom - wr.top != n.ph;
     bool move = wr.left != x || wr.top != y;
-    bool show = !IsWindowVisible(n.hwnd);
+    bool hidden = !IsWindowVisible(n.hwnd);
     // HWND_TOPMOST on every notice, every frame, reordered the whole stack and
-    // the glass shimmered. Order once. A pure move does not repaint.
-    if (move || resize || show || !n.zSet) {
+    // the glass shimmered. Order once. A pure move does not repaint. A hidden
+    // notice stays hidden: showing it here flashed one empty frame.
+    if (move || resize || hidden || !n.zSet) {
         UINT flags = SWP_NOACTIVATE | SWP_NOREDRAW;
         if (!resize) flags |= SWP_NOSIZE;
-        if (n.zSet) flags |= SWP_NOZORDER;
-        if (show) flags |= SWP_SHOWWINDOW;
-        SetWindowPos(n.hwnd, n.zSet ? nullptr : HWND_TOPMOST, x, y, n.pw, n.ph, flags);
-        n.zSet = true;
+        if (n.zSet || hidden) flags |= SWP_NOZORDER;
+        SetWindowPos(n.hwnd, (n.zSet || hidden) ? nullptr : HWND_TOPMOST, x, y, n.pw, n.ph, flags);
+        if (!hidden) n.zSet = true;
         if (resize && n.rt) n.rt->Resize(D2D1::SizeU((UINT32)std::max(n.pw, 1), (UINT32)std::max(n.ph, 1)));
     }
     if (BYTE a = AlphaOf(n, now); a != n.alpha) SetLayeredWindowAttributes(n.hwnd, 0, n.alpha = a, LWA_ALPHA);
@@ -2804,7 +2808,16 @@ static void EnterNotice(Notice* n, ULONGLONG now) {
     n->deadline = secs > 0 ? now + (ULONGLONG)secs * 1000 : 0;
     n->cy = (float)n->ty;
     ApplyGeometry(*n, now);
+    // On screen but invisible, so the paint has a real window and nobody sees an empty card.
+    SetLayeredWindowAttributes(n->hwnd, 0, 0, LWA_ALPHA);
+    n->alpha = 0;
+    SetWindowPos(n->hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    n->zSet = true;
     DrawNotice(*n);
+    BYTE shown = AlphaOf(*n, now);
+    SetLayeredWindowAttributes(n->hwnd, 0, shown, LWA_ALPHA);
+    n->alpha = shown;
     if (n->crash.kind == Crash::kToast ? (g_cfg.notifySound && !n->crash.silent) : g_cfg.sound)
         MessageBeep(n->crash.kind == Crash::kCrash ? MB_ICONHAND : MB_OK);
 }
