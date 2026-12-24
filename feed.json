@@ -1,7 +1,7 @@
 {
   "format": "seamless-workshop-feed-1",
-  "commit": "098f7f277a7cd150875a8941fb8491f254e8a920",
-  "generatedAt": "2026-12-24T18:55:54Z",
+  "commit": "b4409027b1823b1a90fc69ca2788ddea018d78fe",
+  "generatedAt": "2026-12-24T19:00:08Z",
   "categories": [
     "Taskbar",
     "Explorer",
@@ -21,7 +21,7 @@
       "name": "Acrylic Color Glows Plus",
       "version": "0.6.3",
       "description": "Animated light effects behind every glass window, including Seamless glass",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/acrylic-color-glows-plus/acrylic-color-glows-plus.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/acrylic-color-glows-plus/acrylic-color-glows-plus.wh.cpp",
       "sha256": "b758168e917d0c0ec1da8a589de96c8420876c12580d3c5bd2f069fc97927aca",
       "category": "Look",
       "preset": {
@@ -74,7 +74,7 @@
       "name": "Arena",
       "version": "1.0.5",
       "description": "Five tools for your games in one mod: borderless windows, an FPS cap, an FPS overlay and two flip model upgrades",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-gaming/seamless-gaming.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-gaming/seamless-gaming.wh.cpp",
       "sha256": "99f1aa7058dbc2dd40024b2be6fa2edcecc38b867fce90001d25b7c4c84fca1b",
       "category": "Gaming",
       "preset": {
@@ -369,7 +369,7 @@
       "name": "Better file sizes in Explorer details Plus",
       "version": "1.7.0",
       "description": "Shows folder sizes and clearer file sizes in Explorer",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/explorer-details-better-file-sizes-plus/explorer-details-better-file-sizes-plus.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/explorer-details-better-file-sizes-plus/explorer-details-better-file-sizes-plus.wh.cpp",
       "sha256": "54065324ee7760d9c815d9792d084bd2478df0b8080b634cb0ee82af9cebd39e",
       "category": "Explorer",
       "preset": {
@@ -398,7 +398,7 @@
       "name": "Bouncer",
       "version": "1.3.14",
       "description": "Turn Windows Defender off or back on without a restart, and block or allow any app's internet from the tray",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-windows-firewall/seamless-windows-firewall.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-windows-firewall/seamless-windows-firewall.wh.cpp",
       "sha256": "d42a2e75d42f31713a85f3a5f9585d99954d555866a235d825ff8409f62acff9",
       "category": "Programs",
       "preset": {
@@ -483,7 +483,7 @@
       "name": "Chime",
       "version": "1.0.23",
       "description": "Change every Windows sound with a scheme: 161 presets, startup and logon sounds. A port of Sound Manager",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-sound-manager/seamless-sound-manager.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-sound-manager/seamless-sound-manager.wh.cpp",
       "sha256": "d99d19f9269a031a640bf6084e6d5ff0dc34e01747d4803cb97fd74f4efbe935",
       "changes": "The Sounds page is a list. Every sound is on the left. Play and the switches for the one you pick are on the right.",
       "category": "Programs",
@@ -519,7 +519,7 @@
       "name": "Clipper",
       "version": "1.2.21",
       "description": "Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-clipper/seamless-clipper.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-clipper/seamless-clipper.wh.cpp",
       "sha256": "c7998ecb9005d8dd5c30bf438f12f89431945fe4ffc8b5e5b95fc20909e3f38a",
       "category": "Gaming",
       "preset": {
@@ -595,7 +595,7 @@
       "name": "Cog",
       "version": "2.2.19",
       "description": "Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-settings-styler/seamless-settings-styler.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-settings-styler/seamless-settings-styler.wh.cpp",
       "sha256": "4ff9272bebe12ae12e380ddcbca714db5a618c009fc233bc1a5f7a785bfcde89",
       "changes": "Names that were nearly black on the dark page are drawn in the light text colour. Writing on a bright button stays dark.",
       "category": "Apps",
@@ -730,7 +730,7 @@
       "name": "Drawer",
       "version": "1.2.10",
       "description": "Thirty-nine small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-explorer/seamless-explorer.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-explorer/seamless-explorer.wh.cpp",
       "sha256": "adb6f25e85930b2e3031d28168ee01a387a0f7682b82eb82c25f9a2a05b9ac4c",
       "changes": "The folder name pill follows the \"Title bubble on every window\" switch in Seamless Title Bars. Turn the bubble off there and the pill's box and edge go at once, leaving the plain folder name. Without that mod the pill always shows.",
       "category": "Explorer",
@@ -1518,7 +1518,7 @@
       "name": "Drift",
       "version": "1.0.1",
       "description": "Smooth mouse-wheel scrolling with momentum, plus Ctrl+Up and Ctrl+Down scrolling that glides to a stop.",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-scrawling/seamless-scrawling.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-scrawling/seamless-scrawling.wh.cpp",
       "sha256": "28a2097afc760a5224252d49c77e0db4f3b01157ea1e70124c4e06c886de00c3",
       "category": "Input",
       "preset": {
@@ -1561,7 +1561,7 @@
       "name": "Frost",
       "version": "0.3.4",
       "description": "Mocha glass and a consistent frosted look for System Informer",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-system-informer/seamless-system-informer.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-system-informer/seamless-system-informer.wh.cpp",
       "sha256": "bbda548eab1f976fbe334f8cf224fac46446b085dd4686ded03b42dd50a7d0af",
       "category": "Apps",
       "preset": {
@@ -1582,7 +1582,7 @@
       "name": "Glide",
       "version": "2.0.26",
       "description": "GPU-accelerated Explorer views with smooth scrolling and right-click submenus that populate fully",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-explorer-view/seamless-explorer-view.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-explorer-view/seamless-explorer-view.wh.cpp",
       "sha256": "ee0b1c01e16fe9d84d45ce4a25761eb5c6977d4573d78c7a9fc8edb99a3e504c",
       "category": "Explorer",
       "preset": {
@@ -1750,7 +1750,7 @@
       "name": "Halo Launcher",
       "version": "0.6.49",
       "description": "Type a few letters to open apps, find files, search the web or do a calculation.",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/halo-launcher/halo-launcher.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/halo-launcher/halo-launcher.wh.cpp",
       "sha256": "281ab012aeb64374345dae28d4023be6914aa0cf9ac55a2eb967782957ccb421",
       "category": "Programs",
       "preset": {
@@ -1828,7 +1828,7 @@
       "name": "Iconic",
       "version": "1.0.13",
       "description": "Icon themes, app icons and shortcut arrows in one mod, each part with its own switch",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-icons/seamless-icons.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-icons/seamless-icons.wh.cpp",
       "sha256": "cbe1c765fc87792241ef28b19fa9de3c123ea16ed9431be751f6a375982ed08e",
       "category": "Icons",
       "preset": {
@@ -1965,11 +1965,11 @@
     {
       "id": "local@seamless-crash-watch",
       "name": "Impeccable Notifier",
-      "version": "1.5.8",
+      "version": "1.5.9",
       "description": "Replaces Windows notification pop-ups with Mocha glass notices in any corner of any screen, warns when a disk runs low, cleans old temp files, and catches crashes and freezes. Click a notice and an AI agent in T3 Code or a terminal takes a look, like Omarchy",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-crash-watch/seamless-crash-watch.wh.cpp",
-      "sha256": "07b906ba86cc0e86df3817b5363960ebd2f482b93bdf26afbc2b817a2e989227",
-      "changes": "Stacked notices take turns. One fades where it is, the ones behind it then close the gap together, and a new one slides in only after that. The rest stay still, so the stack no longer shimmers.",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-crash-watch/seamless-crash-watch.wh.cpp",
+      "sha256": "bf4f599f7f066c81b0ae015718cf1947f75b7145569135daa5d10c03a8bf92df",
+      "changes": "A new notice is drawn before it appears, so it no longer flashes as an empty card for a frame.",
       "category": "Programs",
       "preset": {
         "enabled": true,
@@ -2071,7 +2071,7 @@
       "name": "Keystone",
       "version": "1.1.1",
       "description": "A riced Registry Editor with fast search, favorites, tabs, undo and history",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/keystone/keystone.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/keystone/keystone.wh.cpp",
       "sha256": "6fd9936b2ec2e716a0a47990972bf5baf26822d305c68ae9b129058caa95e9a5",
       "category": "Look",
       "preset": {
@@ -2124,7 +2124,7 @@
       "name": "Kit",
       "version": "1.5.11",
       "description": "Small tray tools, window borders, auto clean, a power action countdown and Windows fixes in one mod, each with its own switch",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-tools/seamless-tools.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-tools/seamless-tools.wh.cpp",
       "sha256": "55ed22ae9b7894dbdc3a0329327c31d36306aa3a9503954ebe3827f8d8d3f17d",
       "category": "Tools",
       "preset": {
@@ -2393,7 +2393,7 @@
       "name": "Launchpad",
       "version": "2.8.11",
       "description": "Browse your apps in a grid, search by name and organise shortcuts into folders.",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-launchpad/seamless-launchpad.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-launchpad/seamless-launchpad.wh.cpp",
       "sha256": "3188d1158cb177e329dba66f2b4fd8b8f678c482d2b77563d34809f811384821",
       "category": "Programs",
       "preset": {
@@ -2464,7 +2464,7 @@
       "name": "Ledger",
       "version": "2.0.11",
       "description": "Search by file name and see folder sizes without opening each folder.",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-file-indexer/seamless-file-indexer.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-file-indexer/seamless-file-indexer.wh.cpp",
       "sha256": "215ea48b92fe65c6a2bae1f3c8ea4d751c0117b9630256562579016f03e0ba09",
       "category": "Explorer",
       "preset": {
@@ -2549,7 +2549,7 @@
       "name": "Menu Uninstaller",
       "version": "1.0.0",
       "description": "Right-click an app, its shortcut or its folder to uninstall it, then choose what happens to anything it leaves behind",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-menu-uninstaller/seamless-menu-uninstaller.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-menu-uninstaller/seamless-menu-uninstaller.wh.cpp",
       "sha256": "7808494c36154525bad16ae9837d0643475d02f5b0201144183e1ea2d3aa03e9",
       "category": "Explorer",
       "preset": {
@@ -2572,7 +2572,7 @@
       "name": "Mocha",
       "version": "2.1.5",
       "description": "Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-controls/seamless-controls.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-controls/seamless-controls.wh.cpp",
       "sha256": "28e2c83c05cbb3b4df78140b4aae4061b66d26f71afec44461e860cd44245952",
       "changes": "Registry Editor's look moved to its own mod, Keystone. It is no longer part of this one.",
       "category": "Look",
@@ -2901,7 +2901,7 @@
       "name": "Nudge",
       "version": "1.2.2",
       "description": "Keyboard, mouse and text tweaks in one mod, each with its own switch.",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-input/seamless-input.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-input/seamless-input.wh.cpp",
       "sha256": "94de674b6756e4f8318bfc6e7c39c7d780680f131f0d9745395a47186c06a0d0",
       "changes": "Middle-click autoscroll is much quicker to get going: speed now grows with the square of how far you move from the circle, small steps carry over between frames instead of being thrown away, and each frame is timed by the time that actually passed. Before, a small move barely...",
       "category": "Input",
@@ -3154,7 +3154,7 @@
       "name": "Parrot",
       "version": "1.5.3",
       "description": "Press a shortcut to type by voice. Use Groq to transcribe, translate or rewrite text, or listen to a selection read aloud.",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-dictate/seamless-dictate.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-dictate/seamless-dictate.wh.cpp",
       "sha256": "9dfed0c633102597404fc635fe072c6c4c3b788a6d57b67496f6a8a368399939",
       "category": "Programs",
       "preset": {
@@ -3187,7 +3187,7 @@
       "name": "Peek",
       "version": "1.7.7",
       "description": "Select a file in File Explorer and press Space to preview it, like PowerToys Peek",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/peek/peek.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/peek/peek.wh.cpp",
       "sha256": "249406c3aa73cb5a58f9deecd83369f404f264920f71692e665162163d402074",
       "category": "Explorer",
       "preset": {
@@ -3218,7 +3218,7 @@
       "name": "Pry",
       "version": "1.0.11",
       "description": "Find out what is holding a file or folder, then let go of it, move it or delete it",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-file-unlocker/seamless-file-unlocker.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-file-unlocker/seamless-file-unlocker.wh.cpp",
       "sha256": "15042f27196d4f78a3c34768636ef7271bf956b5b8d563bdf51db304da902179",
       "category": "Tools",
       "preset": {
@@ -3251,7 +3251,7 @@
       "name": "Reaper",
       "version": "1.0.5",
       "description": "Press Ctrl+Alt+F4 to open a live list of busy apps and pick one to end",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/reaper/reaper.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/reaper/reaper.wh.cpp",
       "sha256": "c968a9cc4e66bf1768e1a17f148f877ce3344883a601c2c19a48dd96d528e47d",
       "category": "Tools",
       "preset": {
@@ -3300,7 +3300,7 @@
       "name": "Recast",
       "version": "1.1.3",
       "description": "Rename many files at once: a big live before and after list with the rules beside it",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-bulk-rename/seamless-bulk-rename.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-bulk-rename/seamless-bulk-rename.wh.cpp",
       "sha256": "cb31a6fe951bf7a372e83e08b12ffe50febb59014e12db2611794c45ee7858c1",
       "category": "Tools",
       "preset": {
@@ -3401,7 +3401,7 @@
       "name": "Rim",
       "version": "1.1.0",
       "description": "Static or animated window borders, with optional menu and notification borders",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-borders/seamless-borders.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-borders/seamless-borders.wh.cpp",
       "sha256": "967e64d69b748a6c1fa4f8af2d095a2a930ab2baf5f30d43a3c14927a8f01ae4",
       "category": "Windows",
       "preset": {
@@ -3438,7 +3438,7 @@
       "name": "Scenery",
       "version": "1.5.0",
       "description": "Parallax with snow, rain and other effects, live video, lock screen wallpapers, a wallpaper picker, a desktop grid, icon tint and a wallpaper that stays without Explorer, in one mod. Each one is a module with its own switch.",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-wallpaper/seamless-wallpaper.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-wallpaper/seamless-wallpaper.wh.cpp",
       "sha256": "53711dfa989853367567302859028605d203dfecdb8b152040b21beb369096fd",
       "changes": "Live Video Wallpaper is now on version 1.2 by AKS HAY. It plays .mov, .wmv and .webm as well as .mp4, takes a whole folder of videos, and can change video when one ends or on a timer, in order or shuffled. Ctrl+Alt+G picks one video, several, or a whole folder. Ctrl+Alt+Left and...",
       "category": "Wallpaper",
@@ -3594,7 +3594,7 @@
       "name": "Seamless Chromium Browsers",
       "version": "1.4.22",
       "description": "See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-chromium-browsers/seamless-chromium-browsers.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-chromium-browsers/seamless-chromium-browsers.wh.cpp",
       "sha256": "9da6664e53946a59cf23b3a7d26dab3da72fb6e71acb3dc46a6ee7465b752a23",
       "changes": "The title bar, toolbar and side panel now share one sheet of dark frosted glass with the newer glass method, so there is no lighter or solid band along the top. Glass tint sets how dark the whole sheet is. The blur stays on when you click another window. Windows used to swap it...",
       "category": "Apps",
@@ -3691,7 +3691,7 @@
       "name": "Seamless Taskbar",
       "version": "0.5.96",
       "description": "The whole riced taskbar in one mod: system info, media, apps dock, clock, tray, AI usage, right-click tools and the small taskbar, tray, Start and pop-up fixes, each with its own switch",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-taskbar/seamless-taskbar.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-taskbar/seamless-taskbar.wh.cpp",
       "sha256": "ccd2f9e13090765bae20462644e1c80536af0e01c388861855bd584bb79e0535",
       "category": "Taskbar",
       "preset": {
@@ -5784,7 +5784,7 @@
       "name": "Seamless Title Bars",
       "version": "1.5.2",
       "description": "One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-title-bars/seamless-title-bars.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-title-bars/seamless-title-bars.wh.cpp",
       "sha256": "6c7b1e83b7e36915102c5c2c22bae2c788f3977bf80f77d66099b27e04b24d80",
       "changes": "The title dock always shows an icon. Windows leaves it out on some windows (dialog-style frames, for one); the dock now draws the window's own icon there, or its program's icon when the window has none.",
       "category": "Windows",
@@ -5939,7 +5939,7 @@
       "name": "Seamless Volume Mixer",
       "version": "1.4.50",
       "description": "A compact tray volume mixer with per-app volume up to 1000%, a per-app compressor, and per-app output and input devices",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/better-volume-mixer-plus/better-volume-mixer-plus.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/better-volume-mixer-plus/better-volume-mixer-plus.wh.cpp",
       "sha256": "1f4c438386f80ba3813bb21294ebc7ec7178d86597ddef3ca050a842307e43bc",
       "category": "Programs",
       "preset": {
@@ -5996,7 +5996,7 @@
       "name": "Seamless Windows",
       "version": "3.4.12",
       "description": "Move, snap, pin, switch and arrange windows, with desktop cube and window animations",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-window-manager/seamless-window-manager.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-window-manager/seamless-window-manager.wh.cpp",
       "sha256": "0f4133e75bc232ffba9b738c03ca62bcf72e279198593823e0ee25da21b78a82",
       "changes": "Sending a window to another screen (Alt+Shift+number) puts it in that screen's layout. A maximized window no longer lands covering the whole screen, and a window bigger than the screen is cut down so it fits. A window you floated on purpose, and a screen set to never tile, still...",
       "category": "Windows",
@@ -6359,7 +6359,7 @@
       "name": "Sift",
       "version": "2.3.12",
       "description": "File Explorer's search box searches the Ledger, plus a quick search pop-up for any folder or Open and Save window",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-explorer-search/seamless-explorer-search.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-explorer-search/seamless-explorer-search.wh.cpp",
       "sha256": "0797c957730746d40835f26a7a85cdea497d5bb41fe884bbabb873d8a102b2b4",
       "changes": "Results show straight away again on a big index. The search inside the open folder can take about a second, and it used to run first and use up the wait, so the box said \"The index took too long to answer\" with nothing listed. The whole-index results now show first and this...",
       "category": "Explorer",
@@ -6422,7 +6422,7 @@
       "name": "Simple Window Switcher Plus",
       "version": "1.0.19",
       "description": "Customizable Alt+Tab with Vista animations, background blur and elevated app support",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/simple-window-switcher-plus/simple-window-switcher-plus.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/simple-window-switcher-plus/simple-window-switcher-plus.wh.cpp",
       "sha256": "68702e127a80643c0d9fe3f5eae15722cffaec6c0760843b95e1c049608eb499",
       "category": "Windows",
       "preset": {
@@ -6585,7 +6585,7 @@
       "name": "Snipper",
       "version": "0.10.5",
       "description": "Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. With Magic Pointer, shake the mouse and ask about anything on screen",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-snipper/seamless-snipper.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-snipper/seamless-snipper.wh.cpp",
       "sha256": "f0820ac8e961eee1681f1b4939d511ae2bb2eff0aef2a4d92590e0f0a0591684",
       "changes": "The tray menu uses Windows icons if FiraCode Nerd Font is missing. Windhawk starts Snipper directly, without a second launch prompt. GIFs record the live screen. Snipper now blocks recording on a snip with drawings or blur, or on a snip inside another snip. You can discard a...",
       "category": "Programs",
@@ -6766,7 +6766,7 @@
       "name": "Startup Control",
       "version": "0.2.5",
       "description": "Manage startup apps, scheduled tasks and Windows startup locations.",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/startup-control/startup-control.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/startup-control/startup-control.wh.cpp",
       "sha256": "1b0dbcef7b20470a17690dd18803db54d8960e033ca85fce5653c99c36ab6a71",
       "category": "Programs",
       "preset": {
@@ -6807,7 +6807,7 @@
       "name": "Stash",
       "version": "1.5.12",
       "description": "Keeps everything you copy, text and images, in a searchable list you open with Win+V",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-clipboard-manager/seamless-clipboard-manager.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-clipboard-manager/seamless-clipboard-manager.wh.cpp",
       "sha256": "c7d6c83dd8ce980ecc52cae92303b754e9b06b3cf97dbdfdc526c0b0352950ef",
       "changes": "Win+V stays working after sleep, lock screen, UAC prompts, or missed modifier key-up events. Stale modifier flags now clear on the next press, and the keyboard hook quietly reinstalls itself on unlock, wake, or if Windows drops it.",
       "category": "Programs",
@@ -6901,7 +6901,7 @@
       "name": "Theme Tool Plus",
       "version": "1.3.0",
       "description": "Switch Windows themes from the settings tab. Comes with DavidHiFi's Theme: Catppuccin Mocha with matching cursors and sounds",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/theme-tool-plus/theme-tool-plus.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/theme-tool-plus/theme-tool-plus.wh.cpp",
       "sha256": "891c2c952e3e47c3f70716f82b8605198b363d71fe1458513654c26c76029473",
       "changes": "The bundled theme is now called DavidHiFi's Theme (it was Main 01). If you had Main 01 picked, the mod switches the setting over for you. New cursors in that theme: the Mocha base fill, a blue to mauve edge, and one smooth spinning arc on the loading cursors.",
       "category": "Look",
@@ -6930,7 +6930,7 @@
       "name": "Tint",
       "version": "1.1.15",
       "description": "Small fixes and dark looks for Windows apps and browsers in one mod, each with its own switch",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-apps/seamless-apps.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-apps/seamless-apps.wh.cpp",
       "sha256": "556f758ad0a8bd701216ddfe8d603720a1023054c5ddafef9fedf6deb2f3616e",
       "category": "Apps",
       "preset": {
@@ -7072,7 +7072,7 @@
       "name": "Windfall",
       "version": "1.1.6",
       "description": "Speak a request and let your chosen agent work on your PC. Press Ctrl+Alt+H to start or stop listening.",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/windfall/windfall.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/windfall/windfall.wh.cpp",
       "sha256": "335dfe8741f51a4a04fabc2e0f3bf75be3a362030527f500b4b9a9d77ca95b89",
       "category": "Programs",
       "preset": {
@@ -7106,7 +7106,7 @@
       "name": "Windhawk Enhanced Styler",
       "version": "2.3.8",
       "description": "Theme Windhawk itself with your own colors, gradients, font, transparency and blur",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/windhawk-enhanced-styler/windhawk-enhanced-styler.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/windhawk-enhanced-styler/windhawk-enhanced-styler.wh.cpp",
       "sha256": "4573dec3f8c6923bc139f809807b8eea35d9650ccd3a20f7bf9135ea7aa35b03",
       "changes": "Removed the Extra tab; use Windhawk's built-in Show external mods setting in Explore instead.",
       "category": "Programs",
@@ -7149,7 +7149,7 @@
       "name": "Winver",
       "version": "1.2.0",
       "description": "Customize About Windows with themes, logos, classic dialogs, text rules and redirection",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-winver-configurator/seamless-winver-configurator.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-winver-configurator/seamless-winver-configurator.wh.cpp",
       "sha256": "f0d901eb1dee7bbbcad968a80315c48c3298fe71dfa4d1a2f941b75770ba6221",
       "category": "Look",
       "preset": {
@@ -7264,7 +7264,7 @@
       "name": "Wobble",
       "version": "1.2.33",
       "description": "Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Rim ring and can add animated color glows behind see-through windows",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/seamless-wobbly-windows/seamless-wobbly-windows.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/seamless-wobbly-windows/seamless-wobbly-windows.wh.cpp",
       "sha256": "f8310a43e8faeedb50b8fa5fd6d639d90ebb9cdb5530576ac16eaf176865dfff",
       "category": "Windows",
       "preset": {
@@ -7335,7 +7335,7 @@
       "name": "ZoomIt",
       "version": "1.4.3",
       "description": "Zoom, draw and read text bigger under the mouse with a hotkey, like Sysinternals ZoomIt",
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/mods/local/zoomit/zoomit.wh.cpp",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/mods/local/zoomit/zoomit.wh.cpp",
       "sha256": "4317e9ec56928ed11411f25696657198877ecf650dbd6ed9f870b73866fb0e32",
       "category": "Tools",
       "preset": {
@@ -8006,7 +8006,7 @@
       "auto": false,
       "optional": true,
       "mods": [],
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/deps/hwinfo.ps1",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/deps/hwinfo.ps1",
       "sha256": "3c9d031c784ff302719e85f7bf2534e436a8cb83aef9bddb082c9a2fdd34719b"
     },
     {
@@ -8021,7 +8021,7 @@
         "local@seamless-fps-overlay",
         "local@seamless-taskbar"
       ],
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/deps/pawnio.ps1",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/deps/pawnio.ps1",
       "sha256": "d8c6731431eacb3c696f353c5eb61f59723e14bac71bdfbc018622aee1ac9811"
     },
     {
@@ -8035,7 +8035,7 @@
       "mods": [
         "logitech-battery-tray"
       ],
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/deps/ghub.ps1",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/deps/ghub.ps1",
       "sha256": "e44f95ce0ad2735f76172d4bef8f02082bdfbb19f732981323215524afbbfdd9"
     },
     {
@@ -8047,7 +8047,7 @@
       "auto": false,
       "optional": false,
       "mods": [],
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/deps/mocha-steam.ps1",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/deps/mocha-steam.ps1",
       "sha256": "21f4fe0de17bd9a2da4a89d214d9f6996416193917dccb76a8019fc2cb563f79"
     },
     {
@@ -8059,7 +8059,7 @@
       "auto": false,
       "optional": false,
       "mods": [],
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/deps/freedictate.ps1",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/deps/freedictate.ps1",
       "sha256": "ae704fc777416dbff88056f5d7f9110a6c3e68126878ee3e0e739da7899a3d31"
     },
     {
@@ -8071,7 +8071,7 @@
       "auto": false,
       "optional": false,
       "mods": [],
-      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/098f7f277a7cd150875a8941fb8491f254e8a920/deps/seamless-music-player.ps1",
+      "url": "https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/b4409027b1823b1a90fc69ca2788ddea018d78fe/deps/seamless-music-player.ps1",
       "sha256": "b025bc5715aad3b5351261f12b2430ed92b8a8e0d84e661c8dcdaf2c3ab0a2e9"
     }
   ]
