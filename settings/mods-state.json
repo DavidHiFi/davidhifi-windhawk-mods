@@ -916,13 +916,6 @@
     "architecture": "",
     "version": "1.1.1"
   },
-  "local@seamless-windows-optimizer": {
-    "disabled": false,
-    "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
-    "exclude": "",
-    "architecture": "x86-64",
-    "version": "1.2.5"
-  },
   "local@seamless-wallpaper": {
     "disabled": false,
     "include": "windhawk.exe|explorer.exe|LogonUI.exe|LockApp.exe",

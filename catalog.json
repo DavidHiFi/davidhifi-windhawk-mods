@@ -1183,17 +1183,15 @@
     {
       "id": "local@tidy",
       "name": "Tidy",
-      "tagline": "Free up space, turn off tracking and ads, remove unused apps and choose what starts with Windows.",
+      "tagline": "Choose which apps, tasks and services start with Windows.",
       "accent": "#94E2D5",
       "glyph": "E74D",
       "kind": "mod",
       "settingsKit": "studio",
       "members": [
-        "local@seamless-windows-optimizer",
         "local@startup-control"
       ],
       "replaces": [
-        "local@seamless-windows-optimizer",
         "local@startup-control"
       ],
       "includes": [
@@ -1201,7 +1199,7 @@
         "windhawk-mod.exe",
         "windhawk-mod-elevated.exe"
       ],
-      "why": "Startup Control joins because 'what starts with Windows' is one more way to clean up. studio: lists of cleanups, apps and startup items.",
+      "why": "Holds Startup Control only.",
       "state": "on"
     },
     {

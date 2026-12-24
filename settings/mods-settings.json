@@ -8170,24 +8170,6 @@
     "typingCaretWidth": 1,
     "undoLevels": 10
   },
-  "local@seamless-windows-optimizer": {
-    "animations": 1,
-    "motionEnabled": 1,
-    "motionSpeed": "normal",
-    "nativeSettingsTitleBar": 1,
-    "restorePoint": 1,
-    "settingsAutoApply": 0,
-    "settingsGlass": 1,
-    "settingsTrayIcon": 0,
-    "typingCaret": 0,
-    "typingCaretBlink": 1,
-    "typingCaretBlinkMs": 1060,
-    "typingCaretBottom": "#CDD6F4",
-    "typingCaretGap": 3,
-    "typingCaretGradient": 0,
-    "typingCaretTop": "#CDD6F4",
-    "typingCaretWidth": 1
-  },
   "local@seamless-wallpaper": {
     "desktopGrid.animations": 1,
     "desktopGrid.cellSize": 96,

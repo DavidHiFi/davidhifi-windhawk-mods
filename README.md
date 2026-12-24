@@ -155,7 +155,6 @@ For a specific version, download the mod's `.wh.cpp` file from that release and 
 - [Seamless Sound Manager](mods/local/seamless-sound-manager): change every Windows sound with one of 161 schemes.
 - [Seamless Volume Mixer](mods/local/better-volume-mixer-plus): per-app volume up to 1000% and per-app devices.
 - [Seamless Defender](mods/local/seamless-windows-firewall): turn Windows Defender off or on without a restart, and block or allow any app's internet in one click.
-- [Seamless Windows Optimizer](mods/local/seamless-windows-optimizer): free up space and turn off tracking and ads.
 - [Startup Control](mods/local/startup-control): manage startup apps and scheduled tasks.
 - [Windfall](mods/local/windfall): speak a request and an AI agent of your choice works on your PC.
 - [Windhawk Enhanced Styler](mods/local/windhawk-enhanced-styler): your own colours, font and blur for Windhawk itself.

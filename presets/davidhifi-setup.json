@@ -6487,28 +6487,6 @@
       }
     },
     {
-      "id": "local@seamless-windows-optimizer",
-      "enabled": true,
-      "settings": {
-        "animations": 1,
-        "motionEnabled": 1,
-        "motionSpeed": "normal",
-        "nativeSettingsTitleBar": 1,
-        "restorePoint": 1,
-        "settingsAutoApply": 0,
-        "settingsGlass": 1,
-        "settingsTrayIcon": 0,
-        "typingCaret": 0,
-        "typingCaretBlink": 1,
-        "typingCaretBlinkMs": 1060,
-        "typingCaretBottom": "#CDD6F4",
-        "typingCaretGap": 3,
-        "typingCaretGradient": 0,
-        "typingCaretTop": "#CDD6F4",
-        "typingCaretWidth": 1
-      }
-    },
-    {
       "id": "local@seamless-winver-configurator",
       "enabled": true,
       "settings": {
