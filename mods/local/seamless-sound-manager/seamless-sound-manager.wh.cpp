@@ -2,7 +2,7 @@
 // @id              seamless-sound-manager
 // @name            Chime
 // @description     Change every Windows sound with a scheme: 161 presets, startup and logon sounds. A port of Sound Manager
-// @version         1.0.22
+// @version         1.0.23
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -21,7 +21,7 @@ Change every Windows sound at once with a sound scheme, edit each sound on its
 own, and get the startup, logon, logoff and shutdown sounds back. A full port of
 ORelio's Sound Manager to Windhawk, so the app doesn't need to be installed.
 
-![Seamless Sound Manager](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-sound-manager.png)
+![Chime settings](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-sound-manager.png)
 
 ## What it does
 
@@ -35,8 +35,7 @@ ORelio's Sound Manager to Windhawk, so the app doesn't need to be installed.
 - The scheme's name, author, description and picture, editable in place.
 - Startup, logon, logoff and shutdown sounds, which Windows stopped playing,
   played by the mod at the right moments (lock and unlock too).
-- Settings window from the tray icon, in the same style as the other Seamless
-  mods.
+- Settings window from the tray icon, in Chime's own window.
 
 ## Notes
 
@@ -52,7 +51,7 @@ A port of Sound Manager by ORelio (https://github.com/ORelio/Sound-Manager),
 CDDL-1.0 license, with the schemes from Sound-Manager-Schemes
 (https://github.com/ORelio/Sound-Manager-Schemes).
 
-## What's new in 1.0.22
+## What's new in 1.0.23
 
 - The Sounds page is a list. Every sound is on the left. Play and the switches for the one you pick are on the right.
 
@@ -3428,7 +3427,7 @@ static DWORD WINAPI SessionThread(LPVOID) {
     wc.hInstance = g_inst;
     wc.lpszClassName = kSessionClass;
     RegisterClassW(&wc);
-    HWND w = CreateWindowExW(WS_EX_TOOLWINDOW, kSessionClass, L"Seamless Sound Manager session", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, g_inst, nullptr);
+    HWND w = CreateWindowExW(WS_EX_TOOLWINDOW, kSessionClass, L"Chime session", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, g_inst, nullptr);
     Mod_Streamer(w);
     bool reg = w && WTSRegisterSessionNotification(w, NOTIFY_FOR_THIS_SESSION);
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
@@ -3539,7 +3538,7 @@ static void UpdateTray(bool add) {
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_SM_TRAY;
     nid.hIcon = icon ? icon : LoadIconW(nullptr, IDI_APPLICATION);
-    wcsncpy_s(nid.szTip, L"Seamless Sound Manager", _TRUNCATE);
+    wcsncpy_s(nid.szTip, L"Chime", _TRUNCATE);
     if (!g_trayAdded || add) {
         if (g_trayAdded) Shell_NotifyIconW(NIM_DELETE, &nid);
         g_trayAdded = Shell_NotifyIconW(NIM_ADD, &nid) != FALSE;
@@ -3638,7 +3637,7 @@ static DWORD WINAPI UiThread(LPVOID) {
     wc.hInstance = g_inst;
     wc.lpszClassName = kMsgClass;
     RegisterClassW(&wc);
-    g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, kMsgClass, L"Seamless Sound Manager", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, g_inst, nullptr);
+    g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, kMsgClass, L"Chime", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, g_inst, nullptr);
     Mod_Streamer(g_msgWnd);
     if (g_msgWnd) {
         g_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
@@ -4867,14 +4866,6 @@ static VOID Uninit()
 
 }  // namespace SeamlessMenuSkin
 
-namespace smset { void RenderSoundsShot(); }
-static DWORD WINAPI ChimeShotThread(void*) {
-    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    smset::RenderSoundsShot();
-    CoUninitialize();
-    return 0;
-}
-
 BOOL WhTool_ModInit() {
     SeamlessMenuSkin::Init();
     g_singleInstance = CreateMutexW(nullptr, FALSE, L"Local\\SeamlessSoundManagerRunning");
@@ -4893,17 +4884,6 @@ BOOL WhTool_ModInit() {
         std::lock_guard<std::recursive_mutex> g(g_smLock);
         MakeDirs(MediaDir());
         WriteIniState();
-    }
-    {
-        const WCHAR* req = L"H:\\Windhawk Configuration\\work\\2026-12-24-settings-gui-audit\\chime-shot.req";
-        if (GetFileAttributesW(req) != INVALID_FILE_ATTRIBUTES) {
-            DeleteFileW(req);
-            HANDLE shot = CreateThread(nullptr, 0, ChimeShotThread, nullptr, 0, nullptr);
-            if (shot) {
-                WaitForSingleObject(shot, 20000);
-                CloseHandle(shot);
-            }
-        }
     }
     g_uiReady = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     g_uiThread = CreateThread(nullptr, 0, UiThread, nullptr, 0, &g_uiTid);
@@ -5241,7 +5221,7 @@ constexpr PCWSTR kSetDittoUrl = L"https://github.com/ORelio/Sound-Manager";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
     L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Sound%20Manager%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Sound Manager";
+constexpr PCWSTR kSetTitle = L"Chime";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -7450,7 +7430,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -7464,7 +7444,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"A new version is installed as soon as one is found.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -8202,7 +8182,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     }
     float x = mark.right + 20;
     float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
-    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Sound Manager", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
+    ay = Set_FlowText(p, w.fBig.get(), L"Chime", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  CDDL-1.0 license  \u00B7  A Windhawk mod";
 #else
@@ -8283,7 +8263,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Chime", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
     p.Text(w.fRailName.get(), L"Sound Manager", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
@@ -10617,7 +10597,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Sound Manager settings", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Chime settings", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {
@@ -11642,38 +11622,4 @@ int ShowTrayMenu(HWND owner, const POINT* at) {
                                 Set_MenuRow(2, L"", L"Open sounds folder")}, at);
 }
 
-// Off-screen picture of the Sounds page, only when a request file was left for this start.
-void RenderSoundsShot() {
-    const WCHAR* out = L"H:\\Windhawk Configuration\\work\\2026-12-24-settings-gui-audit\\chime-list.png";
-    g_setForceDpi = 96;
-    if (!Set_Create(true) || !g_setWin || !g_setWin->hwnd) {
-        g_setForceDpi = 0;
-        return;
-    }
-    auto w = g_setWin;
-    w->page = kSmPageSounds;
-    w->glass = false;
-    w->pageT = 1;
-    w->cw = 1280;
-    w->ch = 800;
-    w->railW = kSetRailDef;
-    w->railCur = kSetRailDef;
-    w->railCollapsed = false;
-    Set_Layout(*w);
-    w->pageT = 1;
-    UINT pw = (UINT)std::max(1.0f, w->cw);
-    UINT ph = (UINT)std::max(1.0f, w->ch + kSetCapH);
-    SetCom<IWICBitmap> bmp;
-    SetCom<ID2D1RenderTarget> rt;
-    D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
-        D2D1_RENDER_TARGET_TYPE_DEFAULT, D2D1::PixelFormat(DXGI_FORMAT_UNKNOWN, D2D1_ALPHA_MODE_PREMULTIPLIED), 96, 96);
-    if (g_setWic && g_setD2d &&
-        SUCCEEDED(g_setWic->CreateBitmap(pw, ph, GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad, bmp.put())) &&
-        SUCCEEDED(g_setD2d->CreateWicBitmapRenderTarget(bmp.get(), props, rt.put()))) {
-        Set_Draw(*w, rt.get());
-        SavePng(g_setWic.get(), bmp.get(), pw, ph, out);
-    }
-    if (w->hwnd && IsWindow(w->hwnd)) DestroyWindow(w->hwnd);
-    g_setForceDpi = 0;
-}
 }  // namespace smset
