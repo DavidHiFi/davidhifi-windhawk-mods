@@ -6243,6 +6243,7 @@
         "effects.popupHoverStart": "#89B4FA",
         "effects.popupTime": 1200,
         "effects.popupTint": 62,
+        "effects.stackAnimation": 1,
         "effects.statusPopup": "show",
         "explorerTitleStripDrag": 1,
         "focus.cursorJump": "never",

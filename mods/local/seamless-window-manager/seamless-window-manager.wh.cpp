@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.4.8
+// @version         3.4.10
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -140,6 +140,12 @@ the keys above, the key above wins.
   tiling is on, Windows doesn't swap in its pale stand-in window, so a busy
   app no longer flickers. Apps started before tiling was turned on keep the
   stand-in until they restart.
+
+## What's new in 3.4.10
+
+- Alt+Space, Alt+Page Up and Alt+Page Down fade and grow the next window in,
+  instead of jumping. Turn it off with Animate stacked windows. Focus
+  animation set to off turns it off too.
 
 ## What's new in 3.4.8
 
@@ -824,6 +830,8 @@ inline constexpr PCWSTR kGlideProp = L"SeamlessWM.GlideV1";
 // helper) rather than the zoom (played inside the app).
 inline std::atomic<int> g_focusAnimMs{450};
 inline std::atomic<bool> g_focusRing{true};
+// Alt+Space / Alt+Page Up / Down. Off means those switch straight away.
+inline std::atomic<bool> g_stackAnim{true};
 // Ctrl+Alt drag: how close an edge must come to cling, and the gap kept.
 inline std::atomic<int> g_magnetPx{20};
 inline std::atomic<int> g_magnetGap{20};
@@ -1715,6 +1723,7 @@ bool RunWindowAction(HWND hWnd, WindowAction action, POINT pt) {
                                         r->pt.x, r->pt.y, 0, 0, nullptr, nullptr,
                                         nullptr, nullptr);
             if (!owner) return 0;
+            streamer::Apply(owner);
             SetForegroundWindow(owner);
             RunWindowMenu(r->hWnd, owner, r->pt);
             DestroyWindow(owner);
@@ -5330,6 +5339,7 @@ void ModUninit() {
 }
 
 void ModSettingsChanged() {
+    streamer::Reapply();
     Wh_Log(L">");
 
     LoadSettings();
@@ -7348,6 +7358,7 @@ static HWND CreateDockWatch() {
     RegisterClassExW(&wc);
     HWND h = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"",
                              WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, wc.hInstance, nullptr);
+    streamer::Apply(h);
     // This process may run with more rights than Explorer; let its message through.
     if (h && g_dockMovedMsg) {
         ChangeWindowMessageFilterEx(h, g_dockMovedMsg, MSGFLT_ALLOW, nullptr);
@@ -8620,12 +8631,18 @@ void ToolModUninit() {
         What the window you jump to with the focus keys (Alt+arrows, Alt+1 to
         4) does. Ring: a blue to mauve outline closes in on its edge and fades,
         and the window itself stays still. Zoom in: the window grows in from
-        slightly smaller, like Alt+Tab. A window brought up from the pile
-        (Alt+Space, Alt+Page Up or Down) always grows in, unless this is off.
+        slightly smaller, like Alt+Tab. Off does neither. Stacked windows
+        (Alt+Space, Alt+Page Up or Down) use Animate stacked windows.
       $options:
         - ring: Ring
         - zoom: Zoom in
         - "off": "Off"
+    - stackAnimation: true
+      $name: Animate stacked windows
+      $description: >-
+        The window you bring up with Alt+Space, Alt+Page Up or Alt+Page Down
+        fades and grows in over the one in front. Off switches straight away.
+        Focus animation set to off turns this off too.
     - inactiveOpacity: 100
       $name: Fade windows you are not using (%)
       $description: >-
@@ -11264,6 +11281,8 @@ void LoadSettings() {
         std::wstring mode = text(L"effects.focusAnimation");
         g_focusRing = mode != L"zoom";
         g_focusAnimMs = mode == L"off" ? 0 : mode == L"zoom" ? 200 : 450;
+        // Off focus animation keeps the old promise: stacked windows jump too.
+        g_stackAnim = mode != L"off" && Wh_GetIntSetting(L"effects.stackAnimation") != 0;
     }
     g_magnetPx = std::clamp(Wh_GetIntSetting(L"moveTrigger.magnet"), 0, 60);
     g_magnetGap = s.innerGap;
@@ -12070,6 +12089,11 @@ constexpr PCWSTR kTitle = L"WindhawkSWS_InputEndpoint";
 constexpr PCWSTR kVersion = L"WindhawkSWS.SelectionProtocolV1";
 constexpr PCWSTR kToken = L"WindhawkSWS.SelectionTokenV1";
 constexpr PCWSTR kTick = L"WindhawkSWS.SelectionTickV1";
+constexpr PCWSTR kTarget = L"WindhawkSWS.SelectionTargetV1";
+constexpr PCWSTR kSource = L"WindhawkSWS.SelectionSourceV1";
+constexpr PCWSTR kProcess = L"WindhawkSWS.SelectionProcessV1";
+constexpr PCWSTR kThread = L"WindhawkSWS.SelectionThreadV1";
+constexpr PCWSTR kRestore = L"WindhawkSWS.SelectionRestoreV1";
 std::atomic<HWND> g_endpoint{nullptr};
 std::atomic<DWORD> g_token{0};
 
@@ -12085,25 +12109,65 @@ void Create() {
                                     WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, wc.hInstance,
                                     nullptr);
     if (!endpoint) return;
+    streamer::Apply(endpoint);
     SetPropW(endpoint, kVersion, (HANDLE)(ULONG_PTR)1);
     g_endpoint = endpoint;
 }
 
-// Called just before one of our focus moves.
+DWORD NextToken() {
+    DWORD token = ++g_token;
+    if (!token) token = ++g_token;
+    return token;
+}
+
+// Tick, then token. The token stays put while the other fields change: a
+// missing token means "no note", and the reader would treat the focus change
+// as Alt+Tab. An old token never matches the new target, because that window
+// is not in front yet.
+void FinishNote(HWND endpoint) {
+    DWORD token = NextToken();
+    SetPropW(endpoint, kTick, (HANDLE)(ULONG_PTR)GetTickCount());
+    SetPropW(endpoint, kToken, (HANDLE)(ULONG_PTR)token);
+}
+
+void ClearSwitchFields(HWND endpoint) {
+    for (PCWSTR prop : {kSource, kTarget, kProcess, kThread, kRestore}) {
+        RemovePropW(endpoint, prop);
+    }
+}
+
+// Called just before one of our focus moves. No source: not a switch.
 void Mark() {
     HWND endpoint = g_endpoint;
     if (!endpoint) return;
-    DWORD token = ++g_token;
-    if (!token) token = ++g_token;
-    // Tick before token: the reader checks the token first.
-    SetPropW(endpoint, kTick, (HANDLE)(ULONG_PTR)GetTickCount());
-    SetPropW(endpoint, kToken, (HANDLE)(ULONG_PTR)token);
+    ClearSwitchFields(endpoint);
+    FinishNote(endpoint);
+}
+
+// Alt+Space and the pile keys. Names the window we leave and the one we
+// raise, so the switch fade plays. Token is written last.
+void MarkSwitch(HWND target, HWND source) {
+    HWND endpoint = g_endpoint;
+    DWORD processId = 0;
+    DWORD threadId = target ? GetWindowThreadProcessId(target, &processId) : 0;
+    if (!endpoint || !target || !source || source == target || !processId || !threadId) {
+        Mark();
+        return;
+    }
+    SetPropW(endpoint, kSource, (HANDLE)source);
+    SetPropW(endpoint, kTarget, (HANDLE)target);
+    SetPropW(endpoint, kProcess, (HANDLE)(ULONG_PTR)processId);
+    SetPropW(endpoint, kThread, (HANDLE)(ULONG_PTR)threadId);
+    RemovePropW(endpoint, kRestore);
+    FinishNote(endpoint);
 }
 
 void Destroy() {
     HWND endpoint = g_endpoint.exchange(nullptr);
     if (endpoint) {
-        for (PCWSTR prop : {kVersion, kToken, kTick}) RemovePropW(endpoint, prop);
+        for (PCWSTR prop : {kVersion, kToken, kTick, kSource, kTarget, kProcess, kThread, kRestore}) {
+            RemovePropW(endpoint, prop);
+        }
         DestroyWindow(endpoint);
     }
     UnregisterClassW(kClass, GetModuleHandleW(nullptr));
@@ -15672,31 +15736,20 @@ void FocusWindow(HWND hWnd, bool walk) {
         altSnapDrag::PostAnimatedSysCommand(hWnd, SC_RESTORE, SW_RESTORE, true, false);
     }
     bool animate = moved && g_focusAnimMs > 0 && !effects::IsFullscreen(root);
-    // A window walked up from the pile (Alt+Space, Alt+Page Up or Down) comes
-    // out from behind, so a ring alone shows it snap in: it fades and grows in
-    // over the one it replaces, whichever look is picked.
-    bool zoom = animate && (!g_focusRing || walk);
-    // Zoom: the app's own copy of the mod plays it (see FocusPulseThread).
-    // Posted first: the app reads it once it has redrawn as the active window.
+    // A walk (Alt+Space, Alt+Page Up or Down) uses the switch fade, which the
+    // app's own copy plays after the window is in front. No wait here: the
+    // tiling thread must not sleep, and the app cloaks before it draws.
+    bool stack = walk && moved && g_stackAnim.load(std::memory_order_relaxed) &&
+                 !effects::IsFullscreen(root);
+    bool zoom = animate && !g_focusRing && !walk;
     if (zoom) {
-        PostMessageW(root, altSnapDrag::g_focusPulseMessage, g_focusRing ? 200 : g_focusAnimMs.load(),
-                     walk ? 1 : 0);
-        // A walk brings a window out from under the ones in front. Brought
-        // forward before the app hides it, it showed whole for a frame, blinked
-        // out and only then grew in: the flicker. Wait (briefly) for the hide.
-        if (walk) {
-            for (int i = 0; i < 30; i++) {
-                BOOL cloaked = FALSE;
-                if (SUCCEEDED(DwmGetWindowAttribute(root, DWMWA_CLOAKED, &cloaked,
-                                                    sizeof(cloaked))) &&
-                    cloaked) {
-                    break;
-                }
-                Sleep(5);
-            }
-        }
+        PostMessageW(root, altSnapDrag::g_focusPulseMessage, g_focusAnimMs.load(), 0);
     }
-    osd::switchNote::Mark();
+    if (stack) {
+        osd::switchNote::MarkSwitch(root, GetAncestor(GetForegroundWindow(), GA_ROOT));
+    } else {
+        osd::switchNote::Mark();
+    }
     if (!SetForegroundWindow(hWnd)) {
         // A zero-distance mouse input counts as user input and unlocks it.
         INPUT input{};
@@ -15706,8 +15759,9 @@ void FocusWindow(HWND hWnd, bool walk) {
         SendInput(1, &input, sizeof(input));
         SetForegroundWindow(hWnd);
     }
-    // Ring: drawn by this helper once the window is in front.
-    if (animate && !zoom) {
+    // Ring: drawn by this helper once the window is in front. A walk plays
+    // the switch fade instead, or nothing when that is off.
+    if (animate && !zoom && !walk) {
         ShowFocusRing(root, g_focusAnimMs);
     }
     RECT frame{};
@@ -16714,7 +16768,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"agentWindows.screen", L"Where agent windows open", L"Never the monitor with the window you are using or the mouse pointer.", L"side", {{L"side", L"The biggest other monitor"}, {L"left", L"The leftmost other monitor"}, {L"right", L"The rightmost other monitor"}, {L"top", L"The highest other monitor"}, {L"none", L"Where the app puts them"}}, 0, 100, 4, L"Agent windows"},
 {K::Text, L"agentWindows.apps", L"Agent programs", L"Everything these programs start counts as an agent window. Separate names with commas. Agents T3 Code runs through node also count.", L"claude.exe, codex.exe, opencode.exe, gemini.exe, grok.exe", {}, 0, 100, 4, L"Agent windows"},
 {K::Number, L"effects.animation", L"Animation length (ms)", L"How long windows take to glide into place when they tile, float, fill, snap or go borderless. 0 turns it off. 0 to 400 (Suggested: 140).", L"140", {}, 0, 400, 5, L"Animation and fade"},
-{K::Choice, L"effects.focusAnimation", L"Focus animation", L"What the window you jump to with the focus keys (Alt+arrows, Alt+1 to 4) does. Ring: a blue to mauve outline closes in on its edge and fades, and the window itself stays still. Zoom in: the window grows in from slightly smaller, like Alt+Tab. A window brought up from the pile (Alt+Space, Alt+Page Up or Down) always grows in, unless this is off.", L"ring", {{L"ring", L"Ring"}, {L"zoom", L"Zoom in"}, {L"off", L"Off"}}, 0, 100, 5, L"Animation and fade"},
+{K::Choice, L"effects.focusAnimation", L"Focus animation", L"What the window you jump to with the focus keys (Alt+arrows, Alt+1 to 4) does. Ring: a blue to mauve outline closes in on its edge and fades, and the window itself stays still. Zoom in: the window grows in from slightly smaller, like Alt+Tab. Off does neither. Stacked windows (Alt+Space, Alt+Page Up or Down) use Animate stacked windows.", L"ring", {{L"ring", L"Ring"}, {L"zoom", L"Zoom in"}, {L"off", L"Off"}}, 0, 100, 5, L"Animation and fade"},
+{K::Check, L"effects.stackAnimation", L"Animate stacked windows", L"The window you bring up with Alt+Space, Alt+Page Up or Alt+Page Down fades and grows in over the one in front. Off switches straight away. Focus animation set to off turns this off too.", L"1", {}, 0, 100, 5, L"Animation and fade"},
 {K::Number, L"effects.inactiveOpacity", L"Fade windows you are not using (%)", L"Makes every window except the active one see-through. 100 turns this off. 30 to 100 (Suggested: 92).", L"100", {}, 30, 100, 5, L"Animation and fade"},
 {K::Choice, L"effects.statusPopup", L"Show a popup when pausing", L"A small popup when you pause or resume, and while keyboard resize is on.", L"show", {{L"show", L"Show"}, {L"hide", L"Hide"}}, 0, 100, 5, L"Animation and fade"},
 {K::Number, L"effects.popupTime", L"Popup time on screen (ms)", L"How long the pause popup stays before it fades. 500 to 10000 (Suggested: 1200).", L"1200", {}, 500, 10000, 5, L"Pause popup"},
@@ -17450,6 +17505,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
     Set_Streamer(hwnd);
+    streamer::Apply(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
@@ -22304,6 +22360,7 @@ static bool Set_Create(bool render) {
         // An owned window gets no taskbar button.
         w->owner = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                                    GetModuleHandleW(nullptr), nullptr);
+        streamer::Apply(w->owner);
     }
     const int offX = GetSystemMetrics(SM_XVIRTUALSCREEN) - 6000, offY = GetSystemMetrics(SM_YVIRTUALSCREEN);
     // The built-in title bar until Set_ApplyFrame reads the switches.
@@ -22318,6 +22375,7 @@ static bool Set_Create(bool render) {
     }
     w->hwnd = hwnd;
     Set_Streamer(hwnd);
+    streamer::Apply(hwnd);
     SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
@@ -22613,6 +22671,7 @@ static DWORD WINAPI Thread(LPVOID) {
     g_wnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Seamless Window Manager", WS_POPUP, 0, 0, 0, 0,
                             nullptr, nullptr, inst, nullptr);
     if (g_wnd) {
+        streamer::Apply(g_wnd);
         g_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
         ChangeWindowMessageFilterEx(g_wnd, g_taskbarCreated, MSGFLT_ALLOW, nullptr);
         swm::g_trayWnd = g_wnd;
@@ -25843,6 +25902,7 @@ BOOL ModInit() {
 }
 
 void ModSettingsChanged() {
+    streamer::Reapply();
     Wh_Log(L"[aot-plus] settings changed");
     LoadSettings();
     if (g_hostWnd) {
@@ -30206,6 +30266,7 @@ static DWORD WINAPI EventThreadProc(LPVOID /*parameter*/) {
         return 1;
     }
 
+    streamer::Apply(hwnd);
     g_messageWindow.store(hwnd);
 
     RefreshMonitorViews();
@@ -30331,6 +30392,7 @@ BOOL ModInit() {
 }
 
 void ModSettingsChanged() {
+    streamer::Reapply();
     ApplyClearStoredDataAction();
 
     // Settings are re-read on the event thread so that all mod state stays
@@ -31828,6 +31890,7 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
         Wh_Log(L"CreateWindowExW failed: %u", GetLastError());
         goto Cleanup;
     }
+    streamer::Apply(g_controllerWindow);
 
     if (g_taskbarCreatedMessage) {
         ChangeWindowMessageFilterEx(g_controllerWindow, g_taskbarCreatedMessage,
@@ -31961,6 +32024,7 @@ BOOL ModInit() {
 }
 
 void ModSettingsChanged() {
+    streamer::Reapply();
     if (g_controllerWindow) {
         PostMessageW(g_controllerWindow, WM_RELOAD_SETTINGS, 0, 0);
     }
@@ -32201,6 +32265,7 @@ void ModUninit() {
 
 // Triggered by Windhawk whenever the user clicks "Save" in the Settings UI
 void ModSettingsChanged() {
+    streamer::Reapply();
   Wh_Log(L"[ForceKill] Settings changed. Reloading...");
   LoadSettings();
   if (g_dwThreadId) {
@@ -32688,6 +32753,7 @@ void ModUninit()
 // 用户设置发生变化时重新加载设置
 void ModSettingsChanged()
 {
+    streamer::Reapply();
     Wh_Log(L"SettingsChanged");
     LoadSettings();
 }
@@ -33796,6 +33862,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
     Set_Streamer(hwnd);
+    streamer::Apply(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
@@ -38508,6 +38575,7 @@ static bool Set_Create(bool render) {
         // An owned window gets no taskbar button.
         w->owner = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                                    GetModuleHandleW(nullptr), nullptr);
+        streamer::Apply(w->owner);
     }
     const int offX = GetSystemMetrics(SM_XVIRTUALSCREEN) - 6000, offY = GetSystemMetrics(SM_YVIRTUALSCREEN);
     // The built-in title bar until Set_ApplyFrame reads the switches.
@@ -38522,6 +38590,7 @@ static bool Set_Create(bool render) {
     }
     w->hwnd = hwnd;
     Set_Streamer(hwnd);
+    streamer::Apply(hwnd);
     SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
@@ -38843,6 +38912,7 @@ static DWORD WINAPI HostThread(void*) {
     HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, kHostClass, L"Seamless Compiz Cube tray", WS_POPUP, 0, 0, 0, 0,
                                 nullptr, nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (hwnd) {
+        streamer::Apply(hwnd);
         ChangeWindowMessageFilterEx(hwnd, g_taskbarCreated, MSGFLT_ALLOW, nullptr);
         g_host.store(hwnd);
         SetTimer(hwnd, kTimerFind, 2000, nullptr);
@@ -41091,6 +41161,7 @@ bool CubeRenderer::WarmInit() {
         LOG_ERR(L"CreateWindowExW failed: %lu", GetLastError());
         return false;
     }
+    streamer::Apply(m_hwnd);
     ApplyCaptureAffinity(false);
 
     if (!EnsureDispatcherQueue()) {
@@ -44283,6 +44354,7 @@ void ModUninit() {
 }
 
 void ModSettingsChanged() {
+    streamer::Reapply();
     LOG_INF(L"Settings changed, reloading");
     LoadSettings();
     if (HWND w = sccset::g_settingsWnd) PostMessageW(w, sccset::WM_APP_SETTINGS_RELOAD, 0, 0);
@@ -44291,7 +44363,9 @@ void ModSettingsChanged() {
 #else
 BOOL ModInit() { return FALSE; }
 void ModUninit() {}
-void ModSettingsChanged() {}
+void ModSettingsChanged() {
+    streamer::Reapply();
+}
 #endif
 
 }  // namespace cube
@@ -46694,6 +46768,16 @@ void LoadAnimSettings() {
             std::memory_order_relaxed);
     }
     g_switchAnimation.store(Wh_GetIntSetting(L"animations.window_switch.switch_animation") != 0, std::memory_order_relaxed);
+    {
+        bool focusOff = false;
+        if (PCWSTR focus = Wh_GetStringSetting(L"effects.focusAnimation")) {
+            focusOff = _wcsicmp(focus, L"off") == 0;
+            Wh_FreeStringSetting(focus);
+        }
+        swm::g_stackAnim.store(!focusOff &&
+                                   Wh_GetIntSetting(L"effects.stackAnimation") != 0,
+                               std::memory_order_relaxed);
+    }
     g_switchDurationMs.store(Clamp(Wh_GetIntSetting(L"animations.window_switch.duration_ms"), 50, 1000), std::memory_order_relaxed);
     g_unhideEnabled.store(Wh_GetIntSetting(L"animations.minimize_restore.unhide_taskbar") != 0, std::memory_order_relaxed);
     g_unhideDurationMs.store(Clamp(Wh_GetIntSetting(L"animations.minimize_restore.unhide_duration_ms"), 0, 5000), std::memory_order_relaxed);
@@ -47794,7 +47878,10 @@ static bool NeedsLocalWinEventThread() {
     const bool needTrayHideVisibilityObserver =
         g_closeAnimation.load(std::memory_order_relaxed) &&
         g_hideAsClose.load(std::memory_order_relaxed);
+    // Stacked-window switches play on this same foreground hook. Keep it when
+    // the Alt+Tab switch animation is off, or Alt+Space would jump again.
     return g_switchAnimation.load(std::memory_order_relaxed) ||
+           swm::g_stackAnim.load(std::memory_order_relaxed) ||
            needTaskbarObserver || needTrayHideVisibilityObserver;
 }
 
@@ -49645,7 +49732,13 @@ void CALLBACK ForegroundEventProc(HWINEVENTHOOK, DWORD event, HWND hWnd,
                                   LONG idObject, LONG idChild, DWORD,
                                   DWORD dwmsEventTime) {
     if (event != EVENT_SYSTEM_FOREGROUND || idObject != OBJID_WINDOW || idChild != CHILDID_SELF) return;
-    if (!g_switchAnimation.load(std::memory_order_relaxed) || g_unloading.load(std::memory_order_relaxed)) return;
+    if (g_unloading.load(std::memory_order_relaxed)) return;
+    // Stacked-window switches publish an SWS note. They still play when the
+    // Alt+Tab switch animation is off. The other way round stays off: a note
+    // that is not accepted never starts an Alt+Tab animation.
+    const bool switchOn = g_switchAnimation.load(std::memory_order_relaxed);
+    const bool stackOn = swm::g_stackAnim.load(std::memory_order_relaxed);
+    if (!switchOn && !stackOn) return;
     DWORD windowPid = 0;
     GetWindowThreadProcessId(hWnd, &windowPid);
     if (windowPid != GetCurrentProcessId() || GetForegroundWindow() != hWnd ||
@@ -49653,6 +49746,7 @@ void CALLBACK ForegroundEventProc(HWINEVENTHOOK, DWORD event, HWND hWnd,
     bool swsSelection = false;
     if (!ConsumeAltTabIntentForForeground(hWnd, dwmsEventTime,
                                           &swsSelection)) return;
+    if (!switchOn && !swsSelection) return;
     {
         std::lock_guard<std::mutex> lock(g_StateMutex);
         if (!g_AnimActive.insert(hWnd).second) {
@@ -59124,7 +59218,8 @@ BOOL ModInit() {
         !g_restoreAnimation.load(std::memory_order_relaxed) &&
         !g_closeAnimation.load(std::memory_order_relaxed) &&
         !g_switchAnimation.load(std::memory_order_relaxed) &&
-        !g_launchAnimation.load(std::memory_order_relaxed)) {
+        !g_launchAnimation.load(std::memory_order_relaxed) &&
+        !swm::g_stackAnim.load(std::memory_order_relaxed)) {
         return FALSE;
     }
     g_classicShowDesktopOwnerDispatchMessage = RegisterWindowMessageW(
@@ -59217,7 +59312,8 @@ void ModAfterInit() {
         StartWorkerThread(ShellOwnershipProbeThread, nullptr);
     }
 }
-void ModSettingsChanged() { 
+void ModSettingsChanged() {
+    streamer::Reapply();
     // Drop work derived from the old settings before loading replacements.
     // Clear once more afterwards to close the small window in which an
     // already-scheduled predictor could have queued the old selection.
