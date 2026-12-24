@@ -8605,6 +8605,7 @@
     "settingsTrayIcon": 1,
     "soundSet": "halo",
     "soundVolume": 50,
+    "streamerMode": 0,
     "tempFolder": "",
     "toastPosition": "topRight",
     "toastSeconds": 3,

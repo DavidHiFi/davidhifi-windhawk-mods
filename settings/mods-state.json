@@ -949,7 +949,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.2.21"
+    "version": "1.2.24"
   },
   "local@seamless-gaming": {
     "disabled": false,
