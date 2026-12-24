@@ -6944,27 +6944,6 @@
       }
     },
     {
-      "modId": "seamless-windows-optimizer",
-      "version": "1.2.5",
-      "name": "Seamless Windows Optimizer",
-      "settings": {
-        "settingsGlass": 1,
-        "typingCaret": 0,
-        "typingCaretGradient": 0,
-        "typingCaretTop": "#CDD6F4",
-        "typingCaretBottom": "#CDD6F4",
-        "typingCaretWidth": 1,
-        "typingCaretGap": 3,
-        "typingCaretBlink": 1,
-        "typingCaretBlinkMs": 1060,
-        "settingsAutoApply": 0,
-        "nativeSettingsTitleBar": 1,
-        "animations": 1,
-        "settingsTrayIcon": 0,
-        "restorePoint": 1
-      }
-    },
-    {
       "modId": "seamless-winver-configurator",
       "version": "1.2.0",
       "name": "Seamless Winver Configurator",

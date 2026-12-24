@@ -4,9 +4,9 @@
   "generatedAt": "2026-12-24T08:32:11+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
-    "mods": 52,
-    "enabled": 49,
-    "local": 46
+    "mods": 51,
+    "enabled": 48,
+    "local": 45
   },
   "mods": [
     {
@@ -417,18 +417,6 @@
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-windows-firewall/seamless-windows-firewall.wh.cpp",
-      "enabled": true
-    },
-    {
-      "id": "local@seamless-windows-optimizer",
-      "name": "Seamless Windows Optimizer",
-      "author": "DavidHiFi",
-      "github": "https://github.com/DavidHiFi",
-      "version": "1.2.5",
-      "license": "",
-      "origin": "local",
-      "upstream": "",
-      "source": "mods/local/seamless-windows-optimizer/seamless-windows-optimizer.wh.cpp",
       "enabled": true
     },
     {

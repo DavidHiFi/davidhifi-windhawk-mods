@@ -125,7 +125,6 @@ Bigger tools that run as their own program.
 | [Seamless Sound Manager](local/seamless-sound-manager) | Change every Windows sound with a scheme: 161 presets, startup and logon sounds. A port of Sound Manager | 1.0.17 | CDDL-1.0 |
 | [Seamless Volume Mixer](local/better-volume-mixer-plus) | A compact tray volume mixer with per-app volume up to 1000%, a per-app compressor, and per-app output and input devices | 1.4.49 | MIT |
 | [Seamless Defender](local/seamless-windows-firewall) | Turn Windows Defender off or back on without a restart, and block or allow any app's internet from the tray | 1.3.12 |  |
-| [Seamless Windows Optimizer](local/seamless-windows-optimizer) | Free up space, turn off tracking and ads, remove apps you never use and speed Windows up, from one window | 1.2.5 |  |
 | [Startup Control](local/startup-control) | Manage startup apps, scheduled tasks and Windows startup locations | 0.1.21 |  |
 | [Windhawk Enhanced Styler](local/windhawk-enhanced-styler) | Theme Windhawk itself with your own colors, gradients, font, transparency and blur | 2.2.44 | MIT |
 
