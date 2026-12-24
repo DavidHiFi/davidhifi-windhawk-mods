@@ -34,7 +34,7 @@ cursor is, in any app. An AI transcribes what you said and cleans it up in the
 style you choose, or translates it. It uses a cloud provider you set up with
 your own key: **Groq** is recommended (very fast, and its key is free).
 
-![Seamless Dictate settings in Catppuccin Mocha](https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/media/previews/seamless-dictate.png)
+![Parrot settings](https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/media/previews/seamless-dictate.png)
 
 ## What it does
 
@@ -81,9 +81,9 @@ your own key: **Groq** is recommended (very fast, and its key is free).
 
 1. Create a free key at [console.groq.com/keys](https://console.groq.com/keys)
    (or at another provider: the settings show how, step by step).
-2. The first time, a short setup wizard opens: the look, the provider (paste
-   the key and it's tested at once), the shortcut and style, and a test
-   dictation. It can be done again from General.
+2. The first time, the setup page opens. Connect Groq, set the shortcut, and
+   try it in any text box. That page stays in the side list, so it can be
+   opened again.
 3. Click any text field, press **Ctrl+Shift+Space**, speak, and press it again
    (or click the bar's stop button).
 
@@ -103,9 +103,9 @@ Paste Special.
 
 ## Settings
 
-**1.1.0:** the settings now open in the same window as the other Seamless mods, with a
-rail of pages, a Mocha look, and an About page. Lists (your styles, dictionary, app styles,
-history) still open in the older window from links on its pages.
+**1.1.0:** the settings open in Parrot's own window, with a side list of pages
+and an About page. Lists (your styles, dictionary, app styles, history) are
+pages in that same window.
 
 **1.3.0:** providers (keys, models, the order they are tried in, tests) and the first-run
 setup are pages of the settings window; the older window no longer has them. Mic privacy
@@ -24935,7 +24935,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;

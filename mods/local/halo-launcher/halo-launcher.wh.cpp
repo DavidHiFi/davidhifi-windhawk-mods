@@ -8093,7 +8093,7 @@ void LocalBuild(int m) {
             if (g.localFilter.empty() && ScmWindow()) {
                 Item open;
                 open.index = 100 + (int)g.localItems.size();
-                open.title = L"Open Seamless Clipboard Manager";
+                open.title = L"Open Stash";
                 open.sub = L"Every clip, pin, group and picture";
                 open.glyph = L"\uE8C8";
                 open.clipId = -1;
@@ -11056,7 +11056,7 @@ static std::vector<SetField> Set_MakeFields() {
         fields.push_back({K::Text, L"projectsEditor", L"Editor command", L"The program Ctrl + Enter opens a project with.",
                           L"code", {}, 0, 100, kHaloBuiltPage, L"Recent projects"});
         fields.push_back({K::Check, L"clipboardEnabled", L"On",
-                          L"The c word lists what you copied lately, from Seamless Clipboard Manager. Enter puts a clip back on the clipboard.",
+                          L"The c word lists what you copied lately, from Stash. Enter puts a clip back on the clipboard.",
                           L"1", {}, 0, 100, kHaloBuiltPage, L"Clipboard history"});
         fields.push_back({K::Text, L"clipboardKeyword", L"Words that call it", L"",
                           L"c", {}, 0, 100, kHaloBuiltPage, L"Clipboard history"});
@@ -11356,7 +11356,7 @@ static std::wstring Halo_LaunchpadWarning(const SetWindow& w) {
         const SetField* on = field(k.substr(0, k.size() - 3) + L"on");
         if (on && on->cur == L"0") continue;
         if (!::SameKey(::ParseHotkey(f.cur), launchpad)) continue;
-        return L"Seamless Launchpad also uses " + Halo_LaunchpadKeyText(launchpad) +
+        return L"Launchpad also uses " + Halo_LaunchpadKeyText(launchpad) +
                L". While both have it, it opens Launchpad, not Halo. Pick another key here, or change "
                L"the Shortcut in Launchpad's settings.";
     }
@@ -14097,7 +14097,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -14111,7 +14111,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"A new version is installed as soon as one is found.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);

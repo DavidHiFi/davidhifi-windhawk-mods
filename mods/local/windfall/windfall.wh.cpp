@@ -10354,8 +10354,8 @@ void DiveLink::TurnOn(bool quiet) {
     if (FindWindowW(L"AIVoiceTypingOverlay_local@seamless-dictate", nullptr) ||
         FindWindowW(L"AIVoiceTypingOverlay_seamless-dictate", nullptr) ||
         FindWindowExW(HWND_MESSAGE, nullptr, L"SeamlessDictateSkydive", nullptr)) {
-        Failed(T(L"Update Seamless Dictate to use the standalone Windfall.",
-                 L"Atualize o Seamless Dictate para usar o Windfall independente."),
+        Failed(T(L"Update Parrot to use the standalone Windfall.",
+                 L"Atualize o Parrot para usar o Windfall independente."),
                false);
         return;
     }
@@ -12603,7 +12603,7 @@ DWORD WINAPI PillThreadProc(void*) {
     wc.lpszClassName = kPillClass;
     RegisterClassEx(&wc);
     pill.hwnd = CreateWindowEx(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED,
-                               kPillClass, L"Seamless Dictate", WS_POPUP, 0, 0, 10, 10, nullptr,
+                               kPillClass, L"Parrot", WS_POPUP, 0, 0, 10, 10, nullptr,
                                nullptr, g_module, nullptr);
     if (pill.hwnd) {
         ApplyStreamerMode(pill.hwnd);
@@ -13662,7 +13662,7 @@ const WCHAR kOverlayClass[] = L"SeamlessToolOverlay_" WH_MOD_ID;
 constexpr PCWSTR kToolTitle = L"Windfall";
 constexpr PCWSTR kToolRailName = L"Windfall";
 #else
-constexpr PCWSTR kToolTitle = L"Seamless Dictate";
+constexpr PCWSTR kToolTitle = L"Parrot";
 constexpr PCWSTR kToolRailName = L"Dictate";
 #endif
 const WCHAR kTrayClass[] = L"AIVoiceTypingTray_" WH_MOD_ID;
@@ -17779,7 +17779,7 @@ void SettingsWindow::Open(Page page) {
     const int h = std::min<int>(MulDiv(720, dpiX, 96), work.bottom - work.top);
     m_hwnd = CreateWindowEx(
         0, kSettingsClass,
-        T(L"Seamless Dictate", L"Seamless Dictate"),
+        T(L"Parrot", L"Parrot"),
         WS_OVERLAPPEDWINDOW, (work.left + work.right - w) / 2,
         (work.top + work.bottom - h) / 2, w, h, nullptr, nullptr, g_module, this);
     if (m_hwnd) ApplyStreamerMode(m_hwnd);
@@ -20210,7 +20210,7 @@ std::wstring FeedbackUrl(bool withLog) {
                               L"\n\nWhat happened:\n\nWhat I expected:\n\nSteps to reproduce:\n";
     auto url = [&](const std::wstring& body) {
         return L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=" +
-               UrlEncode(L"[Seamless Dictate] ") + L"&body=" + UrlEncode(body);
+               UrlEncode(L"[Parrot] ") + L"&body=" + UrlEncode(body);
     };
     // Some of Windows' and the browsers' paths cut a URL past 2083
     // characters: fewer log lines until it fits (encoded, a character can
@@ -20238,7 +20238,7 @@ void SettingsWindow::BuildAbout(float x, float w, float& y) {
     m_widgets.push_back(mark);
     const std::wstring version = WH_MOD_VERSION;
     AddText(x + 92, y + 8, w - 92,
-            std::wstring(T(L"Seamless Dictate", L"Seamless Dictate")) + L"  " +
+            std::wstring(T(L"Parrot", L"Parrot")) + L"  " +
                 version.substr(0, version.rfind(L'.')),
             26, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     AddText(x + 92, y + 44, w - 92,
@@ -21099,7 +21099,7 @@ void SettingsWindow::DrawRail() {
     };
     if (IDWriteTextFormat* format = Format(14, DWRITE_FONT_WEIGHT_SEMI_BOLD, false)) {
         m_brush->SetColor(p.text);
-        railText(L"Seamless Dictate", format, D2D1::RectF(62, 22, kRailW - 12, 54));
+        railText(L"Parrot", format, D2D1::RectF(62, 22, kRailW - 12, 54));
     }
     struct Item {
         Page page;
@@ -21960,7 +21960,7 @@ void SettingsWindow::Run(const Widget& w, int option) {
                 const std::string code = option ? kUiLanguages[option - 1] : "auto";
                 UpdateConfig([&](Config& c) { c.uiLanguage = code; });
                 ApplyUiLanguage(code);
-                SetWindowText(m_hwnd, T(L"Seamless Dictate", L"Seamless Dictate"));
+                SetWindowText(m_hwnd, T(L"Parrot", L"Parrot"));
                 m_formats.clear();
             }
             break;
@@ -25192,7 +25192,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -25206,7 +25206,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"A new version is installed as soon as one is found.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -25933,7 +25933,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     }
     float x = mark.right + 20;
     float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
-    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Dictate", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
+    ay = Set_FlowText(p, w.fBig.get(), L"Parrot", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  MIT license  \u00B7  A Windhawk mod";
 #else
@@ -36251,7 +36251,7 @@ constexpr UiText kUiTexts[] = {
       L"Ошибка",
       L"त्रुटि",
       L"ত্রুটি"}},
-    {{L"Seamless Dictate",
+    {{L"Parrot",
       L"Dictado por Voz con IA",
       L"Digitação por Voz com IA",
       L"Saisie vocale par IA",
