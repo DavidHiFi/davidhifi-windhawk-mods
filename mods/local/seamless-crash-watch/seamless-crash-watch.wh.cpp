@@ -2,7 +2,7 @@
 // @id              seamless-crash-watch
 // @name            Impeccable Notifier
 // @description     Replaces Windows notification pop-ups with Mocha glass notices in any corner of any screen, warns when a disk runs low, cleans old temp files, and catches crashes and freezes. Click a notice and an AI agent in T3 Code or a terminal takes a look, like Omarchy
-// @version         1.5.3
+// @version         1.5.6
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -105,6 +105,8 @@ thread, or in a terminal.
 
 ## Everywhere
 
+- A notice counts down the seconds it has left (3.0, 2.9, 2.8) beside its X,
+  then fades away. Set the time, the countdown and the fade in settings.
 - The timer pauses while you hover. Notices stack, oldest nearest the corner,
   and keep clear of pop-ups from other Seamless mods.
 - Tray icon: click it for settings; right-click it to pause notices, see
@@ -115,6 +117,14 @@ thread, or in a terminal.
 - Everything is a setting: corner and screen, size, timing, the text, font,
   sizes and weights, every colour, glass, corners, border, the agent, its
   model and extra instructions, and where it opens.
+
+## What's new in 1.5.6
+
+- A settings button sits beside the X and opens this mod's settings.
+
+## What's new in 1.5.5
+
+- Notices leave after 3 seconds, count down beside the X, and fade away. Each part has its own setting.
 
 ## What's new in 1.5.2
 
@@ -194,9 +204,9 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
 - notifyQuietFullscreen: false
   $name: "Quiet app notices during full screen"
   $description: "No app notices while a game, video or presentation fills the screen."
-- notifyTimeout: 6
+- notifyTimeout: 3
   $name: "App notices stay for (seconds)"
-  $description: "0 to 300 (Suggested: 6). 0 keeps them until you click or close them. Hovering pauses the timer."
+  $description: "0 to 300 (Suggested: 3). 0 keeps them until you click or close them. Hovering pauses the timer."
 - notifyLines: 3
   $name: "Message lines"
   $description: "1 to 8 (Suggested: 3). Longer messages end with an ellipsis."
@@ -326,9 +336,15 @@ nf-md-robot_dead from Nerd Fonts, as in Omarchy.
 - maxNotices: 4
   $name: "Notices at once"
   $description: "1 to 10 (Suggested: 4). The oldest closes when a new one needs room."
-- timeout: 10
+- timeout: 3
   $name: "Stays for (seconds)"
-  $description: "0 to 300 (Suggested: 10). 0 keeps it until you click or close it. Hovering pauses the timer."
+  $description: "0 to 300 (Suggested: 3). 0 keeps it until you click or close it. Hovering pauses the timer."
+- showCountdown: true
+  $name: "Show the seconds left"
+  $description: "Counts down beside the X: 3.0, 2.9, 2.8. Notices that wait for you show no countdown."
+- fadeMs: 400
+  $name: "Fade away (1000 = 1 second)"
+  $description: "0 to 2000 (Suggested: 400). How long a notice takes to fade when it leaves. 0 closes it at once. Needs Slide in."
 - animations: true
   $name: "Slide in"
   $description: "Notices slide in from the edge and fade their border on hover."
@@ -1290,8 +1306,8 @@ struct Config {
     int quietSeconds = 60;
     std::vector<std::wstring> ignored, muted;
     std::wstring position = L"topRight", monitor = L"primary";
-    int margin = 16, gap = 10, width = 380, maxNotices = 4, timeout = 10, hoverMs = 140;
-    bool animations = true, sound = false;
+    int margin = 16, gap = 10, width = 380, maxNotices = 4, timeout = 3, hoverMs = 140, fadeMs = 400;
+    bool animations = true, sound = false, countdown = true;
     std::wstring titleText, bodyText, font;
     bool details = false, showIcon = true;
     int titleSize = 14, titleWeight = 600, bodySize = 12, bodyWeight = 400, iconSize = 24;
@@ -1313,7 +1329,7 @@ struct Config {
     // App notifications (1.4.0).
     bool notifyOn = true, notifyDnd = true, notifyQuietFull = false, notifyImage = true, notifySound = false;
     std::vector<std::wstring> notifyKeep, notifyMuted;
-    int notifyTimeout = 6, notifyLines = 3;
+    int notifyTimeout = 3, notifyLines = 3;
     // Low disk space (1.4.0).
     bool diskOn = true, diskEither = false;
     int diskPercent = 10, diskGb = 20, diskMinutes = 15, diskSnoozeHours = 24;
@@ -1370,7 +1386,7 @@ static void LoadSettings() {
     c.notifyMuted = SplitList(ReadStr(L"notifyMuted"));
     c.notifyDnd = IntOr(L"notifyRespectDnd", 1) != 0;
     c.notifyQuietFull = IntOr(L"notifyQuietFullscreen", 0) != 0;
-    c.notifyTimeout = Clamp(IntOr(L"notifyTimeout", 6), 0, 300);
+    c.notifyTimeout = Clamp(IntOr(L"notifyTimeout", 3), 0, 300);
     c.notifyLines = Clamp(IntOr(L"notifyLines", 3), 1, 8);
     c.notifyImage = IntOr(L"notifyShowImage", 1) != 0;
     c.notifySound = IntOr(L"notifySound", 0) != 0;
@@ -1399,6 +1415,8 @@ static void LoadSettings() {
     c.width = Clamp(Wh_GetIntSetting(L"width"), 240, 800);
     c.maxNotices = Clamp(Wh_GetIntSetting(L"maxNotices"), 1, 10);
     c.timeout = Clamp(Wh_GetIntSetting(L"timeout"), 0, 300);
+    c.countdown = IntOr(L"showCountdown", 1) != 0;
+    c.fadeMs = Clamp(IntOr(L"fadeMs", 400), 0, 2000);
     c.animations = Wh_GetIntSetting(L"animations") != 0;
     c.hoverMs = Clamp(Wh_GetIntSetting(L"hoverMs"), 0, 600);
     c.sound = Wh_GetIntSetting(L"playSound") != 0;
@@ -1798,7 +1816,7 @@ static std::wstring ErrorLine(const Crash& c) {
 
 static Com<ID2D1Factory> g_d2d;
 static Com<IDWriteFactory> g_dw;
-static Com<IDWriteTextFormat> g_fTitle, g_fBody, g_fDetail, g_fIcon, g_fClose, g_fWrap;
+static Com<IDWriteTextFormat> g_fTitle, g_fBody, g_fDetail, g_fIcon, g_fClose, g_fWrap, g_fCount;
 static Com<IDWriteInlineObject> g_ellTitle, g_ellBody, g_ellDetail, g_ellWrap;
 static std::wstring g_iconGlyph, g_bellGlyph = L"\xE7E7", g_diskGlyph = L"\xEDA2";
 static float g_titleLineH = 18, g_bodyLineH = 16, g_detailLineH = 14;
@@ -1859,6 +1877,12 @@ static void MakeFormats() {
     // App messages wrap over a few lines; the last line that fits ends with an ellipsis.
     MakeFormat(g_fWrap, &g_ellWrap, family, (float)c.bodySize, c.bodyWeight);
     if (g_fWrap) g_fWrap->SetWordWrapping(DWRITE_WORD_WRAPPING_EMERGENCY_BREAK);
+    MakeFormat(g_fCount, nullptr, family, 12, 600);
+    if (g_fCount) {
+        g_fCount->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_TRAILING);
+        g_fCount->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+        g_fCount->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+    }
     g_titleLineH = LineHeight(g_fTitle.get());
     g_bodyLineH = LineHeight(g_fBody.get());
     g_detailLineH = LineHeight(g_fDetail.get());
@@ -1943,7 +1967,7 @@ constexpr UINT TrayIconId() {
     return hash | 0x80000000u;
 }
 constexpr UINT kTrayId = TrayIconId();
-constexpr float kPadX = 14, kPadY = 12, kSlideMs = 200, kCloseMs = 130, kCloseBox = 22;
+constexpr float kPadX = 14, kPadY = 12, kSlideMs = 200, kCloseBox = 22, kBtnGap = 6;
 
 struct Notice {
     HWND hwnd = nullptr;
@@ -1958,12 +1982,14 @@ struct Notice {
     int slideDx = 0, slideDy = 0;
     ULONGLONG shown = 0, closeStart = 0, deadline = 0;
     LONGLONG remaining = 0;
-    bool closing = false, tracking = false, overClose = false, pressed = false, acrylic = false, placed = false;
+    bool closing = false, tracking = false, overClose = false, overGear = false, pressed = false, acrylic = false, placed = false;
     float hoverFrom = 0, hoverTo = 0;
     ULONGLONG hoverStart = 0;
     toast_slots::Ticket ticket;  // Its place in the pop-up table every Seamless mod shares.
     Com<ID2D1Bitmap> iconBmp;    // The app icon, made for this notice's render target.
     float bodyH = 0;             // App messages: the wrapped body's height.
+    int tenths = -1;             // The countdown on screen, in tenths of a second.
+    BYTE alpha = 255;            // The whole window's, glass included: it falls as the notice fades away.
 };
 
 static std::vector<Notice*> g_notices;  // Newest first.
@@ -2002,9 +2028,29 @@ static float HoverOf(const Notice& n, ULONGLONG now) {
 }
 
 static float SlideOf(const Notice& n, ULONGLONG now) {
-    if (!g_cfg.animations) return n.closing ? 0.0f : 1.0f;
-    if (n.closing) return 1 - Ease((float)(now - n.closeStart) / kCloseMs);
+    if (!g_cfg.animations) return 1.0f;
     return Ease((float)(now - n.shown) / kSlideMs);
+}
+
+static BYTE AlphaOf(const Notice& n, ULONGLONG now) {
+    if (!n.closing) return 255;
+    float t = std::clamp((float)(now - n.closeStart) / std::max(1, g_cfg.fadeMs), 0.0f, 1.0f);
+    return (BYTE)std::lround(255 * (1 - t * t * (3 - 2 * t)));
+}
+
+// Alarms, reminders and calls stay until answered, as Windows keeps them; so does a frozen program's notice.
+static int StaySeconds(const Crash& k) {
+    if (k.frozen) return 0;
+    if (k.kind != Crash::kToast) return g_cfg.timeout;
+    return k.scenario.empty() || k.scenario == L"default" ? g_cfg.notifyTimeout : 0;
+}
+
+// Tenths of a second left, rounded up so it starts on the full time; -1 when nothing counts down.
+static int TenthsLeft(const Notice& n, ULONGLONG now) {
+    if (!g_cfg.countdown || !n.deadline) return -1;
+    if (n.closing) return n.tenths;  // Holds still while it fades.
+    LONGLONG left = n.hoverTo > 0 ? n.remaining : (LONGLONG)n.deadline - (LONGLONG)now;
+    return (int)((std::max<LONGLONG>(left, 0) + 99) / 100);
 }
 
 // Windows rounds the notice itself, and the "Custom Window Corner Radius" mod can change how much.
@@ -2050,10 +2096,23 @@ static float IconBox(const Notice& n) {
     if (n.crash.kind == Crash::kToast && n.crash.iconPixels) s = std::max(s, 32.0f);
     return s;
 }
+// The countdown's room: the widest time it can show, so the text never moves as it runs.
+static float CountWidth(int secs) {
+    return 18.0f + 8 * (secs >= 100 ? 3 : secs >= 10 ? 2 : 1);
+}
 // Where text may run to: app messages always keep the close button's room so the wrap never moves on hover.
+// Header buttons in view: the settings gear, then the X beside it.
+static int HeaderButtons(const Notice& n) { return 2; }
+static D2D1_RECT_F HeaderBox(const Notice& n, int fromRight);
+static float HeaderLeft(const Notice& n) {
+    float bw = (float)g_cfg.borderWidth;
+    return n.w - bw - 6 - HeaderButtons(n) * kCloseBox - (HeaderButtons(n) - 1) * kBtnGap;
+}
 static float TextRight(const Notice& n, float hov) {
-    bool reserve = n.crash.kind == Crash::kToast || hov > 0.01f;
-    return n.w - kPadX - (reserve ? kCloseBox - 4 : 0);
+    int secs = g_cfg.countdown ? StaySeconds(n.crash) : 0;
+    bool reserve = secs > 0 || n.crash.kind == Crash::kToast || hov > 0.01f;
+    float btns = reserve ? (HeaderButtons(n) * kCloseBox + (HeaderButtons(n) - 1) * kBtnGap - 4) : 0;
+    return n.w - kPadX - btns - (secs > 0 ? CountWidth(secs) : 0);
 }
 
 static void MeasureNotice(Notice& n) {
@@ -2093,6 +2152,7 @@ static void DrawNotice(Notice& n) {
     const Config& c = g_cfg;
     ULONGLONG now = GetTickCount64();
     float hov = HoverOf(n, now), fade = SlideOf(n, now);
+    n.tenths = TenthsLeft(n, now);
     ID2D1HwndRenderTarget* rt = n.rt.get();
     rt->SetDpi((float)n.dpi, (float)n.dpi);
     rt->BeginDraw();
@@ -2181,28 +2241,41 @@ static void DrawNotice(Notice& n) {
             rt->DrawText(n.detail.c_str(), (UINT32)n.detail.size(), g_fDetail.get(), {x, y, right, y + g_detailLineH},
                          solid.get());
         }
-        // Close button, shown on hover. Dark fill and a 2px grey edge at rest; pointing at it swaps
+        // The seconds left, just left of the X. The X stays in view beside it.
+        float xv = n.tenths >= 0 ? std::max(hov, fade) : hov;
+        if (n.tenths >= 0 && g_fCount) {
+            WCHAR t[16];
+            swprintf_s(t, L"%d.%d", n.tenths / 10, n.tenths % 10);
+            float cr = HeaderLeft(n) - 6;
+            solid->SetColor(Rgb(c.body, fade));
+            rt->DrawText(t, (UINT32)wcslen(t), g_fCount.get(), {cr - 60, bw + 6, cr, bw + 6 + kCloseBox}, solid.get());
+        }
+        // Close button, shown on hover or beside the countdown. Dark fill and a 2px grey edge at rest; pointing at it swaps
         // only the edge to the blue to mauve gradient, the fill never changes.
-        if (hov > 0.01f && g_fClose) {
-            D2D1_RECT_F cb{n.w - bw - 6 - kCloseBox, bw + 6, n.w - bw - 6, bw + 6 + kCloseBox};
-            const float ew = 2, cr = 6;
+        auto drawBtn = [&](const D2D1_RECT_F& cb, bool over, PCWSTR glyph) {
+            const float ew = 2, rad = 6;
             auto edge = D2D1::RoundedRect({cb.left + ew / 2, cb.top + ew / 2, cb.right - ew / 2, cb.bottom - ew / 2},
-                                          cr - ew / 2, cr - ew / 2);
-            solid->SetColor(Rgb(c.bg, hov));
+                                          rad - ew / 2, rad - ew / 2);
+            solid->SetColor(Rgb(c.bg, xv));
             rt->FillRoundedRectangle(edge, solid.get());
             Com<ID2D1LinearGradientBrush> cgrad;
-            if (n.overClose && sc)
+            if (over && sc)
                 rt->CreateLinearGradientBrush({{cb.left, cb.top}, {cb.right, cb.bottom}}, D2D1::BrushProperties(),
                                               sc.get(), cgrad.put());
             if (cgrad) {
-                cgrad->SetOpacity(hov);
+                cgrad->SetOpacity(xv);
                 rt->DrawRoundedRectangle(edge, cgrad.get(), ew);
             } else {
-                solid->SetColor(Rgb(c.border, hov));
+                solid->SetColor(Rgb(c.border, xv));
                 rt->DrawRoundedRectangle(edge, solid.get(), ew);
             }
-            solid->SetColor(Rgb(n.overClose ? c.text : c.body, hov));
-            rt->DrawText(L"\xE711", 1, g_fClose.get(), cb, solid.get());
+            solid->SetColor(Rgb(over ? c.text : c.body, xv));
+            rt->DrawText(glyph, 1, g_fClose.get(), cb, solid.get());
+        };
+        // Settings gear, then the X. Same box for both; pointing at one swaps only its edge.
+        if (xv > 0.01f && g_fClose) {
+            drawBtn(HeaderBox(n, 1), n.overGear, L"\xE713");
+            drawBtn(HeaderBox(n, 0), n.overClose, L"\xE711");
         }
     }
     if (rt->EndDraw() == D2DERR_RECREATE_TARGET) {
@@ -2211,10 +2284,17 @@ static void DrawNotice(Notice& n) {
     }
 }
 
-static bool OverClose(const Notice& n, int px, int py) {
-    float x = px * 96.0f / n.dpi, y = py * 96.0f / n.dpi, bw = (float)g_cfg.borderWidth;
-    return x >= n.w - bw - 6 - kCloseBox && x <= n.w - bw - 6 && y >= bw + 6 && y <= bw + 6 + kCloseBox;
+static bool InBox(const Notice& n, int px, int py, const D2D1_RECT_F& b) {
+    float x = px * 96.0f / n.dpi, y = py * 96.0f / n.dpi;
+    return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
 }
+static D2D1_RECT_F HeaderBox(const Notice& n, int fromRight) {
+    float bw = (float)g_cfg.borderWidth;
+    float rgt = n.w - bw - 6 - fromRight * (kCloseBox + kBtnGap);
+    return {rgt - kCloseBox, bw + 6, rgt, bw + 6 + kCloseBox};
+}
+static bool OverClose(const Notice& n, int px, int py) { return InBox(n, px, py, HeaderBox(n, 0)); }
+static bool OverGear(const Notice& n, int px, int py) { return InBox(n, px, py, HeaderBox(n, 1)); }
 
 static void StartAnim() {
     if (!g_animTimer && g_msgWnd) {
@@ -2320,6 +2400,7 @@ static void ApplyGeometry(Notice& n, ULONGLONG now) {
     bool resize = wr.right - wr.left != n.pw || wr.bottom - wr.top != n.ph;
     SetWindowPos(n.hwnd, HWND_TOPMOST, x, y, n.pw, n.ph, SWP_NOACTIVATE | SWP_SHOWWINDOW | (resize ? 0 : SWP_NOSIZE));
     if (resize && n.rt) n.rt->Resize(D2D1::SizeU(n.pw, n.ph));
+    if (BYTE a = AlphaOf(n, now); a != n.alpha) SetLayeredWindowAttributes(n.hwnd, 0, n.alpha = a, LWA_ALPHA);
 }
 
 static void DestroyNotice(Notice* n) {
@@ -2336,7 +2417,7 @@ static void DestroyNotice(Notice* n) {
 
 static void Dismiss(Notice* n) {
     if (n->closing) return;
-    if (!g_cfg.animations) {
+    if (!g_cfg.animations || g_cfg.fadeMs <= 0) {
         DestroyNotice(n);
         Layout();
         return;
@@ -2350,13 +2431,13 @@ static void AnimTick() {
     ULONGLONG now = GetTickCount64();
     bool busy = false;
     for (Notice* n : std::vector<Notice*>(g_notices)) {
-        if (n->closing && now - n->closeStart >= (ULONGLONG)kCloseMs) {
+        if (n->closing && now - n->closeStart >= (ULONGLONG)g_cfg.fadeMs) {
             DestroyNotice(n);
             continue;
         }
         float dy = n->ty - n->cy;
         n->cy = std::fabs(dy) < 0.6f ? (float)n->ty : n->cy + dy * (g_cfg.animations ? 0.3f : 1.0f);
-        bool moving = n->cy != n->ty || (g_cfg.animations && (n->closing || now - n->shown < (ULONGLONG)kSlideMs));
+        bool moving = n->cy != n->ty || n->closing || (g_cfg.animations && now - n->shown < (ULONGLONG)kSlideMs);
         bool hovering = g_cfg.animations && now - n->hoverStart < (ULONGLONG)g_cfg.hoverMs + 20;
         ApplyGeometry(*n, now);
         DrawNotice(*n);
@@ -2376,7 +2457,7 @@ static void SetHover(Notice& n, bool on) {
     n.hoverTo = on ? 1.0f : 0.0f;
     n.hoverStart = now;
     // Hovering pauses the timer; leaving gives at least two more seconds.
-    if ((n.crash.kind == Crash::kToast ? g_cfg.notifyTimeout : g_cfg.timeout) > 0 && !n.crash.frozen) {
+    if (StaySeconds(n.crash) > 0) {
         // An urgent notice has no deadline (0): it stays open after the hover too.
         if (on) n.remaining = n.deadline ? (LONGLONG)n.deadline - (LONGLONG)now : -1;
         else if (n.remaining >= 0) n.deadline = now + (ULONGLONG)std::max<LONGLONG>(n.remaining, 2000);
@@ -2510,8 +2591,10 @@ static LRESULT CALLBACK NoticeProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     n->tracking = TrackMouseEvent(&tme) != FALSE;
                 }
                 bool oc = OverClose(*n, GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
-                if (oc != n->overClose) {
+                bool og = OverGear(*n, GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
+                if (oc != n->overClose || og != n->overGear) {
                     n->overClose = oc;
+                    n->overGear = og;
                     DrawNotice(*n);
                 }
                 SetHover(*n, true);
@@ -2521,6 +2604,7 @@ static LRESULT CALLBACK NoticeProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (n) {
                 n->tracking = false;
                 n->overClose = false;
+                n->overGear = false;
                 n->pressed = false;
                 SetHover(*n, false);
             }
@@ -2531,7 +2615,8 @@ static LRESULT CALLBACK NoticeProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_LBUTTONUP:
             if (n && n->pressed && !n->closing) {
                 n->pressed = false;
-                if (OverClose(*n, GET_X_LPARAM(lp), GET_Y_LPARAM(lp))) Dismiss(n);
+                if (OverGear(*n, GET_X_LPARAM(lp), GET_Y_LPARAM(lp))) cwset::OpenSettingsWindow();
+                else if (OverClose(*n, GET_X_LPARAM(lp), GET_Y_LPARAM(lp))) Dismiss(n);
                 else if (n->crash.frozen) {
                     POINT pt{};
                     GetCursorPos(&pt);
@@ -2578,13 +2663,15 @@ static void ShowNotice(const Crash& crash) {
                       : crash.kind == Crash::kDisk ? L"Low disk space"
                       : crash.kind == Crash::kTemp ? L"Temp files cleaned"
                                                   : L"Process crashed";
-    n->hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kNoticeClass, caption, WS_POPUP,
+    // Layered so the fade covers the glass too, as the menus do.
+    n->hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED, kNoticeClass, caption, WS_POPUP,
                               -32000, -32000, 10, 10, nullptr, nullptr, g_inst, nullptr);
     Mod_Streamer(n->hwnd);
     if (!n->hwnd) {
         delete n;
         return;
     }
+    SetLayeredWindowAttributes(n->hwnd, 0, 255, LWA_ALPHA);
     SetWindowLongPtrW(n->hwnd, GWLP_USERDATA, (LONG_PTR)n);
     int corner = c.corners == L"round" ? 2 : c.corners == L"small" ? 3 : 1;
     DwmSetWindowAttribute(n->hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &corner, sizeof(corner));
@@ -2595,17 +2682,15 @@ static void ShowNotice(const Crash& crash) {
     n->acrylic = c.glass && TransparencyOn() && SetAcrylic(n->hwnd, true, c.bg, c.tint);
     n->shown = GetTickCount64();
     n->hoverStart = n->shown;
-    // Alarms, reminders and calls stay until answered, as Windows keeps them.
-    bool urgent = crash.kind == Crash::kToast && !crash.scenario.empty() && crash.scenario != L"default";
-    int secs = crash.kind == Crash::kToast ? (urgent ? 0 : c.notifyTimeout) : c.timeout;
-    n->deadline = secs > 0 && !crash.frozen ? n->shown + (ULONGLONG)secs * 1000 : 0;
+    int secs = StaySeconds(crash);
+    n->deadline = secs > 0 ? n->shown + (ULONGLONG)secs * 1000 : 0;
     g_notices.insert(g_notices.begin(), n);
     Layout();
     ApplyGeometry(*n, n->shown);
     DrawNotice(*n);
     if (crash.kind == Crash::kToast ? (c.notifySound && !crash.silent) : c.sound)
         MessageBeep(crash.kind == Crash::kCrash ? MB_ICONHAND : MB_OK);
-    if (!g_notices.empty()) SetTimer(g_msgWnd, kTimerTick, 250, nullptr);
+    if (!g_notices.empty()) SetTimer(g_msgWnd, kTimerTick, c.countdown ? 50 : 250, nullptr);
 }
 
 static void RelayoutAll() {
@@ -5464,7 +5549,7 @@ static void OnToast(Crash& t) {
             n->crash = t;
             n->iconBmp.Reset();
             MeasureNotice(*n);
-            int secs = urgent ? 0 : c.notifyTimeout;
+            int secs = StaySeconds(t);
             ULONGLONG now = GetTickCount64();
             n->deadline = secs > 0 ? now + (ULONGLONG)secs * 1000 : 0;
             if (n->hoverTo > 0) n->remaining = secs > 0 ? (LONGLONG)secs * 1000 : -1;
@@ -6139,8 +6224,13 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             else if (wp == kTimerTick) {
                 ULONGLONG now = GetTickCount64();
-                for (Notice* n : std::vector<Notice*>(g_notices))
-                    if (!n->closing && n->deadline && n->hoverTo == 0 && now >= n->deadline) Dismiss(n);
+                for (Notice* n : std::vector<Notice*>(g_notices)) {
+                    if (n->closing) continue;
+                    if (n->deadline && n->hoverTo == 0 && now >= n->deadline) {
+                        n->tenths = std::min(n->tenths, 0);
+                        Dismiss(n);
+                    } else if (TenthsLeft(*n, now) != n->tenths) DrawNotice(*n);  // Only when the number changes.
+                }
                 if (g_notices.empty()) KillTimer(hwnd, kTimerTick);
             }
             return 0;
@@ -6247,7 +6337,7 @@ static DWORD WINAPI UiThread(LPVOID) {
     UnregisterClassW(kMsgClass, g_inst);
     g_fTitle.Reset(), g_fBody.Reset(), g_fDetail.Reset(), g_fIcon.Reset(), g_fClose.Reset();
     g_ellTitle.Reset(), g_ellBody.Reset(), g_ellDetail.Reset();
-    g_fWrap.Reset(), g_ellWrap.Reset();
+    g_fWrap.Reset(), g_ellWrap.Reset(), g_fCount.Reset();
     g_dw.Reset();
     g_d2d.Reset();
     CoUninitialize();
@@ -7738,7 +7828,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"notifyMuted", L"Muted apps", L"App names or IDs split with \";\". Their notifications still go to the notification centre but show no notice. Right-click a notice to add one.", L"", {}, 0, 100, 0, L"App notifications"},
 {K::Check, L"notifyRespectDnd", L"Respect Do not disturb", L"No app notices while Do not disturb is on. They still go to the notification centre.", L"1", {}, 0, 100, 0, L"When to stay quiet"},
 {K::Check, L"notifyQuietFullscreen", L"Quiet app notices during full screen", L"No app notices while a game, video or presentation fills the screen.", L"0", {}, 0, 100, 0, L"When to stay quiet"},
-{K::Number, L"notifyTimeout", L"App notices stay for (seconds)", L"0 to 300 (Suggested: 6). 0 keeps them until you click or close them. Hovering pauses the timer.", L"6", {}, 0, 300, 0, L"How they look"},
+{K::Number, L"notifyTimeout", L"App notices stay for (seconds)", L"0 to 300 (Suggested: 3). 0 keeps them until you click or close them. Hovering pauses the timer.", L"3", {}, 0, 300, 0, L"How they look"},
 {K::Number, L"notifyLines", L"Message lines", L"1 to 8 (Suggested: 3). Longer messages end with an ellipsis.", L"3", {}, 1, 8, 0, L"How they look"},
 {K::Check, L"notifyShowImage", L"Show the app icon", L"Show the app's icon, or the sender's picture when the app sends one, instead of the robot glyph.", L"1", {}, 0, 100, 0, L"How they look"},
 {K::Check, L"notifySound", L"Play a sound for app notices", L"Off by default because Windows may still play the app's own sound.", L"0", {}, 0, 100, 0, L"How they look"},
@@ -7774,7 +7864,9 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Number, L"gap", L"Space between notices", L"0 to 60 (Suggested: 10).", L"10", {}, 0, 60, 4, L"Placement"},
 {K::Number, L"width", L"Width", L"240 to 800 (Suggested: 380).", L"380", {}, 240, 800, 4, L"Placement"},
 {K::Number, L"maxNotices", L"Notices at once", L"1 to 10 (Suggested: 4). The oldest closes when a new one needs room.", L"4", {}, 1, 10, 4, L"Placement"},
-{K::Number, L"timeout", L"Stays for (seconds)", L"0 to 300 (Suggested: 10). 0 keeps it until you click or close it. Hovering pauses the timer.", L"10", {}, 0, 300, 4, L"Timing and motion"},
+{K::Number, L"timeout", L"Stays for (seconds)", L"0 to 300 (Suggested: 3). 0 keeps it until you click or close it. Hovering pauses the timer.", L"3", {}, 0, 300, 4, L"Timing and motion"},
+{K::Check, L"showCountdown", L"Show the seconds left", L"Counts down beside the X: 3.0, 2.9, 2.8. Notices that wait for you show no countdown.", L"1", {}, 0, 100, 4, L"Timing and motion"},
+{K::Number, L"fadeMs", L"Fade away (ms)", L"0 to 2000 (Suggested: 400). How long a notice takes to fade when it leaves. 0 closes it at once. Needs Slide in.", L"400", {}, 0, 2000, 4, L"Timing and motion"},
 {K::Check, L"animations", L"Slide in", L"Notices slide in from the edge and fade their border on hover.", L"1", {}, 0, 100, 4, L"Timing and motion"},
 {K::Number, L"hoverMs", L"Hover fade (ms)", L"0 to 600 (Suggested: 140).", L"140", {}, 0, 600, 4, L"Timing and motion"},
 {K::Check, L"playSound", L"Play a sound", L"The Windows error sound when a notice shows.", L"0", {}, 0, 100, 4, L"Timing and motion"},
@@ -8518,6 +8610,7 @@ static RECT Set_MenuWorkArea(POINT pt) {
     return mi.rcWork;
 }
 
+static void ApplyStreamerMode(HWND hwnd) { Mod_Streamer(hwnd); }
 static void Set_Streamer(HWND hwnd) {
     if (hwnd) SetWindowDisplayAffinity(hwnd, Wh_GetIntSetting(L"streamerMode") ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
 }
@@ -8526,6 +8619,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     // Layered so the fade covers the glass too; it starts unseen and the first paint sets its alpha.
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
+    ApplyStreamerMode(hwnd);
     if (!hwnd) return false;
     Set_Streamer(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
@@ -13424,6 +13518,7 @@ static bool Set_Create(bool render) {
         // An owned window gets no taskbar button.
         w->owner = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                                    GetModuleHandleW(nullptr), nullptr);
+                                   ApplyStreamerMode(w->owner);
     }
     const int offX = GetSystemMetrics(SM_XVIRTUALSCREEN) - 6000, offY = GetSystemMetrics(SM_YVIRTUALSCREEN);
     // The built-in title bar until Set_ApplyFrame reads the switches.
