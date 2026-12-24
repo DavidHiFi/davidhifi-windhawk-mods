@@ -2,7 +2,7 @@
 // @id startup-control
 // @name Startup Control
 // @description Manage startup apps, scheduled tasks and Windows startup locations.
-// @version 0.2.2
+// @version 0.2.5
 // @author DavidHiFi
 // @github https://github.com/DavidHiFi
 // @homepage https://github.com/DavidHiFi/davids-windhawk-mods
@@ -100,6 +100,15 @@ places. Autoruns is not open source, and none of its code or files are used.
 - groupByLocation: true
   $name: "Group each list by location"
   $description: "Splits every list into one section per place it starts from."
+- showSummary: true
+  $name: "Summary at the top"
+  $description: "A headline with how much is switched on, above each list."
+- showCommands: false
+  $name: "Full command on each row"
+  $description: "Shows the command under each name instead of who made it."
+- letterTiles: true
+  $name: "Coloured letter icons"
+  $description: "Entries without their own picture get a coloured initial."
 - confirmDevices: true
   $name: "Ask before turning off a device"
   $description: "Turning off a device needs a second click."
@@ -809,6 +818,7 @@ struct Entry {
     bool windows = false;  // shipped by Microsoft as part of Windows
     std::vector<BYTE> raw;
     DWORD startMode = 0;
+    std::wstring title, who;  // Shown on screen only: a readable name and who made it.
 };
 struct Inventory {
     std::vector<Entry> entries;
@@ -825,37 +835,53 @@ inline std::wstring Identity(const Entry& e) {
     return std::to_wstring(static_cast<int>(e.kind)) + L"|" + (e.machine ? L"M|" : L"U|") +
            std::to_wstring(e.view) + L"|" + e.source + L"|" + e.value;
 }
-// Part of Windows: a Microsoft file inside the Windows folder, or a task in Microsoft's own
-// task folder. Third-party drivers in the driver store stay with the apps.
-inline bool MicrosoftFile(const std::wstring& path) {
+// What a program says it is and who made it, from its version details.
+struct FileWho { std::wstring what, company; };
+inline FileWho ReadWho(const std::wstring& path) {
     static std::mutex lock;
-    static std::map<std::wstring, bool> cache;
+    static std::map<std::wstring, FileWho> cache;
     std::wstring key = Lower(path);
     {
         std::lock_guard<std::mutex> g(lock);
         auto it = cache.find(key);
         if (it != cache.end()) return it->second;
     }
-    bool ms = false;
+    FileWho who;
     DWORD handle = 0, size = GetFileVersionInfoSizeW(path.c_str(), &handle);
     if (size && size < 4 * 1024 * 1024) {
         std::vector<BYTE> data(size);
         struct Lang { WORD lang, page; }* langs = nullptr;
         UINT len = 0;
-        if (GetFileVersionInfoW(path.c_str(), 0, size, data.data()) &&
-            VerQueryValueW(data.data(), L"\\VarFileInfo\\Translation", reinterpret_cast<void**>(&langs), &len) && len >= sizeof(Lang)) {
-            wchar_t query[64];
-            swprintf(query, 64, L"\\StringFileInfo\\%04x%04x\\CompanyName", langs->lang, langs->page);
-            wchar_t* company = nullptr;
-            UINT clen = 0;
-            if (VerQueryValueW(data.data(), query, reinterpret_cast<void**>(&company), &clen) && clen && company)
-                ms = wcsstr(company, L"Microsoft") != nullptr;
+        if (GetFileVersionInfoW(path.c_str(), 0, size, data.data())) {
+            Lang first{0x0409, 0x04B0};
+            if (VerQueryValueW(data.data(), L"\\VarFileInfo\\Translation", reinterpret_cast<void**>(&langs), &len) && len >= sizeof(Lang))
+                first = langs[0];
+            auto read = [&](PCWSTR field) {
+                wchar_t query[96];
+                swprintf(query, 96, L"\\StringFileInfo\\%04x%04x\\%ls", first.lang, first.page, field);
+                wchar_t* text = nullptr;
+                UINT n = 0;
+                if (!VerQueryValueW(data.data(), query, reinterpret_cast<void**>(&text), &n) || !n || !text) return std::wstring();
+                std::wstring out(text, wcsnlen(text, n));
+                while (!out.empty() && out.back() == L' ') out.pop_back();
+                return out;
+            };
+            who.what = read(L"FileDescription");
+            who.company = read(L"CompanyName");
         }
     }
+    for (PCWSTR tail : {L" Corporation", L", Inc.", L" Inc.", L" Inc", L", LLC", L" LLC", L", Ltd.", L" Ltd.", L" Ltd", L" GmbH", L" AB", L" S.A."}) {
+        size_t n = wcslen(tail);
+        if (who.company.size() > n && _wcsicmp(who.company.c_str() + who.company.size() - n, tail) == 0)
+            who.company.erase(who.company.size() - n);
+    }
     std::lock_guard<std::mutex> g(lock);
-    cache[key] = ms;
-    return ms;
+    cache[key] = who;
+    return who;
 }
+// Part of Windows: a Microsoft file inside the Windows folder, or a task in Microsoft's own
+// task folder. Third-party drivers in the driver store stay with the apps.
+inline bool MicrosoftFile(const std::wstring& path) { return ReadWho(path).company.find(L"Microsoft") != std::wstring::npos; }
 inline bool WindowsCatalog(const std::wstring& path) {
     static std::mutex lock;
     static std::map<std::wstring, bool> cache;
@@ -906,6 +932,90 @@ inline bool PartOfWindows(const Entry& e) {
     if (t.find(L"\\driverstore\\") == t.npos && MicrosoftFile(e.target)) return true;
     return WindowsCatalog(e.target);
 }
+// The entry's name without the machine noise apps add to it.
+inline std::wstring CleanName(std::wstring s) {
+    if (_wcsnicmp(s.c_str(), L"electron.app.", 13) == 0) s.erase(0, 13);
+    auto sid = s.find(L"-S-1-5-");
+    if (sid != s.npos) s.erase(sid);
+    if (s.size() > 38 && s.back() == L'}' && s[s.size() - 38] == L'{') s.erase(s.size() - 38);
+    auto mark = s.find_last_of(L'_');
+    if (mark != s.npos && s.size() - mark > 16 && s.find_first_not_of(L"0123456789abcdefABCDEF", mark + 1) == s.npos) s.erase(mark);
+    if (s.size() > 4 && _wcsicmp(s.c_str() + s.size() - 4, L".lnk") == 0) s.erase(s.size() - 4);
+    while (!s.empty() && wcschr(L" -_", s.back())) s.pop_back();
+    while (!s.empty() && wcschr(L" -_", s.front())) s.erase(s.begin());
+    if (s.size() == 38 && s.front() == L'{' && s.back() == L'}') s.clear();
+    return s;
+}
+inline std::wstring Leaf(const std::wstring& path) {
+    auto at = path.find_last_of(L'\\');
+    return at == path.npos ? path : path.substr(at + 1);
+}
+// Programs that only run something else, so their own name says nothing.
+inline bool HostProgram(const std::wstring& path) {
+    std::wstring leaf = Lower(Leaf(path));
+    for (PCWSTR host : {L"svchost.exe", L"rundll32.exe", L"cmd.exe", L"powershell.exe", L"pwsh.exe", L"wscript.exe", L"cscript.exe",
+                        L"conhost.exe", L"dllhost.exe", L"msiexec.exe", L"pythonw.exe", L"python.exe"})
+        if (leaf == host) return true;
+    return false;
+}
+// The script a host program was asked to run, by file name.
+inline std::wstring ScriptIn(const std::wstring& command) {
+    std::wstring low = Lower(command);
+    for (PCWSTR ext : {L".vbs", L".ps1", L".cmd", L".bat", L".pyw", L".py", L".js"}) {
+        auto at = low.find(ext);
+        if (at == low.npos) continue;
+        size_t end = at + wcslen(ext);
+        auto start = command.find_last_of(L"\\\"'", at);
+        if (start == command.npos) start = command.find_last_of(L' ', at);
+        return command.substr(start == command.npos ? 0 : start + 1, end - (start == command.npos ? 0 : start + 1));
+    }
+    return {};
+}
+inline void Describe(Entry& e) {
+    std::wstring name = e.name.empty() ? e.value : e.name;
+    e.title = CleanName(name);
+    if (e.kind != Kind::Device && !e.target.empty()) {
+        std::wstring path = Expand(e.target);
+        if (e.missing) e.who = L"File not found \u00b7 " + Leaf(path);
+        else if (HostProgram(path)) {
+            std::wstring script = ScriptIn(e.command);
+            e.who = script.empty() ? L"Runs through " + Leaf(path) : L"Runs the script " + script;
+        } else if (path.size() > 3 && path.compare(1, 2, L":\\") == 0) {
+            FileWho who = ReadWho(path);
+            if (e.title.empty()) e.title = who.what;
+            std::wstring what = _wcsicmp(who.what.c_str(), e.title.c_str()) == 0 ? std::wstring() : who.what;
+            e.who = what.empty() ? who.company : who.company.empty() ? what : what + L" \u00b7 " + who.company;
+            if (e.who.empty()) e.who = Leaf(path);
+            else if (who.company == e.who) {
+                std::wstring leaf = Leaf(path);
+                if (leaf.size() <= 26 && Lower(e.title).find(Lower(leaf)) == std::wstring::npos) e.who += L" \u00b7 " + leaf;
+            }
+        }
+    }
+    if (e.who.size() < 3 || (!e.who.empty() && (e.who.front() == L'/' || e.who.front() == L'\\'))) e.who.clear();
+    if (e.who.empty() && !e.target.empty()) {
+        std::wstring leaf = Leaf(Expand(e.target));
+        auto cut = leaf.find_first_of(L" /\"");
+        if (cut != std::wstring::npos) leaf.erase(cut);
+        if (leaf.size() >= 3 && leaf.find(L'.') != std::wstring::npos) e.who = leaf;
+    }
+    {
+        std::wstring mark = L"File not found \u00b7 ";
+        if (e.who.rfind(mark, 0) == 0 && e.who.substr(mark.size()).find(L'.') == std::wstring::npos)
+            e.who = L"File not found";
+    }
+    if (_wcsicmp(e.title.c_str(), L"DisplayName") == 0 && !e.target.empty()) {
+        std::wstring leaf = Leaf(Expand(e.target));
+        auto cut = leaf.find_first_of(L" /\"");
+        if (cut != std::wstring::npos) leaf.erase(cut);
+        auto dot = leaf.find_last_of(L'.');
+        if (dot != std::wstring::npos && dot > 0) leaf.erase(dot);
+        if (!leaf.empty()) e.title = leaf;
+    }
+    if (e.who.empty() && Lower(e.key).find(L"active setup") != std::wstring::npos)
+        e.who = L"Runs once, then it's done";
+    if (e.title.empty()) e.title = name;
+}
 inline void Add(Inventory& inv, Entry e) {
     if (e.id.empty()) e.id = Identity(e);
     if (e.name.size() > 1 && e.name[0] == L'@') {
@@ -924,6 +1034,7 @@ inline void Add(Inventory& inv, Entry e) {
     if (!e.target.empty() && e.target.find(L":\\") != e.target.npos)
         e.missing = GetFileAttributesW(e.target.c_str()) == INVALID_FILE_ATTRIBUTES;
     e.windows = PartOfWindows(e);
+    Describe(e);
     inv.entries.push_back(std::move(e));
 }
 inline std::wstring State(const Entry& e) {
@@ -1059,12 +1170,28 @@ void RegistryLocation(Inventory& inv, HKEY root, const std::wstring& key, const 
         }
     }
 }
+// HKCU\Software and some HKLM keys are one key seen from both registry views. NtQueryKey gives
+// the key's real path, so the same key is only listed once.
+static std::wstring RealKey(HKEY root, const wchar_t* key, DWORD view) {
+    RegKey h;
+    if (RegOpenKeyExW(root, key, 0, KEY_QUERY_VALUE | view, &h.h) != ERROR_SUCCESS) return {};
+    using Query = LONG(NTAPI*)(HANDLE, int, PVOID, ULONG, PULONG);
+    static const auto query = reinterpret_cast<Query>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryKey"));
+    alignas(ULONG) BYTE info[2048];
+    ULONG size = 0;
+    if (!query || query(h.h, 3 /* KeyNameInformation */, info, sizeof(info), &size) < 0) return {};
+    return std::wstring(reinterpret_cast<const wchar_t*>(info + sizeof(ULONG)), *reinterpret_cast<const ULONG*>(info) / sizeof(wchar_t));
+}
 void ScanRegistry(Inventory& inv) {
     for (auto& l : kLocations) for (HKEY root : {HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE}) {
         if (root == HKEY_CURRENT_USER && std::wstring(l.key).rfind(L"SYSTEM", 0) == 0) continue;
         for (DWORD view : {KEY_WOW64_64KEY, KEY_WOW64_32KEY}) {
             if (view == KEY_WOW64_32KEY && std::wstring(l.key).rfind(L"SYSTEM", 0) == 0) continue;
             if (g_cancel) return;
+            if (view == KEY_WOW64_32KEY) {
+                std::wstring real = RealKey(root, l.key, KEY_WOW64_32KEY);
+                if (!real.empty() && real == RealKey(root, l.key, KEY_WOW64_64KEY)) continue;
+            }
             RegistryLocation(inv, root, l.key, l.category, view, l.recursive ? 0 : 12);
             if (!l.recursive) RegistryLocation(inv, root, std::wstring(l.key) + L"\\AutorunsDisabled", l.category, view, 12, true);
         }
@@ -1652,6 +1779,13 @@ HRESULT LoadSnapshot(const std::wstring& path, Inventory& inventory) {
     count = a.Get(); if (count > 100000) return E_INVALIDARG;
     for (DWORD i = 0; i < count && a.valid; ++i) loaded.errors.push_back(a.Text());
     if (!a.valid || a.offset != a.bytes.size()) return E_INVALIDARG;
+    // Older saved lists held a shared key twice. Drop the second copy so it isn't shown as removed.
+    std::erase_if(loaded.entries, [](const Entry& e) {
+        if (e.kind != Kind::Registry || e.view != KEY_WOW64_32KEY) return false;
+        HKEY root = e.machine ? HKEY_LOCAL_MACHINE : HKEY_CURRENT_USER;
+        std::wstring real = RealKey(root, e.key.c_str(), KEY_WOW64_32KEY);
+        return !real.empty() && real == RealKey(root, e.key.c_str(), KEY_WOW64_64KEY);
+    });
     inventory = std::move(loaded); return S_OK;
 }
 struct Difference { std::wstring state; Entry before, after; };
@@ -2509,7 +2643,7 @@ std::atomic<bool> g_settingsStop;
 // thread is cloaked (drawn, but never shown) and the mod takes no foreground.
 std::atomic<bool> g_quiet;
 static LRESULT CALLBACK Quiet_Cbt(int code, WPARAM wp, LPARAM lp) {
-    if (code == HCBT_CREATEWND) {
+    if (code == HCBT_CREATEWND || code == HCBT_ACTIVATE || code == HCBT_SETFOCUS) {
         BOOL cloak = TRUE;
         DwmSetWindowAttribute((HWND)wp, 13 /* DWMWA_CLOAK */, &cloak, sizeof(cloak));
     }
@@ -2714,6 +2848,9 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"scanWmi", L"Scan WMI subscriptions", L"Read event filters, consumers and their bindings.", L"1", {}, 0, 100, 9, L"Scanning"},
 {K::Check, L"showViewOnly", L"Show entries you cannot change", L"Lists protected entries too, with a lock instead of a switch.", L"1", {}, 0, 100, 9, L"List"},
 {K::Check, L"groupByLocation", L"Group each list by location", L"Splits every list into one section per place it starts from.", L"1", {}, 0, 100, 9, L"List"},
+{K::Check, L"showSummary", L"Summary at the top", L"A headline with how much is switched on, above each list.", L"1", {}, 0, 100, 9, L"List"},
+{K::Check, L"showCommands", L"Full command on each row", L"Shows the command under each name instead of who made it.", L"0", {}, 0, 100, 9, L"List"},
+{K::Check, L"letterTiles", L"Coloured letter icons", L"Entries without their own picture get a coloured initial.", L"1", {}, 0, 100, 9, L"List"},
 {K::Check, L"confirmDevices", L"Ask before turning off a device", L"Turning off a device needs a second click.", L"1", {}, 0, 100, 9, L"Safety"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 9, L"Settings window"},
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 9, L"Settings window"},
@@ -3426,6 +3563,9 @@ static RECT Set_MenuWorkArea(POINT pt) {
 
 // Makes the popup at `at`, reads its monitor's scale, then sizes it to the rows. A root menu flips
 // to the left of or above the point near a monitor edge; a submenu sits beside its parent row.
+static void ApplyStreamerMode(HWND hwnd) {
+    if (hwnd) SetWindowDisplayAffinity(hwnd, Wh_GetIntSetting(L"streamerMode") ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
+}
 static void Set_Streamer(HWND hwnd) {
     if (hwnd) SetWindowDisplayAffinity(hwnd, Wh_GetIntSetting(L"streamerMode") ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
 }
@@ -3434,6 +3574,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     // Layered so the fade covers the glass too; it starts unseen and the first paint sets its alpha.
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
+    ApplyStreamerMode(hwnd);
     if (!hwnd) return false;
     Set_Streamer(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
@@ -4531,6 +4672,7 @@ static bool Set_CanUndo(const SetWindow& w) {
 
 static bool Set_FootShown(const SetWindow& w, int which) {
     if (which == 3) return Set_CanUndo(w);
+    if (w.page < 9 && Set_ChangedCount(w) == 0) return false;  // The list pages (SC_Pages).
     if (which == 1) return !Set_AutoApplyOn(w) && !Set_CanUndo(w);
     if (which == 2 && Set_AutoApplyOn(w)) return Set_ConfirmPending(w) > 0;
     return true;
@@ -4557,6 +4699,7 @@ static float Set_FooterStatusW(const SetWindow& w) {
 // The pill that holds the status and the three buttons, sized to fit them, right-aligned to the page.
 static D2D1_RECT_F Set_FooterDock(const SetWindow& w) {
     float sw = Set_FooterStatusW(w);
+    if (sw <= 0 && Set_FootButtonsW(w) <= 0) return {};
     float width = Set_FootButtonsW(w) + 2 * kSetFootPad + (sw > 0 ? sw + 30 : 0);
     float right = w.contentX + w.contentW, bottom = w.ch - kSetFootGap;
     return {right - width, bottom - kSetFootH, right, bottom};
@@ -4947,8 +5090,8 @@ static std::wstring Set_UpdStatus() {
     if (!u.mine.empty()) s = L"Update ready: " + u.mine;
     else if (u.failed && !u.ran) s = L"Couldn't check. Try again later";
     else if (!u.ran) s = L"Check for updates";
-    else if (u.others == 1) s = L"Up to date. 1 other mod can update";
-    else if (u.others > 1) s = L"Up to date. " + std::to_wstring(u.others) + L" other mods can update";
+    else if (u.others == 1) s = L"1 update waiting";
+    else if (u.others > 1) s = std::to_wstring(u.others) + L" updates waiting";
     else s = u.failed ? L"Couldn't check. Try again later" : L"Up to date";
     ReleaseSRWLockShared(&u.lock);
     return s;
@@ -5843,6 +5986,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
 
 static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     D2D1_RECT_F d = Set_FooterDock(w);
+    if (d.right <= d.left) return;
     const float rad = kSetFootH / 2, brad = kSetFootBtnH / 2;
     // The same see-through mantle as the rail dock, so the blurred rows under the pill read as
     // real glass instead of a near-solid bar.
@@ -8155,6 +8299,7 @@ static bool Set_Create(bool render) {
         // An owned window gets no taskbar button.
         w->owner = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                                    GetModuleHandleW(nullptr), nullptr);
+                                   ApplyStreamerMode(w->owner);
     }
     const int offX = GetSystemMetrics(SM_XVIRTUALSCREEN) - 6000, offY = GetSystemMetrics(SM_YVIRTUALSCREEN);
     // The built-in title bar until Set_ApplyFrame reads the switches.
@@ -8327,13 +8472,14 @@ enum SC_Act {
 enum SC_Kind { R_Toggle, R_Mode, R_Run, R_Summary, R_History, R_Xml, R_Check, R_Save, R_Delete, R_Create, R_Undo };
 
 struct SC_Item {
-    enum Type { Box, Chip, Pill, Icon, Head, Row, Note, Hero, Card, Change, Label, Switch, Tile, Banner } type = Note;
+    enum Type { Box, Chip, Pill, Icon, Head, Row, Note, Hero, Card, Change, Label, Switch, Tile, Banner, Summary } type = Note;
     D2D1_RECT_F r{};
     int act = A_None, arg = 0, edit = -1, entry = -1, tone = 0;
     bool on = false;
     WCHAR glyph = 0;
     std::wstring text, sub;
     std::vector<std::pair<std::wstring, std::wstring>> rows;
+    int n[3]{};  // Summary and tiles: on, off, missing.
 };
 
 struct SC_Result {
@@ -8370,7 +8516,7 @@ struct SC_State {
     bool editWant[SE_Count]{}, editForce[SE_Count]{};
     RECT editPx[SE_Count]{};
     bool editShown[SE_Count]{};
-    SetCom<IDWriteTextFormat> fName, fSub, fChip, fHead;
+    SetCom<IDWriteTextFormat> fName, fSub, fChip, fHead, fGroup, fTitle, fCount, fLetter;
     std::vector<std::pair<std::wstring, std::wstring>> undo;  // Change file and what it did, newest last.
     std::map<std::wstring, SetCom<ID2D1Bitmap>> icons;
     ID2D1RenderTarget* iconOwner = nullptr;
@@ -8396,6 +8542,10 @@ static void SC_EnsureFormats(SetWindow& w) {
     g_sc.fSub = SC_Fmt(w, 12, 400);
     g_sc.fChip = SC_Fmt(w, 12.5f, 600, DWRITE_TEXT_ALIGNMENT_CENTER);
     g_sc.fHead = SC_Fmt(w, 10.5f, 700);
+    g_sc.fGroup = SC_Fmt(w, 13, 700);
+    g_sc.fTitle = SC_Fmt(w, 17, 700);
+    g_sc.fCount = SC_Fmt(w, 22, 700, DWRITE_TEXT_ALIGNMENT_CENTER);
+    g_sc.fLetter = SC_Fmt(w, 14.5f, 700, DWRITE_TEXT_ALIGNMENT_CENTER);
 }
 static std::wstring SC_Text(HWND hwnd) {
     if (!hwnd) return {};
@@ -8453,6 +8603,24 @@ static std::wstring SC_WhereRaw(const sc::Entry& e) {
     if (!e.command.empty()) return e.command;
     if (!e.target.empty()) return e.target;
     return e.source;
+}
+static std::wstring SC_Name(const sc::Entry& e) {
+    if (!e.title.empty()) return e.title;
+    return e.name.empty() ? e.value : e.name;
+}
+// The line under a name: who made it, or the raw command when asked for.
+static std::wstring SC_Where(const sc::Entry& e);
+static std::wstring SC_Line(const sc::Entry& e) {
+    if (e.who.empty() || Wh_GetIntSetting(L"showCommands") != 0) return SC_Where(e);
+    bool mark = e.view == KEY_WOW64_32KEY && Wh_GetIntSetting(L"groupByLocation") == 0;
+    return mark ? L"32-bit \u00b7 " + e.who : e.who;
+}
+static const UINT32 kScAccents[] = {mocha::blue, mocha::mauve, mocha::teal, mocha::peach, mocha::green,
+                                    mocha::pink, mocha::lavender, mocha::yellow, mocha::sapphire};
+static int SC_Hue(const std::wstring& text) {
+    unsigned h = 2166136261u;
+    for (wchar_t c : text) h = (h ^ (unsigned)towlower(c)) * 16777619u;
+    return (int)(h % ARRAYSIZE(kScAccents));
 }
 // The 32-bit registry copy reads like a duplicate unless it says which one it is.
 static std::wstring SC_Where(const sc::Entry& e) {
@@ -8514,21 +8682,41 @@ static std::wstring SC_Group(const SetWindow& w, const sc::Entry& e) {
     switch (e.kind) {
         case sc::Kind::Registry: {
             auto at = e.key.find_last_of(L'\\');
-            std::wstring leaf = at == std::wstring::npos ? e.key : e.key.substr(at + 1);
-            if (sc::Lower(e.key).find(L"\\policies\\") != std::wstring::npos) leaf += L" (policy)";
-            if (e.view == KEY_WOW64_32KEY) leaf += L" (32-bit)";
-            return std::wstring(e.machine ? L"All users · " : L"This user · ") + leaf;
+            std::wstring leaf = at == std::wstring::npos ? e.key : e.key.substr(at + 1), key = sc::Lower(e.key);
+            std::wstring when = leaf;
+            if (key.find(L"\\policies\\") != std::wstring::npos) when = L"set by policy";
+            else if (key.find(L"\\active setup\\") != std::wstring::npos) when = L"first sign-in setup";
+            else if (key.find(L"\\runonce") != std::wstring::npos) when = L"next sign-in only";
+            else if (_wcsicmp(leaf.c_str(), L"Run") == 0) when = L"every sign-in";
+            else if (key.find(L"shelliconoverlayidentifiers") != std::wstring::npos) when = L"icon badges";
+            else if (_wcsicmp(leaf.c_str(), L"ContextMenuHandlers") == 0) when = L"right-click menu";
+            else if (_wcsicmp(leaf.c_str(), L"PropertySheetHandlers") == 0) when = L"Properties tabs";
+            else if (_wcsicmp(leaf.c_str(), L"DragDropHandlers") == 0) when = L"drag and drop";
+            if (e.view == KEY_WOW64_32KEY) when += L" \u00b7 32-bit apps";
+            return std::wstring(e.machine ? L"Everyone \u00b7 " : L"Just you \u00b7 ") + when;
         }
-        case sc::Kind::Shortcut: return e.machine ? L"Startup folder · All users" : L"Startup folder · This user";
+        case sc::Kind::Shortcut: return e.machine ? L"Startup folder for everyone" : L"Your Startup folder";
         case sc::Kind::Task: {
             auto at = e.key.find_last_of(L'\\');
-            return at == std::wstring::npos || at == 0 ? std::wstring(L"Top folder") : e.key.substr(1, at - 1);
+            return at == std::wstring::npos || at == 0 ? std::wstring(L"Main folder") : e.key.substr(1, at - 1);
         }
         case sc::Kind::Service:
-        case sc::Kind::Driver: return SC_ModeName(e.startMode);
+        case sc::Kind::Driver: {
+            static const PCWSTR modes[] = {L"Loads at boot", L"Loads with Windows", L"Starts automatically", L"Starts when needed", L"Turned off"};
+            return e.startMode <= 4 ? modes[e.startMode] : L"Other";
+        }
         case sc::Kind::Device: {
             auto at = e.key.find(L'\\');
-            return at == std::wstring::npos ? e.category : e.key.substr(0, at);
+            if (at == std::wstring::npos) return e.category;
+            static const struct { PCWSTR bus, name; } buses[] = {
+                {L"PCI", L"Inside the PC"}, {L"USB", L"USB"}, {L"USBSTOR", L"USB drives"}, {L"HID", L"Keyboards, mice and controllers"},
+                {L"SWD", L"Software devices"}, {L"ROOT", L"Virtual devices"}, {L"ACPI", L"Motherboard"}, {L"BTH", L"Bluetooth"},
+                {L"BTHENUM", L"Bluetooth"}, {L"BTHLE", L"Bluetooth"}, {L"BTHLEDEVICE", L"Bluetooth"}, {L"STORAGE", L"Storage"},
+                {L"SCSI", L"Drives"}, {L"DISPLAY", L"Screens"}, {L"HDAUDIO", L"Sound"}};
+            std::wstring bus = e.key.substr(0, at);
+            for (auto& b : buses)
+                if (_wcsicmp(bus.c_str(), b.bus) == 0) return b.name;
+            return bus;
         }
         default: return e.category;
     }
@@ -8544,7 +8732,7 @@ static void SC_Filter(SetWindow& w) {
         if (!viewOnly && !e.writable) continue;
         if (w.page != 0 && g_sc.show == 1 && !e.enabled) continue;
         if (w.page != 0 && g_sc.show == 2 && e.enabled) continue;
-        if (!q.empty() && sc::Lower(e.name + L" " + e.source + L" " + SC_Where(e) + L" " + e.command + L" " + e.category + L" " + e.user).find(q) ==
+        if (!q.empty() && sc::Lower(e.name + L" " + e.title + L" " + e.who + L" " + e.source + L" " + SC_Where(e) + L" " + e.command + L" " + e.category + L" " + e.user).find(q) ==
                               std::wstring::npos)
             continue;
         g_sc.order.push_back(i);
@@ -8565,7 +8753,7 @@ static void SC_Filter(SetWindow& w) {
             c = _wcsicmp(x.source.c_str(), y.source.c_str());
             if (c) return c < 0;
         }
-        return _wcsicmp(x.name.c_str(), y.name.c_str()) < 0;
+        return _wcsicmp(SC_Name(x).c_str(), SC_Name(y).c_str()) < 0;
     });
 }
 
@@ -8665,7 +8853,7 @@ static std::wstring SC_PropsFile(const sc::Entry& e) {
     return L"";
 }
 static bool SC_HasProps(const sc::Entry& e) { return e.kind == sc::Kind::Device || !SC_PropsFile(e).empty(); }
-static std::wstring SC_Name(const sc::Entry& e) { return e.name.empty() ? e.value : e.name; }
+
 
 static void SC_AddRow(SetWindow& w, float y, int i) {
     float L = w.contentX, R = w.contentX + w.contentW;
@@ -8703,6 +8891,7 @@ static float SC_AddGroups(SetWindow& w, float y) {
             head.text = group;
             head.sub = std::to_wstring(counts[group]);
             head.on = !hidden;
+            head.tone = group == kScWindowsGroup ? -1 : SC_Hue(group);
             if (opens) {
                 auto& open = SC_Add(SC_Item::Icon, {R - 42, y, R - 12, y + 30}, A_OpenGroup);
                 open.entry = i;
@@ -8736,6 +8925,43 @@ static float SC_AddSection(SetWindow& w, float y, const std::wstring& text) {
     return y + 30;
 }
 
+// The headline above a list: how much is on, what is off and what is broken.
+static float SC_AddSummary(SetWindow& w, float y, int page, int act) {
+    if (!Wh_GetIntSetting(L"showSummary")) return y;
+    bool viewOnly = Wh_GetIntSetting(L"showViewOnly") != 0;
+    int on = 0, off = 0, bad = 0, set = 0, windows = 0;
+    for (const sc::Entry& e : g_sc.entries) {
+        if (e.kind == sc::Kind::Notice || !SC_InPage(e, page) || (!viewOnly && !e.writable)) continue;
+        if (e.windows && page != 5) { windows++; continue; }
+        if (e.enabled) set++;
+        if (e.missing) bad++;
+        else (e.enabled ? on : off)++;
+    }
+    struct Words { PCWSTR one, many; };
+    static const Words words[] = {{L"", L""},
+                                  {L" app starts when you sign in", L" apps start when you sign in"},
+                                  {L" scheduled task is switched on", L" scheduled tasks are switched on"},
+                                  {L" service is set to run", L" services are set to run"},
+                                  {L" driver is set to load", L" drivers are set to load"},
+                                  {L" device is switched on", L" devices are switched on"},
+                                  {L" Explorer add-on is active", L" Explorer add-ons are active"},
+                                  {L" deeper hook is active", L" deeper hooks are active"}};
+    if (page < 1 || page > 7) return y;
+    auto& it = SC_Add(SC_Item::Summary, {w.contentX, y, w.contentX + w.contentW, y + 118}, act, page);
+    it.n[0] = on;
+    it.n[1] = off;
+    it.n[2] = bad;
+    it.entry = -1;
+    it.tone = set;
+    it.text = std::to_wstring(set) + (set == 1 ? words[page].one : words[page].many);
+    if (page == 1)
+        it.sub = set == 0 ? L"As quick as it gets." : set <= 5 ? L"Light and quick." : set <= 12 ? L"A fair few along for the ride."
+                                                                                              : L"That is a crowd. Switch off what you can do without.";
+    else it.sub = bad ? L"Some point at files that are gone." : L"Nothing here points at a missing file.";
+    if (windows) it.sub += L"  " + std::to_wstring(windows) + L" more belong to Windows.";
+    return y + 128;
+}
+
 static float SC_BuildOverview(SetWindow& w, float y) {
     y = SC_AddSearch(w, y, false);
     if (!g_sc.loaded) return SC_AddNote(w, y, L"Reading startup locations. This takes a few seconds the first time.");
@@ -8749,7 +8975,8 @@ static float SC_BuildOverview(SetWindow& w, float y) {
                               {4, L"Drivers", 0xE950},          {5, L"Devices", 0xE772},         {6, L"Explorer add-ons", 0xE8B7},
                               {7, L"Advanced locations", 0xE81E}};
     bool viewOnly = Wh_GetIntSetting(L"showViewOnly") != 0;
-    int cols = w.contentW >= 720 ? 3 : (w.contentW >= 440 ? 2 : 1), at = 0;
+    y = SC_AddSummary(w, y, 1, A_Tile);
+    int cols = w.contentW >= 780 ? 3 : (w.contentW >= 500 ? 2 : 1), at = 0;
     float tw = (w.contentW - 8.0f * (cols - 1)) / cols;
     std::vector<int> broken;
     for (const K& k : kinds) {
@@ -8759,18 +8986,24 @@ static float SC_BuildOverview(SetWindow& w, float y) {
             (e.enabled ? on : off)++;
             if (e.missing && !e.windows) missing++;
         }
-        float x = w.contentX + (at % cols) * (tw + 8), top = y + (at / cols) * 100.0f;
-        auto& tile = SC_Add(SC_Item::Tile, {x, top, x + tw, top + 92}, A_Tile, k.page);
+        float x = w.contentX + (at % cols) * (tw + 8), top = y + (at / cols) * 120.0f;
+        auto& tile = SC_Add(SC_Item::Tile, {x, top, x + tw, top + 112}, A_Tile, k.page);
         tile.text = k.name;
         tile.glyph = k.glyph;
-        tile.sub = on + off ? std::to_wstring(on) + L" on · " + std::to_wstring(off) + L" off" : std::wstring(L"Nothing found");
-        tile.tone = missing;
+        tile.n[0] = on;
+        tile.n[1] = off;
+        tile.n[2] = missing;
+        tile.sub = !(on + off) ? std::wstring(L"Nothing found") : off ? std::to_wstring(off) + L" switched off" : std::wstring(L"All switched on");
         at++;
     }
-    y += ((at + cols - 1) / cols) * 100.0f + 16;
+    y += ((at + cols - 1) / cols) * 120.0f + 16;
+    std::vector<std::wstring> seen;
     for (int i = 0; i < (int)g_sc.entries.size(); i++) {
         const sc::Entry& e = g_sc.entries[i];
-        if (e.kind != sc::Kind::Notice && e.missing && !e.windows && (viewOnly || e.writable)) broken.push_back(i);
+        if (e.kind != sc::Kind::Notice && e.missing && !e.windows && (viewOnly || e.writable)) {
+            std::wstring key = sc::Lower(SC_Name(e) + L"|" + e.who);
+            if (std::find(seen.begin(), seen.end(), key) == seen.end()) { seen.push_back(key); broken.push_back(i); }
+        }
     }
     y = SC_AddSection(w, y, L"Needs a look");
     if (broken.empty()) return SC_AddNote(w, y, L"Nothing looks broken. Everything your apps added points at a file that exists.");
@@ -8785,6 +9018,7 @@ static float SC_BuildList(SetWindow& w, float y) {
     if (w.page == 0) return SC_BuildOverview(w, y);
     float L = w.contentX, R = w.contentX + w.contentW;
     y = SC_AddSearch(w, y, w.page == 2);
+    if (g_sc.loaded && g_sc.filter.empty() && !g_sc.show) y = SC_AddSummary(w, y, w.page, A_None);
     float x = L;
     static const PCWSTR shows[] = {L"All", L"On", L"Off"};
     for (int i = 0; i < 3; i++) SC_AddPill(x, y, 32, shows[i], 0, A_Show, i, 0, SC_Item::Chip).on = g_sc.show == i;
@@ -8799,7 +9033,7 @@ static float SC_BuildList(SetWindow& w, float y) {
     for (auto& e : g_sc.entries)
         if (e.kind != sc::Kind::Notice && SC_InPage(e, w.page)) total++;
     std::wstring count = std::to_wstring(g_sc.order.size()) + (g_sc.order.size() == total ? L"" : L" of " + std::to_wstring(total)) +
-                         (total == 1 ? L" entry" : L" entries") + L". Right-click one for more.";
+                         (total == 1 ? L" entry" : L" entries") + L". Right-click one for more, or flip its switch.";
     if (!g_sc.errors.empty()) count += L" Some locations could not be read.";
     y = SC_AddNote(w, y, count);
     if (g_sc.order.empty())
@@ -8860,6 +9094,7 @@ static float SC_BuildDetails(SetWindow& w, float y) {
     if (!block.empty()) y = SC_AddNote(w, y, L"Delete is off. " + block);
     std::vector<std::pair<std::wstring, std::wstring>> facts;
     auto fact = [&](PCWSTR k, const std::wstring& v) { if (!v.empty()) facts.push_back({k, v}); };
+    if (SC_Name(*e) != (e->name.empty() ? e->value : e->name)) fact(L"Entry name", e->name.empty() ? e->value : e->name);
     fact(L"Kind", e->category);
     fact(L"Location", e->source);
     if (e->kind != sc::Kind::Task) fact(L"Command", e->command);
@@ -9029,6 +9264,11 @@ static ID2D1Bitmap* SC_Icon(SetPaint& p, SetWindow& w, const sc::Entry& e) {
         return nullptr;
     }
     --g_sc.iconBudget;
+    // A file with no picture of its own would show the same blank program icon as every other.
+    if (Wh_GetIntSetting(L"letterTiles") && ext != L".lnk" && (sc::HostProgram(path) || !ExtractIconExW(path.c_str(), -1, nullptr, nullptr, 0))) {
+        g_sc.icons[path] = {};
+        return nullptr;
+    }
     HICON icon = nullptr;
     if (SHDefExtractIconW(path.c_str(), 0, 0, &icon, nullptr, MulDiv(32, w.dpi, 96)) != S_OK || !icon) {
         SHFILEINFOW info{};
@@ -9084,6 +9324,18 @@ static void SC_DrawBox(SetPaint& p, SetWindow& w, const SC_Item& it, float hov) 
     if (!g_sc.editShown[it.edit] && !it.text.empty())
         p.Text(w.fValue.get(), it.text, {left, it.r.top, it.r.right - 14, it.r.bottom}, mocha::overlay1);
 }
+static void SC_DrawStandIn(SetPaint& p, SetWindow& w, const sc::Entry& e, const D2D1_RECT_F& r, float rad) {
+    std::wstring name = SC_Name(e);
+    size_t at = 0;
+    while (at < name.size() && !iswalnum(name[at])) at++;
+    if (!Wh_GetIntSetting(L"letterTiles") || at == name.size()) {
+        p.Glyph(w.fIcon.get(), SC_Glyph(e), {r.left, r.top + 1, r.right, r.bottom}, e.enabled ? mocha::blue : mocha::overlay1);
+        return;
+    }
+    UINT32 c = e.enabled ? kScAccents[SC_Hue(name)] : mocha::overlay1;
+    p.Round(r, rad, c, 0.18f);
+    p.Text(g_sc.fLetter.get(), std::wstring(1, (wchar_t)towupper(name[at])), r, c);
+}
 static void SC_DrawRow(SetPaint& p, SetWindow& w, const SC_Item& it, float hov) {
     const sc::Entry& e = g_sc.entries[it.entry];
     D2D1_RECT_F r = it.r;
@@ -9094,7 +9346,7 @@ static void SC_DrawRow(SetPaint& p, SetWindow& w, const SC_Item& it, float hov) 
         p.rt->DrawBitmap(bmp, D2D1::RectF(icon.left + 2, icon.top + 2, icon.right - 2, icon.bottom - 2),
                          p.fade * (e.enabled ? 1.0f : 0.45f));
     else
-        p.Glyph(w.fIcon.get(), SC_Glyph(e), {icon.left, icon.top + 1, icon.right, icon.bottom}, e.enabled ? mocha::blue : mocha::overlay1);
+        SC_DrawStandIn(p, w, e, {icon.left + 1, icon.top + 1, icon.right - 1, icon.bottom - 1}, 9);
     float right = r.right - (SC_Toggleable(e) ? 104 : 150);
     if (e.missing) {
         D2D1_RECT_F badge{right - 112, mid - 11, right - 8, mid + 11};
@@ -9103,7 +9355,7 @@ static void SC_DrawRow(SetPaint& p, SetWindow& w, const SC_Item& it, float hov) 
         right = badge.left;
     }
     p.Text(g_sc.fName.get(), SC_Name(e), {r.left + 56, r.top + 7, right - 8, r.top + 28}, e.enabled ? mocha::text : mocha::subtext0);
-    p.Text(g_sc.fSub.get(), SC_Where(e), {r.left + 56, r.top + 28, right - 8, r.bottom - 6}, mocha::overlay2);
+    p.Text(g_sc.fSub.get(), SC_Line(e), {r.left + 56, r.top + 28, right - 8, r.bottom - 6}, mocha::overlay2);
     if (!SC_Toggleable(e)) {
         p.Glyph(w.fIconS.get(), 0xE72E, {r.right - 140, r.top, r.right - 124, r.bottom}, mocha::overlay1);
         p.Text(g_sc.fSub.get(), L"View only", {r.right - 118, r.top, r.right - 46, r.bottom}, mocha::overlay1);
@@ -9114,7 +9366,7 @@ static void SC_DrawCardItem(SetPaint& p, SetWindow& w, const SC_Item& it) {
     SC_Box(p, it.r, 16, 0);
     float y = it.r.top + 12, vw = it.r.right - it.r.left - kScLabelW - 40;
     if (!it.text.empty()) {
-        p.Text(g_sc.fHead.get(), SC_Upper(it.text), {it.r.left + 18, y, it.r.right - 18, y + 20}, mocha::overlay2);
+        p.Text(g_sc.fGroup.get(), it.text, {it.r.left + 18, y, it.r.right - 18, y + 20}, mocha::mauve);
         y += 30;
     }
     for (auto& row : it.rows) {
@@ -9143,12 +9395,53 @@ static void SC_DrawItem(SetPaint& p, SetWindow& w, const SC_Item& it, int i) {
         }
         case SC_Item::Tile: {
             SC_Box(p, it.r, 16, hov, g_sc.kbd && g_sc.cursorId == L"tile:" + std::to_wstring(it.arg));
-            float l = it.r.left + 18, t = it.r.top, rr = it.r.right - 14;
-            p.Glyph(w.fIcon.get(), it.glyph, {l, t + 15, l + 22, t + 39}, mocha::blue);
-            p.Text(g_sc.fName.get(), it.text, {l + 34, t + 16, rr, t + 38}, mocha::text);
-            p.Text(g_sc.fSub.get(), it.sub, {l + 34, t + 40, rr, t + 60}, mocha::subtext0);
-            if (it.tone)
-                p.Text(g_sc.fSub.get(), std::to_wstring(it.tone) + L" missing a file", {l + 34, t + 62, rr, t + 82}, mocha::peach);
+            UINT32 c = kScAccents[(it.arg - 1) % ARRAYSIZE(kScAccents)];
+            float l = it.r.left + 16, t = it.r.top, rr = it.r.right - 16;
+            D2D1_RECT_F dot{l, t + 18, l + 40, t + 58};
+            p.Round(dot, 20, c, 0.18f);
+            p.Glyph(w.fIcon.get(), it.glyph, {dot.left, dot.top + 1, dot.right, dot.bottom}, c);
+            p.Text(g_sc.fName.get(), it.text, {l + 52, t + 18, rr - 58, t + 38}, mocha::text);
+            p.Text(g_sc.fSub.get(), it.sub, {l + 52, t + 40, rr - 58, t + 58}, mocha::subtext0);
+            p.Text(g_sc.fCount.get(), std::to_wstring(it.n[0]), {rr - 62, t + 16, rr + 4, t + 46}, c);
+            p.Text(g_sc.fChip.get(), L"on", {rr - 62, t + 45, rr + 4, t + 61}, mocha::overlay1);
+            if (it.n[2])
+                p.Text(g_sc.fSub.get(), std::to_wstring(it.n[2]) + L" missing a file", {l, t + 70, rr, t + 88}, mocha::peach);
+            D2D1_RECT_F bar{l, t + 94, rr, t + 100};
+            p.Round(bar, 3, mocha::surface1);
+            if (it.n[0])
+                p.Round({l, bar.top, l + std::max(6.0f, (rr - l) * it.n[0] / (it.n[0] + it.n[1])), bar.bottom}, 3, c);
+            break;
+        }
+        case SC_Item::Summary: {
+            SC_Box(p, it.r, 16, hov);
+            float l = it.r.left + 18, t = it.r.top, rr = it.r.right - 20;
+            D2D1_RECT_F dot{l, t + 27, l + 64, t + 91};
+            p.GradFill(dot, 32, 1);
+            p.Text(g_sc.fCount.get(), std::to_wstring(it.tone), dot, mocha::crust);
+            float x = l + 84;
+            p.Text(g_sc.fTitle.get(), it.text, {x, t + 16, rr, t + 42}, mocha::text);
+            p.Text(g_sc.fSub.get(), it.sub, {x, t + 43, rr, t + 61}, mocha::subtext0);
+            static const UINT32 colours[] = {mocha::green, mocha::surface2, mocha::peach};
+            static const PCWSTR names[] = {L" on", L" off", L" missing a file"};
+            int total = it.n[0] + it.n[1] + it.n[2], parts = !!it.n[0] + !!it.n[1] + !!it.n[2];
+            D2D1_RECT_F bar{x, t + 70, rr, t + 78};
+            if (!total) p.Round(bar, 4, mocha::surface1);
+            float room = bar.right - bar.left - 3.0f * std::max(parts - 1, 0) - 8.0f * parts, at = bar.left;
+            for (int k = 0; k < 3; k++) {
+                if (!it.n[k]) continue;
+                float wide = 8.0f + room * it.n[k] / total;
+                p.Round({at, bar.top, at + wide, bar.bottom}, 4, colours[k]);
+                at += wide + 3;
+            }
+            float key = x;
+            for (int k = 0; k < 3; k++) {
+                if (!it.n[k]) continue;
+                std::wstring label = std::to_wstring(it.n[k]) + names[k];
+                p.rt->FillEllipse(D2D1::Ellipse({key + 4, t + 95}, 4, 4), p.B(colours[k]));
+                float tw = Set_TextW(g_sc.fSub.get(), label);
+                p.Text(g_sc.fSub.get(), label, {key + 14, t + 86, key + 20 + tw, t + 105}, mocha::subtext1);
+                key += tw + 34;
+            }
             break;
         }
         case SC_Item::Banner: {
@@ -9160,18 +9453,20 @@ static void SC_DrawItem(SetPaint& p, SetWindow& w, const SC_Item& it, int i) {
             break;
         }
         case SC_Item::Head: {
-            UINT32 c = hov > 0.5f ? mocha::text : mocha::overlay2;
-            p.Glyph(w.fIconS.get(), it.on ? 0xE70D : 0xE76C, {it.r.left, it.r.top, it.r.left + 16, it.r.bottom}, c);
-            std::wstring t = SC_Upper(it.text);
-            float tw = std::min(Set_TextW(g_sc.fHead.get(), t), it.r.right - it.r.left - 70.0f);
-            p.Text(g_sc.fHead.get(), t, {it.r.left + 22, it.r.top, it.r.left + 22 + tw + 4, it.r.bottom}, c);
-            p.Text(g_sc.fSub.get(), it.sub, {it.r.left + 34 + tw, it.r.top, it.r.right, it.r.bottom}, mocha::overlay1);
+            UINT32 c = hov > 0.5f ? mocha::text : mocha::subtext1;
+            UINT32 dot = it.tone < 0 ? mocha::overlay1 : kScAccents[it.tone % ARRAYSIZE(kScAccents)];
+            float mid = (it.r.top + it.r.bottom) / 2;
+            p.Glyph(w.fIconS.get(), it.on ? 0xE70D : 0xE76C, {it.r.left, it.r.top, it.r.left + 16, it.r.bottom}, mocha::overlay1);
+            p.rt->FillEllipse(D2D1::Ellipse({it.r.left + 27, mid}, 4.5f, 4.5f), p.B(dot));
+            float tw = std::min(Set_TextW(g_sc.fGroup.get(), it.text), it.r.right - it.r.left - 90.0f);
+            p.Text(g_sc.fGroup.get(), it.text, {it.r.left + 40, it.r.top, it.r.left + 40 + tw + 6, it.r.bottom}, c);
+            p.Text(g_sc.fSub.get(), it.sub, {it.r.left + 54 + tw, it.r.top, it.r.right, it.r.bottom}, mocha::overlay1);
             break;
         }
         case SC_Item::Row: SC_DrawRow(p, w, it, hov); break;
         case SC_Item::Note: p.Text(w.fHint.get(), it.text, it.r, mocha::subtext0); break;
         case SC_Item::Label:
-            if (it.tone == 2) p.Text(g_sc.fHead.get(), SC_Upper(it.text), it.r, mocha::overlay2);
+            if (it.tone == 2) p.Text(g_sc.fGroup.get(), it.text, it.r, mocha::peach);
             else if (it.tone == 1) p.Text(g_sc.fSub.get(), it.text, it.r, mocha::subtext0);
             else p.Text(w.fHint.get(), it.text, it.r, mocha::subtext1);
             break;
@@ -9184,11 +9479,10 @@ static void SC_DrawItem(SetPaint& p, SetWindow& w, const SC_Item& it, int i) {
                 p.rt->DrawBitmap(bmp, D2D1::RectF(icon.left + 8, icon.top + 8, icon.right - 8, icon.bottom - 8),
                                  p.fade * (e.enabled ? 1.0f : 0.45f));
             } else {
-                p.GradFill(icon, 14, e.enabled ? 0.9f : 0.25f);
-                p.Glyph(w.fIcon.get(), SC_Glyph(e), {icon.left, icon.top + 1, icon.right, icon.bottom}, e.enabled ? mocha::crust : mocha::text);
+                SC_DrawStandIn(p, w, e, icon, 14);
             }
             float right = it.r.right - (SC_Toggleable(e) ? 96 : 18);
-            p.Text(w.fBig.get(), e.name.empty() ? e.value : e.name, {it.r.left + 86, it.r.top + 18, right, it.r.top + 48}, mocha::text);
+            p.Text(w.fBig.get(), SC_Name(e), {it.r.left + 86, it.r.top + 18, right, it.r.top + 48}, mocha::text);
             std::wstring state = sc::State(e);
             if (e.kind == sc::Kind::Service || e.kind == sc::Kind::Driver) state += std::wstring(L" · Starts: ") + SC_ModeName(e.startMode);
             if (g_sc.want.count(e.id)) state += L" · Working...";
