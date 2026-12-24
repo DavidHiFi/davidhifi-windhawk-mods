@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-crosshair
-// @name            Seamless Crosshair
+// @name            Sight
 // @description     A crosshair over any game: presets or your own design, any color and size, shortcuts and a tray icon
 // @version         1.2.15
 // @author          DavidHiFi
@@ -15,7 +15,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Crosshair
+# Sight
 
 Puts a crosshair in the middle of your screen, over any game. Pick a ready-made
 one or build your own, in any color and size. No separate app, no installer and

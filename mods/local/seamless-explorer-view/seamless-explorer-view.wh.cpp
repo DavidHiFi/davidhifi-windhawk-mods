@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-explorer-view
-// @name            Seamless Explorer View
+// @name            Glide
 // @description     GPU-accelerated Explorer views with smooth scrolling and right-click submenus that populate fully
 // @version         2.0.26
 // @author          DavidHiFi, DarkionAvey, crazyboyybs, Languster, valinet
@@ -15,7 +15,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Explorer View
+# Glide
 
 Explorer's file lists and icon grids get hardware rendering: smooth scrolling,
 hover and selection animations, and faster loading. Submenus in the right-click

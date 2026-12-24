@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-tools
-// @name            Seamless Tools
+// @name            Kit
 // @description     Small tray tools, window borders, auto clean, a power action countdown and Windows fixes in one mod, each with its own switch
 // @version         1.5.11
 // @author          DavidHiFi, DoYouNatureQ, Jaex, ShareX contributors, Dev-StudioCode, communism420, Asteski, LyricsPortal, nikitor32, Nerdworld, Ashix, d-p4d-67, hermanzamula, Narayan, m417z, meteoni
@@ -18,7 +18,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Tools
+# Kit
 
 Small tray tools in one mod. Each tool has its own switch, so you use only the ones you want. Turn a tool off and it does nothing.
 

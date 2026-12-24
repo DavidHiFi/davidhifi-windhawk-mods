@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-taskbar-badge-counter
-// @name            Seamless Taskbar Badge Counter
+// @name            Tally
 // @description     See how many windows each taskbar app has open, on a Catppuccin Mocha badge with a gradient edge
 // @version         1.0.3
 // @author          DavidHiFi, digART
@@ -26,7 +26,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Taskbar Badge Counter
+# Tally
 
 A small badge on each taskbar app tells you how many of its windows are open,
 so you know at a glance that there are three Explorer windows behind one icon.

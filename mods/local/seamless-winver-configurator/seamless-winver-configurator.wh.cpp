@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-winver-configurator
-// @name            Seamless Winver Configurator
+// @name            Winver
 // @description     Customize About Windows with themes, logos, classic dialogs, text rules and redirection
 // @version         1.2.0
 // @author          DavidHiFi, ItsTauTvyDas, aubymori, Thomas Shrader, winui64, m417z
@@ -16,7 +16,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Winver Configurator
+# Winver
 
 Six About Windows mods in one. Theme the About box, put your own picture in it,
 bring back the About box of an older Windows, change its words, or open

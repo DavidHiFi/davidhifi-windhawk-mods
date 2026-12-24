@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-input
-// @name            Seamless Input
+// @name            Nudge
 // @description     Keyboard, mouse and text tweaks in one mod, each with its own switch.
 // @version         1.2.2
 // @author          "DavidHiFi, crazyboyybs, sidlikesgrapess, Anixx, m417z, Nuzza, Enrique Bos, Lukvbp, Kitsune, aubymori, mazany, d0gkiller87, ItsProfessional, clemmyn23, Ar4ujo_009, Artistro08, Sanekx Arcs, rockinggreninja-bot"
@@ -21,7 +21,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Input
+# Nudge
 
 ![Seamless Input preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-input.png)
 

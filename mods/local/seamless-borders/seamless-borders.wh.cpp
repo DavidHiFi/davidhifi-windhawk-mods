@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-borders
-// @name            Seamless Borders
+// @name            Rim
 // @description     Static or animated window borders, with optional menu and notification borders
 // @version         1.1.0
 // @author          DavidHiFi
@@ -19,7 +19,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Borders
+# Rim
 
 Colored borders for windows, menus and notification cards, with separate active and background colors.
 

@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-icons
-// @name            Seamless Icons
+// @name            Iconic
 // @description     Icon themes, app icons and shortcut arrows in one mod, each part with its own switch
 // @version         1.0.13
 // @author          DavidHiFi, FireBlade, m417z, ferrys, Dev-StudioCode
@@ -20,7 +20,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Icons
+# Iconic
 
 ![Seamless Icons preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-icons.png)
 

@@ -4,7 +4,7 @@
 #include <wincodec.h>
 // ==WindhawkMod==
 // @id              seamless-launchpad
-// @name            Seamless Launchpad
+// @name            Launchpad
 // @description     Browse your apps in a grid, search by name and organise shortcuts into folders.
 // @version         2.8.11
 // @author          DavidHiFi, Rafael Mendes
@@ -19,7 +19,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Launchpad
+# Launchpad
 
 Replaces the Start menu with a fullscreen grid of all your apps, in the style
 of the macOS Launchpad, with instant search and a blurred background.

@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-clipboard-manager
-// @name            Seamless Clipboard Manager
+// @name            Stash
 // @description     Keeps everything you copy, text and images, in a searchable list you open with Win+V
 // @version         1.5.12
 // @author          DavidHiFi, Scott Brogden, Ditto contributors
@@ -15,7 +15,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Clipboard Manager
+# Stash
 
 Keeps what you copy in a list you open with Win+V: text, images, copied files and the formatting of text from web pages and Word. Pick a clip and press Enter to paste it.
 

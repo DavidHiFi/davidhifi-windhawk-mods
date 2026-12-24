@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-controls
-// @name            Seamless Look
+// @name            Mocha
 // @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
 // @version         2.1.5
 // @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le, rounk-ctrl, namazso
@@ -24,7 +24,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Look
+# Mocha
 
 One mod for the look of your windows. It redraws old Windows buttons, boxes and tabs, gives menus
 and flyouts the blurred Mocha look, sets your own font across the shell, rounds the box you drag

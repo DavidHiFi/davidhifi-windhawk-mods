@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-explorer
-// @name            Seamless Explorer
+// @name            Drawer
 // @description     Thirty-nine small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
 // @version         1.2.10
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH, Ivan Holik, HeyOkay
@@ -16,7 +16,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Explorer
+# Drawer
 
 ![Seamless Explorer preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-explorer.png)
 

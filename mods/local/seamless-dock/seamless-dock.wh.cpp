@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-dock
-// @name            Seamless Dock
+// @name            Pier
 // @description     A floating dock on any edge of the screen for your pinned and open apps
 // @version         0.3.44
 // @author          DavidHiFi
@@ -19,7 +19,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Dock
+# Pier
 
 A floating dock with your pinned apps and the apps you have open. It sits on
 the edge of the screen across from your taskbar, so you get a clean bar on one

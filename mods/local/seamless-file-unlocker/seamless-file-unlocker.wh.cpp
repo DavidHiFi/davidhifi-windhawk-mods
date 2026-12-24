@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-file-unlocker
-// @name            Seamless File Unlocker
+// @name            Pry
 // @description     Find out what is holding a file or folder, then let go of it, move it or delete it
 // @version         1.0.11
 // @author          DavidHiFi
@@ -16,7 +16,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless File Unlocker
+# Pry
 
 "This file is in use." "The folder can't be deleted." This mod answers the question
 behind those messages: what is holding it? It lists every program that has the file

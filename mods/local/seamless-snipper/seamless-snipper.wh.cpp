@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-snipper
-// @name            Seamless Snipper
+// @name            Snipper
 // @description     Snip a region, a window or the whole screen: frozen screen, window snapping, a pixel magnifier, straight to the clipboard and your folder. With Magic Pointer, shake the mouse and ask about anything on screen
 // @version         0.10.5
 // @author          DavidHiFi, Jaex, ShareX contributors, Rono
@@ -17,7 +17,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Snipper
+# Snipper
 
 ## What's new in 0.10.5
 

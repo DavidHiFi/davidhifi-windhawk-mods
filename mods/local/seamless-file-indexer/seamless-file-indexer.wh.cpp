@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-file-indexer
-// @name            Seamless File Indexer
+// @name            Ledger
 // @description     Search by file name and see folder sizes without opening each folder.
 // @version         2.0.11
 // @author          DavidHiFi
@@ -16,7 +16,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless File Indexer
+# Ledger
 
 A file index for your NTFS drives that finds any file by name in a few milliseconds and knows the size of every folder.
 

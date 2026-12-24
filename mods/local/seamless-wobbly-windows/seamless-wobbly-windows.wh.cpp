@@ -1,7 +1,7 @@
 // ==WindhawkMod==
 // @id              seamless-wobbly-windows
-// @name            Seamless Wobbly Windows
-// @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Seamless Borders ring and can add animated color glows behind see-through windows
+// @name            Wobble
+// @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Rim ring and can add animated color glows behind see-through windows
 // @version         1.2.33
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
@@ -23,7 +23,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Wobbly Windows
+# Wobble
 
 Grab a window and it moves like jelly, with the same springs as the original
 Window Wobble. The title bar keeps up with the pointer, the body trails

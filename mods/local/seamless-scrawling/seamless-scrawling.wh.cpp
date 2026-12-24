@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-scrawling
-// @name            Seamless Scrawling
+// @name            Drift
 // @description     Smooth mouse-wheel scrolling with momentum, plus Ctrl+Up and Ctrl+Down scrolling that glides to a stop.
 // @version         1.0.1
 // @author          DavidHiFi, Asteski, rockinggreninja-bot
@@ -15,7 +15,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Scrawling
+# Drift
 
 Every way of scrolling in one mod: the smooth mouse wheel and the keyboard.
 

@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-clipper
-// @name            Seamless Clipper
+// @name            Clipper
 // @description     Instant replay and screen recording with ShadowPlay keys, a glass overlay and toasts
 // @version         1.2.21
 // @author          DavidHiFi
@@ -14,7 +14,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Clipper
+# Clipper
 
 Save the last few minutes of play the moment something good happens, or record as long as you like. It does what ShadowPlay and OBS do for clips, with the same keys, and needs neither.
 

@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-key-click
-// @name            Seamless Key Click
+// @name            Clack
 // @description     Mechanical keyboard and mouse sounds as you type and click, with every Keyboard Sounds pack, shortcuts and a tray icon
 // @version         1.1.10
 // @author          DavidHiFi, Anixx
@@ -15,7 +15,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Key Click
+# Clack
 
 Plays the sound of a real mechanical keyboard as you type, and a mouse click as
 you click. It runs in the background on its own, so it doesn't touch Explorer or

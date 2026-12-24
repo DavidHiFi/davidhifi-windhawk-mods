@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-apps
-// @name            Seamless Apps
+// @name            Tint
 // @description     Small fixes and dark looks for Windows apps and browsers in one mod, each with its own switch
 // @version         1.1.15
 // @author          DavidHiFi, m417z, Roland Pihlakas, DanRotaru, lorenzoc01, Xetrill, metanoid18, RandomGuy5747
@@ -46,7 +46,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Apps
+# Tint
 
 Small fixes and dark looks for single apps and browsers, in one mod. Each part has its own switch, so you use only what you want. Turn a part off and that app goes back to how it was.
 

@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-wallpaper
-// @name            Seamless Wallpaper
+// @name            Scenery
 // @description     Parallax with snow, rain and other effects, live video, lock screen wallpapers, a wallpaper picker, a desktop grid, icon tint and a wallpaper that stays without Explorer, in one mod. Each one is a module with its own switch.
 // @version         1.5.0
 // @author          DavidHiFi, HaVeN80, AKS HAY, grn15RenS, HHeitlager, RandomGuy5747
@@ -16,7 +16,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Wallpaper
+# Scenery
 
 ![Seamless Wallpaper preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-wallpaper.png)
 

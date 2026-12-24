@@ -1,7 +1,7 @@
 // ==WindhawkMod==
 // @id              seamless-explorer-search
-// @name            Seamless Explorer Search
-// @description     File Explorer's search box searches the Seamless File Indexer, plus a quick search pop-up for any folder or Open and Save window
+// @name            Sift
+// @description     File Explorer's search box searches the Ledger, plus a quick search pop-up for any folder or Open and Save window
 // @version         2.3.12
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
@@ -16,7 +16,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Explorer Search
+# Sift
 
 Windows' own search in File Explorer is slow and its index misses things. This
 mod hands it to the Seamless File Indexer. The box at the top right of every

@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-gaming
-// @name            Seamless Gaming
+// @name            Arena
 // @description     Five tools for your games in one mod: borderless windows, an FPS cap, an FPS overlay and two flip model upgrades
 // @version         1.0.5
 // @author          DavidHiFi, TomberWolf, tria
@@ -21,7 +21,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Gaming
+# Arena
 
 Five tools for your games in one mod. Each one has its own switch in the
 settings, its own window and its own shortcuts. A tool that is off is never

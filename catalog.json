@@ -847,7 +847,7 @@
     },
     {
       "id": "local@seamless-scrawling",
-      "name": "Seamless Scrawling",
+      "name": "Drift",
       "tagline": "Scroll smoothly with the mouse wheel or your choice of arrow-key shortcuts.",
       "accent": "#89B4FA",
       "glyph": "E74B",
@@ -1160,7 +1160,7 @@
     },
     {
       "id": "local@bouncer",
-      "name": "Seamless Defender",
+      "name": "Bouncer",
       "tagline": "Turn Windows Defender off or back on without a restart, and block or allow an app’s internet from the tray.",
       "accent": "#F38BA8",
       "glyph": "EA18",
@@ -1410,7 +1410,7 @@
     },
     {
       "id": "local@seamless-apps",
-      "name": "Seamless Apps",
+      "name": "Tint",
       "tagline": "Choose dark themes and small fixes for individual apps and browsers.",
       "accent": "#F9E2AF",
       "glyph": "ECAA",
@@ -1453,7 +1453,7 @@
     },
     {
       "id": "local@seamless-explorer",
-      "name": "Seamless Explorer",
+      "name": "Drawer",
       "tagline": "Customise File Explorer tabs, menus, file copying and folder views.",
       "accent": "#89B4FA",
       "glyph": "E8DA",
@@ -1472,7 +1472,7 @@
     },
     {
       "id": "local@seamless-gaming",
-      "name": "Seamless Gaming",
+      "name": "Arena",
       "tagline": "Play in borderless windows, limit frame rates and see game performance.",
       "accent": "#CBA6F7",
       "glyph": "E990",
@@ -1492,7 +1492,7 @@
     },
     {
       "id": "local@seamless-input",
-      "name": "Seamless Input",
+      "name": "Nudge",
       "tagline": "Change mouse and keyboard behaviour, shortcuts and text entry.",
       "accent": "#94E2D5",
       "glyph": "E961",
@@ -1513,7 +1513,7 @@
     },
     {
       "id": "local@seamless-tools",
-      "name": "Seamless Tools",
+      "name": "Kit",
       "tagline": "Choose tray tools, window borders, automatic clean-up and shutdown timers.",
       "accent": "#FAB387",
       "glyph": "E8B8",
@@ -1566,12 +1566,12 @@
       "includes": [
         "regedit.exe"
       ],
-      "why": "Registry Editor only. Replaces Registry Finder and the Registry Editor part of Seamless Look.",
+      "why": "Registry Editor only. Replaces Registry Finder and the Registry Editor part of Mocha.",
       "state": "on"
     },
     {
       "id": "local@seamless-system-informer",
-      "name": "Seamless System Informer",
+      "name": "Frost",
       "tagline": "Mocha frosted glass from the title bar down in System Informer, with a matching app icon.",
       "accent": "#89B4FA",
       "glyph": "E95E",
@@ -1589,7 +1589,7 @@
   "apps": [
     {
       "id": "seamless-music-player",
-      "name": "Seamless Music Player",
+      "name": "Vinyl",
       "tagline": "Play music and download tracks from Soulseek or YouTube.",
       "accent": "#CBA6F7",
       "glyph": "E8D6",
@@ -1599,7 +1599,7 @@
     },
     {
       "id": "seamless-download-manager",
-      "name": "Seamless Download Manager",
+      "name": "Sluice",
       "tagline": "Manage downloads from the app or send files to it from your browser.",
       "accent": "#89B4FA",
       "glyph": "E896",
@@ -1610,7 +1610,7 @@
     {
       "id": "freedictate",
       "name": "FreeDictate",
-      "tagline": "FreeDictate has retired. Use Seamless Dictate to type by voice.",
+      "tagline": "FreeDictate has retired. Use Parrot to type by voice.",
       "accent": "#A6E3A1",
       "glyph": "EC71",
       "repo": "DavidHiFi/freedictate",
@@ -1630,7 +1630,7 @@
     },
     {
       "id": "seamless-task-manager",
-      "name": "Seamless Task Manager",
+      "name": "Pulse",
       "tagline": "See which apps are running and how much memory and processing power they use.",
       "accent": "#94E2D5",
       "glyph": "E9D2",
@@ -1640,7 +1640,7 @@
     },
     {
       "id": "seamless-deck",
-      "name": "Seamless Deck",
+      "name": "Deck",
       "tagline": "Use Stream Deck profiles and plugins on your own PC.",
       "accent": "#F9E2AF",
       "glyph": "E8A9",
@@ -1674,7 +1674,7 @@
     },
     {
       "id": "seamless-file-indexer",
-      "name": "Seamless File Indexer",
+      "name": "Ledger",
       "tagline": "Find files by name and check folder sizes without opening Ferret.",
       "accent": "#B4BEFE",
       "glyph": "E8F1",
@@ -1686,7 +1686,7 @@
     },
     {
       "id": "seamless-converter",
-      "name": "Seamless Converter",
+      "name": "Morph",
       "tagline": "Right-click files to convert them together. Pick a format and where to save the results.",
       "accent": "#EBA0AC",
       "glyph": "E8AB",
@@ -1737,11 +1737,11 @@
   "retired": [
     {
       "id": "local@seamless-keyboard-scrolling",
-      "why": "Merged into Seamless Scrawling."
+      "why": "Merged into Drift."
     },
     {
       "id": "glide-smooth-scrolling",
-      "why": "Merged into Seamless Scrawling."
+      "why": "Merged into Drift."
     },
     {
       "id": "local@seamless-workshop",

@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-windows-firewall
-// @name            Seamless Defender
+// @name            Bouncer
 // @description     Turn Windows Defender off or back on without a restart, and block or allow any app's internet from the tray
 // @version 1.3.14
 // @author          DavidHiFi, Ashix
@@ -16,7 +16,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Defender
+# Bouncer
 
 Turn Windows Defender off or back on whenever you want, with no restart, and
 block or allow any app's internet from the same tray icon. The firewall stays

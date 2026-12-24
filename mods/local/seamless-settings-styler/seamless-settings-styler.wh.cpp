@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-settings-styler
-// @name            Seamless Settings Styler
+// @name            Cog
 // @description     Catppuccin Mocha for Windows Settings: glass that matches the title bar, edges on every card, a sidebar that folds to icons, hide pages and ads
 // @version         2.2.19
 // @author          DavidHiFi, m417z
@@ -23,7 +23,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Settings Styler
+# Cog
 
 [Support on Ko-fi](https://ko-fi.com/DavidHiFi)
 

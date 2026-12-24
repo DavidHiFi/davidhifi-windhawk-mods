@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-autoscroll
-// @name            Seamless Autoscroll
+// @name            Coast
 // @description     Hold the middle mouse button and move to scroll, like in a browser, with a frosted glass indicator, in every app
 // @version         2.0.3
 // @author          DavidHiFi, crazyboyybs
@@ -48,7 +48,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Autoscroll
+# Coast
 
 Made by **DavidHiFi**. Based on
 [AutoScroll Win32](https://windhawk.net/mods/autoscroll-win32) by
