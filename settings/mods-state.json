@@ -354,7 +354,7 @@
     "include": "windhawk-ui.exe|windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "2.3.9"
+    "version": "2.3.10"
   },
   "local@zoomit": {
     "disabled": false,

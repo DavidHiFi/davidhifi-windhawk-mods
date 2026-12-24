@@ -2,7 +2,7 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.3.9
+// @version         2.3.10
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -21,6 +21,10 @@
 Choose Windhawk's colors, gradients, font, transparency and background blur.
 
 ![Windhawk Enhanced Styler preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/windhawk-enhanced-styler.png)
+
+## What's new in 2.3.10
+
+- Fixed the Explore and Home drop-down menus: one even 2px border around both the menu and its top arrow, scrolling restored on the filter menu so the last mod author is no longer cut off, and enough inner padding so hovered rows stay clear of the rounded corners.
 
 ## What's new in 2.3.9
 
@@ -1156,7 +1160,7 @@ static std::string BuildCss(const Settings& s) {
         css += ".ant-menu-item-selected,.ant-dropdown-menu-item-selected,.ant-dropdown-menu-item-active,.ant-select-item-option-active:not(.ant-select-item-option-disabled),.ant-select-item-option-selected:not(.ant-select-item-option-disabled){background-color:" + selected + " !important;}";
         // The rows paint their own fill. The 4px top and bottom padding left a
         // band above a hovered first row, so the list runs to the panel edge.
-        css += ".ant-select-dropdown,.ant-dropdown-menu{padding:0 !important;}";
+        css += ".ant-select-dropdown{padding:0 !important;}";
         css += "a{color:" + s.accent + " !important;}";
         css += ".ant-btn-link{color:" + s.accent + " !important;}";
         css += ".ant-radio-checked .ant-radio-inner{border-color:" + s.accent + " !important;}";
@@ -1269,9 +1273,9 @@ static std::string BuildCss(const Settings& s) {
         css += ".ant-table-thead>tr:first-child>th:last-child{border-top-right-radius:" + r + " !important;background-clip:padding-box !important;}";
         css += ".ant-table-tbody>tr:last-child>:first-child,.ant-table-tbody>tr:last-child>:last-child,.ant-collapse-header,.ant-collapse-content{border-radius:0 !important;}";
         // Clip inner painting to the rounded shape: without this, square
-        // row/hover backgrounds poke past the table's rounded corners, and
-        // square item hovers poke past rounded drop-down menus.
-        css += ".ant-table,.ant-select-dropdown,.ant-picker-dropdown,.ant-dropdown-menu,.ant-collapse,.ant-modal-content,.ant-modal-container,.ant-drawer-content,.ant-drawer-section,.ant-popover-inner,.ant-popover-container{overflow:hidden !important;}";
+        // row/hover backgrounds poke past the table's rounded corners.
+        // Drop-down menus manage their own scroll and inner padding below.
+        css += ".ant-table,.ant-select-dropdown,.ant-picker-dropdown,.ant-collapse,.ant-modal-content,.ant-modal-container,.ant-drawer-content,.ant-drawer-section,.ant-popover-inner,.ant-popover-container{overflow:hidden !important;}";
         // The list scrollbar in a drop-down runs the menu's full height along its
         // edge, so its square ends stuck out past the curve. The clip keeps it
         // inside the straight edge and rounds its ends without moving antd's thumb.
@@ -1307,7 +1311,6 @@ static std::string BuildCss(const Settings& s) {
     css += BuildNoticeCss(s);
     css += BuildEnhancedCss(s);
     css += "\n[data-testid=\"mod-updates-modal\"] .ant-result-extra {background:transparent!important;padding:0!important;box-shadow:none!important;border:0!important;}\n[data-testid=\"mod-updates-modal\"] .ant-progress-bg,\n[data-testid=\"mod-updates-modal\"] .ant-progress-track {background:linear-gradient(100deg,#89b4fa,#b4befe 60%,#cba6f7)!important;}\n[data-testid=\"mod-updates-modal\"] .ant-progress-inner {background:#45475a!important;}\n";
-    css += "\n.ant-dropdown:has([data-menu-id$=\"-clear-filters\"]) {\n --wh-filter-edge-blue:#89b4fa80;--wh-filter-edge-mauve:#cba6f770;\n filter:drop-shadow(-1px 0 0 var(--wh-filter-edge-blue)) drop-shadow(0 -1px 0 var(--wh-filter-edge-blue)) drop-shadow(1px 0 0 var(--wh-filter-edge-mauve)) drop-shadow(0 1px 0 var(--wh-filter-edge-mauve)) drop-shadow(0 8px 14px #0006)!important;\n transition:filter 150ms ease-out!important;\n}\n.ant-dropdown:has([data-menu-id$=\"-clear-filters\"]):hover,.ant-dropdown:has([data-menu-id$=\"-clear-filters\"]):focus-within {--wh-filter-edge-blue:#89b4fa;--wh-filter-edge-mauve:#cba6f7;}\n.ant-dropdown:has([data-menu-id$=\"-clear-filters\"])>.ant-dropdown-menu {background:#181825!important;color:#cdd6f4!important;border:0!important;box-shadow:none!important;border-radius:12px!important;padding:5px!important;}\n.ant-dropdown:has([data-menu-id$=\"-clear-filters\"])>.ant-dropdown-menu::after {display:none!important;}\n.ant-dropdown:has([data-menu-id$=\"-clear-filters\"])>.ant-dropdown-arrow::before {background:#181825!important;}\n.ant-dropdown:has([data-menu-id$=\"-clear-filters\"])>.ant-dropdown-arrow::after {display:none!important;}\n.ant-dropdown:has([data-menu-id$=\"-clear-filters\"]) .ant-dropdown-menu-item {color:#cdd6f4!important;border:1px solid transparent!important;border-radius:7px!important;margin:2px 0!important;padding:6px 9px!important;transition:background 150ms ease-out,border-color 150ms ease-out!important;}\n.ant-dropdown:has([data-menu-id$=\"-clear-filters\"]) .ant-dropdown-menu-item:hover,.ant-dropdown:has([data-menu-id$=\"-clear-filters\"]) .ant-dropdown-menu-item-active,.ant-dropdown:has([data-menu-id$=\"-clear-filters\"]) .ant-dropdown-menu-item:focus-visible {background:linear-gradient(110deg,#89b4fa20,#cba6f71a)!important;border-color:#89b4fa!important;color:#cdd6f4!important;outline:none!important;}\n.ant-dropdown:has([data-menu-id$=\"-clear-filters\"]) .ant-dropdown-menu-item-selected {background:#89b4fa18!important;border-color:#89b4fa70!important;color:#89b4fa!important;}\n.ant-dropdown:has([data-menu-id$=\"-clear-filters\"]) .ant-dropdown-menu-item-divider {background:#45475a!important;margin:5px 4px!important;}\n@media(prefers-reduced-motion:reduce){.ant-dropdown:has([data-menu-id$=\"-clear-filters\"]),.ant-dropdown:has([data-menu-id$=\"-clear-filters\"]) .ant-dropdown-menu-item {transition:none!important;}}\n";
     // 2.1.2: 2px borders everywhere (filter-button thickness), dark Mocha fills, grey at rest,
     // blue to mauve on hover, no glows. Also list view, selection bar, tooltips, right-click menu.
     css += R"WHB(@property --whb-a{syntax:'<color>';inherits:false;initial-value:#585b70}
@@ -1625,6 +1628,52 @@ body:has(.ant-popconfirm:not(.ant-popover-hidden))>#root{filter:blur(14px) satur
 /* 2.2.12: header nav buttons rest on Mocha base instead of mantle, so they stop reading
    as black chips against the glass page (owner, 2026-11-20: like base, about rgb 30,30,46). */
 :root :is([data-testid="nav-home"],[data-testid="nav-explore"],[data-testid="nav-settings"],[data-testid="nav-about"],#wh-header-create):not(.ant-btn-primary){--whb-f:#1e1e2e !important;}
+/* 2.3.10: drop-down menus (Explore filter, Home filter, Sort): one crisp 2px gradient border
+   via border-box (no stacked ::after + drop-shadow), seamless 2px border around the arrow,
+   scrolling kept on tall filter menus so the last author is never cut off, and 6px inner
+   padding so hovered rows stay clear of the rounded border. */
+:root .ant-dropdown{filter:none !important;}
+:root .ant-dropdown .ant-dropdown-menu{
+ background:linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,#89b4fa,#cba6f7) border-box !important;
+ color:#cdd6f4 !important;border:2px solid transparent !important;border-radius:16px !important;
+ box-shadow:0 10px 26px rgba(0,0,0,0.48) !important;padding:6px !important;
+ overflow-x:hidden !important;overflow-y:auto !important;
+ scrollbar-width:thin !important;scrollbar-color:#585b70 transparent !important;
+}
+:root .ant-dropdown .ant-dropdown-menu::after{display:none !important;}
+:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar{width:6px !important;}
+:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar-track{background:transparent !important;margin:10px 0 !important;}
+:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#89b4fa,#cba6f7) !important;border-radius:999px !important;}
+:root .ant-dropdown .ant-dropdown-arrow{overflow:visible !important;z-index:2 !important;}
+:root .ant-dropdown .ant-dropdown-arrow::after{display:none !important;}
+:root .ant-dropdown .ant-dropdown-arrow::before{
+ content:"" !important;position:absolute !important;left:3px !important;bottom:-6px !important;
+ width:10px !important;height:10px !important;clip-path:none !important;
+ border-radius:2px 0 0 0 !important;transform:rotate(45deg) !important;
+ background:#181825 !important;border-top:2px solid #a8aef9 !important;border-left:2px solid #a8aef9 !important;
+ border-right:0 !important;border-bottom:0 !important;box-sizing:border-box !important;box-shadow:none !important;
+}
+:root .ant-dropdown.ant-dropdown-placement-bottomLeft .ant-dropdown-arrow::before{border-top-color:#93b2fa !important;border-left-color:#93b2fa !important;}
+:root .ant-dropdown.ant-dropdown-placement-topRight .ant-dropdown-arrow::before{border-top-color:#c4a8f7 !important;border-left-color:#c4a8f7 !important;}
+:root .ant-dropdown.ant-dropdown-placement-topLeft .ant-dropdown-arrow::before{border-top-color:#a8aef9 !important;border-left-color:#a8aef9 !important;}
+:root .ant-dropdown [class*="FilterMenu"]>.ant-dropdown-menu{max-height:min(540px,calc(100vh - 180px)) !important;padding:6px 6px 0 6px !important;}
+:root .ant-dropdown .filter-menu-footer{position:sticky !important;bottom:0 !important;z-index:2 !important;background-color:#181825 !important;margin:0 -6px !important;padding:0 6px 6px 6px !important;}
+:root .ant-dropdown .ant-dropdown-menu-item-group-list{margin:0 !important;padding:0 !important;}
+:root .ant-dropdown .ant-dropdown-menu-item{
+ color:#cdd6f4 !important;border:2px solid transparent !important;border-radius:10px !important;
+ margin:2px 0 !important;padding:5px 10px !important;background:transparent !important;
+ transition:background .15s var(--whb-ease),color .15s var(--whb-ease) !important;
+}
+:root .ant-dropdown .ant-dropdown-menu-item:is(:hover,.ant-dropdown-menu-item-active,:focus-visible){
+ outline:none !important;color:#cdd6f4 !important;
+ background:linear-gradient(110deg,#89b4fa18,#cba6f714) padding-box,linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,#89b4fa,#cba6f7) border-box !important;
+}
+:root .ant-dropdown .ant-dropdown-menu-item-selected{
+ color:#89b4fa !important;
+ background:linear-gradient(110deg,#89b4fa1c,#cba6f714) padding-box,linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,#89b4fa99,#cba6f799) border-box !important;
+}
+:root .ant-dropdown .ant-dropdown-menu-item-divider{background:#45475a !important;margin:5px 4px !important;}
+@media (prefers-reduced-motion:reduce){:root .ant-dropdown .ant-dropdown-menu-item{transition:none !important;}}
 )WHB";
     return css;
 }
