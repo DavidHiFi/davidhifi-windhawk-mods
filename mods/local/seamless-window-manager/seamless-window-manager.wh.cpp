@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.4.10
+// @version         3.4.12
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -47,7 +47,8 @@ when a game needs Alt. Works on administrator windows too.
   window takes half of the biggest tile, so nothing opens as a thin strip.
   Over a full-screen game it opens in the middle instead and joins the tiles
   once the game closes. Move them around with Alt+Shift+arrow keys, grow them with
-  Ctrl+Alt+Shift+arrow keys, and float one with Alt+T. The half and quarter
+  Ctrl+Alt+Shift+arrow keys, and float one with Alt+T. Alt+Shift+number sends a
+  window onto that screen's layout, sized to fit. The half and quarter
   keys rearrange the tiles around the window. Dragging a tiled window onto
   another swaps them, and dragging an edge resizes its neighbours too. A tile
   never shrinks below the app's own smallest size, so nothing spills onto the
@@ -140,6 +141,14 @@ the keys above, the key above wins.
   tiling is on, Windows doesn't swap in its pale stand-in window, so a busy
   app no longer flickers. Apps started before tiling was turned on keep the
   stand-in until they restart.
+
+## What's new in 3.4.12
+
+- Sending a window to another screen (Alt+Shift+number) puts it in that
+  screen's layout. A maximized window no longer lands covering the whole
+  screen, and a window bigger than the screen is cut down so it fits.
+- A window you floated on purpose, and a screen set to never tile, still
+  just move across.
 
 ## What's new in 3.4.10
 
@@ -7706,6 +7715,55 @@ static POINT WorkspaceOffset(HWND hwnd, const MonitorInfo& mon) {
     return { mon.rcWork.left - mon.rcMonitor.left, mon.rcWork.top - mon.rcMonitor.top };
 }
 
+struct FittedMove {
+    int x, y, w, h;
+};
+
+// Where a window lands on dst. Keeping the size only works while it fits:
+// a smaller screen cuts it down instead of letting it hang off the edge.
+static FittedMove FitToWorkArea(const MonitorInfo& src, const MonitorInfo& dst, const RECT& rcWin) {
+    int ww   = rcWin.right  - rcWin.left;
+    int wh   = rcWin.bottom - rcWin.top;
+    int srcW = src.rcWork.right  - src.rcWork.left;
+    int srcH = src.rcWork.bottom - src.rcWork.top;
+    int dstW = std::max(1, (int)(dst.rcWork.right  - dst.rcWork.left));
+    int dstH = std::max(1, (int)(dst.rcWork.bottom - dst.rcWork.top));
+
+    float relX = srcW > 0 ? (float)(rcWin.left - src.rcWork.left) / srcW : 0.0f;
+    float relY = srcH > 0 ? (float)(rcWin.top  - src.rcWork.top)  / srcH : 0.0f;
+
+    int newW, newH;
+    if (g_settings.keepSize) {
+        float dpiScaleX = (dst.dpiX > 0 && src.dpiX > 0)
+                          ? (float)dst.dpiX / src.dpiX : 1.0f;
+        float dpiScaleY = (dst.dpiY > 0 && src.dpiY > 0)
+                          ? (float)dst.dpiY / src.dpiY : 1.0f;
+        newW = (int)(ww * dpiScaleX);
+        newH = (int)(wh * dpiScaleY);
+    } else {
+        newW = srcW > 0 ? (int)(ww * (float)dstW / srcW) : ww;
+        newH = srcH > 0 ? (int)(wh * (float)dstH / srcH) : wh;
+    }
+
+    newW = std::max(1, std::min(newW, dstW));
+    newH = std::max(1, std::min(newH, dstH));
+
+    int newX, newY;
+    if (g_settings.centerOnMove) {
+        newX = dst.rcWork.left + (dstW - newW) / 2;
+        newY = dst.rcWork.top  + (dstH - newH) / 2;
+    } else {
+        newX = dst.rcWork.left + (int)(relX * dstW);
+        newY = dst.rcWork.top  + (int)(relY * dstH);
+    }
+
+    if (newX + newW > dst.rcWork.right)  newX = dst.rcWork.right  - newW;
+    if (newY + newH > dst.rcWork.bottom) newY = dst.rcWork.bottom - newH;
+    if (newX < dst.rcWork.left)          newX = dst.rcWork.left;
+    if (newY < dst.rcWork.top)           newY = dst.rcWork.top;
+    return {newX, newY, newW, newH};
+}
+
 static void MoveWindowToMonitor(HWND hwnd, const MonitorInfo& src, const MonitorInfo& dst) {
     if (!altSnapDrag::CanActOnRootWindow(hwnd)) return;
     // Maximized and minimized windows: move the restored rectangle with
@@ -7730,58 +7788,18 @@ static void MoveWindowToMonitor(HWND hwnd, const MonitorInfo& src, const Monitor
         }
     }
 
-    int ww   = rcWin.right  - rcWin.left;
-    int wh   = rcWin.bottom - rcWin.top;
-    int srcW = src.rcWork.right  - src.rcWork.left;
-    int srcH = src.rcWork.bottom - src.rcWork.top;
-    int dstW = dst.rcWork.right  - dst.rcWork.left;
-    int dstH = dst.rcWork.bottom - dst.rcWork.top;
-
-    float relX = srcW > 0 ? (float)(rcWin.left - src.rcWork.left) / srcW : 0.0f;
-    float relY = srcH > 0 ? (float)(rcWin.top  - src.rcWork.top)  / srcH : 0.0f;
-
-    int newW, newH;
-    if (g_settings.keepSize) {
-        float dpiScaleX = (dst.dpiX > 0 && src.dpiX > 0)
-                          ? (float)dst.dpiX / src.dpiX : 1.0f;
-        float dpiScaleY = (dst.dpiY > 0 && src.dpiY > 0)
-                          ? (float)dst.dpiY / src.dpiY : 1.0f;
-        newW = (int)(ww * dpiScaleX);
-        newH = (int)(wh * dpiScaleY);
-    } else {
-        newW = (int)(ww * (float)dstW / srcW);
-        newH = (int)(wh * (float)dstH / srcH);
-    }
-
-    // Keeping the size only works while it fits: on a smaller screen the
-    // window is cut down to it instead of hanging off the edge.
-    newW = std::max(1, std::min(newW, dstW));
-    newH = std::max(1, std::min(newH, dstH));
-
-    int newX, newY;
-    if (g_settings.centerOnMove) {
-        newX = dst.rcWork.left + (dstW - newW) / 2;
-        newY = dst.rcWork.top  + (dstH - newH) / 2;
-    } else {
-        newX = dst.rcWork.left + (int)(relX * dstW);
-        newY = dst.rcWork.top  + (int)(relY * dstH);
-    }
-
-    if (newX + newW > dst.rcWork.right)  newX = dst.rcWork.right  - newW;
-    if (newY + newH > dst.rcWork.bottom) newY = dst.rcWork.bottom - newH;
-    if (newX < dst.rcWork.left)          newX = dst.rcWork.left;
-    if (newY < dst.rcWork.top)           newY = dst.rcWork.top;
+    FittedMove fit = FitToWorkArea(src, dst, rcWin);
 
     if (!usePlacement) {
-        snapCommander::AnimateWindowRect(hwnd, RECT{newX, newY, newX + newW, newY + newH});
-        SetWindowPos(hwnd, nullptr, newX, newY, newW, newH,
+        snapCommander::AnimateWindowRect(hwnd, RECT{fit.x, fit.y, fit.x + fit.w, fit.y + fit.h});
+        SetWindowPos(hwnd, nullptr, fit.x, fit.y, fit.w, fit.h,
                      SWP_NOZORDER | SWP_NOACTIVATE);
         return;
     }
 
     POINT ofs = WorkspaceOffset(hwnd, dst);
-    wp.rcNormalPosition = { newX - ofs.x, newY - ofs.y,
-                            newX - ofs.x + newW, newY - ofs.y + newH };
+    wp.rcNormalPosition = { fit.x - ofs.x, fit.y - ofs.y,
+                            fit.x - ofs.x + fit.w, fit.y - ofs.y + fit.h };
     wp.flags &= ~WPF_SETMINPOSITION;
     SetWindowPlacement(hwnd, &wp);
 
@@ -7791,6 +7809,37 @@ static void MoveWindowToMonitor(HWND hwnd, const MonitorInfo& src, const Monitor
         altSnapDrag::RestoreAndWait(hwnd);
         ShowWindow(hwnd, SW_MAXIMIZE);
     }
+}
+
+// On the destination as a normal window, cut down so it cannot hang off that
+// screen. Unlike MoveWindowToMonitor this never leaves it maximized: a
+// maximized window steps out of the tiling layout and covers the screen.
+static bool PlaceRestored(HWND hwnd, const MonitorInfo& src, const MonitorInfo& dst) {
+    if (!altSnapDrag::CanActOnRootWindow(hwnd) || IsHungAppWindow(hwnd)) return false;
+    RECT rcWin{};
+    if (IsZoomed(hwnd) || IsIconic(hwnd)) {
+        WINDOWPLACEMENT saved{sizeof(saved)};
+        if (!GetWindowPlacement(hwnd, &saved)) return false;
+        rcWin = saved.rcNormalPosition;
+        POINT ofs = WorkspaceOffset(hwnd, src);
+        OffsetRect(&rcWin, ofs.x, ofs.y);
+    } else if (!GetWindowRect(hwnd, &rcWin)) {
+        return false;
+    }
+    FittedMove fit = FitToWorkArea(src, dst, rcWin);
+    WINDOWPLACEMENT wp{sizeof(wp)};
+    if (!GetWindowPlacement(hwnd, &wp)) return false;
+    POINT ofs = WorkspaceOffset(hwnd, dst);
+    wp.showCmd = SW_SHOWNORMAL;
+    wp.flags &= ~WPF_SETMINPOSITION;
+    wp.rcNormalPosition = {fit.x - ofs.x, fit.y - ofs.y,
+                           fit.x - ofs.x + fit.w, fit.y - ofs.y + fit.h};
+    if (!SetWindowPlacement(hwnd, &wp)) return false;
+    // A maximized window can stay on the old screen after the placement.
+    // Move the restored window across directly; it must not be maximized again.
+    if (MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) == dst.hMon) return true;
+    return SetWindowPos(hwnd, nullptr, fit.x, fit.y, fit.w, fit.h,
+                        SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER) != FALSE;
 }
 
 static void MoveActiveWindowInDirection(Direction dir) {
@@ -14095,9 +14144,22 @@ HWND ActiveRoot() {
     return hWnd && altSnapDrag::CanActOnRootWindow(hWnd) ? hWnd : nullptr;
 }
 
-// A maximized window is restored first, so it can take its new tile.
+// A maximized window is restored first, so it can take its new tile. One
+// placement call, no polling: the tiling thread must not sleep.
 void Unzoom(HWND hWnd) {
-    if (IsZoomed(hWnd)) altSnapDrag::RestoreAndWait(hWnd);
+    if (!IsZoomed(hWnd)) return;
+    if (IsHungAppWindow(hWnd)) {
+        ShowWindowAsync(hWnd, SW_RESTORE);
+        return;
+    }
+    WINDOWPLACEMENT wp{sizeof(wp)};
+    if (!GetWindowPlacement(hWnd, &wp)) {
+        ShowWindowAsync(hWnd, SW_RESTORE);
+        return;
+    }
+    wp.showCmd = SW_SHOWNORMAL;
+    wp.flags &= ~WPF_SETMINPOSITION;
+    SetWindowPlacement(hWnd, &wp);
 }
 
 size_t LeafCount(Workspace* ws) {
@@ -14629,45 +14691,63 @@ void BorderlessCommand() {
 }
 
 // Alt+Shift+number: like GlazeWM's move to workspace, one per monitor.
+// A screen that tiles takes the window into its layout at that screen's size,
+// maximized or not. A screen that never tiles, or a window floated on purpose,
+// keeps the plain move (a maximized window stays maximized only there).
 void SendMonitorCommand(int index) {
     HWND hWnd = ActiveRoot();
-    if (!hWnd || g_borderless.count(hWnd)) return;
+    if (!hWnd) return;
     auto monitors = OrderedMonitors();
-    if (index >= (int)monitors.size()) return;
+    if (index < 0 || index >= (int)monitors.size()) return;
     const auto& dst = monitors[index];
     HMONITOR here = MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST);
     if (here == dst.hMon) return;
-    auto it = g_leaves.find(hWnd);
-    // A maximized window is restored first, so it joins the layout of the
-    // screen it is sent to instead of covering that whole screen.
-    if (it != g_leaves.end() && IsZoomed(hWnd) && g_active && !TilingOffOn(dst.hMon)) {
-        Unzoom(hWnd);
-        it = g_leaves.find(hWnd);  // the restore may have re-tiled or dropped it
+    const moveToMonitor::MonitorInfo* src = nullptr;
+    for (const auto& m : monitors) {
+        if (m.hMon == here) src = &m;
     }
-    if (it != g_leaves.end() && !IsZoomed(hWnd)) {
-        Workspace* ws = it->second.ws;
-        Workspace* dest = GetWorkspace(dst.hMon, ws->desktop);
-        Relocate(hWnd, dest, dest->root.get(), dest->root->children.size());
-        Layout({ws, dest});
-        PublishTiled();
+    if (!src) return;
+
+    // Borderless fullscreen follows the screen and covers that one exactly.
+    if (g_borderless.count(hWnd)) {
+        const RECT& m = dst.rcMonitor;
+        SetWindowPos(hWnd, HWND_TOP, m.left, m.top, m.right - m.left, m.bottom - m.top,
+                     SWP_NOACTIVATE | SWP_NOOWNERZORDER);
         JumpCursor(hWnd);
         return;
     }
-    // Floating: the move keeps its size and place, unless it would tile on
-    // that screen anyway (waiting, never placed): then it joins its layout.
-    for (const auto& src : monitors) {
-        if (src.hMon == here) {
-            moveToMonitor::MoveWindowToMonitor(hWnd, src, dst);
-            if (!IsZoomed(hWnd) && g_active && !TilingOffOn(dst.hMon) &&
-                !g_floated.count(hWnd) && !g_borderless.count(hWnd) &&
-                !g_waiting.count(hWnd) && CanTile(hWnd, false)) {
-                Layout(AddWindow(hWnd));
-                PublishTiled();
+
+    bool stayFloat = !g_active || TilingOffOn(dst.hMon) || g_floated.count(hWnd);
+    bool wasLeaf = g_leaves.count(hWnd) != 0;
+    // CanTile answers for the screen the window is on now. Asked while it is
+    // still maximized, so a window that only covers its screen still counts.
+    // One leaving a screen that never tiles is asked again after it has moved.
+    bool sourceOff = TilingOffOn(here);
+    bool tileHere = wasLeaf || (!sourceOff && CanTile(hWnd, false));
+    if (!stayFloat && !IsHungAppWindow(hWnd) && (tileHere || sourceOff)) {
+        if (moveToMonitor::PlaceRestored(hWnd, *src, dst)) {
+            if (g_waiting.count(hWnd) && FullscreenOn(dst.hMon, hWnd)) {
+                FloatCentered(hWnd, dst.hMon);
+                JumpCursor(hWnd);
+                return;
             }
+            if (tileHere || CanTile(hWnd, false)) {
+                Workspace* old = RemoveWindow(hWnd);
+                g_waiting.erase(hWnd);
+                Workspace* neu = AddWindow(hWnd);
+                if (old && old != neu) Layout({old, neu});
+                else Layout(neu);
+                PublishTiled();
+                JumpCursor(hWnd);
+                return;
+            }
+            // Fitted on the new screen, but this window does not tile.
             JumpCursor(hWnd);
             return;
         }
     }
+    moveToMonitor::MoveWindowToMonitor(hWnd, *src, dst);
+    JumpCursor(hWnd);
 }
 
 void FlipCommand() {

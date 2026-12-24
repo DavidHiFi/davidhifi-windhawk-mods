@@ -1,7 +1,7 @@
 {
   "name": "davids-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-25T02:22:47+08:00",
+  "generatedAt": "2026-12-25T02:41:04+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 51,
@@ -396,10 +396,10 @@
     },
     {
       "id": "local@seamless-window-manager",
-      "name": "Wrangler",
+      "name": "Seamless Windows",
       "author": "DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag",
       "github": "https://github.com/DavidHiFi",
-      "version": "3.4.10",
+      "version": "3.4.12",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",

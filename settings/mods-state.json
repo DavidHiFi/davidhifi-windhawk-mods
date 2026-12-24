@@ -312,7 +312,7 @@
     "include": "*|windhawk.exe",
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "",
-    "version": "3.4.10"
+    "version": "3.4.12"
   },
   "local@simple-window-switcher-plus": {
     "disabled": false,
