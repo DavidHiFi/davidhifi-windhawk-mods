@@ -2,7 +2,7 @@
 // @id              reaper
 // @name            Reaper
 // @description     Press Ctrl+Alt+F4 to open a live list of busy apps and pick one to end
-// @version         1.0.3
+// @version         1.0.4
 // @author          DavidHiFi, Math Shamenson
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
@@ -220,6 +220,7 @@ using std::min;
 #define TIMER_ANIM 2
 #define TIMER_HOTKEY_RETRY 3
 #define TIMER_BORDER_FADE 4
+#define TIMER_FOCUS_RECHECK 5
 
 static const wchar_t kWindowClass[] = L"Reaper_Window";
 static const wchar_t kHotkeyClass[] = L"Reaper_HotkeyHost";
@@ -1612,6 +1613,9 @@ struct Session {
     bool windowHovered = false;
     bool windowFocused = false;
     bool everActivated = false;
+    // Ending an app bounces focus for a moment. Hold the auto-close past that bounce
+    // so the result stays until the person closes it or really clicks another app.
+    ULONGLONG ignoreUnfocusUntil = 0;
     float borderBlend = 1.0f;
     ULONGLONG borderFadeStart = 0;
     float borderFadeFrom = 1.0f;
@@ -2337,6 +2341,7 @@ static void ShowNoticePage(Session* s, const std::wstring& title, Tone tone,
 static void BeginClose(Session* s);
 
 static void ShowEndedState(Session* s, const KillOutcome& out) {
+    s->ignoreUnfocusUntil = GetTickCount64() + 800;
     Settings now = Cfg();
     if (now.showResult) {
         ShowResultPage(s, out);
@@ -3482,7 +3487,7 @@ static void BeginClose(Session* s) {
     s->animPhase = 2;
     s->animStart = GetTickCount64();
     s->animMs = static_cast<DWORD>(140 * s->anim.scale);
-    if (!SetTimer(s->hwnd, TIMER_ANIM, 10, nullptr)) DestroyWindow(s->hwnd);
+    if (!SetTimer(s->hwnd, TIMER_ANIM, 16, nullptr)) DestroyWindow(s->hwnd);
 }
 
 static void AnimTick(Session* s) {
@@ -3824,6 +3829,10 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
         case WM_REAPER_FOCUS_CHECK: {
             if (!s || s->closing || s->animPhase == 2 || !s->everActivated) return 0;
             if (s->cfg.stayOpenWhenUnfocused) return 0;
+            if (GetTickCount64() < s->ignoreUnfocusUntil) {
+                SetTimer(hwnd, TIMER_FOCUS_RECHECK, 200, nullptr);
+                return 0;
+            }
             HWND fg = GetForegroundWindow();
             if (fg == hwnd) return 0;
             if (fg && GetWindow(fg, GW_OWNER) == hwnd) return 0;
@@ -3834,6 +3843,26 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
             BeginClose(s);
             return 0;
         }
+
+        case WM_ENTERSIZEMOVE:
+            // A drag during the open animation must win. Stop the animation where the
+            // window is now, or the next frame pulls it back to the opening size.
+            if (s && s->animPhase == 1) {
+                KillTimer(hwnd, TIMER_ANIM);
+                s->animPhase = 0;
+                SetLayered(hwnd, false);
+                if (WantGlass(s) && !s->glassOn) {
+                    ApplyGlass(hwnd, true);
+                    s->glassOn = true;
+                }
+                RECT now{};
+                GetWindowRect(hwnd, &now);
+                s->restX = now.left;
+                s->restY = now.top;
+                s->restW = now.right - now.left;
+                s->restH = now.bottom - now.top;
+            }
+            return 0;
 
         case WM_EXITSIZEMOVE: {
             if (s) {
@@ -4014,6 +4043,11 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
                 BorderFadeTick(s);
                 return 0;
             }
+            if (wParam == TIMER_FOCUS_RECHECK) {
+                KillTimer(hwnd, TIMER_FOCUS_RECHECK);
+                PostMessageW(hwnd, WM_REAPER_FOCUS_CHECK, 0, 0);
+                return 0;
+            }
             break;
 
         case WM_REAPER_REFRESHED: {
@@ -4067,6 +4101,7 @@ static LRESULT CALLBACK SessionProc(HWND hwnd, UINT message, WPARAM wParam, LPAR
                 KillTimer(hwnd, TIMER_LIVE);
                 KillTimer(hwnd, TIMER_ANIM);
                 KillTimer(hwnd, TIMER_BORDER_FADE);
+                KillTimer(hwnd, TIMER_FOCUS_RECHECK);
                 if (s->cancelEvent) SetEvent(s->cancelEvent);
                 if (s->refreshThread) {
                     // Bounded: the worker owns its own copy of the cancel event and frees
@@ -4146,7 +4181,7 @@ static HWND CreateSessionWindow(Session* s) {
         s->animStart = GetTickCount64();
         s->animMs = static_cast<DWORD>(200 * s->anim.scale);
         ShowWindow(hwnd, s->noActivate ? SW_SHOWNOACTIVATE : SW_SHOW);
-        if (!SetTimer(hwnd, TIMER_ANIM, 10, nullptr)) FinishOpen(s);
+        if (!SetTimer(hwnd, TIMER_ANIM, 16, nullptr)) FinishOpen(s);
     } else {
         if (WantGlass(s)) {
             ApplyGlass(hwnd, true);
