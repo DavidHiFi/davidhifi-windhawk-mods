@@ -3,7 +3,7 @@
   "mods": [
     {
       "id": "local@seamless-clipboard-manager",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "accentColor": "#89B4FA",
         "accentColor2": "#CBA6F7",

@@ -62,6 +62,7 @@
         "settingsTrayIcon": 0,
         "showDetails": 1,
         "showIcon": 1,
+        "streamerMode": 0,
         "tempAgeHours": 24,
         "tempExclude": "*.lock; *.lck; windhawk*",
         "tempIconColor": "#A6E3A1",

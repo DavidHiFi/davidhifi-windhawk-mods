@@ -5,9 +5,12 @@
       "id": "local@seamless-system-informer",
       "enabled": true,
       "settings": {
-        "glass.debugLog": 1,
-        "glass.skipBackground": 1,
-        "glass.tint": "992E1E1E",
+        "glass.clearBackground": 1,
+        "glass.debugLog": 0,
+        "glass.skipBackground": 0,
+        "glass.tabLine": 1,
+        "glass.tint": "B82E1E1E",
+        "glass.titleBar": 1,
         "icon.enabled": 1
       }
     }

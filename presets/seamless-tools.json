@@ -247,6 +247,7 @@
         "powerCountdown.shutdownCountdownSeconds": 5,
         "powerCountdown.sleepCountdownSeconds": 5,
         "startupDelayFix.enabled": 1,
+        "streamerMode": 0,
         "timeSync.enabled": 1,
         "timeSync.initialDelaySeconds": 30,
         "timeSync.retryCount": 4,

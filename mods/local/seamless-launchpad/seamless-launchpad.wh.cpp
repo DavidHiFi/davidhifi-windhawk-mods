@@ -6,10 +6,10 @@
 // @id              seamless-launchpad
 // @name            Seamless Launchpad
 // @description     Browse your apps in a grid, search by name and organise shortcuts into folders.
-// @version         2.8.8
+// @version         2.8.11
 // @author          DavidHiFi, Rafael Mendes
 // @github          https://github.com/DavidHiFi
-// @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
+// @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @include         explorer.exe
 // @architecture    x86-64
 // @compilerOptions -lgdi32 -lshell32 -lshcore -ldwmapi -ld2d1 -ldwrite -ld3d11 -ldxgi -lole32 -luuid -lcomdlg32 -luxtheme -lpropsys -lpowrprof -lwindowscodecs -lole32 -limm32 -lcomctl32
@@ -24,7 +24,7 @@
 Replaces the Start menu with a fullscreen grid of all your apps, in the style
 of the macOS Launchpad, with instant search and a blurred background.
 
-![Seamless Launchpad preview](https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/media/previews/seamless-launchpad.png)
+![Seamless Launchpad preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-launchpad.png)
 
 ## Features
 - **Fullscreen.** Fills the monitor the mouse is on, or one monitor you pick.
@@ -125,6 +125,12 @@ Clicking outside the icons or switching to another window closes it.
 - A new Shortcut works at once. Other setting changes apply the next time
   Start opens.
 
+## What's new in 2.8.9
+
+- Streamer mode (in settings) keeps Launchpad out of clips and screen shares.
+
+- Undo changes. After you save in Settings, one click (or Ctrl+Z) puts the old values back.
+
 ## What's new in 2.8.3
 - The caret in the search bar and the folder name box is the house caret: a
   rounded bar that fades from blue to mauve, with a gap before the text.
@@ -204,6 +210,18 @@ by [Rafael Mendes](https://github.com/RafaelMendes1407). MIT.
 - showLabels: true
   $name: Icon labels
   $description: On, the app name shows under each icon. Off, icons only.
+- gridFont: FiraCode Nerd Font
+  $name: Font
+  $description: Used for app names, the search box and messages. Leave empty for the Windows font (Suggested, FiraCode Nerd Font).
+- gridFontWeight: medium
+  $name: Font thickness
+  $description: How thick the text on the grid is (Suggested, Medium).
+  $options:
+  - light: Light
+  - regular: Regular
+  - medium: Medium
+  - semibold: Semibold
+  - bold: Bold
 - normalizeIcons: true
   $name: Fill small icons
   $description: Scale small or padded icons to full size.
@@ -313,6 +331,9 @@ by [Rafael Mendes](https://github.com/RafaelMendes1407). MIT.
 - settingsTrayIcon: true
   $name: Tray icon
   $description: A Launchpad icon in the system tray. Click it to open these settings, right-click it for a menu.
+- streamerMode: false
+  $name: Streamer mode
+  $description: Hides this mod from clips, recordings and screen shares. You still see and use it.
 - settingsAutoApply: false
   $name: Apply changes straight away
   $description: On, every change applies the moment you make it and there is no Save button. Off, changes wait for Save.
@@ -551,6 +572,8 @@ struct Settings {
     bool trayIcon = true;         // A tray icon that opens the settings.
     int holdMs = 420;             // Press time before an icon lifts for dragging.
     bool showLabels = true;
+    std::wstring fontFamily = L"FiraCode Nerd Font";
+    int fontWeight = 500;
     bool normalizeIcons = true;   // Scale small/padded icons up to the grid size, no frame.
 };
 
@@ -1097,6 +1120,13 @@ void LoadSettings() {
     s.animations = IntSetting(L"animations", 1) != 0;
     s.holdMs = std::clamp(IntSetting(L"holdTime", 420), 150, 1500);
     s.showLabels = IntSetting(L"showLabels", 1) != 0;
+    s.fontFamily = GetStringSetting(L"gridFont");
+    std::wstring weight = GetStringSetting(L"gridFontWeight");
+    s.fontWeight = weight == L"light"      ? 300
+                   : weight == L"regular"  ? 400
+                   : weight == L"semibold" ? 600
+                   : weight == L"bold"     ? 700
+                                           : 500;
     s.normalizeIcons = IntSetting(L"normalizeIcons", 1) != 0;
     s.trayIcon = IntSetting(L"settingsTrayIcon", 1) != 0;
     g_settings = s;
@@ -2914,17 +2944,40 @@ int g_wheelDelta;  // Wheel accumulated until it completes a row (touchpads).
     g_messageFormat, g_iconFormat, g_tipFormat;
 float g_formatScale;
 
+// The font setting when that font is installed, else Segoe UI.
+std::wstring GridFontFamily() {
+    ComPtr<IDWriteFontCollection> fonts;
+    UINT32 index = 0;
+    BOOL exists = FALSE;
+    if (!g_settings.fontFamily.empty() &&
+        SUCCEEDED(g_dwrite->GetSystemFontCollection(&fonts)) &&
+        SUCCEEDED(fonts->FindFamilyName(g_settings.fontFamily.c_str(), &index,
+                                        &exists)) &&
+        exists) {
+        return g_settings.fontFamily;
+    }
+    return L"Segoe UI Variable Text";
+}
+
 void EnsureFormats(float scale) {
-    if (g_labelFormat && g_formatScale == scale) {
+    static std::wstring madeFamily;
+    static int madeWeight = 0;
+    if (g_labelFormat && g_formatScale == scale &&
+        madeFamily == g_settings.fontFamily &&
+        madeWeight == g_settings.fontWeight) {
         return;
     }
     g_formatScale = scale;
+    madeFamily = g_settings.fontFamily;
+    madeWeight = g_settings.fontWeight;
+    const std::wstring textFamily = GridFontFamily();
+    const auto textWeight = (DWRITE_FONT_WEIGHT)g_settings.fontWeight;
     auto make = [&](float size, DWRITE_FONT_WEIGHT weight,
                     DWRITE_TEXT_ALIGNMENT align,
                     ComPtr<IDWriteTextFormat>& format,
-                    PCWSTR family = L"Segoe UI Variable Text") {
+                    PCWSTR family = nullptr) {
         format.Reset();
-        g_dwrite->CreateTextFormat(family, nullptr, weight,
+        g_dwrite->CreateTextFormat(family ? family : textFamily.c_str(), nullptr, weight,
                                    DWRITE_FONT_STYLE_NORMAL,
                                    DWRITE_FONT_STRETCH_NORMAL, size * scale,
                                    L"", &format);
@@ -2939,13 +2992,13 @@ void EnsureFormats(float scale) {
         g_dwrite->CreateEllipsisTrimmingSign(format.Get(), &ellipsis);
         format->SetTrimming(&trimming, ellipsis.Get());
     };
-    make(12.5f, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_CENTER,
+    make(12.5f, textWeight, DWRITE_TEXT_ALIGNMENT_CENTER,
          g_labelFormat);
-    make(15, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_LEADING,
+    make(15, textWeight, DWRITE_TEXT_ALIGNMENT_LEADING,
          g_searchFormat);
-    make(16, DWRITE_FONT_WEIGHT_SEMI_LIGHT, DWRITE_TEXT_ALIGNMENT_CENTER,
+    make(16, textWeight, DWRITE_TEXT_ALIGNMENT_CENTER,
          g_messageFormat);
-    make(12.5f, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_TEXT_ALIGNMENT_CENTER,
+    make(12.5f, textWeight, DWRITE_TEXT_ALIGNMENT_CENTER,
          g_tipFormat);
     // Windows 11 has Segoe Fluent Icons; Windows 10 only the older MDL2 font,
     // which has the same code points for these glyphs.
@@ -5135,6 +5188,8 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"coverScreen", L"Cover the whole screen", L"On, the grid also covers the taskbar, side bars and the Standalone Dock. Off, they stay visible.", L"0", {}, 0, 100, 1, L"Grid"},
 {K::Number, L"gridIconSize", L"Icon size", L"24 to 192 (Suggested: 72). Pixels at 100% scaling.", L"72", {}, 24, 192, 1, L"Grid"},
 {K::Check, L"showLabels", L"Icon labels", L"On, the app name shows under each icon. Off, icons only.", L"1", {}, 0, 100, 1, L"Grid"},
+{K::Text, L"gridFont", L"Font", L"Used for app names, the search box and messages. Leave empty for the Windows font (Suggested, FiraCode Nerd Font).", L"FiraCode Nerd Font", {}, 0, 100, 1, L"Grid"},
+{K::Choice, L"gridFontWeight", L"Font thickness", L"How thick the text on the grid is (Suggested, Medium).", L"medium", {{L"light", L"Light"}, {L"regular", L"Regular"}, {L"medium", L"Medium"}, {L"semibold", L"Semibold"}, {L"bold", L"Bold"}}, 0, 100, 1, L"Grid"},
 {K::Check, L"normalizeIcons", L"Fill small icons", L"Scale small or padded icons to full size.", L"1", {}, 0, 100, 1, L"Grid"},
 {K::Choice, L"blurMode", L"Background blur", L"The kind of blur behind the grid.", L"custom", {{L"custom", L"Adjustable (uses the strength below)"}, {L"acrylic", L"Windows acrylic (DWM)"}, {L"blur", L"Windows blur (DWM)"}, {L"none", L"No blur"}}, 0, 100, 2, L"Appearance"},
 {K::Number, L"blurAmount", L"Blur strength", L"0 to 100 (Suggested: 60). Only for the adjustable blur. The Windows ones have a fixed strength.", L"60", {}, 0, 100, 2, L"Appearance"},
@@ -5163,6 +5218,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 2, L"Settings window"},
 {K::Check, L"settingsTrayIcon", L"Tray icon", L"A Launchpad icon in the system tray. Click it to open these settings, right-click it for a menu.", L"1", {}, 0, 100, 2, L"Settings window"},
 {K::Check, L"settingsAutoApply", L"Apply changes straight away", L"On, every change applies the moment you make it and there is no Save button. Off, changes wait for Save.", L"0", {}, 0, 100, 2, L"Settings window"},
+{K::Check, L"streamerMode", L"Streamer mode", L"Hides this mod from clips, recordings and screen shares. You still see and use it.", L"0", {}, 0, 100, 2, L"Streaming"},
     };
 }
 
@@ -5206,6 +5262,8 @@ constexpr float kSetColorBoxW = 120;  // The hex box with its swatch: room for #
 // Auto-apply waits this long after the last change; Reset needs its second press within kSetResetArmMs.
 constexpr ULONGLONG kSetApplyDelayMs = 600, kSetResetArmMs = 4000;
 constexpr UINT_PTR kSetApplyTimerId = 0x5E80;
+// The window's own two colours: its mark, switches, sliders and chosen page. Each mod sets its own.
+constexpr UINT32 kSetAccent = mocha::blue, kSetAccentTo = mocha::mauve;
 static float Set_Rad(const D2D1_RECT_F& r, float most = kSetRadius) {
     return std::min(most, std::min(r.right - r.left, r.bottom - r.top) / 2);
 }
@@ -5219,9 +5277,9 @@ constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Seamless Autoscrol
 constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetDittoUrl = L"https://windhawk.net/mods/fullscreen-start";
-constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davidhifi-windhawk-mods";
+constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new?title=%5BSeamless%20Launchpad%5D%20";
+    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Launchpad%5D%20";
 constexpr PCWSTR kSetTitle = L"Seamless Launchpad";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
@@ -5316,6 +5374,8 @@ struct SetWindow {
     void* linkIconsRt = nullptr;  // The render target linkIcons belong to.
     std::vector<int> histBack, histFwd;  // Pages visited, for back and forward (2026-12-04).
     bool histNav = false;                // Set_GoPage called by back or forward: keep the lists.
+    std::vector<std::pair<std::wstring, std::wstring>> undoValues;  // What the last Save replaced: key, old value.
+    bool undoing = false;  // The save in progress is Undo changes.
 };
 
 static std::shared_ptr<SetWindow> g_setWin;
@@ -5872,6 +5932,15 @@ static RECT Set_MenuWorkArea(POINT pt) {
     return mi.rcWork;
 }
 
+// Streamer mode: keeps the mod's own windows out of clips and screen shares. The window is
+// still drawn on screen; capture APIs skip it. docs\recipe\streamer-mode.md
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011
+#endif
+static void Set_Streamer(HWND hwnd) {
+    if (hwnd) SetWindowDisplayAffinity(hwnd, Wh_GetIntSetting(L"streamerMode") ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
+}
+
 // Makes the popup at `at`, reads its monitor's scale, then sizes it to the rows. A root menu flips
 // to the left of or above the point near a monitor edge; a submenu sits beside its parent row.
 static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, const RECT* parent, int rowTopPx) {
@@ -5879,6 +5948,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
+    Set_Streamer(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
@@ -6243,7 +6313,7 @@ static void Set_MakeFormats(SetWindow& w) {
     w.fHint = Set_Fmt(w.family, 12.5f, base, true);
     w.fTitle = Set_Fmt(w.family, 26, bold, false);
     w.fIntro = Set_Fmt(w.family, 13.5f, base, true);
-    w.fSection = Set_Fmt(w.family, 10.5f, bold, false);
+    w.fSection = Set_Fmt(w.family, 13, bold, false);
     w.fValue = Set_Fmt(w.family, 13, base, false, L_, true);
     w.fValueC = Set_Fmt(w.family, 13, base, false, C_, true);
     w.fButton = Set_Fmt(w.family, 13.5f, bold, false, C_, true);
@@ -6257,9 +6327,12 @@ static void Set_MakeFormats(SetWindow& w) {
     w.fStatusLine = Set_Fmt(w.family, 12.5f, base, false, L_, true);
     // The sidebar name must never clip at the narrowest open width: 18 down to 15.5 (above 85%).
     const float railW = kSetRailMin - 90 - 10;
-    for (float size = 18; size >= 15.5f; size -= 0.5f) {
+    // A long name goes on down to 13 until it fits the usual width.
+    for (float size = 18; size >= 13; size -= 0.5f) {
         w.fRailName = Set_Fmt(w.family, size, bold, false, L_, true);
-        if (w.fRailName && Set_TextW(w.fRailName.get(), L"Launchpad") <= railW) break;
+        if (!w.fRailName) continue;
+        const float nameW = Set_TextW(w.fRailName.get(), L"Launchpad");
+        if (nameW <= railW || (size <= 15.5f && nameW <= kSetRailDef - 102)) break;
     }
 }
 
@@ -6304,41 +6377,10 @@ static bool Set_KeyEnds(PCWSTR key, PCWSTR end) {
     return a >= b && _wcsicmp(key + a - b, end) == 0;
 }
 
-// Every settings window gets the "Typing cursor" rows (the gradient bar in its edit boxes) on the page
-// that holds the glass switch, after that page's last row, so no mod has to list them. A mod that lists
-// them keeps its own. The keys carry the same prefix as the glass switch's key.
+// The gradient typing cursor is retired (14 Dec): no window lists its rows, so every box draws the
+// plain Windows cursor (Set_PlainCaret). Rows a mod still lists itself are dropped here.
 static void Set_AddCaretFields(SetWindow& w) {
-    int glass = -1;
-    for (size_t i = 0; i < w.fields.size(); i++) {
-        if (Set_KeyEnds(w.fields[i].key, L"typingCaret")) return;
-        if (Set_KeyEnds(w.fields[i].key, L"settingsGlass")) glass = (int)i;
-    }
-    if (glass < 0) return;
-    const int page = w.fields[glass].page;
-    size_t at = 0;
-    for (size_t i = 0; i < w.fields.size(); i++)
-        if (w.fields[i].page == page) at = i + 1;
-    struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
-    static const Row rows[] = {
-        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"0", 0, 100},
-        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"0", 0, 100},
-        {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
-        {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
-        {SetField::Number, L"typingCaretWidth", L"Typing cursor width", L"1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling.", L"2", 1, 4},
-        {SetField::Number, L"typingCaretGap", L"Typing cursor gap", L"2 to 4 (Suggested: 3). The space between the typing cursor and the text, in DIP at 100% scaling. Centered boxes ignore it.", L"3", 2, 4},
-        {SetField::Check, L"typingCaretBlink", L"Typing cursor blink", L"On, the typing cursor fades in and out calmly. Off, it stays solid. It stays solid when Windows animation effects are off.", L"1", 0, 100},
-        {SetField::Number, L"typingCaretBlinkMs", L"Typing cursor blink time", L"400 to 3000 (Suggested: 1150). Milliseconds for one full fade in and out.", L"1150", 400, 3000},
-    };
-    static std::wstring keys[std::size(rows)];
-    std::wstring base = w.fields[glass].key;
-    base.resize(base.size() - 13);  // "...settingsGlass" -> "..."
-    std::vector<SetField> add;
-    for (size_t i = 0; i < std::size(rows); i++) {
-        keys[i] = base + rows[i].name;
-        add.push_back(SetField{rows[i].kind, keys[i].c_str(), rows[i].label, rows[i].desc, rows[i].def, {},
-                               rows[i].min, rows[i].max, page, L"Typing cursor"});
-    }
-    w.fields.insert(w.fields.begin() + at, add.begin(), add.end());
+    std::erase_if(w.fields, [](const SetField& f) { return f.key && wcsstr(f.key, L"typingCaret"); });
 }
 
 // Every settings window has the standard "Apply changes straight away" switch in its Settings
@@ -6388,6 +6430,35 @@ static void Set_AddStandardFields(SetWindow& w) {
     else w.fields.insert(w.fields.begin() + at, f);
 }
 
+// Undo changes (2026-12-23): what the last Save replaced is kept in the mod's storage, so it can
+// still be put back after the window is closed and opened again.
+static void Set_StoreUndo(const SetWindow& w) {
+#ifndef SCM_HARNESS
+    std::wstring s;
+    for (auto& u : w.undoValues) s += u.first + L'\x1F' + u.second + L'\x1E';
+    if (s.size() >= 16000) s.clear();
+    Wh_SetStringValue(L"Settings_Undo", s.c_str());
+#endif
+}
+
+static void Set_LoadUndo(SetWindow& w) {
+#ifndef SCM_HARNESS
+    if (w.render) return;
+    std::vector<wchar_t> buf(16000);
+    Wh_GetStringValue(L"Settings_Undo", buf.data(), buf.size());
+    std::wstring s = buf.data();
+    w.undoValues.clear();
+    for (size_t at = 0; at < s.size();) {
+        size_t mid = s.find(L'\x1F', at), end = s.find(L'\x1E', at);
+        if (mid == std::wstring::npos || end == std::wstring::npos || mid > end) break;
+        std::wstring key = s.substr(at, mid - at), old = s.substr(mid + 1, end - mid - 1);
+        for (auto& f : w.fields)
+            if (key == f.key && f.value != old) w.undoValues.push_back({key, old});
+        at = end + 1;
+    }
+#endif
+}
+
 static void Set_LoadFields(SetWindow& w) {
     Set_AddStandardFields(w);
     for (auto& f : w.fields) {
@@ -6395,6 +6466,7 @@ static void Set_LoadFields(SetWindow& w) {
         Set_PutValue(f, isInt ? std::to_wstring(Wh_GetIntSetting(f.key)) : GetStringSetting(f.key));
         f.value = Set_FieldValue(f);  // What the window shows, so an untouched field never saves.
     }
+    Set_LoadUndo(w);
 }
 
 static int Set_ChangedCount(const SetWindow& w) {
@@ -6561,7 +6633,7 @@ static int Set_ChipsFit(float rowW) {
 // The control's real width in a row rowW wide (2.7.15). Value boxes take at most about half the
 // row, a slider's track shortens and a Color row drops the chips that do not fit, so the label
 // and description always keep a lane of their own and never run under a control.
-static float Set_ControlWFor(const SetField& f, float rowW) {
+static float Set_SideW(const SetField& f, float rowW) {
     float c = Set_ControlW(f);
     if (f.kind == SetField::Choice || f.kind == SetField::Text || f.kind == SetField::Hotkey) {
         c = std::min(c, std::max(130.0f, std::floor(rowW * 0.48f)));
@@ -6575,9 +6647,23 @@ static float Set_ControlWFor(const SetField& f, float rowW) {
     c = std::min(c, std::max(60.0f, rowW - 2 * kSetRowPad - 24 - 120));
     return c;
 }
+// A long description beside a wide box wrapped to a thin tall strip. Such a row puts its box on a
+// line of its own under the words instead. Judged from the length of the words, so measuring,
+// drawing and clicking all agree without a text format.
+constexpr float kSetStackH = kSetBoxH + 10;
+static bool Set_Stacked(const SetField& f, float rowW) {
+    const bool box = f.kind == SetField::Choice || f.kind == SetField::Text || f.kind == SetField::Hotkey;
+    if (!box && !(f.kind == SetField::Number && f.max - f.min <= 100)) return false;
+    const float lane = std::max(120.0f, rowW - 2 * kSetRowPad - Set_SideW(f, rowW) - 24);
+    return (f.desc ? wcslen(f.desc) : 0) * 6.4f > lane * 3 || (f.label ? wcslen(f.label) : 0) * 8.4f > lane * 2;
+}
+static float Set_ControlWFor(const SetField& f, float rowW) {
+    return Set_Stacked(f, rowW) ? rowW - 2 * kSetRowPad : Set_SideW(f, rowW);
+}
 // The width a row's label and description wrap to: everything left of the control. One rule for
 // measuring (Set_RowTextH) and drawing (Set_DrawRow), so the two can never disagree.
 static float Set_TextLaneW(const SetField& f, float rowW) {
+    if (Set_Stacked(f, rowW)) return std::max(120.0f, rowW - 2 * kSetRowPad);
     return std::max(120.0f, rowW - 2 * kSetRowPad - Set_ControlWFor(f, rowW) - 24);
 }
 static float Set_RowTextH(const SetWindow& w, const SetField& f, float rowW);  // Row height from its words.
@@ -6617,6 +6703,7 @@ static SetParts Set_Parts(const SetField& f, const D2D1_RECT_F& row) {
     SetParts p;
     float r = row.right - kSetRowPad, mid = (row.top + row.bottom) / 2, h = kSetBoxH / 2;
     const float rowW = row.right - row.left;
+    if (Set_Stacked(f, rowW)) mid = row.bottom - 14 - h;  // On its own line under the words.
     switch (f.kind) {
         case SetField::Check:
             p.box = {r - 40, mid - 11, r, mid + 11};
@@ -6792,7 +6879,7 @@ static void Set_BuildPage(SetWindow& w) {
         add(SetItem::Link, 56, L"Based on Fullscreen Start by Rafael Mendes", L"The original Windhawk mod", kSetDittoUrl);
         add(SetItem::Link, 56, L"Windhawk", L"The mod platform every Seamless mod runs on", L"https://windhawk.net");
         group(L"Project");
-        add(SetItem::Link, 56, L"Project page on GitHub", L"github.com/DavidHiFi/davidhifi-windhawk-mods", kSetRepoUrl);
+        add(SetItem::Link, 56, L"Project page on GitHub", L"github.com/DavidHiFi/davids-windhawk-mods", kSetRepoUrl);
         add(SetItem::Link, 56, L"Report a problem", L"Opens a new issue on GitHub, with the mod's name filled in", kSetBugUrl);
     }
     w.contentH = y + Set_FootClear();
@@ -6805,15 +6892,7 @@ static float Set_RowTextH(const SetWindow& w, const SetField& f, float rowW) {
     float textW = Set_TextLaneW(f, rowW);
     float lh = Set_TextH(w.fLabel.get(), f.label, textW);
     float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
-    // A page built with the old width rule (a mod's own Set_BuildPage before 2.7.15) measured
-    // against the raw control width. Where that lane is narrower the words wrap more, so keep
-    // the taller of the two: a stale page can never clip its rows.
-    float oldW = std::max(1.0f, rowW - 2 * kSetRowPad - Set_ControlW(f) - 24);
-    if (oldW < textW - 0.5f) {
-        lh = std::max(lh, Set_TextH(w.fLabel.get(), f.label, oldW));
-        if (f.desc && *f.desc) dh = std::max(dh, Set_TextH(w.fHint.get(), f.desc, oldW) + 3);
-    }
-    return 28 + lh + dh;
+    return 28 + lh + dh + (Set_Stacked(f, rowW) ? kSetStackH : 0);
 }
 
 // Whole-window layout (2026-12-03). A wide window sets the page's groups side by side in 2 or 3
@@ -6927,6 +7006,7 @@ static void Set_Reflow(SetWindow& w) {
             for (size_t i = sec.a; i < sec.b; i++) {
                 if (c < cols - 1 && colY[c] - start >= share && w.items[i].type != SetItem::Group) c++;
                 place(w.items[i], colX(c), colW, colY[c]);
+                if (w.items[i].type == SetItem::Group) std::fill(colY.begin(), colY.end(), colY[c]);  // All columns start level.
             }
         } else {
             int c = 0;
@@ -7010,7 +7090,8 @@ static std::wstring Set_FooterStatus(const SetWindow& w, UINT32* color) {
     std::wstring status = w.status;
     if (color)
         *color = w.statusError ? mocha::red
-                               : (status == L"Saved" || status == L"Applied" ? mocha::green : mocha::subtext0);
+                               : (status == L"Saved" || status == L"Applied" || status == L"Changes undone" ? mocha::green
+                                                                              : mocha::subtext0);
     if (Set_AutoApplyOn(w) && !w.statusError && !w.saving && !w.resetArm) {
         if (w.applyAt) status = L"Applying...";
         else if (Set_ConfirmPending(w)) status = L"Press Apply to confirm";
@@ -7023,25 +7104,32 @@ static std::wstring Set_FooterStatus(const SetWindow& w, UINT32* color) {
     return status;
 }
 
-constexpr float kSetFootW[3] = {172, 96, 100};  // Reset to suggested, Cancel, Save.
+// Footer buttons: 0 Reset to suggested, 1 Cancel, 2 Save, 3 Undo changes.
+static float Set_FootW(int which) {
+    static const float widths[4] = {172, 96, 100, 132};
+    return widths[which];
+}
 
-static float Set_FooterButtonsW() { return kSetFootW[0] + kSetFootW[1] + kSetFootW[2] + 2 * 8; }
+// Undo changes shows once a Save has landed and nothing else is waiting to be saved.
+static bool Set_CanUndo(const SetWindow& w) {
+    return !w.undoValues.empty() && !w.saving && Set_ChangedCount(w) == 0;
+}
 
 // Which footer buttons show. With auto-apply there is no Cancel, and Save (named Apply) shows only
-// while a switch that needs a confirm waits.
+// while a switch that needs a confirm waits. With nothing to cancel, Undo changes takes Cancel's place.
 static bool Set_FootShown(const SetWindow& w, int which) {
-    if (!Set_AutoApplyOn(w)) return true;
-    if (which == 1) return false;
-    if (which == 2) return Set_ConfirmPending(w) > 0;
+    if (which == 3) return Set_CanUndo(w);
+    if (which == 1) return !Set_AutoApplyOn(w) && !Set_CanUndo(w);
+    if (which == 2 && Set_AutoApplyOn(w)) return Set_ConfirmPending(w) > 0;
     return true;
 }
 
 static float Set_FootButtonsW(const SetWindow& w) {
     float x = 0;
     int n = 0;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         if (!Set_FootShown(w, i)) continue;
-        x += kSetFootW[i];
+        x += Set_FootW(i);
         n++;
     }
     return x + std::max(0, n - 1) * 8;
@@ -7063,24 +7151,33 @@ static D2D1_RECT_F Set_FooterDock(const SetWindow& w) {
     return {right - width, bottom - kSetFootH, right, bottom};
 }
 
-static D2D1_RECT_F Set_FooterButton(const SetWindow& w, int which) {  // 0 reset, 1 cancel, 2 save
+static D2D1_RECT_F Set_FooterButton(const SetWindow& w, int which) {  // 0 reset, 1 cancel, 2 save, 3 undo
     if (!Set_FootShown(w, which)) return {};
     D2D1_RECT_F d = Set_FooterDock(w);
     float x = d.right - kSetFootPad, top = d.top + kSetFootPad;
     D2D1_RECT_F out{};
-    for (int i = 2; i >= 0; i--) {
+    static const int order[4] = {0, 3, 1, 2};  // Left to right.
+    for (int k = 3; k >= 0; k--) {
+        int i = order[k];
         if (!Set_FootShown(w, i)) continue;
-        out = {x - kSetFootW[i], top, x, top + kSetFootBtnH};
+        out = {x - Set_FootW(i), top, x, top + kSetFootBtnH};
         if (i == which) return out;
-        x -= kSetFootW[i] + 8;
+        x -= Set_FootW(i) + 8;
     }
     return out;
 }
 
+// The page buttons close up on a short window so the last one never runs into the version line.
+constexpr float kSetRailFoot = 62, kSetRailPitchMin = 28;
+static float Set_RailPitch(const SetWindow& w) {
+    D2D1_RECT_F d = Set_RailDock(w);
+    return std::clamp((d.bottom - d.top - kSetRailTop - kSetAboutGap - kSetRailFoot) / kSetPageCount, kSetRailPitchMin, kSetRailPitch);
+}
 static D2D1_RECT_F Set_RailRect(const SetWindow& w, int page) {
     D2D1_RECT_F d = Set_RailDock(w);
-    float y = d.top + kSetRailTop + kSetRailPitch * page + (page == kSetAboutPage ? kSetAboutGap : 0);
-    return {d.left + 8, y, d.right - 8, y + kSetRailItem};
+    const float pitch = Set_RailPitch(w);
+    float y = d.top + kSetRailTop + pitch * page + (page == kSetAboutPage ? kSetAboutGap : 0);
+    return {d.left + 8, y, d.right - 8, y + pitch - (kSetRailPitch - kSetRailItem)};
 }
 
 static D2D1_RECT_F Set_SupportButton(const SetWindow& w, const SetItem& it) {
@@ -7118,10 +7215,11 @@ struct SetPaint {
         sb->SetColor(D2DColor(rgb, a * fade));
         return sb.get();
     }
-    // Blue to mauve, left to right across r.
-    SetCom<ID2D1LinearGradientBrush> G(const D2D1_RECT_F& r, float a = 1) {
+    // Blue to mauve, left to right across r. own: the window's own two colours instead.
+    SetCom<ID2D1LinearGradientBrush> G(const D2D1_RECT_F& r, float a = 1, bool own = false) {
         SetCom<ID2D1LinearGradientBrush> out;
-        D2D1_GRADIENT_STOP stops[2] = {{0, Set_A1(a * fade)}, {1, Set_A2(a * fade)}};
+        D2D1_GRADIENT_STOP stops[2] = {{0, own ? D2DColor(kSetAccent, a * fade) : Set_A1(a * fade)},
+                                       {1, own ? D2DColor(kSetAccentTo, a * fade) : Set_A2(a * fade)}};
         SetCom<ID2D1GradientStopCollection> coll;
         if (SUCCEEDED(rt->CreateGradientStopCollection(stops, 2, coll.put())))
             rt->CreateLinearGradientBrush(
@@ -7141,7 +7239,7 @@ struct SetPaint {
     }
     void GradFill(const D2D1_RECT_F& r, float rad, float a) {
         if (a <= 0.003f) return;
-        if (auto g = G(r, a)) rt->FillRoundedRectangle(D2D1::RoundedRect(r, rad, rad), g.get());
+        if (auto g = G(r, a, true)) rt->FillRoundedRectangle(D2D1::RoundedRect(r, rad, rad), g.get());
     }
     void GradRing(const D2D1_RECT_F& r, float rad, float a, float width = kSetEdgeW) {
         if (a <= 0.003f) return;
@@ -7363,7 +7461,7 @@ static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
             using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
             if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
                 WCHAR url[200];
-                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/feed.json?t=%llu",
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/feed.json?t=%llu",
                            Set_UpdNowSec());
                 std::wstring part = file + L".part";
                 std::vector<std::pair<std::wstring, std::wstring>> probe;
@@ -7594,6 +7692,7 @@ static void Set_DrawUpdArrow(SetPaint& p, D2D1_POINT_2F c, float r, float turn, 
 // Foot of the sidebar: the arrow button, then "Version x.y.z" over the check's answer.
 static void Set_DrawUpdate(SetPaint& p, SetWindow& w, float textA) {
     D2D1_RECT_F d = Set_RailDock(w), b = Set_UpdRect(w);
+    if (b.right <= b.left) return;
     float hov = Set_GlowOf(w, 46);
     const float rad = Set_Rad(b);
     p.Round(b, rad, kSetBoxFill);
@@ -7608,11 +7707,12 @@ static void Set_DrawUpdate(SetPaint& p, SetWindow& w, float textA) {
 #ifdef WH_MOD_VERSION
     p.Text(w.fSmall.get(), std::wstring(L"Version ") + WH_MOD_VERSION, {tx, b.top - 1, right, b.top + 17}, mocha::subtext1, textA);
 #endif
-    p.Text(w.fSmall.get(), Set_UpdStatus(), {tx, b.top + 17, right, b.bottom + 1}, ready ? mocha::blue : mocha::overlay1, textA);
+    p.Text(w.fSmall.get(), Set_UpdStatus(), {tx, b.top + 17, right, b.bottom + 1}, ready ? mocha::blue : mocha::overlay2, textA);
 }
 
 static D2D1_RECT_F Set_UpdRect(const SetWindow& w) {
     D2D1_RECT_F d = Set_RailDock(w);
+    if (Set_RailRect(w, kSetAboutPage).bottom > d.bottom - 54) return {};  // No room: the page buttons win.
     return {d.left + 12, d.bottom - 50, d.left + 48, d.bottom - 14};
 }
 
@@ -7821,14 +7921,15 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
     if (!w.render && !Set_IsDefault(f)) {  // Changed from the suggested value.
         float mid = (row.top + row.bottom) / 2;
-        p.Round({row.left + 5, mid - 3, row.left + 11, mid + 3}, 3, mocha::blue, 0.9f);
+        p.Round({row.left + 5, mid - 3, row.left + 11, mid + 3}, 3, kSetAccent, 0.9f);
     }
 
     // The words keep their own lane left of the control and never leave the card (2.7.15).
     float textW = Set_TextLaneW(f, row.right - row.left);
+    const float stack = Set_Stacked(f, row.right - row.left) ? kSetStackH : 0;
     float lh = std::ceil(Set_TextH(w.fLabel.get(), f.label, textW));
     float dh = (f.desc && *f.desc) ? std::ceil(Set_TextH(w.fHint.get(), f.desc, textW)) + 3 : 0;
-    float top = std::max(row.top + 8.0f, row.top + (it.h - lh - dh) / 2), maxY = row.bottom - 6.0f;
+    float top = std::max(row.top + 8.0f, row.top + (it.h - stack - lh - dh) / 2), maxY = row.bottom - 6.0f - stack;
     p.Text(w.fLabel.get(), f.label, {row.left + kSetRowPad, top, row.left + kSetRowPad + textW, std::min(maxY, top + lh + 2)},
            mocha::text);
     if (f.desc && *f.desc && top + lh + 3 < maxY)
@@ -7876,7 +7977,8 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
             bool ed = w.editing == k;
             Set_DrawBox(p, w, k, b, ed);
             if (ed) Set_DrawEditText(p, w, Set_EditArea(f, b), w.fValue.get(), false);
-            else p.Text(w.fValue.get(), f.cur, {b.left + 12, b.top, b.right - 10, b.bottom}, mocha::text);
+            else p.Text(w.fValue.get(), f.cur.empty() ? L"Not set" : f.cur, {b.left + 12, b.top, b.right - 10, b.bottom},
+                        f.cur.empty() ? mocha::overlay2 : mocha::text);
             break;
         }
         case SetField::Hotkey: {
@@ -7885,7 +7987,7 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
             if (rec) {
                 p.Text(w.fValue.get(), L"Press keys...", {b.left + 12, b.top, b.right - 10, b.bottom}, mocha::blue);
             } else if (f.cur.empty()) {
-                p.Text(w.fValue.get(), L"Not set", {b.left + 12, b.top, b.right - 10, b.bottom}, mocha::overlay0);
+                p.Text(w.fValue.get(), L"Not set", {b.left + 12, b.top, b.right - 10, b.bottom}, mocha::overlay2);
             } else {
                 float tw = std::min(Set_TextW(w.fValue.get(), f.cur) + 16, b.right - b.left - 40);
                 D2D1_RECT_F cap{b.left + 6, (b.top + b.bottom) / 2 - 12, b.left + 6 + tw, (b.top + b.bottom) / 2 + 12};
@@ -7893,7 +7995,7 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
                 p.Edge(cap, (cap.bottom - cap.top) / 2, mocha::surface1, 1);
                 p.Text(w.fValueC.get(), f.cur, cap, mocha::text);
                 float cg = Set_GlowOf(w, 7000 + k);
-                p.Glyph(w.fIconS.get(), 0xE711, pt.clear, cg > 0.5f ? mocha::red : mocha::overlay1);
+                p.Glyph(w.fIconS.get(), 0xE711, pt.clear, cg > 0.5f ? mocha::red : mocha::overlay2);
             }
             break;
         }
@@ -7906,6 +8008,7 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
                 p.rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(b.left + 17, (b.top + b.bottom) / 2), 6, 6), p.B(rgb));
             }
             if (ed) Set_DrawEditText(p, w, Set_EditArea(f, b), w.fValue.get(), false);
+            else if (f.cur.empty()) p.Text(w.fValue.get(), L"Not set", {b.left + 12, b.top, b.right - 6, b.bottom}, mocha::overlay2);
             else p.Text(w.fValue.get(), f.cur, {b.left + 30, b.top, b.right - 6, b.bottom}, okColor ? mocha::text : mocha::red);
             for (int i = 0; i < kSetChipCount; i++) {
                 const D2D1_RECT_F& c = pt.chip[i];
@@ -7928,10 +8031,8 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
 }
 
 static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
-    std::wstring up = it.text;
-    CharUpperBuffW(up.data(), (DWORD)up.size());
     D2D1_RECT_F g = Set_RowRect(w, it);
-    p.Text(w.fSection.get(), up, {g.left + 4, g.top, g.right, g.bottom}, mocha::overlay2);
+    p.Text(w.fSection.get(), it.text, {g.left + 4, g.top, g.right, g.bottom}, mocha::subtext1);
 }
 
 // The resting card every row uses: base, a light lift and a soft gray edge that hands over to
@@ -8139,6 +8240,8 @@ static void Set_AboutFit(SetWindow& w, const D2D1_RECT_F& row, float bottom) {
 }
 
 static float Set_ItemNeed(const SetWindow& w, const SetItem& it, float width) {
+    if (it.type == SetItem::Row && it.field >= 0 && it.field < (int)w.fields.size())
+        return std::max(kSetRowMin, Set_RowTextH(w, w.fields[it.field], width));
     if (it.type == SetItem::About)
         return fabsf(Set_AboutNeedW() - width) < 0.5f ? Set_AboutNeed() : 0;
     float tx = Set_LinkTextX(it);
@@ -8171,11 +8274,18 @@ static void Set_FitItems(SetWindow& w) {
         oldBottom = std::max(oldBottom, was[i].bottom);
     }
     float newBottom = 0;
-    for (size_t i = 0; i < w.items.size(); i++) {
-        float shift = 0;  // Every taller card above it in the same column pushes it down.
-        for (size_t j = 0; j < w.items.size(); j++)
-            if (grow[j] > 0 && was[j].bottom <= was[i].top + 0.5f && was[j].left < was[i].right && was[j].right > was[i].left)
-                shift += grow[j];
+    // A card moves as far as the lowest-pushed card above it, so a full-width card carries the push
+    // from one column on to the rows below it in the other. Top to bottom.
+    std::vector<size_t> order(w.items.size());
+    for (size_t i = 0; i < order.size(); i++) order[i] = i;
+    std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return was[a].top < was[b].top; });
+    std::vector<float> moved(w.items.size(), 0);
+    for (size_t i : order) {
+        float shift = 0;
+        for (size_t j : order)
+            if (was[j].bottom <= was[i].top + 0.5f && was[j].left < was[i].right && was[j].right > was[i].left)
+                shift = std::max(shift, moved[j] + grow[j]);
+        moved[i] = shift;
         w.items[i].y += shift;
         w.items[i].h += grow[i];
         newBottom = std::max(newBottom, w.items[i].y + w.items[i].h);
@@ -8266,7 +8376,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
         const D2D1_POINT_2F mc{(mark.left + mark.right) / 2, (mark.top + mark.bottom) / 2};
         p.rt->SetTransform(D2D1::Matrix3x2F::Scale(1.75f, 1.75f, mc) * old);
         const WCHAR glyph = 0xE80A;
-        auto br = p.G({mc.x - 19, mc.y - 19, mc.x + 19, mc.y + 19});
+        auto br = p.G({mc.x - 19, mc.y - 19, mc.x + 19, mc.y + 19}, 1, true);
         if (br) p.rt->DrawText(&glyph, 1, w.fIconL.get(), mark, br.get());
         p.rt->SetTransform(old);
     }
@@ -8323,7 +8433,7 @@ static void Set_DrawNav(SetPaint& p, SetWindow& w) {
         p.Edge(r, rr, mocha::surface1, 1 - hov);
         p.GradRing(r, rr, hov);
         if (w.kbd && w.focus == -30 - i) p.GradRing(r, rr, 1);
-        UINT32 c = on ? (hov > 0.5f ? mocha::text : mocha::subtext1) : mocha::surface2;
+        UINT32 c = on ? (hov > 0.5f ? mocha::text : mocha::subtext1) : mocha::overlay0;
         float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, s = i == 0 ? 1.0f : -1.0f;
         p.rt->DrawLine({cx + 3 * s, cy - 6}, {cx - 3 * s, cy}, p.B(c), 2.0f);
         p.rt->DrawLine({cx - 3 * s, cy}, {cx + 3 * s, cy + 6}, p.B(c), 2.0f);
@@ -8366,13 +8476,13 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float hov = Set_GlowOf(w, 100 + i);
         bool act = i == w.page;
         const float rr = Set_Rad(r);
-        p.Round(r, rr, mocha::surface0, 0.28f);  // Chosen page: the lavender edge (one selected look).
-        p.Edge(r, rr, act ? mocha::lavender : mocha::surface1, 1 - hov);
+        p.Round(r, rr, mocha::surface0, 0.28f);  // Chosen page: the window's own accent edge.
+        p.Edge(r, rr, act ? kSetAccent : mocha::surface1, 1 - hov);
         p.GradRing(r, rr, hov);
         if (w.kbd && w.focus == -10 - i) p.GradRing(r, rr, 1);
         UINT32 c = act ? mocha::text : mocha::subtext1;
         // The glyph sits in a fixed 44-wide slot, so it stays centered in the collapsed rail.
-        p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? mocha::blue : mocha::subtext0);
+        p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? kSetAccent : mocha::subtext0);
         p.Text(w.fValue.get(), kSetPages[i].name, {r.left + 50, r.top, r.left + w.railW - 24, r.bottom}, c, textA);
     }
     Set_DrawUpdate(p, w, textA);
@@ -8391,8 +8501,8 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     std::wstring status = Set_FooterStatus(w, &sc);
     float sw = Set_FooterStatusW(w);
     if (sw > 0) p.Text(w.fStatusLine.get(), status, {d.left + 18, d.top, d.left + 18 + sw, d.bottom}, sc);
-    static const PCWSTR names[3] = {L"Reset to suggested", L"Cancel", L"Save"};
-    for (int i = 0; i < 3; i++) {
+    static const PCWSTR names[4] = {L"Reset to suggested", L"Cancel", L"Save", L"Undo changes"};
+    for (int i = 0; i < 4; i++) {
         if (!Set_FootShown(w, i)) continue;
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
@@ -8517,12 +8627,12 @@ static D2D1_RECT_F Set_CapTitleRect(const SetWindow& w) {
 }
 
 static void Set_DrawMark(SetPaint& p, IDWriteTextFormat* glyph, const D2D1_RECT_F& r, float a) {
-    // The mod's glyph alone in the blue to mauve gradient on a clear background, no plate
+    // The mod's glyph alone in the window's own two colours on a clear background, no plate
     // (owner, 2026-11-24), scaled up about its centre to fill the room the plate had.
     const float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
     const float ix = (r.right - r.left) * 0.31f, iy = (r.bottom - r.top) * 0.31f;
     SetCom<ID2D1LinearGradientBrush> g;
-    D2D1_GRADIENT_STOP stops[2] = {{0, D2DColor(mocha::blue, a * p.fade)}, {1, D2DColor(mocha::mauve, a * p.fade)}};
+    D2D1_GRADIENT_STOP stops[2] = {{0, D2DColor(kSetAccent, a * p.fade)}, {1, D2DColor(kSetAccentTo, a * p.fade)}};
     SetCom<ID2D1GradientStopCollection> coll;
     if (FAILED(p.rt->CreateGradientStopCollection(stops, 2, coll.put())) ||
         FAILED(p.rt->CreateLinearGradientBrush(
@@ -8542,14 +8652,14 @@ static void Set_DrawCaption(SetPaint& p, SetWindow& w) {
     D2D1_RECT_F t = Set_CapTitleRect(w);
     float mid = kSetCapH / 2;
     Set_DrawMark(p, w.fCapGlyph.get(), {t.left, mid - 8, t.left + 16, mid + 8}, w.active ? 1.0f : 0.6f);
-    p.Text(w.fCap.get(), kSetTitle, {t.left + 24, 0, t.right, kSetCapH}, w.active ? mocha::text : mocha::overlay1);
+    p.Text(w.fCap.get(), kSetTitle, {t.left + 24, 0, t.right, kSetCapH}, w.active ? mocha::text : mocha::overlay2);
     for (int i = 0; i < 3; i++) {
         D2D1_RECT_F b = Set_CapButton(w, i);
         float hov = Set_GlowOf(w, 20 + i);
         if (w.capDown == i + 1) hov = 1;
         if (i == 2) p.Fill(b, mocha::red, 0.92f * hov);
         else p.GradRing(b, Set_Rad(b), hov);
-        UINT32 c = i == 2 && hov > 0.5f ? mocha::crust : (w.active ? mocha::text : mocha::overlay1);
+        UINT32 c = i == 2 && hov > 0.5f ? mocha::crust : (w.active ? mocha::text : mocha::overlay2);
         WCHAR glyph = i == 0 ? 0xE921 : i == 1 ? (w.hwnd && IsZoomed(w.hwnd) ? 0xE923 : 0xE922) : 0xE8BB;
         p.Glyph(w.fCapGlyph.get(), glyph, b, c);
     }
@@ -8798,7 +8908,7 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
     }
     D2D1_RECT_F foot = Set_FooterDock(w);
     if (Set_In(foot, x, y)) {
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             if (Set_In(Set_FooterButton(w, i), x, y)) {
                 h.kind = SetHit::Footer;
                 h.a = i;
@@ -9561,8 +9671,23 @@ static void Set_ActivateField(SetWindow& w, int k, const SetHit* hit) {
     }
 }
 
+// Puts back what the last Save replaced, through the same save.
+static void Set_Undo(SetWindow& w) {
+    Set_CommitEdit(w, true);
+    Set_StopRecording(w);
+    Set_ClosePopup(w);
+    if (!Set_CanUndo(w) || !g_setWin || g_setWin->hwnd != w.hwnd) return;
+    for (auto& u : w.undoValues)
+        for (auto& f : w.fields)
+            if (u.first == f.key) Set_PutValue(f, u.second);
+    w.undoing = true;
+    Set_Save(g_setWin);  // The window may be gone after this.
+}
+
 static void Set_FooterAction(SetWindow& w, int which) {
-    if (which == 0) {
+    if (which == 3) {
+        Set_Undo(w);
+    } else if (which == 0) {
         Set_ResetToSuggested(w);
     } else if (which == 1) {
         if (!w.render) DestroyWindow(w.hwnd);  // w is gone after this.
@@ -9593,12 +9718,17 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     SetWindow& w = *keep;
     if (w.saving) return;
     Set_StopRecording(w);
+    const bool undoing = w.undoing;
+    w.undoing = false;
     int changed = 0;
     std::wstring params = Set_ChangedParams(w, changed);
     if (!changed) {
         Set_SetStatus(w, L"Nothing changed");
         return;
     }
+    std::vector<std::pair<std::wstring, std::wstring>> before;
+    for (auto& f : w.fields)
+        if (Set_FieldValue(f) != f.value && !(w.applyAuto && f.confirm)) before.push_back({f.key, f.value});
     std::wstring cli = Set_CliPath();
 #ifdef SCM_HARNESS
     // Tests check the command instead of running it.
@@ -9614,7 +9744,8 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     }
     for (auto& f : w.fields)
         if (!(w.applyAuto && f.confirm)) f.value = Set_FieldValue(f);
-    Set_SetStatus(w, w.applyAuto ? L"Applied" : L"Saved");
+    w.undoValues = undoing ? decltype(before){} : before;
+    Set_SetStatus(w, undoing ? L"Changes undone" : w.applyAuto ? L"Applied" : L"Saved");
     return;
 #else
     if (cli.empty()) {
@@ -9692,7 +9823,9 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
         for (size_t i = 0; i < w.fields.size() && i < sent.size() && i < shown.size(); i++)
             if (shown[i] != sent[i]) w.fields[i].cur = cur[i];
         Set_ApplyFrame(w);  // The title bar and glass switches take effect now, no reopen.
-        Set_SetStatus(w, w.applyAuto ? L"Applied" : L"Saved");
+        w.undoValues = undoing ? decltype(before){} : before;
+        Set_StoreUndo(w);
+        Set_SetStatus(w, undoing ? L"Changes undone" : w.applyAuto ? L"Applied" : L"Saved");
     } else {
         Wh_Log(L"windhawk-cli exit code %lu", code);
         WCHAR text[96];
@@ -9878,12 +10011,12 @@ static bool Set_Tick(SetWindow& w) {
 
 // ---- Keyboard focus ----------------------------------------------------------------
 
-// Focus order: the page's rows, then Reset, Cancel, Save (-1, -2, -3).
+// Focus order: the page's rows, then Reset (-1), Undo changes (-4), Cancel (-2), Save (-3).
 static std::vector<int> Set_FocusOrder(const SetWindow& w) {
     std::vector<int> order;
     for (auto& it : w.items)
         if (it.type == SetItem::Row) order.push_back(it.field);
-    for (int i = 0; i < 3; i++)
+    for (int i : {0, 3, 1, 2})
         if (Set_FootShown(w, i)) order.push_back(-1 - i);
     return order;
 }
@@ -9963,6 +10096,10 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
         return true;
     }
     bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0, shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+    if (ctrl && vk == 'Z') {  // Undo changes. A typing box keeps its own Ctrl+Z.
+        Set_Undo(w);
+        return true;
+    }
     if (ctrl && vk == 'B') {  // Same shortcut as T3's sidebar.
         Set_ToggleRail(w);
         return true;
@@ -9980,7 +10117,7 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             bool wasKbd = w.kbd;
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (wasKbd && w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (wasKbd && w.focus <= -1 && w.focus >= -4) Set_FooterAction(w, -1 - w.focus);
             return true;
         }
         case VK_LEFT:
@@ -10178,6 +10315,7 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     auto dipY = [&](LPARAM l) { return (float)(short)HIWORD(l) * 96.0f / w->dpi - kSetCapH; };
     switch (msg) {
         case WM_APP_SETTINGS_RELOAD:
+            Set_Streamer(hwnd);
             if (!w->saving) {
                 Set_LoadFields(*w);
                 Set_ApplyFrame(*w);
@@ -10682,6 +10820,7 @@ static bool Set_Create(bool render) {
         return false;
     }
     w->hwnd = hwnd;
+    Set_Streamer(hwnd);
     SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
@@ -12266,8 +12405,13 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             OnAppsLoaded((AppList*)lParam, (int)wParam);
             return 0;
 
+        case WM_ENTERIDLE:
+            if (wParam == MSGF_MENU) Set_Streamer((HWND)lParam);
+            break;
         case WM_APP_RELOAD:
             LoadSettings();
+            Set_Streamer(g_backdrop);
+            Set_Streamer(hwnd);
             NotifyHalo();
             UpdateTrayIcon(hwnd);
             if (g_shown) {
@@ -12703,6 +12847,8 @@ DWORD WINAPI StartThread(void*) {
     HWND wnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED,
                                kWindowClass, L"Start", WS_POPUP, 0, 0, 0, 0,
                                nullptr, nullptr, instance, nullptr);
+    Set_Streamer(g_backdrop);
+    Set_Streamer(wnd);
     bool ok = g_d2d && g_dwrite && g_backdrop && wnd;
     if (ok) {
         g_wnd = wnd;
