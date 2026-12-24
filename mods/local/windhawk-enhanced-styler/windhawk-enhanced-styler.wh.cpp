@@ -2,7 +2,7 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.3.10
+// @version         2.3.11
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -22,7 +22,7 @@ Choose Windhawk's colors, gradients, font, transparency and background blur.
 
 ![Windhawk Enhanced Styler preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/windhawk-enhanced-styler.png)
 
-## What's new in 2.3.10
+## What's new in 2.3.11
 
 - Fixed the Explore and Home drop-down menus: one even 2px border around both the menu and its top arrow, scrolling restored on the filter menu so the last mod author is no longer cut off, and enough inner padding so hovered rows stay clear of the rounded corners.
 
@@ -1638,12 +1638,13 @@ body:has(.ant-popconfirm:not(.ant-popover-hidden))>#root{filter:blur(14px) satur
  color:#cdd6f4 !important;border:2px solid transparent !important;border-radius:16px !important;
  box-shadow:0 10px 26px rgba(0,0,0,0.48) !important;padding:6px !important;
  overflow-x:hidden !important;overflow-y:auto !important;
- scrollbar-width:thin !important;scrollbar-color:#585b70 transparent !important;
+ scrollbar-width:auto !important;
 }
 :root .ant-dropdown .ant-dropdown-menu::after{display:none !important;}
-:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar{width:6px !important;}
-:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar-track{background:transparent !important;margin:10px 0 !important;}
-:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#89b4fa,#cba6f7) !important;border-radius:999px !important;}
+:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar{width:8px !important;}
+:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar-button{display:none !important;width:0 !important;height:0 !important;}
+:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar-track{background:transparent !important;margin:14px 0 !important;}
+:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#89b4fa,#cba6f7) !important;border:2px solid transparent !important;background-clip:content-box !important;border-radius:999px !important;}
 :root .ant-dropdown .ant-dropdown-arrow{overflow:visible !important;z-index:2 !important;}
 :root .ant-dropdown .ant-dropdown-arrow::after{display:none !important;}
 :root .ant-dropdown .ant-dropdown-arrow::before{
