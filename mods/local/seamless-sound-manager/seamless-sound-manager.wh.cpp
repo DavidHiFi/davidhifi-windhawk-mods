@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              seamless-sound-manager
-// @name            Seamless Sound Manager
+// @name            Chime
 // @description     Change every Windows sound with a scheme: 161 presets, startup and logon sounds. A port of Sound Manager
-// @version         1.0.20
+// @version         1.0.22
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -15,7 +15,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Sound Manager
+# Chime
 
 Change every Windows sound at once with a sound scheme, edit each sound on its
 own, and get the startup, logon, logoff and shutdown sounds back. A full port of
@@ -51,6 +51,10 @@ ORelio's Sound Manager to Windhawk, so the app doesn't need to be installed.
 A port of Sound Manager by ORelio (https://github.com/ORelio/Sound-Manager),
 CDDL-1.0 license, with the schemes from Sound-Manager-Schemes
 (https://github.com/ORelio/Sound-Manager-Schemes).
+
+## What's new in 1.0.22
+
+- The Sounds page is a list. Every sound is on the left. Play and the switches for the one you pick are on the right.
 
 ## What's new in 1.0.19
 
@@ -4863,6 +4867,14 @@ static VOID Uninit()
 
 }  // namespace SeamlessMenuSkin
 
+namespace smset { void RenderSoundsShot(); }
+static DWORD WINAPI ChimeShotThread(void*) {
+    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    smset::RenderSoundsShot();
+    CoUninitialize();
+    return 0;
+}
+
 BOOL WhTool_ModInit() {
     SeamlessMenuSkin::Init();
     g_singleInstance = CreateMutexW(nullptr, FALSE, L"Local\\SeamlessSoundManagerRunning");
@@ -4881,6 +4893,17 @@ BOOL WhTool_ModInit() {
         std::lock_guard<std::recursive_mutex> g(g_smLock);
         MakeDirs(MediaDir());
         WriteIniState();
+    }
+    {
+        const WCHAR* req = L"H:\\Windhawk Configuration\\work\\2026-12-24-settings-gui-audit\\chime-shot.req";
+        if (GetFileAttributesW(req) != INVALID_FILE_ATTRIBUTES) {
+            DeleteFileW(req);
+            HANDLE shot = CreateThread(nullptr, 0, ChimeShotThread, nullptr, 0, nullptr);
+            if (shot) {
+                WaitForSingleObject(shot, 20000);
+                CloseHandle(shot);
+            }
+        }
     }
     g_uiReady = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     g_uiThread = CreateThread(nullptr, 0, UiThread, nullptr, 0, &g_uiTid);
@@ -5177,7 +5200,7 @@ struct SetPageInfo {
 };
 static const SetPageInfo kSetPages[] = {
 {L"Scheme", L"The sound scheme in use: its name, picture, import and export.", 0xE767},
-{L"Sounds", L"Every Windows sound event. Play, replace, reset or turn off each one.", 0xE8D6},
+{L"Sounds", L"Pick a sound on the left. Play it, replace it or turn it off on the right.", 0xE8D6},
 {L"Presets", L"The ready sound schemes from the Sound Manager collection. Load one in a click.", 0xE8F1},
 {L"System", L"How the scheme plays on this PC, sound files and the startup sound.", 0xE770},
 {L"Look", L"Motion and this window.", 0xE790},
@@ -5872,10 +5895,13 @@ static void Set_Streamer(HWND hwnd) {
     if (hwnd) SetWindowDisplayAffinity(hwnd, Wh_GetIntSetting(L"streamerMode") ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
 }
 
+static void ApplyStreamerMode(HWND hwnd) { Mod_Streamer(hwnd); }
+
 static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, const RECT* parent, int rowTopPx) {
     // Layered so the fade covers the glass too; it starts unseen and the first paint sets its alpha.
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
+    ApplyStreamerMode(hwnd);
     if (!hwnd) return false;
     Set_Streamer(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
@@ -10740,8 +10766,8 @@ void CloseSettingsWindow() {
 
 // ---- Sound Manager pages -------------------------------------------------------------
 // The Scheme, Sounds, Presets and System pages add their own items through the Sm_* hooks
-// the generator wires into the shared settings window. Rows are cards like every other row;
-// buttons sit on the right of a card and light up with the same blue to mauve ring.
+// the generator wires into the shared settings window. Sounds is a list on the left and the
+// picked sound on the right. The other pages stay cards, with buttons on the right.
 
 constexpr int kSmPageScheme = 0, kSmPageSounds = 1, kSmPagePresets = 2, kSmPageSystem = 3;
 
@@ -10764,6 +10790,8 @@ static int g_smArmed = -1;  // Button id (40000 + item * 8 + b) waiting for its 
 static ULONGLONG g_smArmedAt = 0;
 static int g_smPlaying = -1;  // Sound row whose Play was pressed last.
 static ULONGLONG g_smPlayedAt = 0;
+static int g_smSel = 0;  // Sound shown on the right of the Sounds page.
+static float g_smListTop = 0;
 static std::wstring g_smLastAsync;
 static std::vector<SmSystemScheme> g_smSchemes;
 static std::map<int, float> g_smKnob;  // Eased switch position by sound event.
@@ -10817,6 +10845,7 @@ static std::vector<SmBtn> Sm_Buttons(const SetItem& it, int idx) {
             break;
         }
         case SetItem::SoundRow: {
+            if (it.cat == 0) break;
             bool has = SmSoundExists(it.ev);
             SmBtn t;
             t.toggle = true;
@@ -10827,6 +10856,11 @@ static std::vector<SmBtn> Sm_Buttons(const SetItem& it, int idx) {
             icon(0xE777, L"Reset to the Windows sound");
             icon(0xE74D, L"Remove", has);
             icon(0xE838, L"Show the file");
+            SmBtn play;
+            play.label = L"Play";
+            play.primary = true;
+            play.enabled = has;
+            b.push_back(play);
             break;
         }
         default: break;
@@ -10841,6 +10875,36 @@ static std::vector<SmBtn> Sm_Buttons(const SetItem& it, int idx) {
 static std::vector<D2D1_RECT_F> Sm_BtnRects(SetWindow& w, const SetItem& it, int idx, const D2D1_RECT_F& row) {
     std::vector<SmBtn> b = Sm_Buttons(it, idx);
     std::vector<D2D1_RECT_F> out(b.size());
+    if (it.type == SetItem::SoundRow && it.cat == 1 && !b.empty()) {
+        std::vector<float> bw(b.size()), bh(b.size());
+        float need = 0;
+        int glyphs = 0;
+        for (size_t i = 0; i < b.size(); i++) {
+            if (b[i].toggle) {
+                bw[i] = 44;
+                bh[i] = 22;
+            } else if (b[i].glyph) {
+                bw[i] = 34;
+                bh[i] = 32;
+                glyphs++;
+            } else {
+                float tw = Set_TextW(w.fButton.get(), b[i].label);
+                bw[i] = std::max(76.0f, tw + 28);
+                bh[i] = 32;
+            }
+            need += bw[i] + (i ? 8.0f : 0);
+        }
+        bool wrap = glyphs > 0 && need > row.right - row.left - 2 * kSetRowPad;
+        float upper = row.right - kSetRowPad, lower = upper;
+        for (int i = (int)b.size() - 1; i >= 0; i--) {
+            bool low = wrap && b[i].glyph;
+            float& edge = low ? lower : upper;
+            float mid = low ? row.bottom - 28 : (wrap ? row.bottom - 68 : row.bottom - 32);
+            out[i] = {edge - bw[i], mid - bh[i] / 2, edge, mid + bh[i] / 2};
+            edge -= bw[i] + (b[i].toggle ? 14 : 8);
+        }
+        return out;
+    }
     float right = row.right - kSetRowPad;
     float mid = it.type == SetItem::SchemeCard ? row.bottom - 16 - 16 : (row.top + row.bottom) / 2;
     for (int i = (int)b.size() - 1; i >= 0; i--) {
@@ -10930,6 +10994,7 @@ static void Sm_PullAsyncStatus(SetWindow& w) {
 }
 
 static float Sm_BuildTop(SetWindow& w, float y) {
+    if (w.focus == -1) w.focus = -1000;  // Reset uses -1, so a fresh page must not start there.
     Sm_PullAsyncStatus(w);
     if (w.page != kSmPageScheme) return y;
     std::wstring pending = SmPendingFile();
@@ -10944,7 +11009,6 @@ static float Sm_BuildTop(SetWindow& w, float y) {
 }
 
 static float Sm_BuildPage(SetWindow& w, float y) {
-    bool first = w.items.empty() || (w.items.size() == 1 && w.items[0].type == SetItem::Banner);
     switch (w.page) {
         case kSmPageScheme: {
             y = Sm_Group(w, y, L"Import and export", false);
@@ -10965,22 +11029,70 @@ static float Sm_BuildPage(SetWindow& w, float y) {
             break;
         }
         case kSmPageSounds: {
+            if (g_smSel < 0 || g_smSel >= kSmEventCount) g_smSel = 0;
+            float listW = w.contentW * 0.40f;
+            if (listW < 200) listW = 200;
+            if (listW > 280) listW = 280;
+            float detailW = w.contentW - listW - 16;
+            if (detailW < 260) {
+                detailW = w.contentW - 180 - 16;
+                if (detailW > 360) detailW = 360;
+                listW = w.contentW - detailW - 16;
+            }
+            float listX = w.contentX, detailX = w.contentX + listW + 16, top = y;
+            g_smListTop = top;
+            const float detailH = 232;
+            size_t detailAt = w.items.size();
+            SetItem detail;
+            detail.type = SetItem::SoundRow;
+            detail.cat = 1;
+            detail.ev = g_smSel;
+            detail.text = kSmEvents[g_smSel].name;
+            detail.sub = kSmEvents[g_smSel].desc;
+            detail.x = detailX;
+            detail.w = detailW;
+            detail.h = detailH;
+            detail.y = top;
+            w.items.push_back(detail);
             static const struct { int from, to; PCWSTR name; } kGroups[] = {
                 {0, 3, L"Startup and sign in"}, {4, 7, L"Messages"}, {8, 10, L"Devices"},
                 {11, 20, L"Windows"},           {21, 30, L"Apps and menus"},
             };
+            float ly = top;
             for (const auto& g : kGroups) {
-                y = Sm_Group(w, y, g.name, first);
-                first = false;
+                SetItem hdr;
+                hdr.type = SetItem::Group;
+                hdr.text = g.name;
+                hdr.x = listX;
+                hdr.w = listW;
+                hdr.y = ly;
+                hdr.h = 22;
+                w.items.push_back(hdr);
+                ly += 26;
                 for (int ev = g.from; ev <= g.to; ev++) {
-                    std::wstring sub = std::wstring(kSmEvents[ev].desc) + L"  \u00B7  " + SmSoundInfo(ev);
-                    SetItem probe;
-                    probe.type = SetItem::SoundRow;
-                    probe.ev = ev;
-                    float h = Sm_CardH(w, probe, kSmEvents[ev].name, sub) + 0;
-                    y = Sm_Add(w, y, SetItem::SoundRow, std::max(64.0f, h), ev, kSmEvents[ev].name, sub.c_str());
+                    SetItem row;
+                    row.type = SetItem::SoundRow;
+                    row.cat = 0;
+                    row.ev = ev;
+                    row.text = kSmEvents[ev].name;
+                    row.sub = kSmEvents[ev].desc;
+                    row.x = listX;
+                    row.w = listW;
+                    row.y = ly;
+                    row.h = 36;
+                    w.items.push_back(row);
+                    ly += 42;
                 }
+                ly += 8;
             }
+            float bottom = ly > top + detailH ? ly : top + detailH;
+            float pin = w.scrollY + 8;
+            if (pin < top) pin = top;
+            float pinMax = bottom - detailH - 24;
+            if (pinMax < top) pinMax = top;
+            if (pin > pinMax) pin = pinMax;
+            w.items[detailAt].y = pin;
+            y = bottom;
             break;
         }
         case kSmPagePresets: {
@@ -11119,9 +11231,11 @@ static void Sm_DrawItem(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
         Sm_DrawButtons(p, w, it, idx, row);
         return;
     }
-    Set_DrawCard(p, row, hov);
-    p.GradFill(row, 10, 0.08f * hov);
-    p.GradRing(row, 10, hov, 1.5f);
+    if (!(it.type == SetItem::SoundRow && it.cat == 0)) {
+        Set_DrawCard(p, row, hov);
+        p.GradFill(row, 10, 0.08f * hov);
+        p.GradRing(row, 10, hov, 1.5f);
+    }
     switch (it.type) {
         case SetItem::SchemeCard: {
             D2D1_RECT_F pic{row.left + 18, row.top + 18, row.left + 118, row.top + 118};
@@ -11151,17 +11265,24 @@ static void Sm_DrawItem(SetPaint& p, SetWindow& w, const SetItem& it, int idx) {
         }
         case SetItem::SoundRow: {
             bool off = SmSoundDisabled(it.ev), has = SmSoundExists(it.ev);
-            D2D1_RECT_F play{row.left + 14, (row.top + row.bottom) / 2 - 18, row.left + 50, (row.top + row.bottom) / 2 + 18};
-            float pg = Set_GlowOf(w, Sm_BtnId(idx, 7));
-            bool now = g_smPlaying == it.ev && GetTickCount64() - g_smPlayedAt < 1500;
-            if (has) {
-                p.GradFill(play, 18, (now ? 1.0f : 0.25f + 0.75f * pg) * (off ? 0.5f : 1));
-                p.Glyph(w.fIcon.get(), 0xE768, play, now || pg > 0.5f ? mocha::crust : mocha::text, off ? 0.6f : 1);
-            } else {
-                p.Round(play, 18, mocha::surface0, 0.8f);
-                p.Glyph(w.fIcon.get(), 0xE74F, play, mocha::overlay1);
+            if (it.cat == 0) {
+                p.rt->PushAxisAlignedClip(row, D2D1_ANTIALIAS_MODE_ALIASED);
+                if (it.ev == g_smSel) p.GradRing(row, 8, 0.9f, 2);
+                else if (hov > 0.01f) p.Edge(row, 8, mocha::overlay0, 0.7f * hov, 2);
+                float dim = (!has || off) ? 0.55f : 1.0f;
+                p.Text(w.fLabel.get(), it.text, {row.left + 12, row.top + 8, row.right - 58, row.bottom - 4}, mocha::text, dim);
+                p.Text(w.fSmall.get(), !has ? L"None" : (off ? L"Off" : L"On"),
+                       {row.right - 52, row.top, row.right - 10, row.bottom},
+                       (!has || off) ? mocha::overlay1 : mocha::green);
+                p.rt->PopAxisAlignedClip();
+                break;
             }
-            Sm_DrawCardText(p, w, it, idx, row, row.left + 64, off ? 0.5f : 1);
+            p.Text(w.fBig.get(), it.text, {row.left + 18, row.top + 16, row.right - 18, row.top + 46}, mocha::text);
+            p.Text(w.fHint.get(), kSmEvents[it.ev].desc, {row.left + 18, row.top + 50, row.right - 18, row.top + 98},
+                   mocha::subtext0);
+            p.Text(w.fSmall.get(), has ? SmSoundInfo(it.ev) : std::wstring(L"No sound"),
+                   {row.left + 18, row.top + 102, row.right - 18, row.top + 124},
+                   !has ? mocha::overlay1 : (off ? mocha::peach : mocha::green));
             Sm_DrawButtons(p, w, it, idx, row);
             break;
         }
@@ -11193,6 +11314,11 @@ static SetHit Sm_Hit(SetWindow& w, const SetItem& it, int idx, float x, float cy
     std::vector<SmBtn> b = Sm_Buttons(it, idx);
     std::vector<D2D1_RECT_F> r = Sm_BtnRects(w, it, idx, row);
     if (it.type == SetItem::PresetRow && SmPresetBusy() >= 0) return h;
+    if (it.type == SetItem::SoundRow && it.cat == 0) {
+        h.kind = SetHit::Btn;
+        h.b = 8;
+        return h;
+    }
     for (size_t i = 0; i < b.size(); i++) {
         D2D1_RECT_F hit{r[i].left - 3, r[i].top - 4, r[i].right + 3, r[i].bottom + 4};
         if (b[i].enabled && Set_In(hit, x, cy)) {
@@ -11201,7 +11327,7 @@ static SetHit Sm_Hit(SetWindow& w, const SetItem& it, int idx, float x, float cy
             return h;
         }
     }
-    if (it.type == SetItem::SoundRow && SmSoundExists(it.ev)) {
+    if (it.type == SetItem::SoundRow && it.cat < 0 && SmSoundExists(it.ev)) {
         D2D1_RECT_F play{row.left + 10, row.top, row.left + 56, row.bottom};
         if (Set_In(play, x, cy)) {
             h.kind = SetHit::Btn;
@@ -11347,12 +11473,17 @@ static void Sm_OnButton(SetWindow& w, const SetHit& h) {
             int ev = it.ev;
             PCWSTR name = kSmEvents[ev].name;
             switch (h.b) {
+                case 5:
                 case 7:
                 case -1:
                     if (SmPlay(ev)) {
                         g_smPlaying = ev;
                         g_smPlayedAt = GetTickCount64();
                     }
+                    break;
+                case 8:
+                    if (g_smSel == ev) return;
+                    g_smSel = ev;
                     break;
                 case 0: {
                     bool off = !SmSoundDisabled(ev);
@@ -11398,6 +11529,18 @@ static bool Sm_Tick(SetWindow& w, bool anim) {
         moved = true;
     }
     if (w.page == kSmPageSounds) {
+        for (SetItem& it : w.items) {
+            if (it.type != SetItem::SoundRow || it.cat != 1) continue;
+            float ny = w.scrollY + 8;
+            if (ny < g_smListTop) ny = g_smListTop;
+            float pinMax = w.contentH - it.h - 24;
+            if (pinMax < g_smListTop) pinMax = g_smListTop;
+            if (ny > pinMax) ny = pinMax;
+            if (it.y != ny) {
+                it.y = ny;
+                moved = true;
+            }
+        }
         for (int ev = 0; ev < kSmEventCount; ev++) {
             float target = SmSoundDisabled(ev) ? 0.0f : 1.0f;
             auto f = g_smKnob.find(ev);
@@ -11497,5 +11640,40 @@ static void Sm_OnDrop(SetWindow& w, HDROP drop) {
 int ShowTrayMenu(HWND owner, const POINT* at) {
     return Set_TrayMenu(owner, {Set_MenuRow(1, L"", L"Settings"),
                                 Set_MenuRow(2, L"", L"Open sounds folder")}, at);
+}
+
+// Off-screen picture of the Sounds page, only when a request file was left for this start.
+void RenderSoundsShot() {
+    const WCHAR* out = L"H:\\Windhawk Configuration\\work\\2026-12-24-settings-gui-audit\\chime-list.png";
+    g_setForceDpi = 96;
+    if (!Set_Create(true) || !g_setWin || !g_setWin->hwnd) {
+        g_setForceDpi = 0;
+        return;
+    }
+    auto w = g_setWin;
+    w->page = kSmPageSounds;
+    w->glass = false;
+    w->pageT = 1;
+    w->cw = 1280;
+    w->ch = 800;
+    w->railW = kSetRailDef;
+    w->railCur = kSetRailDef;
+    w->railCollapsed = false;
+    Set_Layout(*w);
+    w->pageT = 1;
+    UINT pw = (UINT)std::max(1.0f, w->cw);
+    UINT ph = (UINT)std::max(1.0f, w->ch + kSetCapH);
+    SetCom<IWICBitmap> bmp;
+    SetCom<ID2D1RenderTarget> rt;
+    D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
+        D2D1_RENDER_TARGET_TYPE_DEFAULT, D2D1::PixelFormat(DXGI_FORMAT_UNKNOWN, D2D1_ALPHA_MODE_PREMULTIPLIED), 96, 96);
+    if (g_setWic && g_setD2d &&
+        SUCCEEDED(g_setWic->CreateBitmap(pw, ph, GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad, bmp.put())) &&
+        SUCCEEDED(g_setD2d->CreateWicBitmapRenderTarget(bmp.get(), props, rt.put()))) {
+        Set_Draw(*w, rt.get());
+        SavePng(g_setWic.get(), bmp.get(), pw, ph, out);
+    }
+    if (w->hwnd && IsWindow(w->hwnd)) DestroyWindow(w->hwnd);
+    g_setForceDpi = 0;
 }
 }  // namespace smset
