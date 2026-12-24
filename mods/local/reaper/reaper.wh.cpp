@@ -2,7 +2,7 @@
 // @id              reaper
 // @name            Reaper
 // @description     Press Ctrl+Alt+F4 to open a live list of busy apps and pick one to end
-// @version         1.0.4
+// @version         1.0.5
 // @author          DavidHiFi, Math Shamenson
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
@@ -113,9 +113,9 @@ Based on [Resource-Aware Task Terminator](https://windhawk.net/mods/resource-awa
 - accentColor: "#89B4FA"
   $name: Accent color
   $description: "Hex like #89B4FA, or red, green, blue like 137, 180, 250 (Suggested #89B4FA). Used for active switches and highlights."
-- borderWidth: 4
+- borderWidth: 2
   $name: Window border width
-  $description: "1 to 10 pixels (Suggested 4). Thickness of the rounded border around Reaper."
+  $description: "1 to 10 pixels (Suggested 2). Thickness of the rounded border around Reaper."
 - borderRestColor: "#585B70"
   $name: Border resting color
   $description: "Hex color shown when Reaper is unfocused and not hovered (Suggested #585B70)."
@@ -271,7 +271,7 @@ struct Settings {
     std::vector<std::wstring> protectedNames;
     COLORREF accent = RGB(0x89, 0xB4, 0xFA);
     bool accentIsDefault = true;
-    int borderWidth = 4;
+    int borderWidth = 2;
     COLORREF borderRest = RGB(0x58, 0x5B, 0x70);
     COLORREF borderGradStart = RGB(0x89, 0xB4, 0xFA);
     COLORREF borderGradEnd = RGB(0xCB, 0xA6, 0xF7);
@@ -540,7 +540,7 @@ static void LoadSettings() {
         if (accent.get() && ParseColor(accent.get(), parsed)) c.accent = parsed;
         c.accentIsDefault = c.accent == RGB(0x89, 0xB4, 0xFA);
     }
-    c.borderWidth = num(Wh_GetIntSetting(L"borderWidth"), 1, 10, 4);
+    c.borderWidth = num(Wh_GetIntSetting(L"borderWidth"), 1, 10, 2);
     {
         auto br = WindhawkUtils::StringSetting::make(L"borderRestColor");
         COLORREF parsed = c.borderRest;

@@ -9193,6 +9193,7 @@
     "tuning.maxSpeed": -1
   },
   "local@reaper": {
+    "SettingsChangeTime": 1798137168,
     "accentColor": "#EBA0AC",
     "animationSpeed": "global",
     "animationStyle": "fadeRise",
@@ -9200,7 +9201,7 @@
     "borderGradEnd": "#CBA6F7",
     "borderGradStart": "#89B4FA",
     "borderRestColor": "#585B70",
-    "borderWidth": 4,
+    "borderWidth": 2,
     "candidate_count": 8,
     "closeAfterEnd": 0,
     "disable_alt": 0,
