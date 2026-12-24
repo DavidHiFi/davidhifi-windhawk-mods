@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Seamless Title Bars
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.4.9
+// @version         1.5.2
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -77,6 +77,25 @@ switch, so you only turn on what you want.
   restarts (sign out and back in).
 - Spotify options marked with * need a Spotify restart.
 - Changing the native frames app list needs those apps restarted.
+
+## What's new in 1.5.2
+- The title dock always shows an icon. Windows leaves it out on some windows (dialog-style frames, for one); the dock now draws the window's own icon there, or its program's icon when the window has none.
+
+## What's new in 1.5.1
+- The title dock always shows an icon. Windows leaves it out on some windows
+  (dialog-style frames, for one); the dock now draws the window's own icon there,
+  or its program's icon when the window has none.
+
+## What's new in 1.5.0
+- The title dock keeps a small margin from the window edge, so its rounded
+  corners are never cut off on a short title bar.
+- Hovering the dock lights only its blue to mauve edge: the fill no longer
+  brightens, which read as a muddy glow around the icon. "Fill brightens on
+  hover" is still an option, now off by default.
+- Menus are smaller: tighter rows, a smaller font and less padding, and the
+  row margin is 2 px instead of 8.
+- A submenu opens in place, with no slide, pop or fade.
+- Streamer mode keeps this mod's own windows out of clips and screen shares.
 
 ## What's new in 1.4.9
 - Back to the 1.4.1 code. The screen went black once on 18 December while 1.4.8 was
@@ -623,6 +642,9 @@ This mod merges and keeps every option of:
 - settingsGlass: true
   $name: Blurred settings window
   $description: "Off gives this window a solid background."
+- streamerMode: false
+  $name: Streamer mode
+  $description: Hides this mod from clips, recordings and screen shares. You still see and use it.
 - typingCaret: true
   $name: Gradient typing cursor
   $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
@@ -885,6 +907,77 @@ static void ReadFontPick(FontPick& p) {
 }
 }  // namespace stbshared
 
+// ==========================================================================
+//  Icons for windows Windows gives no caption icon (dialog-frame windows, for
+//  one). dwm.exe can't open other programs or read their files, so it asks for
+//  a window's icon here and the tool process, running as the user, fills it in.
+// ==========================================================================
+namespace stbicon {
+constexpr int kMaxPx = 64, kSlots = 48;
+enum : LONG { kFree = 0, kAsked = 1, kReady = 2, kNone = 3 };
+struct Slot {
+    volatile LONG seq;      // odd while the tool writes the pixels
+    volatile LONG state;
+    ULONGLONG hwnd, used;   // used: GetTickCount64 of the last time dwm.exe asked
+    DWORD pid;
+    LONG size;
+    UINT32 px[kMaxPx * kMaxPx];   // BGRA, premultiplied, size x size
+};
+struct Table {
+    volatile LONG doneSeq;   // bumped by the tool after each answer
+    LONG pad;
+    Slot slot[kSlots];
+};
+static SRWLOCK g_lock = SRWLOCK_INIT;
+static HANDLE g_map, g_event;
+static Table* g_table;
+static ULONGLONG g_lastTry;
+
+// Call with g_lock held exclusive.
+static bool OpenLocked() {
+    if (g_table) return true;
+    ULONGLONG now = GetTickCount64();
+    if (g_lastTry && now - g_lastTry < 10000) return false;
+    g_lastTry = now;
+    SECURITY_ATTRIBUTES sa = {sizeof(sa)};
+    PSECURITY_DESCRIPTOR sd = nullptr;
+    if (ConvertStringSecurityDescriptorToSecurityDescriptorW(L"D:(A;;GA;;;WD)(A;;GA;;;SY)S:(ML;;NW;;;LW)",
+                                                             SDDL_REVISION_1, &sd, nullptr))
+        sa.lpSecurityDescriptor = sd;
+    HANDLE m = CreateFileMappingW(INVALID_HANDLE_VALUE, &sa, PAGE_READWRITE, 0, sizeof(Table),
+                                  L"Local\\SeamlessTitleBarsIcons");
+    HANDLE e = CreateEventW(&sa, FALSE, FALSE, L"Local\\SeamlessTitleBarsIconAsk");
+    if (sd) LocalFree(sd);
+    void* v = m && e ? MapViewOfFile(m, FILE_MAP_READ | FILE_MAP_WRITE, 0, 0, sizeof(Table)) : nullptr;
+    if (!v) {
+        if (m) CloseHandle(m);
+        if (e) CloseHandle(e);
+        return false;
+    }
+    g_map = m;
+    g_event = e;
+    g_table = (Table*)v;
+    return true;
+}
+
+static bool Open() {
+    AcquireSRWLockExclusive(&g_lock);
+    bool ok = OpenLocked();
+    ReleaseSRWLockExclusive(&g_lock);
+    return ok;
+}
+
+static void Close() {
+    AcquireSRWLockExclusive(&g_lock);
+    if (g_table) UnmapViewOfFile(g_table);
+    if (g_map) CloseHandle(g_map);
+    if (g_event) CloseHandle(g_event);
+    g_table = nullptr;
+    g_map = g_event = nullptr;
+    g_lastTry = 0;
+    ReleaseSRWLockExclusive(&g_lock);
+}
+}  // namespace stbicon
 
 // ==========================================================================
 //  Caption buttons, icon and title (dwm.exe, explorer.exe)
@@ -902,6 +995,7 @@ static struct {
     bool centerOnText;
     int centerNudge;
     bool hideIcon, hideTitle, debugLog;
+    bool streamerMode;   // keep the mod's own windows out of clips and screen shares
     bool showDialogClose;
     bool iconClickable;
     int dialogAlign;
@@ -918,6 +1012,15 @@ static struct {
 // Alignment correction (px) for windows that only have a close button
 // (About Windows, message boxes, Run, ...). Not user-configurable.
 static const int kCloseOnlyOffset = -1;
+
+// Streamer mode: keeps the mod's own windows out of clips and screen shares.
+// The window is still drawn on screen; capture APIs skip it. docs\recipe\streamer-mode.md
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011  // Windows 10 2004 and newer
+#endif
+static void ApplyStreamerMode(HWND hwnd) {
+    if (hwnd) SetWindowDisplayAffinity(hwnd, g_settings.streamerMode ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
+}
 
 // Set while the mod is being unloaded: layouts are no longer changed, windows go back to default
 static volatile LONG g_unloading = 0;
@@ -1037,6 +1140,7 @@ static void LoadSettings() {
 
     g_settings.iconClickable = Wh_GetIntSetting(L"title.iconClickable") != 0;
     g_settings.debugLog = Wh_GetIntSetting(L"debugLog") != 0;
+    g_settings.streamerMode = Wh_GetIntSetting(L"streamerMode") != 0;
 
     g_settings.dockOn = Wh_GetIntSetting(L"titleDock.enabled") != 0;
     g_settings.dockHover = Wh_GetIntSetting(L"titleDock.hover") != 0;
@@ -1615,9 +1719,21 @@ static ULONGLONG UptimeMsToNextLocked(HWND hwnd) {
     return unit - ms % unit;
 }
 
-static bool UptimeApplies(bool closeOnly, int upOvr = -1) {
+// A dialog-like surface: a classic dialog, or the shell's file-operation host
+// (OperationStatusWindow, which carries the File In Use and Replace pages).
+// The per-app uptime rule is about an app's own windows; on one of these the
+// dialog switch decides, so "explorer.exe uptime=off" never hides the clock on
+// a file operation that the owner has to watch.
+static bool IsDialogSurface(HWND hwnd) {
+    if (!hwnd) return false;
+    wchar_t cls[64] = L"";
+    if (!GetClassNameW(hwnd, cls, ARRAYSIZE(cls))) return false;
+    return _wcsicmp(cls, L"#32770") == 0 || _wcsicmp(cls, L"OperationStatusWindow") == 0;
+}
+
+static bool UptimeApplies(HWND hwnd, bool closeOnly, int upOvr = -1) {
     // upOvr: per-app rule for this window. -1 keep the general setting, 0 off, 1 on.
-    if (upOvr == 0) return false;
+    if (upOvr == 0) return IsDialogSurface(hwnd) && g_settings.upDialogs && !g_settings.hideTitle && !g_unloading;
     if (upOvr == 1) return !g_settings.hideTitle && !g_unloading && (!closeOnly || g_settings.upDialogs);
     return g_settings.upOn && !g_settings.hideTitle && !g_unloading &&
            (!closeOnly || g_settings.upDialogs);
@@ -1951,6 +2067,7 @@ static void Uninit() {
     if (g_measureF) g_measureF->Release();
     g_measureF = nullptr;
     stbshared::Close();
+    stbicon::Close();
 }
 }  // namespace tfont
 
@@ -1974,6 +2091,7 @@ struct TitleInfo {
     int E, R;            // dock room left of the text and right of the text (px)
     int textMax;         // width the text may use (px)
     int visL, visW;      // title visual left edge and width in window coordinates
+    int fbIconL, fbIconW;   // fallback icon slot in window x (fbIconW 0 = none)
     int dpi, band;
     int dockL, dockR;    // last drawn dock, window x
     float hoverP;        // 0..1 hover animation progress
@@ -1981,6 +2099,8 @@ struct TitleInfo {
     wchar_t raw[320];    // plain title DWM last drew (no suffix): measured when the window can't be read
     int shownLen, sufStart, sufLen;
     bool wantRelayout;
+    int fbWait;          // icon size asked for and not answered yet, or 0
+    bool fbRelayout;     // the icon has arrived: lay out again
     bool tooLong;        // title too long for a suffix: the timer leaves it alone
     int ovrUp = -1;      // per-app uptime rule: -1 inherit, 0 off, 1 on
     bool hitInside;      // the last hit test that matched the pointer landed on the dock
@@ -2298,7 +2418,7 @@ static int EffTitleAlign() {
 }
 
 static void StoreTitleInfo(void* text, bool dock, bool rightFromVisual, int E, int R, int textMax,
-                           int visL, int visW, int dpi) {
+                           int visL, int visW, int dpi, int fbIconL, int fbIconW, int fbWait) {
     void* win = t_seq.win;
     if (!win) return;
     int l[4] = {}, r[4] = {}, band = 0;
@@ -2327,6 +2447,8 @@ static void StoreTitleInfo(void* text, bool dock, bool rightFromVisual, int E, i
     ti.rightFromVisual = rightFromVisual;
     ti.E = E; ti.R = R; ti.textMax = textMax;
     ti.visL = visL; ti.visW = visW;
+    ti.fbIconL = fbIconL; ti.fbIconW = fbIconW;
+    ti.fbWait = fbWait;
     ti.dpi = dpi;
     if (band > 0 || !dock) ti.band = band;   // mid re-layout the band is unknown: keep the last one
     {   // per-app rules for this window (cached resolve): dock off and uptime override
@@ -2340,6 +2462,83 @@ static void StoreTitleInfo(void* text, bool dock, bool rightFromVisual, int E, i
     ReleaseSRWLockExclusive(&g_titleLock);
     DebugLog(L"[Store] win=%p text=%p hwnd=%p closeOnly=%d dock=%d E=%d", win, text, hwLog, (int)coLog,
              (int)dock, E);
+}
+
+// ---------------- fallback window icon ----------------
+// Windows with no caption icon visual (dialog-frame windows, apps that never set an
+// icon) get their icon drawn in the dock. The pixels come from the tool process through
+// stbicon; nothing here opens a program or a file, or waits.
+static volatile LONG g_fbWaiting;    // a title is waiting for its icon
+static LONG g_fbSeenSeq;
+
+// The state of the window's icon; asks the tool for it the first time.
+static LONG FbAsk(HWND hwnd, int size) {
+    using namespace stbicon;
+    if (!hwnd || size < 4 || size > kMaxPx) return kNone;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hwnd, &pid);
+    if (!pid) return kNone;
+    ULONGLONG now = GetTickCount64();
+    LONG state = kNone;
+    AcquireSRWLockExclusive(&g_lock);
+    if (OpenLocked()) {
+        Slot* pick = nullptr;
+        int pickRank = 0;   // 4 same window, 3 free, 2 closed window, 1 oldest answered or given up
+        for (Slot& s : g_table->slot) {
+            int rank;
+            if (s.state != kFree && (HWND)(ULONG_PTR)s.hwnd == hwnd) rank = 4;
+            else if (s.state == kFree) rank = 3;
+            else if (!IsWindow((HWND)(ULONG_PTR)s.hwnd)) rank = 2;
+            else if (s.state != kAsked || now - s.used > 5000) rank = 1;
+            else continue;
+            if (rank > pickRank || (rank == 1 && pickRank == 1 && s.used < pick->used)) {
+                pick = &s;
+                pickRank = rank;
+            }
+            if (rank == 4) break;
+        }
+        if (pick && pickRank == 4 && pick->pid == pid && pick->size == size) {
+            state = pick->state;
+            if (state != kAsked) pick->used = now;
+        } else if (pick) {
+            InterlockedExchange(&pick->state, kFree);
+            pick->hwnd = (ULONGLONG)(ULONG_PTR)hwnd;
+            pick->pid = pid;
+            pick->size = size;
+            pick->used = now;
+            InterlockedExchange(&pick->state, kAsked);
+            SetEvent(g_event);
+            state = kAsked;
+        }
+    }
+    ReleaseSRWLockExclusive(&g_lock);
+    return state;
+}
+
+static void FbDrawIcon(ID2D1RenderTarget* rt, HWND hwnd, int size, const D2D1_RECT_F& rc) {
+    using namespace stbicon;
+    if (!hwnd || size < 4 || size > kMaxPx) return;
+    std::vector<UINT32> px;
+    AcquireSRWLockShared(&g_lock);
+    if (g_table) {
+        for (Slot& s : g_table->slot) {
+            if (s.state != kReady || (HWND)(ULONG_PTR)s.hwnd != hwnd || s.size != size) continue;
+            LONG a = s.seq;
+            MemoryBarrier();
+            if (!(a & 1)) px.assign(s.px, s.px + (size_t)size * size);
+            MemoryBarrier();
+            if (s.seq != a) px.clear();
+            break;
+        }
+    }
+    ReleaseSRWLockShared(&g_lock);
+    if (px.empty()) return;
+    ID2D1Bitmap* bmp = nullptr;
+    D2D1_BITMAP_PROPERTIES props =
+        D2D1::BitmapProperties(D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED));
+    if (FAILED(rt->CreateBitmap(D2D1::SizeU(size, size), px.data(), size * 4, props, &bmp)) || !bmp) return;
+    rt->DrawBitmap(bmp, rc, 1.0f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+    bmp->Release();
 }
 
 static bool RepositionTitle(VisEntry* title) {
@@ -2364,7 +2563,6 @@ static bool RepositionTitle(VisEntry* title) {
 
     // Very narrow window: no room next to the buttons -> hide icon and title
     bool noRoom = (aR - aL) < 24;
-    bool showIcon = origHasIcon && !g_settings.hideIcon && !noRoom;
     bool showTitle = !g_settings.hideTitle && !noRoom;
 
     // Title dock: keep its padding inside the free area. A per-app rule can turn it off.
@@ -2382,10 +2580,23 @@ static bool RepositionTitle(VisEntry* title) {
     aL += padX;
     aR -= padX;
 
+    // No icon from Windows: the dock draws the window's own, once the tool has read it.
+    bool fbIcon = false;
+    int fbWait = 0;
+    if (dock && !origHasIcon && !g_settings.hideIcon && aR - aL >= iconW + gap + 48 &&
+        !(GetWindowLongW(t_seq.hwnd, GWL_EXSTYLE) & WS_EX_LAYOUTRTL)) {
+        int ask = iconW < stbicon::kMaxPx ? iconW : stbicon::kMaxPx;
+        LONG st = FbAsk(t_seq.hwnd, ask);
+        fbIcon = st == stbicon::kReady;
+        if (st == stbicon::kAsked) fbWait = ask;
+    }
+    bool showIcon = (origHasIcon || fbIcon) && !g_settings.hideIcon && !noRoom;
+
     // Icon position: 0 = next to the title, 1 = far left, 2 = far right.
     // A "far" icon is detached from the title, so the title can be centered alone.
+    // A drawn fallback icon always sits in the dock's left padding.
     int iconPos = g_settings.iconPosition;
-    bool iconFar = showIcon && iconPos != 0;
+    bool iconFar = showIcon && iconPos != 0 && !fbIcon;
     bool iconInGroup = showIcon && !iconFar;
 
     // Area available for the title (and the icon, when it sits next to it)
@@ -2397,13 +2608,13 @@ static bool RepositionTitle(VisEntry* title) {
     if (showTitle && availText < 12) showTitle = false;  // too small to show anything useful
 
     int align = paAlign >= 0 ? paAlign : EffTitleAlign();   // per-app alignment wins
-    int side = iconInGroup ? g_settings.iconSide : 0;
+    int side = iconInGroup ? (fbIcon ? 0 : g_settings.iconSide) : 0;
     int textW = availText;
     bool measured = false;
 
     // Uptime text after the title: measured with the title.
     wchar_t suffix[64] = L"";
-    if (showTitle && t_seq.hwnd && UptimeApplies(t_seq.closeOnly, paUp)) {
+    if (showTitle && t_seq.hwnd && UptimeApplies(t_seq.hwnd, t_seq.closeOnly, paUp)) {
         AcquireSRWLockExclusive(&g_titleLock);
         UptimeSuffixLocked(t_seq.hwnd, suffix, 64);
         ReleaseSRWLockExclusive(&g_titleLock);
@@ -2502,10 +2713,10 @@ static bool RepositionTitle(VisEntry* title) {
 
     if (icon) {
         if (g_settings.hideIcon || noRoom) SetInsetLeft_Orig(icon->v, t_seq.winW + 200);
-        else if (showIcon) SetInsetLeft_Orig(icon->v, iconX);
+        else if (showIcon && !fbIcon) SetInsetLeft_Orig(icon->v, iconX);
     }
 
-    if (icon) SetWinIcon(t_seq.win, showIcon, iconX, iconX + iconW);
+    if (icon) SetWinIcon(t_seq.win, showIcon && !fbIcon, iconX, iconX + iconW);
 
     // The dock is drawn inside the title text's own surface, so the text visual
     // grows by E on the left (icon side) and R on the right; the text hooks move
@@ -2526,12 +2737,13 @@ static bool RepositionTitle(VisEntry* title) {
         SetInsetRight_Orig(title->v, t_seq.winW - visR);
     }
     StoreTitleInfo(title->v, dock, (iconInGroup && side == 1), E, R, titleRightEdge - titleX,
-                   visL, visR - visL, dpi);
+                   visL, visR - visL, dpi, iconX, fbIcon && dock ? iconW : 0, fbWait);
+    if (fbWait) InterlockedExchange(&g_fbWaiting, 1);
 
-    DebugLog(L"[Title] vis=%p W=%d buttonEnd=%d aL=%d aR=%d iconW=%d textW=%d nameW=%d measured=%d hwnd=%p align=%d side=%d noRoom=%d cx=%d origIconLeft=%d origTitleLeft=%d -> iconX=%d titleX=%d titleRightEdge=%d showIcon=%d showTitle=%d dock=%d E=%d R=%d",
+    DebugLog(L"[Title] vis=%p W=%d buttonEnd=%d aL=%d aR=%d iconW=%d textW=%d nameW=%d measured=%d hwnd=%p align=%d side=%d noRoom=%d cx=%d origIconLeft=%d origTitleLeft=%d -> iconX=%d titleX=%d titleRightEdge=%d showIcon=%d showTitle=%d dock=%d E=%d R=%d fb=%d",
              title->v, t_seq.winW, t_seq.buttonEnd, aL, aR, iconW, textW, nameW, (int)measured, t_seq.hwnd, align, side,
              (int)noRoom, cx, icon ? icon->left : -1, title->left, iconX, titleX, titleRightEdge,
-             (int)showIcon, (int)showTitle, (int)dock, E, R);
+             (int)showIcon, (int)showTitle, (int)dock, E, R, (int)fbIcon);
     return true;
 }
 
@@ -2872,6 +3084,7 @@ struct DockCtx {
     UINT32 sufStart, sufLen;
     int dockL, dockR;   // window x of the drawn dock
     HWND hwnd;          // window the text belongs to, for the per-frame per-app check
+    int fbIconL, fbIconW;   // fallback icon slot in window x (fbIconW 0 = none)
     DockGeo cache;      // last good render of this window's title
     bool usedCache;     // this render drew from the cache
 };
@@ -2913,7 +3126,7 @@ static long TextSetText_Hook(void* text, const wchar_t* s) {
         ti.emptyTitle = (n == 0);
         ti.tooLong = (n >= 320);
         wcsncpy_s(ti.raw, s, _TRUNCATE);
-        if (n > 0 && n < 320 && ti.hwnd && UptimeApplies(ti.closeOnly, ti.ovrUp)) {
+        if (n > 0 && n < 320 && ti.hwnd && UptimeApplies(ti.hwnd, ti.closeOnly, ti.ovrUp)) {
             wchar_t suf[64];
             UptimeSuffixLocked(ti.hwnd, suf, 64);
             swprintf(buf, 400, L"%s%s", s, suf);
@@ -2930,7 +3143,7 @@ static long TextSetText_Hook(void* text, const wchar_t* s) {
     if (win) {
         DebugLog(L"[SetText] text=%p win=%p via=%s found=%d tiText=%p mismatch=%d hwnd=%p closeOnly=%d up=%d use=%d len=%zu",
                  text, win, viaMap ? L"map" : L"UpdateTitle", (int)found, tiText, (int)mismatch, hwLog, (int)coLog,
-                 (int)UptimeApplies(coLog), (int)use, wcslen(s));
+                 (int)UptimeApplies(hwLog, coLog), (int)use, wcslen(s));
     } else if (g_settings.debugLog && InterlockedIncrement(&g_setTextLogs) <= 6) {
         DebugLog(L"[SetText] untracked text=%p len=%zu", text, wcslen(s));
     }
@@ -2956,13 +3169,16 @@ static long UpdateTitle_Hook(void* win) {
     bool relayout = false;
     AcquireSRWLockExclusive(&g_titleLock);
     auto it = g_titles.find(win);
-    if (it != g_titles.end() && it->second.wantRelayout) {
-        it->second.wantRelayout = false;
-        relayout = true;
+    bool iconRelayout = false;
+    if (it != g_titles.end()) {
+        relayout = it->second.wantRelayout;
+        iconRelayout = it->second.fbRelayout;
+        it->second.wantRelayout = it->second.fbRelayout = false;
     }
     ReleaseSRWLockExclusive(&g_titleLock);
     // A wider or narrower uptime moves a centered title: lay it out again.
-    if (relayout && TitleDependsOnText() && t_posDepth == 0 && !t_relayout) DoRelayout(win, L"Uptime");
+    if (((relayout && TitleDependsOnText()) || iconRelayout) && t_posDepth == 0 && !t_relayout)
+        DoRelayout(win, L"Uptime");
     return r;
 }
 
@@ -2989,6 +3205,8 @@ static long CreateTextBrush_Hook(void* text, void** out) {
             c.visW = (float)ti.visW;
             c.visL = ti.visL;
             c.hwnd = ti.hwnd;
+            c.fbIconL = ti.fbIconL;
+            c.fbIconW = ti.fbIconW;
             c.padY = roundf(g_settings.dockPadY * s);
             c.edge = roundf(g_settings.dockEdge * s);
             if (c.edge < 1) c.edge = 1;
@@ -3082,11 +3300,14 @@ static HRESULT STDMETHODCALLTYPE LayoutGetOverhang_Hook(IDWriteTextLayout* self,
         t_dock.gotOverhang)
         return hr;
     DockCtx& c = t_dock;
+    // The dock never touches the window edge: keep a small margin all round, and
+    // take it out of the vertical padding (the caption is often only icon-high).
+    float margin = fmaxf(2.0f, c.edge);
     // Vertical padding that still fits inside the visual
     float pad = c.padY;
     float H = c.H > 0 ? (float)c.H : ((c.layoutH >= 8 && c.layoutH <= 400) ? c.layoutH : 0.0f);
     if (H > 0) {
-        float room = floorf((H - c.mh) * 0.5f) - fabsf(c.mtop);
+        float room = floorf((H - c.mh) * 0.5f) - fabsf(c.mtop) - margin;
         if (pad > room) pad = room;
     } else if (pad > 2) {
         pad = 2;
@@ -3099,9 +3320,9 @@ static HRESULT STDMETHODCALLTYPE LayoutGetOverhang_Hook(IDWriteTextLayout* self,
     float origInset = ox - c.E;
     c.ox = ox;
     float need;
-    need = pad - c.mtop + 1.0f;
+    need = pad - c.mtop + margin;
     if (o->top < need) o->top = need;
-    need = c.mtop + c.mh + pad + 1.0f - c.layoutH;
+    need = c.mtop + c.mh + pad + margin - c.layoutH;
     if (o->bottom < need) o->bottom = need;
     float right = c.rightFromVisual ? (c.visW - ox) : (c.mleft + c.mw + c.R + origInset);
     need = right + 1.0f - c.layoutW;
@@ -3124,7 +3345,11 @@ static void DrawDock(ID2D1RenderTarget* rt, D2D1_POINT_2F o) {
     float oB = roundf(o.y + c.mtop + c.mh + c.padYeff);
     float oR = c.rightFromVisual ? oL + c.visW : roundf(o.x + c.mleft + c.mw + c.R);
     if (oR > oL + c.visW) oR = oL + c.visW;
-    if (oT < 0) oT = 0;
+    // Never sit on the window edge: the rounded corners would be cut off there.
+    float margin = fmaxf(2.0f, w);
+    if (oT < margin) oT = margin;
+    float visH = (c.layoutH >= 8 && c.layoutH <= 400) ? (float)c.layoutH : 0.0f;
+    if (visH > 0 && oB > visH - margin) oB = visH - margin;
     if (g_settings.debugLog) {
         D2D1_SIZE_F sz = rt->GetSize();
         DebugLog(L"[DockGeo] ox=%.1f o=(%.1f,%.1f) m=(%.1f,%.1f %.1fx%.1f) layout=%.1fx%.1f visW=%.1f visL=%d E=%.1f R=%.1f "
@@ -3193,6 +3418,17 @@ static void DrawDock(ID2D1RenderTarget* rt, D2D1_POINT_2F o) {
         }
     }
     rt->SetAntialiasMode(oldAa);
+    if (c.fbIconW > 0) {
+        // The dock's left edge is oL here and c.visL in the window; the icon slot is c.fbIconL there.
+        float s = (float)c.fbIconW;
+        float room = oB - oT - 2 * w;
+        if (s > room) s = room;
+        float ix = oL + (c.fbIconL - c.visL) + roundf((c.fbIconW - s) / 2);
+        float iy = roundf((oT + oB - s) / 2);
+        if (s >= 4)
+            FbDrawIcon(rt, c.hwnd, c.fbIconW < stbicon::kMaxPx ? c.fbIconW : stbicon::kMaxPx,
+                       D2D1::RectF(ix, iy, ix + s, iy + s));
+    }
     c.dockL = c.visL;
     c.dockR = c.visL + (int)(oR - oL);
 }
@@ -3444,7 +3680,7 @@ static void UptimeTick() {
     for (auto& [win, ti] : g_titles) {
         if (!ti.text || !ti.hwnd || ti.emptyTitle || ti.tooLong) continue;
         if (!IsWindowVisible(ti.hwnd) || IsIconic(ti.hwnd)) continue;
-        if (!UptimeApplies(ti.closeOnly, ti.ovrUp)) {
+        if (!UptimeApplies(ti.hwnd, ti.closeOnly, ti.ovrUp)) {
             // The clock is off for this window now but its title still carries the last
             // suffix: rebuild the title so the text drops it.
             if (ti.shownLen > 0) strip.push_back(win);
@@ -3641,6 +3877,42 @@ static void RefreshAllTitles() {
     DebugLog(L"[Dock] refreshed %zu title(s)", list.size());
 }
 
+// The tool has answered: lay out again only the titles that were waiting for their icon.
+static void FbTick(bool always) {
+    if (!g_fbWaiting || g_unloading || g_crossThread || !OnTitleUpdated_Orig) return;
+    LONG seq = g_fbSeenSeq;
+    AcquireSRWLockShared(&stbicon::g_lock);
+    if (stbicon::g_table) seq = stbicon::g_table->doneSeq;
+    ReleaseSRWLockShared(&stbicon::g_lock);
+    if (seq == g_fbSeenSeq && !always) return;
+    g_fbSeenSeq = seq;
+    struct Wait { void* win; void* text; HWND hwnd; int size; };
+    std::vector<Wait> waits;
+    InterlockedExchange(&g_fbWaiting, 0);
+    AcquireSRWLockShared(&g_titleLock);
+    for (auto& [win, ti] : g_titles)
+        if (ti.fbWait) waits.push_back({win, ti.text, ti.hwnd, ti.fbWait});
+    ReleaseSRWLockShared(&g_titleLock);
+    for (const Wait& w : waits) {
+        if (!IsWindow(w.hwnd)) continue;
+        if (FbAsk(w.hwnd, w.size) == stbicon::kAsked) {
+            InterlockedExchange(&g_fbWaiting, 1);
+            continue;
+        }
+        AcquireSRWLockExclusive(&g_titleLock);
+        auto it = g_titles.find(w.win);
+        bool found = it != g_titles.end();
+        if (found) {
+            it->second.fbWait = 0;
+            it->second.fbRelayout = true;
+        }
+        ReleaseSRWLockExclusive(&g_titleLock);
+        if (!found) continue;
+        OnTitleUpdated_Orig(w.win);   // same as a real title change
+        if (w.text && SetDirtyFlags_Func) SetDirtyFlags_Func(w.text, 0x1000);
+    }
+}
+
 // Held around every timer call into DWM's window objects, the way CWindowList::TextChange does.
 struct DwmLockHold {
     bool ok;
@@ -3653,9 +3925,9 @@ static LRESULT CALLBACK TitleMsgProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_TIMER: {
             DwmLockHold hold;
             if (!hold.ok) return 0;
-            if (wp == kTimerUptime) { if (tfont::PollSeq()) { RefreshAllTitles(); RequestDwmRefresh(); } UptimeTick(); }
+            if (wp == kTimerUptime) { if (tfont::PollSeq()) { RefreshAllTitles(); RequestDwmRefresh(); } FbTick(true); UptimeTick(); }
             else if (wp == kTimerHover) HoverTick();
-            else if (wp == kTimerPointer) PointerTick();
+            else if (wp == kTimerPointer) { FbTick(false); PointerTick(); }
             return 0;
         }
         case kMsgUptime: {
@@ -6329,6 +6601,7 @@ void Attach(composition::Compositor& compositor,
         if (!t.wnd) {
             winrt::throw_last_error();
         }
+        caption::ApplyStreamerMode(t.wnd);
         BOOL on = TRUE;
         DwmSetWindowAttribute(t.wnd, DWMWA_USE_HOSTBACKDROPBRUSH, &on,
                               sizeof(on));
@@ -10981,10 +11254,14 @@ void SetTitleBarColour(HWND hWnd, BOOL activate) {
     BOOL useDarkMode = g_darkMode ? TRUE : FALSE;
     DwmSetWindowAttribute(hWnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &useDarkMode, sizeof(useDarkMode));
     wchar_t windowClass[32]{};
-    const bool explorerFrame = GetClassNameW(hWnd, windowClass, ARRAYSIZE(windowClass)) &&
-                               wcscmp(windowClass, L"CabinetWClass") == 0;
+    const bool haveClass = GetClassNameW(hWnd, windowClass, ARRAYSIZE(windowClass)) != 0;
+    const bool explorerFrame = haveClass && wcscmp(windowClass, L"CabinetWClass") == 0;
+    // The file-operation host (File In Use, Replace) is glass from Seamless
+    // Explorer, so its caption must stay see-through instead of a solid strip.
+    const bool glassHost = haveClass && wcscmp(windowClass, L"OperationStatusWindow") == 0;
     // Seamless Flyouts already supplies acrylic for the Explorer frame and body.
     const COLORREF caption = explorerFrame ? DWMWA_COLOR_DEFAULT
+                            : glassHost   ? DWMWA_COLOR_NONE
                                           : (COLORREF)(activate ? g_active : g_inactive);
     DwmSetWindowAttribute(hWnd, DWMWA_CAPTION_COLOR, &caption, sizeof(caption));
 }
@@ -11304,6 +11581,7 @@ DWORD WINAPI HostThread(LPVOID) {
         Wh_Log(L"CreateWindowExW failed: %u", GetLastError());
         return 1;
     }
+    caption::ApplyStreamerMode(g_main);
 
     HWINEVENTHOOK hooks[4];
     hooks[0] = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, nullptr,
@@ -11972,7 +12250,7 @@ bool SettingsChanged() {
 namespace SeamlessMenuRoom {
 
 constexpr UINT_PTR kRoomId = 0x6D55;
-constexpr INT kRowMargin = 8;                  // row top and bottom margin of the menu look
+constexpr INT kRowMargin = 2;                  // row top and bottom margin of the menu look
 constexpr INT kMinRowMargin = 2;
 static const WCHAR* const kPadProp = L"SeamlessMenuRoomPad";
 static const WCHAR* const kSizeProp = L"SeamlessMenuRoomSize";
@@ -12193,7 +12471,8 @@ static VOID ResetRows()
     if (g_rowMargin.exchange(kRowMargin) != kRowMargin && g_flush) g_flush();
 }
 
-// Picks the largest row margin (8 down to 2) at which the whole menu fits its monitor.
+// Picks the largest row margin at which the whole menu fits its monitor. The smallest
+// margin is already the default, so this only shrinks further if the minimum is raised.
 static VOID FitMenu(HMENU m, HWND owner)
 {
     if (!m || !g_flush || HasOwnerDraw(m)) return;
@@ -12210,7 +12489,7 @@ static VOID FitMenu(HMENU m, HWND owner)
     INT avail = mi.rcWork.bottom - mi.rcWork.top - px(8);
     INT pick = kRowMargin;
     for (; pick > kMinRowMargin; pick--) {
-        INT cut = px(2 * (kRowMargin - pick));   // rows measure 33 px and separators 21 px at margin 8
+        INT cut = px(2 * (kRowMargin - pick));   // rows measure 21 px and separators 13 px at margin 2
         if (rows * (px(33) - cut) + seps * (px(21) - cut) + px(10) <= avail) break;
     }
     if (pick < g_rowMargin.load()) {
@@ -12604,8 +12883,10 @@ static LRESULT CALLBACK MenuProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
     if (msg == WM_NCPAINT)
         ApplyEffects(hWnd);
     LRESULT result = DefSubclassProc(hWnd, msg, wParam, lParam);
-    if (msg == WM_CREATE)
+    if (msg == WM_CREATE) {
         ApplyEffects(hWnd);
+        caption::ApplyStreamerMode(hWnd);
+    }
     if (msg == WM_NCPAINT || msg == WM_PAINT)
         PostMessageW(hWnd, g_edgesMsg, 0, 0);
     if (msg == WM_WINDOWPOSCHANGED && lParam && (reinterpret_cast<WINDOWPOS*>(lParam)->flags & SWP_SHOWWINDOW)) {
@@ -12731,7 +13012,7 @@ static HRESULT WINAPI GetThemeFont_hook(HTHEME t, HDC hdc, INT part, INT state, 
     HRESULT hr = GetThemeFont_orig(t, hdc, part, state, prop, f);
     if (SUCCEEDED(hr) && f && prop == TMT_FONT && IsMenuTheme(t) && wcscmp(f->lfFaceName, L"Segoe UI") == 0) {
         wcscpy_s(f->lfFaceName, LF_FACESIZE, L"FiraCode Nerd Font Med");
-        f->lfHeight = -MulDiv(14, Dpi(), USER_DEFAULT_SCREEN_DPI);
+        f->lfHeight = -MulDiv(13, Dpi(), USER_DEFAULT_SCREEN_DPI);
         f->lfWeight = 500;
         f->lfQuality = CLEARTYPE_QUALITY;
         f->lfPitchAndFamily = DEFAULT_PITCH;
@@ -13040,7 +13321,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Color, L"titleDock.hoverStart", L"Hover gradient start", L"Hex colour, top left. Suggested: #89B4FA (Mocha blue).", L"#89B4FA", {}, 0, 100, 0, L"Title dock"},
 {K::Color, L"titleDock.hoverEnd", L"Hover gradient end", L"Hex colour, bottom right. Suggested: #CBA6F7 (Mocha mauve).", L"#CBA6F7", {}, 0, 100, 0, L"Title dock"},
 {K::Check, L"titleDock.middleClickClose", L"Middle-click closes the window", L"Middle-click the dock to close the window.", L"1", {}, 0, 100, 0, L"Title dock"},
-{K::Check, L"titleDock.hoverFill", L"Fill brightens on hover", L"On = the dock's fill brightens while the pointer is over it.", L"1", {}, 0, 100, 0, L"Title dock"},
+{K::Check, L"titleDock.hoverFill", L"Fill brightens on hover", L"On = the dock's fill brightens while the pointer is over it.", L"0", {}, 0, 100, 0, L"Title dock"},
 {K::Check, L"titleDock.explorerMenu", L"Same menu in File Explorer", L"On = right-clicking File Explorer's title strip opens this menu too. Off = File Explorer keeps its own plain Windows menu there.", L"1", {}, 0, 100, 0, L"Title dock"},
 {K::Check, L"titleDock.rightClickMenu", L"Right-click menu", L"Right-click anywhere on a title bar for a menu: the app name, restore, minimize, maximize, always on top, copy title, copy all (title and uptime), the window menu, these settings and close.", L"1", {}, 0, 100, 0, L"Title dock"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 0, L"Settings window"},
@@ -13193,7 +13474,7 @@ constexpr PCWSTR kSetTitle = L"Seamless Title Bars";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
-constexpr float kSetMenuPad = 6, kSetMenuIconW = 22, kSetMenuSepH = 9, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
+constexpr float kSetMenuPad = 5, kSetMenuIconW = 22, kSetMenuSepH = 7, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
 constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub = 0x5E71, kSetMenuTimerFade = 0x5E72, kSetMenuTimerPoll = 0x5E73;
 constexpr UINT kSetMenuTimerLevel = 0x5E74;
 
@@ -13258,6 +13539,8 @@ struct SetWindow {
     std::wstring status;
     bool statusError = false;
     bool saving = false, destroyed = false, render = false;
+    bool undoing = false;  // The save in progress is Undo changes.
+    std::vector<std::pair<std::wstring, std::wstring>> undoValues;  // What the last Save replaced: key, old value.
     SetCom<ID2D1HwndRenderTarget> rt;
     SetCom<ID2D1BitmapRenderTarget> layer;  // The page, drawn off screen so the footer can blur it.
     D2D1_SIZE_F layerSize{};
@@ -13538,13 +13821,13 @@ static bool Set_MenuFormats(SetMenuSession& s) {
         if (SUCCEEDED(s.dw->CreateEllipsisTrimmingSign(out.get(), sign.put()))) out->SetTrimming(&trim, sign.get());
         return true;
     };
-    return make(13.5f, DWRITE_TEXT_ALIGNMENT_LEADING, s.fText) && make(12.5f, DWRITE_TEXT_ALIGNMENT_TRAILING, s.fHint) &&
-           make(15, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyph) && make(12, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyphS);
+    return make(12.5f, DWRITE_TEXT_ALIGNMENT_LEADING, s.fText) && make(11.5f, DWRITE_TEXT_ALIGNMENT_TRAILING, s.fHint) &&
+           make(13.5f, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyph) && make(11, DWRITE_TEXT_ALIGNMENT_CENTER, s.fGlyphS);
 }
 
 static void Set_MenuLayout(SetMenuSession& s, SetMenuLevel& lv) {
     const auto& items = *lv.items;
-    lv.itemH = 30;
+    lv.itemH = 24;   // compact rows (owner 2026-12-22: menus took up too much space)
     lv.top.assign(items.size(), 0);
     lv.height.assign(items.size(), 0);
     float textW = 0, hintW = 0, y = kSetMenuPad;
@@ -13828,6 +14111,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
+    caption::ApplyStreamerMode(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
@@ -13849,6 +14133,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     x = std::clamp<int>(x, wa.left, std::max<int>(wa.left, wa.right - w));
     y = std::clamp<int>(y, wa.top, std::max<int>(wa.top, wa.bottom - h));
     lv.baseY = y;
+    caption::ApplyStreamerMode(hwnd);
     Set_MenuBackdrop(hwnd);
     SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_FRAMECHANGED);
     D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
@@ -13878,7 +14163,10 @@ static void Set_MenuOpenSub(size_t level, int item, bool keyboard) {
         return;
     }
     if (keyboard) raw->hover = Set_MenuNext(*raw, -1, +1);
-    if (s->motionOn) Set_MenuLevelMotion(*s, *raw, false);
+    // A submenu appears in place, with no slide, pop or fade: the motion made the
+    // menu look like it sprang out and grew (owner 2026-12-22).
+    raw->lvProg = 1;
+    raw->lvAlpha = 1;
     ShowWindow(raw->hwnd, SW_SHOWNOACTIVATE);
     Set_MenuInvalidate();
 }
@@ -14896,24 +15184,33 @@ static std::wstring Set_FooterStatus(const SetWindow& w, UINT32* color) {
     return status;
 }
 
-constexpr float kSetFootW[3] = {172, 96, 100};  // Reset to suggested, Cancel, Save.
-
-static float Set_FooterButtonsW() { return kSetFootW[0] + kSetFootW[1] + kSetFootW[2] + 2 * 8; }
+// Footer buttons: 0 Reset to suggested, 1 Cancel, 2 Save, 3 Undo changes.
+static float Set_FootW(int which) {
+    static const float widths[4] = {172, 96, 100, 132};
+    return widths[which];
+}
 
 // Width the status text gets inside the footer dock (0 when there is none).
+// Undo changes shows once a Save has landed and nothing else is waiting to be saved.
+static bool Set_CanUndo(const SetWindow& w) {
+    return !w.undoValues.empty() && !w.saving && Set_ChangedCount(w) == 0;
+}
+
+// Which footer buttons show. With auto-apply there is no Cancel, and Save (named Apply) shows only
+// while a switch that needs a confirm waits. With nothing to cancel, Undo changes takes Cancel's place.
 static bool Set_FootShown(const SetWindow& w, int which) {
-    if (!Set_AutoApplyOn(w)) return true;
-    if (which == 1) return false;
-    if (which == 2) return Set_ConfirmPending(w) > 0;
+    if (which == 3) return Set_CanUndo(w);
+    if (which == 1) return !Set_AutoApplyOn(w) && !Set_CanUndo(w);
+    if (which == 2 && Set_AutoApplyOn(w)) return Set_ConfirmPending(w) > 0;
     return true;
 }
 
 static float Set_FootButtonsW(const SetWindow& w) {
     float x = 0;
     int n = 0;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         if (!Set_FootShown(w, i)) continue;
-        x += kSetFootW[i];
+        x += Set_FootW(i);
         n++;
     }
     return x + std::max(0, n - 1) * 8;
@@ -14934,16 +15231,18 @@ static D2D1_RECT_F Set_FooterDock(const SetWindow& w) {
     return {right - width, bottom - kSetFootH, right, bottom};
 }
 
-static D2D1_RECT_F Set_FooterButton(const SetWindow& w, int which) {  // 0 reset, 1 cancel, 2 save
+static D2D1_RECT_F Set_FooterButton(const SetWindow& w, int which) {  // 0 reset, 1 cancel, 2 save, 3 undo
     if (!Set_FootShown(w, which)) return {};
     D2D1_RECT_F d = Set_FooterDock(w);
     float x = d.right - kSetFootPad, top = d.top + kSetFootPad;
     D2D1_RECT_F out{};
-    for (int i = 2; i >= 0; i--) {
+    static const int order[4] = {0, 3, 1, 2};  // Left to right.
+    for (int k = 3; k >= 0; k--) {
+        int i = order[k];
         if (!Set_FootShown(w, i)) continue;
-        out = {x - kSetFootW[i], top, x, top + kSetFootBtnH};
+        out = {x - Set_FootW(i), top, x, top + kSetFootBtnH};
         if (i == which) return out;
-        x -= kSetFootW[i] + 8;
+        x -= Set_FootW(i) + 8;
     }
     return out;
 }
@@ -16183,8 +16482,8 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     std::wstring status = Set_FooterStatus(w, &sc);
     float sw = Set_FooterStatusW(w);
     if (sw > 0) p.Text(w.fStatusLine.get(), status, {d.left + 18, d.top, d.left + 18 + sw, d.bottom}, sc);
-    static const PCWSTR names[3] = {L"Reset to suggested", L"Cancel", L"Save"};
-    for (int i = 0; i < 3; i++) {
+    static const PCWSTR names[4] = {L"Reset to suggested", L"Cancel", L"Save", L"Undo changes"};
+    for (int i = 0; i < 4; i++) {
         if (!Set_FootShown(w, i)) continue;
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
@@ -16587,7 +16886,7 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
     }
     D2D1_RECT_F foot = Set_FooterDock(w);
     if (Set_In(foot, x, y)) {
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             if (Set_In(Set_FooterButton(w, i), x, y)) {
                 h.kind = SetHit::Footer;
                 h.a = i;
@@ -17334,8 +17633,23 @@ static void Set_ActivateField(SetWindow& w, int k, const SetHit* hit) {
     }
 }
 
+// Puts back what the last Save replaced, through the same save.
+static void Set_Undo(SetWindow& w) {
+    Set_CommitEdit(w, true);
+    Set_StopRecording(w);
+    Set_ClosePopup(w);
+    if (!Set_CanUndo(w) || !g_setWin || g_setWin->hwnd != w.hwnd) return;
+    for (auto& u : w.undoValues)
+        for (auto& f : w.fields)
+            if (u.first == f.key) Set_PutValue(f, u.second);
+    w.undoing = true;
+    Set_Save(g_setWin);  // The window may be gone after this.
+}
+
 static void Set_FooterAction(SetWindow& w, int which) {
-    if (which == 0) {
+    if (which == 3) {
+        Set_Undo(w);
+    } else if (which == 0) {
         Set_ResetToSuggested(w);
     } else if (which == 1) {
         if (!w.render) DestroyWindow(w.hwnd);  // w is gone after this.
@@ -17366,12 +17680,17 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     SetWindow& w = *keep;
     if (w.saving) return;
     Set_StopRecording(w);
+    const bool undoing = w.undoing;
+    w.undoing = false;
     int changed = 0;
     std::wstring params = Set_ChangedParams(w, changed);
     if (!changed) {
         Set_SetStatus(w, L"Nothing changed");
         return;
     }
+    std::vector<std::pair<std::wstring, std::wstring>> before;
+    for (auto& f : w.fields)
+        if (Set_FieldValue(f) != f.value && !(w.applyAuto && f.confirm)) before.push_back({f.key, f.value});
     std::wstring cli = Set_CliPath();
 #ifdef SCM_HARNESS
     // Tests check the command instead of running it.
@@ -17387,7 +17706,8 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     }
     for (auto& f : w.fields)
         if (!(w.applyAuto && f.confirm)) f.value = Set_FieldValue(f);
-    Set_SetStatus(w, w.applyAuto ? L"Applied" : L"Saved");
+    w.undoValues = undoing ? decltype(before){} : before;
+    Set_SetStatus(w, undoing ? L"Changes undone" : w.applyAuto ? L"Applied" : L"Saved");
     return;
 #else
     if (cli.empty()) {
@@ -17465,7 +17785,8 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
         for (size_t i = 0; i < w.fields.size() && i < sent.size() && i < shown.size(); i++)
             if (shown[i] != sent[i]) w.fields[i].cur = cur[i];
         Set_ApplyFrame(w);  // The title bar and glass switches take effect now, no reopen.
-        Set_SetStatus(w, w.applyAuto ? L"Applied" : L"Saved");
+        w.undoValues = undoing ? decltype(before){} : before;
+        Set_SetStatus(w, undoing ? L"Changes undone" : w.applyAuto ? L"Applied" : L"Saved");
     } else {
         Wh_Log(L"windhawk-cli exit code %lu", code);
         WCHAR text[96];
@@ -17640,12 +17961,12 @@ static bool Set_Tick(SetWindow& w) {
 
 // ---- Keyboard focus ----------------------------------------------------------------
 
-// Focus order: the page's rows, then Reset, Cancel, Save (-1, -2, -3).
+// Focus order: the page's rows, then Reset (-1), Undo changes (-4), Cancel (-2), Save (-3).
 static std::vector<int> Set_FocusOrder(const SetWindow& w) {
     std::vector<int> order;
     for (auto& it : w.items)
         if (it.type == SetItem::Row) order.push_back(it.field);
-    for (int i = 0; i < 3; i++)
+    for (int i : {0, 3, 1, 2})
         if (Set_FootShown(w, i)) order.push_back(-1 - i);
     return order;
 }
@@ -17725,6 +18046,10 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
         return true;
     }
     bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0, shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+    if (ctrl && vk == 'Z') {  // Undo changes. A typing box keeps its own Ctrl+Z.
+        if (w.editing < 0 && Set_CanUndo(w)) Set_FooterAction(w, 3);
+        return true;
+    }
     if (ctrl && vk == 'B') {  // Same shortcut as T3's sidebar.
         Set_ToggleRail(w);
         return true;
@@ -17739,7 +18064,7 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
         case VK_RETURN:
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (w.focus <= -1 && w.focus >= -4) Set_FooterAction(w, -1 - w.focus);
             return true;
         case VK_LEFT:
         case VK_RIGHT:
@@ -17936,6 +18261,7 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     auto dipY = [&](LPARAM l) { return (float)(short)HIWORD(l) * 96.0f / w->dpi - kSetCapH; };
     switch (msg) {
         case WM_APP_SETTINGS_RELOAD:
+            caption::ApplyStreamerMode(hwnd);
             if (!w->saving) {
                 Set_LoadFields(*w);
                 Set_ApplyFrame(*w);
@@ -18439,6 +18765,7 @@ static bool Set_Create(bool render) {
         return false;
     }
     w->hwnd = hwnd;
+    caption::ApplyStreamerMode(hwnd);
     SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
@@ -20173,6 +20500,7 @@ static DWORD WINAPI UiThread(LPVOID) {
     g_wnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Seamless Title Bars", WS_POPUP, 0, 0, 0, 0,
                             nullptr, nullptr, wc.hInstance, nullptr);
     if (g_wnd) {
+        caption::ApplyStreamerMode(g_wnd);
         g_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
         ChangeWindowMessageFilterEx(g_wnd, g_taskbarCreated, MSGFLT_ALLOW, nullptr);
         ChangeWindowMessageFilterEx(g_wnd, WM_STB_TESTMENU, MSGFLT_ALLOW, nullptr);
@@ -20214,6 +20542,130 @@ static DWORD WINAPI UiThread(LPVOID) {
     return 0;
 }
 
+// ---- icons for dwm.exe (stbicon) ----
+static HANDLE g_iconThread, g_iconStop;
+
+static HICON ExeIcon(DWORD pid, int size) {
+    HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!p) return nullptr;
+    wchar_t path[MAX_PATH * 2];
+    DWORD len = ARRAYSIZE(path);
+    bool ok = QueryFullProcessImageNameW(p, 0, path, &len) != FALSE;
+    CloseHandle(p);
+    HICON icon = nullptr;
+    if (!ok || SHDefExtractIconW(path, 0, 0, &icon, nullptr, MAKELONG(size, 0)) != S_OK) return nullptr;
+    return icon;
+}
+
+// Drawn once on black and once on white: the difference is the transparency, so old
+// mask icons and new alpha icons come out the same.
+static bool IconPixels(HICON icon, int size, std::vector<UINT32>& out) {
+    BITMAPINFO bi = {};
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bi.bmiHeader.biWidth = size;
+    bi.bmiHeader.biHeight = -size;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    HDC dc = CreateCompatibleDC(nullptr);
+    HBITMAP dib = dc ? CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0) : nullptr;
+    bool ok = dib != nullptr;
+    size_t n = (size_t)size * size;
+    std::vector<UINT32> pass[2];
+    if (ok) {
+        HGDIOBJ old = SelectObject(dc, dib);
+        for (int i = 0; i < 2 && ok; i++) {
+            std::fill_n((UINT32*)bits, n, i ? 0xFFFFFFu : 0u);
+            ok = DrawIconEx(dc, 0, 0, icon, size, size, 0, nullptr, DI_NORMAL) != FALSE;
+            GdiFlush();
+            pass[i].assign((UINT32*)bits, (UINT32*)bits + n);
+        }
+        SelectObject(dc, old);
+        DeleteObject(dib);
+    }
+    if (dc) DeleteDC(dc);
+    if (!ok) return false;
+    out.resize(n);
+    bool any = false;
+    for (size_t i = 0; i < n; i++) {
+        int b = (pass[0][i] >> 8) & 0xFF, w = (pass[1][i] >> 8) & 0xFF;
+        UINT32 a = (UINT32)std::clamp(255 - (w - b), 0, 255), px = a << 24;
+        for (int sh = 0; sh < 24; sh += 8) px |= std::min((pass[0][i] >> sh) & 0xFF, a) << sh;
+        out[i] = px;
+        any |= a != 0;
+    }
+    return any;
+}
+
+static bool WindowIconPixels(HWND h, int size, std::vector<UINT32>& out) {
+    for (WPARAM which : {(WPARAM)ICON_SMALL2, (WPARAM)ICON_SMALL, (WPARAM)ICON_BIG}) {
+        DWORD_PTR r = 0;
+        if (SendMessageTimeoutW(h, WM_GETICON, which, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 100, &r) && r &&
+            IconPixels((HICON)r, size, out))
+            return true;
+    }
+    for (int which : {GCLP_HICONSM, GCLP_HICON}) {
+        HICON ic = (HICON)GetClassLongPtrW(h, which);
+        if (ic && IconPixels(ic, size, out)) return true;
+    }
+    DWORD pid = 0;
+    GetWindowThreadProcessId(h, &pid);
+    if (HICON ic = pid ? ExeIcon(pid, size) : nullptr) {
+        bool ok = IconPixels(ic, size, out);
+        DestroyIcon(ic);
+        if (ok) return true;
+    }
+    return IconPixels(LoadIconW(nullptr, IDI_APPLICATION), size, out);
+}
+
+// Its own thread: a slow window or disk must not hold up the menus.
+static DWORD WINAPI IconThread(LPVOID) {
+    using namespace stbicon;
+    HANDLE waits[2] = {g_iconStop, stbicon::g_event};
+    std::vector<UINT32> px;
+    do {
+        for (Slot& s : g_table->slot) {
+            if (WaitForSingleObject(g_iconStop, 0) == WAIT_OBJECT_0) return 0;
+            if (s.state != kAsked) continue;
+            ULONGLONG hwnd = s.hwnd;
+            LONG size = s.size;
+            if (size < 4 || size > kMaxPx) continue;
+            bool ok = WindowIconPixels((HWND)(ULONG_PTR)hwnd, size, px);
+            InterlockedIncrement(&s.seq);
+            if (s.state == kAsked && s.hwnd == hwnd && s.size == size) {
+                if (ok) memcpy(s.px, px.data(), px.size() * sizeof(UINT32));
+                InterlockedExchange(&s.state, ok ? kReady : kNone);
+            }
+            InterlockedIncrement(&s.seq);
+            InterlockedIncrement(&g_table->doneSeq);
+        }
+    } while (WaitForMultipleObjects(2, waits, FALSE, INFINITE) == WAIT_OBJECT_0 + 1);
+    return 0;
+}
+
+static void StartIcons() {
+    if (!stbicon::Open()) return;
+    for (stbicon::Slot& s : stbicon::g_table->slot)
+        if (s.seq & 1) InterlockedIncrement(&s.seq);   // a tool that was killed mid-write
+    g_iconStop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (g_iconStop) g_iconThread = CreateThread(nullptr, 0, IconThread, nullptr, 0, nullptr);
+}
+
+static void StopIcons() {
+    bool stopped = true;
+    if (g_iconThread) {
+        SetEvent(g_iconStop);
+        stopped = WaitForSingleObject(g_iconThread, 10000) == WAIT_OBJECT_0;
+        CloseHandle(g_iconThread);
+        g_iconThread = nullptr;
+    }
+    if (!stopped) return;   // still reading an icon: leave the table mapped for it
+    if (g_iconStop) CloseHandle(g_iconStop);
+    g_iconStop = nullptr;
+    stbicon::Close();
+}
+
 static bool Start() {
     g_singleInstance = CreateMutexW(nullptr, FALSE, L"Local\\SeamlessTitleBarsToolRunning");
     if (!g_singleInstance || GetLastError() == ERROR_ALREADY_EXISTS) {
@@ -20223,6 +20675,7 @@ static bool Start() {
         return false;
     }
     stbshared::Open();
+    StartIcons();
     LoadToolSettings();
     g_ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     g_thread = CreateThread(nullptr, 0, UiThread, nullptr, 0, &g_tid);
@@ -20246,6 +20699,7 @@ static void Stop() {
         g_thread = nullptr;
     }
     for (int i = 0; i < 150 && g_saveThreads > 0; i++) Sleep(100);
+    StopIcons();
     stbshared::Close();
     if (g_singleInstance) CloseHandle(g_singleInstance);
     g_singleInstance = nullptr;
