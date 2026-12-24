@@ -268,7 +268,8 @@
         "overlay.vramTemp": 1,
         "overlay.vramUsed": 1,
         "overlay.vramWarn": 95,
-        "overlay.warnColour": "red"
+        "overlay.warnColour": "red",
+        "streamerMode": 0
       },
       "config": {
         "includeCustom": [

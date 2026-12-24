@@ -963,7 +963,7 @@
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.0.3"
+    "version": "1.0.5"
   },
   "local@acrylic-color-glows-plus": {
     "disabled": false,

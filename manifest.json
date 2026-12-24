@@ -1,7 +1,7 @@
 {
   "name": "davids-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-23T14:43:55+08:00",
+  "generatedAt": "2026-12-24T08:32:11+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 52,
@@ -538,7 +538,7 @@
       "name": "Seamless Gaming",
       "author": "DavidHiFi, TomberWolf, tria",
       "github": "https://github.com/DavidHiFi",
-      "version": "1.0.3",
+      "version": "1.0.5",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
