@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-system-informer
-// @name            Frost
+// @name            Seamless System Informer
 // @description     Mocha glass and a consistent frosted look for System Informer
 // @version         0.3.4
 // @author          DavidHiFi
@@ -16,7 +16,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Frost
+# Seamless System Informer
 
 Makes System Informer's title bar and body one sheet of Mocha frosted glass.
 System Informer paints its own title bar solid; this mod clears that colour and

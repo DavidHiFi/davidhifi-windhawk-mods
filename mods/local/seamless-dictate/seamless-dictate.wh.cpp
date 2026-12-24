@@ -34,7 +34,7 @@ cursor is, in any app. An AI transcribes what you said and cleans it up in the
 style you choose, or translates it. It uses a cloud provider you set up with
 your own key: **Groq** is recommended (very fast, and its key is free).
 
-![Parrot settings](https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/media/previews/seamless-dictate.png)
+![Seamless Dictate settings in Catppuccin Mocha](https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/media/previews/seamless-dictate.png)
 
 ## What it does
 
@@ -81,9 +81,9 @@ your own key: **Groq** is recommended (very fast, and its key is free).
 
 1. Create a free key at [console.groq.com/keys](https://console.groq.com/keys)
    (or at another provider: the settings show how, step by step).
-2. The first time, the setup page opens. Connect Groq, set the shortcut, and
-   try it in any text box. That page stays in the side list, so it can be
-   opened again.
+2. The first time, a short setup wizard opens: the look, the provider (paste
+   the key and it's tested at once), the shortcut and style, and a test
+   dictation. It can be done again from General.
 3. Click any text field, press **Ctrl+Shift+Space**, speak, and press it again
    (or click the bar's stop button).
 
@@ -103,9 +103,9 @@ Paste Special.
 
 ## Settings
 
-**1.1.0:** the settings open in Parrot's own window, with a side list of pages
-and an About page. Lists (your styles, dictionary, app styles, history) are
-pages in that same window.
+**1.1.0:** the settings now open in the same window as the other Seamless mods, with a
+rail of pages, a Mocha look, and an About page. Lists (your styles, dictionary, app styles,
+history) still open in the older window from links on its pages.
 
 **1.3.0:** providers (keys, models, the order they are tried in, tests) and the first-run
 setup are pages of the settings window; the older window no longer has them. Mic privacy
@@ -22590,9 +22590,10 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"overlayGlass", L"Bar look", L"Glass is see-through and blurred, with a bright edge. Translucent uses Windows' own blur and needs its transparency effects on.", L"glass", {{L"solid", L"Solid"}, {L"glass", L"Glass"}, {L"translucent", L"Translucent"}}, 0, 100, 4, L"Recording bar"},
 {K::Check, L"waveGradient", L"Gradient level bars", L"The moving bars while you talk and while it writes sweep from blue to mauve. Off, they are one flat colour.", L"1", {}, 0, 100, 4, L"Recording bar"},
 {K::Check, L"glassLight", L"Light and shadow like macOS 27", L"The glass gets a sheen, a beveled edge, light along its bottom and a soft shadow.", L"0", {}, 0, 100, 4, L"Recording bar"},
+{K::Check, L"windowGlass", L"Glass in the older editor windows", L"The style and history windows get Windows 11's acrylic behind them too.", L"1", {}, 0, 100, 4, L"Recording bar"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 4, L"Settings window"},
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 4, L"Settings window"},
-{K::Check, L"settingsTrayIcon", L"Tray icon", L"A Parrot icon in the system tray. Click it to open these settings, right-click it for a menu. Turned off, the settings can only be opened from Windhawk.", L"1", {}, 0, 100, 4, L"Settings window"},
+{K::Check, L"settingsTrayIcon", L"Tray icon", L"A Dictate icon in the system tray. Click it to open these settings, right-click it for a menu. Turned off, the settings can only be opened from Windhawk.", L"1", {}, 0, 100, 4, L"Settings window"},
 {K::Text, L"dict.styleName", L"Style name", L"", L"", {}, 0, 100, -1, L"Edit style"},
 {K::Text, L"dict.styleDesc", L"Description (optional)", L"", L"", {}, 0, 100, -1, L"Edit style"},
 {K::Text, L"dict.stylePrompt", L"Instruction for the AI", L"", L"", {}, 0, 100, -1, L"Edit style"},
@@ -24935,7 +24936,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every mod you have.";
+    f.desc = L"Looks for new versions of every Seamless mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -24949,7 +24950,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"A new version is installed as soon as one is found.";
+        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);

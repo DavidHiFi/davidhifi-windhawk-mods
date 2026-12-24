@@ -16,6 +16,7 @@
         "settingsGlass": 1,
         "settingsTrayIcon": 1,
         "showTrayIcon": 1,
+        "streamerMode": 0,
         "typingCaret": 0,
         "typingCaretBlink": 1,
         "typingCaretBlinkMs": 1060,

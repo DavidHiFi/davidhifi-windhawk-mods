@@ -61,6 +61,18 @@
       }
     },
     {
+      "id": "darter-fast-copy",
+      "name": "Darter Fast Copy",
+      "version": "1.0.0",
+      "enabled": true,
+      "settings": {
+        "largeEngine": "darter",
+        "networkDrives": 1,
+        "undo": 1,
+        "workers": 0
+      }
+    },
+    {
       "id": "dwm-custom-projection-border",
       "name": "DWM Custom Projection Border",
       "version": "1.0.0",

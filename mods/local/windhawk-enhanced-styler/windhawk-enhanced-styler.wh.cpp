@@ -2,7 +2,7 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.3.8
+// @version         2.3.9
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -21,6 +21,10 @@
 Choose Windhawk's colors, gradients, font, transparency and background blur.
 
 ![Windhawk Enhanced Styler preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/windhawk-enhanced-styler.png)
+
+## What's new in 2.3.9
+
+- Undo changes. After you save a mod's settings, one click (or Ctrl+Z) puts the old values back.
 
 ## What's new in 2.3.8
 
@@ -263,6 +267,9 @@ The original window frame work was adapted from [Titlebar For Everyone](https://
 - mochaIcons: false
   $name: Blue and mauve Windhawk icons
   $description: "Use the blue and mauve icon for the Windhawk window, tray, shortcuts and the logo in the top left"
+- undoButton: true
+  $name: Undo changes button
+  $description: After you save a mod's settings, show a button (also Ctrl+Z) that puts the old values back
 - textColor: "#cdd6f4"
   $name: Text colour
   $description: "Body and title bar text. Leave blank for Windhawk's colours"
@@ -457,6 +464,7 @@ struct Settings {
     std::uint32_t gradientStart = 0x89b4fa;
     std::uint32_t gradientEnd = 0xcba6f7;
     bool mochaIcons = false;
+    bool undoButton;
     int dialogOpenMs = 160;               // 0 = still
     int dialogCloseMs = 120;
 };
@@ -631,6 +639,7 @@ static void ReadSettings(Settings* s) {
     if (s->selectionOpacity > 100) s->selectionOpacity = 100;
 
     s->mochaIcons = Wh_GetIntSetting(L"mochaIcons") != 0;
+    s->undoButton = Wh_GetIntSetting(L"undoButton") != 0;
     s->headerGradient = Wh_GetIntSetting(L"headerGradient") != 0;
     PCWSTR gradStart = Wh_GetStringSetting(L"gradientStart");
     if (!HexColorToRgb(gradStart, &s->gradientStart)) s->gradientStart = 0x89b4fa;
@@ -1671,6 +1680,57 @@ find();
     } else {
         js += "document.documentElement.classList.remove('wh-logo-tile');";
     }
+    js += "var whUndoOn=" + std::string(s.undoButton ? "true" : "false") + ";";
+    js += R"WHU((on=>{
+let U=window.whUndo;
+if(U){U.on=on;U.paint();return;}
+U=window.whUndo={on:on,saved:{},id:null,mine:new Set(),next:1500000000,busy:0,done:0};
+const KEY='whStylerUndo';
+let kept={};try{kept=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(kept));}catch(e){}};
+const send=(command,data)=>{const core=window.__TAURI__&&window.__TAURI__.core;if(!core)return 0;const id=++U.next;U.mine.add(id);
+ core.invoke('wh_ipc',{envelope:{type:'messageWithReply',command:command,data:data,messageId:id}});return id;};
+addEventListener('message',e=>{
+ const m=e.data;if(!m||m.type!=='reply'||!m.data)return;const d=m.data;
+ if(m.command==='getModSettings'&&d.modId&&d.settings){
+  U.saved[d.modId]=d.settings;if(!U.mine.has(m.messageId))U.id=d.modId;U.paint();
+ }else if(m.command==='setModSettings'&&d.modId){
+  if(m.messageId===U.busy){U.busy=0;
+   if(d.succeeded){delete kept[d.modId];store();U.done=Date.now();setTimeout(U.paint,2100);send('getModSettings',{modId:d.modId});dispatchEvent(new Event('focus'));}
+  }else if(d.succeeded){
+   const before=U.saved[d.modId];if(before){kept[d.modId]=before;store();}
+   U.done=0;send('getModSettings',{modId:d.modId});
+  }
+  U.paint();
+ }
+});
+U.undo=()=>{const data=kept[U.id];if(!data||U.busy)return;U.busy=send('setModSettings',{modId:U.id,settings:data});U.paint();
+ setTimeout(()=>{if(U.busy){U.busy=0;U.paint();}},10000);};
+U.paint=()=>{
+ let b=document.getElementById('wh-undo');
+ const save=document.querySelector('[data-testid="mod-settings-save"]');
+ const just=Date.now()-U.done<2000;
+ if(!U.on||!save||!save.disabled||!U.id||!(kept[U.id]||just)){if(b)b.remove();return;}
+ if(b&&b.parentNode!==save.parentNode){b.remove();b=null;}
+ if(!b){b=document.createElement('button');b.type='button';b.id='wh-undo';b.title='Ctrl+Z';b.setAttribute('aria-keyshortcuts','Control+Z');
+  const other=document.querySelector('[data-testid="mod-settings-reset-all"]');
+  b.className=other?other.className.replace(/\bant-btn-(primary|dangerous)\b/g,''):'ant-btn ant-btn-default ant-btn-sm';
+  b.appendChild(document.createElement('span'));b.onclick=U.undo;save.parentNode.appendChild(b);}
+ const text=kept[U.id]?'Undo changes':'Changes undone';
+ if(b.firstChild.textContent!==text)b.firstChild.textContent=text;
+ const off=!!U.busy||!kept[U.id];if(b.disabled!==off)b.disabled=off;
+};
+addEventListener('keydown',e=>{
+ if(!e.ctrlKey||e.shiftKey||e.altKey||e.key.toLowerCase()!=='z')return;
+ if(e.target.closest&&e.target.closest('input,textarea,[contenteditable],.monaco-editor'))return;
+ const b=document.getElementById('wh-undo');if(b&&!b.disabled){e.preventDefault();U.undo();}
+},true);
+let queued=false;
+new MutationObserver(()=>{if(queued)return;queued=true;setTimeout(()=>{queued=false;U.paint();},60);})
+ .observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+dispatchEvent(new Event('focus'));
+})(whUndoOn);
+)WHU";
     js += R"WHB((()=>{
 if(window.whCtxInstalled)return;window.whCtxInstalled=true;
 let menu=null,origin=null;

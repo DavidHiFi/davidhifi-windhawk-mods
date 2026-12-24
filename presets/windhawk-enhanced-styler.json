@@ -32,6 +32,7 @@
         "textColor": "#cdd6f4",
         "titleBarAcrylic": 1,
         "titleBarColor": "#292b3d",
+        "undoButton": 1,
         "workshopButton": 1
       }
     }

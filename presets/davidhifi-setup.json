@@ -1222,6 +1222,7 @@
         "settingsGlass": 1,
         "settingsTrayIcon": 1,
         "showTrayIcon": 1,
+        "streamerMode": 0,
         "typingCaret": 0,
         "typingCaretBlink": 1,
         "typingCaretBlinkMs": 1060,
@@ -6846,6 +6847,7 @@
         "caretTop": "#CDD6F4",
         "caretWidth": 1,
         "confirmDevices": 1,
+        "letterTiles": 1,
         "nativeSettingsTitleBar": 1,
         "openSettingsWindow": 1,
         "scanDevices": 1,
@@ -6856,6 +6858,8 @@
         "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 1,
+        "showCommands": 0,
+        "showSummary": 1,
         "showViewOnly": 1,
         "streamerMode": 0,
         "typingCaret": 0,
@@ -6945,6 +6949,7 @@
         "textColor": "#cdd6f4",
         "titleBarAcrylic": 1,
         "titleBarColor": "#292b3d",
+        "undoButton": 1,
         "workshopButton": 1
       }
     },
