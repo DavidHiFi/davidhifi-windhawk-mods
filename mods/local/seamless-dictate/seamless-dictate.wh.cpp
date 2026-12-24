@@ -1,12 +1,12 @@
 // ==WindhawkMod==
 // @id              seamless-dictate
-// @name            Seamless Dictate
-// @name:pt-BR      Seamless Dictate
-// @name:es         Seamless Dictate
+// @name            Parrot
+// @name:pt-BR      Parrot
+// @name:es         Parrot
 // @description     Press a shortcut to type by voice. Use Groq to transcribe, translate or rewrite text, or listen to a selection read aloud.
 // @description:pt-BR Aperte um atalho, fale, e suas palavras são digitadas onde está o cursor, em qualquer app: transcritas e limpas por IA no seu estilo (natural, profissional, prompt) ou traduzidas, com uma chave grátis (Groq). Também pole o texto que você digitou, lê em voz alta o texto selecionado.
 // @description:es Pulsa un atajo, habla y tus palabras se escriben donde está el cursor, en cualquier app: transcritas y limpiadas por IA en tu estilo (natural, profesional, prompt) o traducidas, con una clave gratis (Groq). También pule el texto que escribiste, lee en voz alta el texto seleccionado.
-// @version         1.5.2
+// @version         1.5.3
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
@@ -21,7 +21,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Dictate
+# Parrot
 
 Made by **DavidHiFi**. Based on
 [AI Voice Typing](https://windhawk.net/mods/ai-voice-typing) by
@@ -169,9 +169,9 @@ mod, makes [FlowVoice](https://flowvoice.caliberda.com.br).
 
 ## Contact and support
 
-Seamless Dictate is made by **DavidHiFi**
+Parrot is made by **DavidHiFi**
 ([GitHub](https://github.com/DavidHiFi)). Bugs: please open
-[an issue on GitHub](https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new?title=%5BSeamless%20Dictate%5D%20&body=Mod%20author%3A%20%40DavidHiFi%0A%0A).
+[an issue on GitHub](https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new?title=%5BParrot%5D%20&body=Mod%20author%3A%20%40DavidHiFi%0A%0A).
 If the mod helps you, you can support it on
 [Ko-fi](https://ko-fi.com/DavidHiFi).
 
@@ -306,9 +306,9 @@ faz o [FlowVoice](https://flowvoice.caliberda.com.br).
 
 ### Contato e apoio
 
-O Seamless Dictate é feito por **DavidHiFi**
+O Parrot é feito por **DavidHiFi**
 ([GitHub](https://github.com/DavidHiFi)). Bugs: abra
-[uma issue no GitHub](https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new?title=%5BSeamless%20Dictate%5D%20&body=Mod%20author%3A%20%40DavidHiFi%0A%0A).
+[uma issue no GitHub](https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new?title=%5BParrot%5D%20&body=Mod%20author%3A%20%40DavidHiFi%0A%0A).
 Se o mod te ajuda, dá para apoiar pelo [Ko-fi](https://ko-fi.com/DavidHiFi).
 
 Crédito ao **caliberda** ([GitHub](https://github.com/cesarkali)), autor do
@@ -10419,8 +10419,8 @@ void DiveLink::TurnOn(bool quiet) {
     if (FindWindowW(L"AIVoiceTypingOverlay_local@seamless-dictate", nullptr) ||
         FindWindowW(L"AIVoiceTypingOverlay_seamless-dictate", nullptr) ||
         FindWindowExW(HWND_MESSAGE, nullptr, L"SeamlessDictateSkydive", nullptr)) {
-        Failed(T(L"Update Seamless Dictate to use the standalone Windfall.",
-                 L"Atualize o Seamless Dictate para usar o Windfall independente."),
+        Failed(T(L"Update Parrot to use the standalone Windfall.",
+                 L"Atualize o Parrot para usar o Windfall independente."),
                false);
         return;
     }
@@ -12450,7 +12450,7 @@ DWORD WINAPI PillThreadProc(void*) {
     wc.lpszClassName = kPillClass;
     RegisterClassEx(&wc);
     pill.hwnd = CreateWindowEx(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED,
-                               kPillClass, L"Seamless Dictate", WS_POPUP, 0, 0, 10, 10, nullptr,
+                               kPillClass, L"Parrot", WS_POPUP, 0, 0, 10, 10, nullptr,
                                nullptr, g_module, nullptr);
     if (pill.hwnd) {
         // Layered so the glass fades with the content on open and close.
@@ -13500,8 +13500,8 @@ const WCHAR kOverlayClass[] = L"SeamlessToolOverlay_" WH_MOD_ID;
 constexpr PCWSTR kToolTitle = L"Windfall";
 constexpr PCWSTR kToolRailName = L"Windfall";
 #else
-constexpr PCWSTR kToolTitle = L"Seamless Dictate";
-constexpr PCWSTR kToolRailName = L"Dictate";
+constexpr PCWSTR kToolTitle = L"Parrot";
+constexpr PCWSTR kToolRailName = L"Parrot";
 #endif
 const WCHAR kTrayClass[] = L"AIVoiceTypingTray_" WH_MOD_ID;
 
@@ -17592,7 +17592,7 @@ void SettingsWindow::Open(Page page) {
     const int h = std::min<int>(MulDiv(720, dpiX, 96), work.bottom - work.top);
     m_hwnd = CreateWindowEx(
         0, kSettingsClass,
-        T(L"Seamless Dictate", L"Seamless Dictate"),
+        T(L"Parrot", L"Parrot"),
         WS_OVERLAPPEDWINDOW, (work.left + work.right - w) / 2,
         (work.top + work.bottom - h) / 2, w, h, nullptr, nullptr, g_module, this);
     if (!m_hwnd) {
@@ -19928,7 +19928,7 @@ std::wstring FeedbackUrl(bool withLog) {
                               L"\n\nWhat happened:\n\nWhat I expected:\n\nSteps to reproduce:\n";
     auto url = [&](const std::wstring& body) {
         return L"https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new?title=" +
-               UrlEncode(L"[Seamless Dictate] ") + L"&body=" + UrlEncode(body);
+               UrlEncode(L"[Parrot] ") + L"&body=" + UrlEncode(body);
     };
     // Some of Windows' and the browsers' paths cut a URL past 2083
     // characters: fewer log lines until it fits (encoded, a character can
@@ -19956,7 +19956,7 @@ void SettingsWindow::BuildAbout(float x, float w, float& y) {
     m_widgets.push_back(mark);
     const std::wstring version = WH_MOD_VERSION;
     AddText(x + 92, y + 8, w - 92,
-            std::wstring(T(L"Seamless Dictate", L"Seamless Dictate")) + L"  " +
+            std::wstring(T(L"Parrot", L"Parrot")) + L"  " +
                 version.substr(0, version.rfind(L'.')),
             26, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     AddText(x + 92, y + 44, w - 92,
@@ -20817,7 +20817,7 @@ void SettingsWindow::DrawRail() {
     };
     if (IDWriteTextFormat* format = Format(14, DWRITE_FONT_WEIGHT_SEMI_BOLD, false)) {
         m_brush->SetColor(p.text);
-        railText(L"Seamless Dictate", format, D2D1::RectF(62, 22, kRailW - 12, 54));
+        railText(L"Parrot", format, D2D1::RectF(62, 22, kRailW - 12, 54));
     }
     struct Item {
         Page page;
@@ -21678,7 +21678,7 @@ void SettingsWindow::Run(const Widget& w, int option) {
                 const std::string code = option ? kUiLanguages[option - 1] : "auto";
                 UpdateConfig([&](Config& c) { c.uiLanguage = code; });
                 ApplyUiLanguage(code);
-                SetWindowText(m_hwnd, T(L"Seamless Dictate", L"Seamless Dictate"));
+                SetWindowText(m_hwnd, T(L"Parrot", L"Parrot"));
                 m_formats.clear();
             }
             break;
@@ -22590,10 +22590,9 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"overlayGlass", L"Bar look", L"Glass is see-through and blurred, with a bright edge. Translucent uses Windows' own blur and needs its transparency effects on.", L"glass", {{L"solid", L"Solid"}, {L"glass", L"Glass"}, {L"translucent", L"Translucent"}}, 0, 100, 4, L"Recording bar"},
 {K::Check, L"waveGradient", L"Gradient level bars", L"The moving bars while you talk and while it writes sweep from blue to mauve. Off, they are one flat colour.", L"1", {}, 0, 100, 4, L"Recording bar"},
 {K::Check, L"glassLight", L"Light and shadow like macOS 27", L"The glass gets a sheen, a beveled edge, light along its bottom and a soft shadow.", L"0", {}, 0, 100, 4, L"Recording bar"},
-{K::Check, L"windowGlass", L"Glass in the older editor windows", L"The style and history windows get Windows 11's acrylic behind them too.", L"1", {}, 0, 100, 4, L"Recording bar"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 4, L"Settings window"},
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 4, L"Settings window"},
-{K::Check, L"settingsTrayIcon", L"Tray icon", L"A Dictate icon in the system tray. Click it to open these settings, right-click it for a menu. Turned off, the settings can only be opened from Windhawk.", L"1", {}, 0, 100, 4, L"Settings window"},
+{K::Check, L"settingsTrayIcon", L"Tray icon", L"A Parrot icon in the system tray. Click it to open these settings, right-click it for a menu. Turned off, the settings can only be opened from Windhawk.", L"1", {}, 0, 100, 4, L"Settings window"},
 {K::Text, L"dict.styleName", L"Style name", L"", L"", {}, 0, 100, -1, L"Edit style"},
 {K::Text, L"dict.styleDesc", L"Description (optional)", L"", L"", {}, 0, 100, -1, L"Edit style"},
 {K::Text, L"dict.stylePrompt", L"Instruction for the AI", L"", L"", {}, 0, 100, -1, L"Edit style"},
@@ -22672,7 +22671,7 @@ constexpr PCWSTR kSetDittoUrl = L"https://windhawk.net/mods/ai-voice-typing";
 constexpr PCWSTR kSetFlowUrl = L"https://flowvoice.caliberda.com.br";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davidhifi-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new?title=%5BSeamless%20Dictate%5D%20";
+    L"https://github.com/DavidHiFi/davidhifi-windhawk-mods/issues/new?title=%5BParrot%5D%20";
 constexpr PCWSTR kSetTitle = kToolTitle;
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
@@ -24109,6 +24108,33 @@ static SetParts Set_Parts(const SetField& f, const D2D1_RECT_F& row) {
 
 static bool Set_In(const D2D1_RECT_F& r, float x, float y) { return x >= r.left && x < r.right && y >= r.top && y < r.bottom; }
 
+static bool Parrot_IsId(PCWSTR wide, const char* narrow) {
+    if (!wide || !narrow) return false;
+    for (; *wide && *narrow; ++wide, ++narrow)
+        if (*wide != (WCHAR)(unsigned char)*narrow) return false;
+    return !*wide && !*narrow;
+}
+
+static PCWSTR Parrot_Result(PCWSTR id) {
+    if (!id || !*id) id = L"natural";
+    if (Parrot_IsId(id, "professional")) return L"Could you please move the meeting to Thursday?";
+    if (Parrot_IsId(id, "prompt")) return L"Move the meeting to Thursday.";
+    if (Parrot_IsId(id, "prompt-builder")) return L"Goal: move the meeting to Thursday. Confirm the new time.";
+    if (Parrot_IsId(id, "fix")) return L"Sorry, can you move the meeting to Thursday?";
+    if (Parrot_IsId(id, "tidy")) return L"Can you move the meeting to Thursday?";
+    if (Parrot_IsId(id, "bullets")) return L"\u2022 Move the meeting to Thursday";
+    if (Parrot_IsId(id, "shorter")) return L"Move the meeting to Thursday?";
+    if (Parrot_IsId(id, "raw")) return L"sorry uh can you move the meeting to thursday";
+    if (Parrot_IsId(id, "verbatim")) return L"Sorry, uh, can you move the meeting to Thursday";
+    return L"Can you move the meeting to Thursday?";
+}
+
+static const SetField* Parrot_StyleField(const SetWindow& w) {
+    for (const auto& f : w.fields)
+        if (f.key && !wcscmp(f.key, L"style")) return &f;
+    return nullptr;
+}
+
 static D2D1_RECT_F Set_RowRect(const SetWindow& w, const SetItem& it) {
     if (it.w > 0) return {it.x, it.y, it.x + it.w, it.y + it.h};  // A column box (Set_Reflow).
     return {w.contentX, it.y, w.contentX + w.contentW, it.y + it.h};  // Content y (not scrolled).
@@ -24134,6 +24160,23 @@ static void Set_BuildPage(SetWindow& w) {
             y += it.h + kSetRowGap + 8;
             w.items.push_back(it);
         }
+        const SetField* style = Parrot_StyleField(w);
+        PCWSTR id = L"natural";
+        if (style && !style->cur.empty()) id = style->cur.c_str();
+        else if (style && !style->value.empty()) id = style->value.c_str();
+        std::wstring styleName = id;
+        for (const Style& s : kStyles)
+            if (Parrot_IsId(id, s.id)) styleName = StyleName(s);
+        SetItem preview;
+        preview.type = SetItem::Banner;
+        preview.url = L"parrot-preview";
+        preview.sub = L"sorry uh can you move the meeting to thursday";
+        preview.text = styleName;
+        preview.xUrl = Parrot_Result(id);
+        preview.y = y;
+        preview.h = 150;
+        y += preview.h + kSetRowGap + 8;
+        w.items.push_back(preview);
     }
 #endif
     Dict_BuildPage(w, y);  // Providers and Setup: built by Dictate, not from the field table.
@@ -24906,7 +24949,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"A new version is installed as soon as one is found.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -25647,7 +25690,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     }
     float x = mark.right + 20;
     float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
-    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Dictate", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
+    ay = Set_FlowText(p, w.fBig.get(), L"Parrot", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  MIT license  \u00B7  A Windhawk mod";
 #else
@@ -25659,7 +25702,21 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     Set_AboutFit(w, row, ay + 12);
 }
 
+static void Set_DrawParrotPreview(SetPaint& p, SetWindow& w, const SetItem& it) {
+    D2D1_RECT_F r = Set_RowRect(w, it);
+    Set_DrawCard(p, r, 0);
+    const float x = r.left + 20, right = r.right - 20;
+    p.Text(w.fHint.get(), L"You said", {x, r.top + 16, right, r.top + 34}, mocha::subtext0);
+    p.Text(w.fLabel.get(), it.sub, {x, r.top + 34, right, r.top + 58}, mocha::subtext1);
+    p.Text(w.fHint.get(), it.text, {x, r.top + 70, right, r.top + 88}, mocha::blue);
+    p.Text(w.fBig.get(), it.xUrl, {x, r.top + 92, right, r.bottom - 12}, mocha::text);
+}
+
 static void Set_DrawBanner(SetPaint& p, SetWindow& w, const SetItem& it) {
+    if (it.url == L"parrot-preview") {
+        Set_DrawParrotPreview(p, w, it);
+        return;
+    }
     D2D1_RECT_F r = Set_RowRect(w, it);
     p.Round(r, kSetRadius, mocha::peach, 0.14f);
     p.Text(w.fHint.get(), it.text, {r.left + 16, r.top + 14, r.right - 16, r.bottom - 8}, mocha::peach);
@@ -25728,8 +25785,8 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
-    p.Text(w.fRailName.get(), kToolRailName, {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
+    p.Text(w.fRailName.get(), kToolRailName, {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fHint.get(), L"Voice typing", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::subtext0, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
         if (i == kSetAboutPage) {
@@ -35881,16 +35938,16 @@ constexpr UiText kUiTexts[] = {
       L"Ошибка",
       L"त्रुटि",
       L"ত্রুটি"}},
-    {{L"Seamless Dictate",
-      L"Dictado por Voz con IA",
-      L"Digitação por Voz com IA",
-      L"Saisie vocale par IA",
-      L"KI-Spracheingabe",
-      L"AI 音声入力",
-      L"AI 语音输入",
-      L"Голосовой ввод с ИИ",
-      L"एआई वॉइस टाइपिंग",
-      L"এআই ভয়েস টাইপিং"}},
+    {{L"Parrot",
+      L"Parrot",
+      L"Parrot",
+      L"Parrot",
+      L"Parrot",
+      L"Parrot",
+      L"Parrot",
+      L"Parrot",
+      L"Parrot",
+      L"Parrot"}},
     {{L"READY TO DICTATE IN ANY APP",
       L"LISTO PARA DICTAR EN CUALQUIER APP",
       L"PRONTO PARA DITAR EM QUALQUER APP",

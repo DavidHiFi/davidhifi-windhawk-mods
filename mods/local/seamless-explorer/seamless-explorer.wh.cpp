@@ -2182,6 +2182,7 @@ inline size_t Path(PCWSTR module, PWSTR buffer, size_t chars) {
 #include <list>
 #include <memory>
 #include <mutex>
+#include <new>
 #include <random>
 #include <sstream>
 #include <string>
@@ -32101,6 +32102,7 @@ namespace
 
         if (message == WM_NCDESTROY)
         {
+            FreeFileOperationHostIcon(window);
             RestoreGlassDirectUiForHost(window);
 
             CancelDeferredDisplaySnapshotsForHost(window);
@@ -33460,6 +33462,197 @@ namespace
         }
     }
 
+    // ---- Host icon ---------------------------------------------------------
+    // The file-operation caption carries a clock. Draw it in house colours: a
+    // blue to mauve disc, a dark face and light hands. Supersampled so the
+    // small size stays smooth, with straight alpha for CreateIconIndirect.
+    HICON MakeFileOperationClockIcon(int px)
+    {
+        if (px < 8)
+            px = 8;
+
+        constexpr int kSamples = 4;
+        std::vector<unsigned char> pix(static_cast<size_t>(px) * px * 4, 0);
+        const double cx = (px - 1) * 0.5;
+        const double cy = cx;
+        const double outer = px * 0.46;
+        const double face = outer * 0.72;
+        const double thick = (std::max)(1.0, px * 0.055);
+
+        auto mix = [](int a, int b, double t)
+        { return static_cast<int>(a + (b - a) * t + 0.5); };
+        auto segDist = [](double x, double y, double ax, double ay, double bx, double by)
+        {
+            double vx = bx - ax, vy = by - ay, wx = x - ax, wy = y - ay;
+            double len = vx * vx + vy * vy;
+            double t = len > 0 ? (wx * vx + wy * vy) / len : 0;
+            t = std::clamp(t, 0.0, 1.0);
+            double dx = x - (ax + vx * t), dy = y - (ay + vy * t);
+            return std::sqrt(dx * dx + dy * dy);
+        };
+
+        for (int y = 0; y < px; y++)
+        {
+            for (int x = 0; x < px; x++)
+            {
+                int cover = 0, faceN = 0, handN = 0;
+                for (int sy = 0; sy < kSamples; sy++)
+                {
+                    for (int sx = 0; sx < kSamples; sx++)
+                    {
+                        double X = x + (sx + 0.5) / kSamples;
+                        double Y = y + (sy + 0.5) / kSamples;
+                        double dx = X - cx, dy = Y - cy;
+                        double d = std::sqrt(dx * dx + dy * dy);
+                        if (d > outer)
+                            continue;
+                        cover++;
+                        if (d > face)
+                            continue;
+                        faceN++;
+                        bool hand =
+                            segDist(X, Y, cx, cy, cx, cy - face * 0.62) <= thick ||
+                            segDist(X, Y, cx, cy, cx + face * 0.42, cy + face * 0.20) <= thick;
+                        if (hand)
+                            handN++;
+                    }
+                }
+                if (!cover)
+                    continue;
+
+                double t = (x + y) / (2.0 * (px - 1));
+                const double ring[3] = {
+                    static_cast<double>(mix(0x89, 0xCB, t)),
+                    static_cast<double>(mix(0xB4, 0xA6, t)),
+                    static_cast<double>(mix(0xFA, 0xF7, t))};
+                const double dark[3] = {0x1E, 0x1E, 0x2E};
+                const double light[3] = {0xCD, 0xD6, 0xF4};
+                const double total = kSamples * kSamples;
+                size_t i = (static_cast<size_t>(y) * px + x) * 4;
+                for (int c = 0; c < 3; c++)
+                {
+                    double v = (ring[c] * (cover - faceN) + dark[c] * (faceN - handN) +
+                                light[c] * handN) / total;
+                    pix[i + (2 - c)] = static_cast<unsigned char>(v + 0.5);
+                }
+                pix[i + 3] = static_cast<unsigned char>(255.0 * cover / total + 0.5);
+            }
+        }
+
+        BITMAPV5HEADER bi{};
+        bi.bV5Size = sizeof(bi);
+        bi.bV5Width = px;
+        bi.bV5Height = -px;
+        bi.bV5Planes = 1;
+        bi.bV5BitCount = 32;
+        bi.bV5Compression = BI_BITFIELDS;
+        bi.bV5RedMask = 0x00FF0000;
+        bi.bV5GreenMask = 0x0000FF00;
+        bi.bV5BlueMask = 0x000000FF;
+        bi.bV5AlphaMask = 0xFF000000;
+        void *bits = nullptr;
+        HDC dc = GetDC(nullptr);
+        HBITMAP color =
+            CreateDIBSection(dc, reinterpret_cast<BITMAPINFO *>(&bi), DIB_RGB_COLORS,
+                             &bits, nullptr, 0);
+        ReleaseDC(nullptr, dc);
+        if (!color || !bits)
+            return nullptr;
+        memcpy(bits, pix.data(), pix.size());
+        std::vector<BYTE> maskBits(
+            static_cast<size_t>((px + 15) / 16) * 2 * px, 0);
+        HBITMAP mask = CreateBitmap(px, px, 1, 1, maskBits.data());
+        ICONINFO ii{TRUE, 0, 0, mask, color};
+        HICON icon = CreateIconIndirect(&ii);
+        DeleteObject(mask);
+        DeleteObject(color);
+        return icon;
+    }
+
+    constexpr wchar_t kHostIconProperty[] = L"SeamlessFileOperationHostIcons";
+
+    struct HostIcons
+    {
+        HICON small = nullptr;
+        HICON big = nullptr;
+        HICON prevSmall = nullptr;
+        HICON prevBig = nullptr;
+        ~HostIcons()
+        {
+            if (small)
+                DestroyIcon(small);
+            if (big)
+                DestroyIcon(big);
+        }
+    };
+
+    void SetFileOperationHostIcon(HWND hostWindow)
+    {
+        if (!hostWindow || !IsWindow(hostWindow) ||
+            GetPropW(hostWindow, kHostIconProperty))
+        {
+            return;
+        }
+
+        UINT dpi = 96;
+        auto getDpi = reinterpret_cast<UINT(WINAPI *)(HWND)>(
+            GetProcAddress(GetModuleHandleW(L"user32.dll"), "GetDpiForWindow"));
+        if (getDpi)
+            dpi = getDpi(hostWindow);
+        if (!dpi)
+            dpi = 96;
+
+        auto metrics = reinterpret_cast<int(WINAPI *)(int, UINT)>(
+            GetProcAddress(GetModuleHandleW(L"user32.dll"),
+                           "GetSystemMetricsForDpi"));
+
+        auto *icons = new (std::nothrow) HostIcons;
+        if (!icons)
+            return;
+
+        int smallPx = metrics ? metrics(SM_CXSMICON, dpi)
+                              : MulDiv(GetSystemMetrics(SM_CXSMICON), dpi, 96);
+        int bigPx = metrics ? metrics(SM_CXICON, dpi)
+                            : MulDiv(GetSystemMetrics(SM_CXICON), dpi, 96);
+
+        icons->small = MakeFileOperationClockIcon(smallPx);
+        icons->big = MakeFileOperationClockIcon(bigPx);
+        if (!icons->small && !icons->big)
+        {
+            delete icons;
+            return;
+        }
+
+        icons->prevSmall =
+            reinterpret_cast<HICON>(SendMessageW(hostWindow, WM_GETICON, ICON_SMALL, 0));
+        icons->prevBig =
+            reinterpret_cast<HICON>(SendMessageW(hostWindow, WM_GETICON, ICON_BIG, 0));
+
+        SetPropW(hostWindow, kHostIconProperty,
+                 reinterpret_cast<HANDLE>(icons));
+        if (icons->small)
+            SendMessageW(hostWindow, WM_SETICON, ICON_SMALL,
+                         reinterpret_cast<LPARAM>(icons->small));
+        if (icons->big)
+            SendMessageW(hostWindow, WM_SETICON, ICON_BIG,
+                         reinterpret_cast<LPARAM>(icons->big));
+    }
+
+    void FreeFileOperationHostIcon(HWND hostWindow)
+    {
+        if (!hostWindow)
+            return;
+        auto *icons = reinterpret_cast<HostIcons *>(
+            RemovePropW(hostWindow, kHostIconProperty));
+        if (!icons)
+            return;
+        SendMessageW(hostWindow, WM_SETICON, ICON_SMALL,
+                     reinterpret_cast<LPARAM>(icons->prevSmall));
+        SendMessageW(hostWindow, WM_SETICON, ICON_BIG,
+                     reinterpret_cast<LPARAM>(icons->prevBig));
+        delete icons;
+    }
+
     bool EnsureHostSubclass(HWND hostWindow, unsigned long long eventId)
     {
         if (g_unloading.load(std::memory_order_acquire))
@@ -33481,6 +33674,7 @@ namespace
             ApplyUnifiedHostChrome(hostWindow);
         }
         ApplyHostThemeColors(hostWindow);
+        SetFileOperationHostIcon(hostWindow);
 
         if (!SetWindowSubclass(hostWindow, OperationStatusWindowSubclassProc,
                                kHostWindowSubclassId, 0))

@@ -2,7 +2,7 @@
 // @id              seamless-autoscroll
 // @name            Seamless Autoscroll
 // @description     Hold the middle mouse button and move to scroll, like in a browser, with a frosted glass indicator, in every app
-// @version         2.0.2
+// @version         2.0.3
 // @author          DavidHiFi, crazyboyybs
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -59,6 +59,16 @@ in File Explorer, your browser and every other app. A small frosted glass circle
 marks where you started and lights up the way you are scrolling.
 
 ![Seamless Autoscroll preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-autoscroll.png)
+
+## What's new in 2.0.3
+
+- Scrolling gets going much sooner: speed grows with the square of how far
+  you move from the circle, small wheel steps carry over between frames
+  instead of being thrown away, and each frame is timed by the time that
+  actually passed. Before, a small move barely scrolled at all.
+- The circle draws bolder and centred: a thicker ring, bigger and thicker
+  arrows that stay readable, a bigger centre dot, and an even sized circle
+  so every part sits dead centre.
 
 ## What's new in 2.0.2
 
@@ -198,15 +208,15 @@ the indicator was redrawn for this version.
 - gradientAngle: 45
   $name: Gradient angle
   $description: "Direction of the gradient in degrees, 0 is left to right. 0 to 360 (Suggested: 45)."
-- borderWidth: 2
+- borderWidth: 3
   $name: Ring thickness (px)
-  $description: "1 to 6 (Suggested: 2)."
+  $description: "1 to 6 (Suggested: 3). Thinner than about 3 still draws as 3, so the ring stays readable."
 - arrowColor: "#CDD6F4"
   $name: Arrow color
   $description: "Arrows you are not scrolling toward (Suggested: #CDD6F4, Mocha Text)."
-- arrowOpacity: 40
+- arrowOpacity: 65
   $name: Idle arrow opacity (%)
-  $description: "0 to 100 (Suggested: 40)."
+  $description: "0 to 100 (Suggested: 65). Fainter than about 60 still draws at 60, so the arrows stay readable."
 - arrowActiveColor: "#89B4FA"
   $name: Active arrow color
   $description: "Arrows you are scrolling toward (Suggested: #89B4FA, Mocha Blue)."
@@ -274,9 +284,9 @@ struct Look {
     Rgba        border1      = {255, 0x89, 0xB4, 0xFA};
     Rgba        border2      = {255, 0xCB, 0xA6, 0xF7};
     float       gradAngle    = 45.0f;
-    float       borderWidth  = 2.0f;
+    float       borderWidth  = 3.0f;
     Rgba        arrow        = {255, 0xCD, 0xD6, 0xF4};
-    float       arrowOpacity = 0.40f;
+    float       arrowOpacity = 0.65f;
     Rgba        arrowActive  = {255, 0x89, 0xB4, 0xFA};
     Rgba        dot          = {255, 0xCB, 0xA6, 0xF7};
     bool        animate      = true;
@@ -341,10 +351,22 @@ static std::atomic<bool> g_ateDown{false};
 // Scroll thread
 // ===========================================================================
 static void ScrollThreadProc() {
+    // Speed grows with the square of the distance past the still zone, and the
+    // fractional wheel steps carry over between frames. Before, the cube of the
+    // distance truncated to a whole step each frame meant a small move from the
+    // circle barely scrolled at all, and Sleep overshoot made the real speed
+    // drift from the setting. Each frame is now scaled by the time that
+    // actually passed, and one post carries at most one wheel notch, so a
+    // stall after a slow frame cannot burst.
+    float accY = 0.0f, accX = 0.0f;
+    int   lastDirY = 0, lastDirX = 0;
     while (g_threadRunning.load(std::memory_order_relaxed)) {
         WaitForSingleObject(g_scrollEvent, INFINITE);
         if (!g_threadRunning.load(std::memory_order_relaxed)) break;
 
+        accY = accX = 0.0f;
+        lastDirY = lastDirX = 0;
+        auto lastTick = std::chrono::steady_clock::now();
         while (g_threadRunning.load(std::memory_order_relaxed)) {
             HWND hwnd = g_targetHwnd.load(std::memory_order_acquire);
             if (!hwnd) break;
@@ -360,6 +382,13 @@ static void ScrollThreadProc() {
 
             DWORD frameMs = g_frameMs.load(std::memory_order_relaxed);
 
+            const auto nowTick = std::chrono::steady_clock::now();
+            const float dt = std::chrono::duration<float>(nowTick - lastTick).count();
+            lastTick = nowTick;
+            const float frameDur = std::max(1, (int)frameMs) / 1000.0f;
+            const float ratio = std::clamp(dt / frameDur, 0.0f, 3.0f);
+            const float postCap = (float)WHEEL_DELTA;  // At most one notch per post.
+
             POINT cursor{};
             GetCursorPos(&cursor);
 
@@ -372,14 +401,16 @@ static void ScrollThreadProc() {
             float maxNotches = g_speedMult.load(std::memory_order_relaxed) / 10.0f;
 
             {
-                int absDy = std::abs(dy);
-                if (absDy > deadzone) {
-                    float t     = std::min(1.0f, (float)(absDy - deadzone) / speedRange);
-                    int   delta = std::min(
-                        (int)(t * t * t * maxNotches * WHEEL_DELTA),
-                        (int)WHEEL_DELTA);  // 1 notch max: prevents queue buildup
+                const int dirY = dy > deadzone ? 1 : (dy < -deadzone ? -1 : 0);
+                if (dirY != lastDirY) { accY = 0.0f; lastDirY = dirY; }
+                if (dirY != 0) {
+                    const float t = std::min(1.0f, (float)(std::abs(dy) - deadzone) / speedRange);
+                    accY += t * t * maxNotches * (float)WHEEL_DELTA * ratio;
+                    if (accY > (float)WHEEL_DELTA) accY = (float)WHEEL_DELTA;  // Never bank more than a notch.
+                    int delta = (int)std::min(accY, postCap);
                     if (delta > 0) {
-                        if (dy > 0) delta = -delta;
+                        accY -= (float)delta;
+                        if (dirY > 0) delta = -delta;
                         g_scrolledSinceStart.store(true, std::memory_order_relaxed);
                         PostMessageW(hwnd, WM_MOUSEWHEEL,
                             MAKEWPARAM(0, (SHORT)delta),
@@ -389,16 +420,18 @@ static void ScrollThreadProc() {
             }
 
             if (g_horzEnabled.load(std::memory_order_relaxed)) {
-                int absDx = std::abs(dx);
-                if (absDx > deadzone) {
-                    float t     = std::min(1.0f, (float)(absDx - deadzone) / speedRange);
-                    int   delta = std::min(
-                        (int)(t * t * t * maxNotches * WHEEL_DELTA),
-                        (int)WHEEL_DELTA);
+                const int dirX = dx > deadzone ? 1 : (dx < -deadzone ? -1 : 0);
+                if (dirX != lastDirX) { accX = 0.0f; lastDirX = dirX; }
+                if (dirX != 0) {
+                    const float t = std::min(1.0f, (float)(std::abs(dx) - deadzone) / speedRange);
+                    accX += t * t * maxNotches * (float)WHEEL_DELTA * ratio;
+                    if (accX > (float)WHEEL_DELTA) accX = (float)WHEEL_DELTA;
+                    int delta = (int)std::min(accX, postCap);
                     if (delta > 0) {
+                        accX -= (float)delta;
                         // WM_MOUSEHWHEEL: positive means tilted right, so only
                         // a leftward drag negates it.
-                        if (dx < 0) delta = -delta;
+                        if (dirX < 0) delta = -delta;
                         g_scrolledSinceStart.store(true, std::memory_order_relaxed);
                         PostMessageW(hwnd, WM_MOUSEHWHEEL,
                             MAKEWPARAM(0, (SHORT)delta),
@@ -1165,9 +1198,13 @@ void Indicator::Build(UINT dpi) {
     m_dpi = dpi;
     const Look& L = g_look;
     float scale = dpi / 96.0f;
+    // Even diameter and window, so the centre lands on a whole pixel and the
+    // placement in Show is exact: an odd size put the centre on a half pixel,
+    // which made the ring and arrows sit soft and off-centre.
     float size  = std::round(L.sizeDip * scale);
+    if ((int)size % 2) size += 1.0f;
     float bw    = L.borderStyle == BorderStyle::None ? 0.0f
-                                                     : std::max(1.0f, L.borderWidth * scale);
+                                                     : std::max(2.75f * scale, L.borderWidth * scale);
     float pad   = 2.0f;
     m_winPx     = (int)std::ceil(size + pad * 2);
     float c     = m_winPx / 2.0f;
@@ -1238,7 +1275,7 @@ void Indicator::Build(UINT dpi) {
     }
     {
         auto dotGeo = m_comp.CreateEllipseGeometry();
-        float dr = 2.5f * scale;
+        float dr = 3.2f * scale;
         dotGeo.Center({c, c});
         dotGeo.Radius({dr, dr});
         auto dot = m_comp.CreateSpriteShape(dotGeo);
@@ -1247,12 +1284,13 @@ void Indicator::Build(UINT dpi) {
     }
     m_root.Children().InsertAtTop(body);
 
-    // Arrows: an idle and an active layer each, cross-faded.
+    // Arrows: an idle and an active layer each, cross-faded. Big enough to
+    // read at a glance, with a stroke thick enough to stay solid.
     float rc   = r - 1.0f;
-    float off  = rc * 0.58f;
-    float arm  = rc * 0.15f;
-    float half = rc * 0.13f;
-    float sw   = size * 0.048f;
+    float off  = rc * 0.62f;
+    float arm  = rc * 0.26f;
+    float half = rc * 0.21f;
+    float sw   = std::max(size * 0.085f, 3.5f * scale);
     const float2 tips[4] = {{c, c - off}, {c, c + off}, {c - off, c}, {c + off, c}};
     const float2 b1s[4]  = {{c - half, c - off + arm}, {c - half, c + off - arm},
                             {c - off + arm, c - half}, {c + off - arm, c - half}};
@@ -1560,6 +1598,7 @@ static void LoadSettings() {
     L.borderWidth  = (float)ReadInt(L"borderWidth", 1, 6);
     L.arrow        = ReadColor(L"arrowColor", d.arrow);
     L.arrowOpacity = ReadInt(L"arrowOpacity", 0, 100) / 100.0f;
+    if (L.arrowOpacity < 0.6f) L.arrowOpacity = 0.6f;  // Idle arrows stay readable, not a faint smudge.
     L.arrowActive  = ReadColor(L"arrowActiveColor", d.arrowActive);
     L.dot          = ReadColor(L"dotColor", d.dot);
     L.animate      = Wh_GetIntSetting(L"animations") != 0;

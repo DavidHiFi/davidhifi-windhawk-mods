@@ -2,7 +2,7 @@
 // @id              seamless-workshop
 // @name            Seamless Workshop
 // @description     One window to install, update, turn on and off, and set up DavidHiFi's Windhawk mods
-// @version         1.7.6
+// @version         1.7.7
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-workshop
@@ -35,6 +35,11 @@ Needs the latest Windhawk alpha.
 - Use DavidHiFi's settings for one mod, or copy his whole setup in one go:
   every mod he runs, with or without his settings, on a clean slate if you
   like. Your current mods are backed up first, so you can always go back.
+
+## What's new in 1.7.7
+
+- New mods you install from the Marketplace now turn on straight away, with a desktop check after. Updates keep the on or off state you had, and a new switch in Settings turns this off if you liked the old way.
+- Installing no longer gets stuck saying "Saving": the footer names the job, counts the seconds while it runs, and clears when it ends.
 
 ## What's new in 1.7.4
 
@@ -73,7 +78,7 @@ Needs the latest Windhawk alpha.
 - New Apps page: open, turn on or off the app mods (Optimizer, Download Manager, Task Manager,
   Security, File Indexer, Driver Manager) from one place.
 - Extras: HWiNFO and Everything are gone, problems show in one box at the top, and the page
-  lists HaloCord, Yapfast and DavidHiFi's other public projects.
+  lists HaloCord for Sunbird and DavidHiFi's other public projects.
 - Copying DavidHiFi's configuration warns you to turn off your mods first, with a button that
   does it. Mods then go on one at a time with a check of Windows after each, window-frame mods
   last, and a mod that upsets the desktop is turned off again.
@@ -250,6 +255,9 @@ DavidHiFi's settings, any setting like that keeps your own value.
 - autoUpdate: true
   $name: "Install updates by themselves"
   $description: "New versions of DavidHiFi's mods and of Seamless Workshop go in within the hour. Your settings stay."
+- installTurnOn: true
+  $name: "Turn a new mod on after installing it"
+  $description: "A mod you install from the Marketplace or DavidHiFi's list goes on straight away, with a desktop check after. Mods you write or stage yourself stay off, and updates keep their on or off state."
 - autoDeps: true
   $name: "Set up the apps a mod needs"
   $description: "When one of your mods needs another app, such as PawnIO for the CPU readings, it is installed and kept up to date."
@@ -788,7 +796,7 @@ static HICON Crisp_ShrinkIcon(HICON big, int factor) {
 extern "C" IMAGE_DOS_HEADER __ImageBase;
 
 #ifndef HUB_MOD
-#define WH_MOD_VERSION L"1.7.4"  // Equal to @version; the stage script sets it.
+#define WH_MOD_VERSION L"1.7.7"  // Equal to @version; the stage script sets it.
 #define Wh_Log(...) ((void)0)
 #endif
 constexpr WCHAR kHubSelfId[] = L"local@seamless-workshop";  // How Windhawk lists this mod.
@@ -941,6 +949,7 @@ static bool Hub_SlOpen(SetWindow& w, WPARAM k);
 static bool Hub_SlCardClick(SetWindow& w, int a, int b);
 static bool Hub_SlAction(SetWindow& w, const std::wstring& action);
 static std::wstring Hub_GradualOn(SetWindow& w, const std::vector<std::pair<std::wstring, std::wstring>>& on, bool& bad);
+static bool Hub_TurnOnNew();
 static void Hub_TiFields(SetWindow& w);                      // tray.inc
 static bool Hub_TiShow(SetWindow& w, const SetField& f);     // tray.inc
 static void Hub_TiTop(SetWindow& w, float& y);               // tray.inc
@@ -5806,12 +5815,16 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             else Set_MoveFocus(w, shift ? -1 : 1);
             return true;
         case VK_SPACE:
-        case VK_RETURN:
+        case VK_RETURN: {
+            // Footer buttons answer only after Tab reached them: focus -1 is both "nothing yet"
+            // and Reset, so a first Enter used to reset every setting.
+            bool wasKbd = w.kbd;
             w.kbd = true;
             if (w.focus >= 0 && vk == VK_RETURN && w.fields[w.focus].hub == 1) PostMessageW(w.hwnd, WM_HUB_OPEN, (WPARAM)w.focus, 0);
             else if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (wasKbd && w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
             return true;
+        }
         case VK_LEFT:
         case VK_RIGHT:
             w.kbd = true;
@@ -6098,7 +6111,8 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_TIMER:
             if (wParam == kSetTimerId) {
                 Set_StepWindowAnim(*w);
-                if (!w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
+                // Ending the close animation destroys the window and frees w (WM_NCDESTROY resets g_setWin).
+                if (g_setWin && g_setWin.get() == w && !w->destroyed && Set_Tick(*w)) Set_Invalidate(*w);
                 return 0;
             }
             break;
@@ -7164,10 +7178,8 @@ static void Hub_ResetView(SetWindow& w) {
 }
 
 // Reads the installed mods from Windhawk. Fills err and returns false when the list could not be read.
-static bool Hub_ReadMods(std::vector<HubMod>& out, std::wstring& err) {
+static void Hub_ParseMods(const Js& data, std::vector<HubMod>& out) {
     out.clear();
-    Js data;
-    if (!Hub_Cli(L"mod list", data, err)) return false;
     if (const Js* mods = data.get(L"mods"); mods && mods->t == Js::Arr) {
         for (const Js& m : mods->a) {
             HubMod h;
@@ -7189,6 +7201,13 @@ static bool Hub_ReadMods(std::vector<HubMod>& out, std::wstring& err) {
             out.push_back(std::move(h));
         }
     }
+}
+
+static bool Hub_ReadMods(std::vector<HubMod>& out, std::wstring& err) {
+    // On failure the caller's list stays as it was; Hub_ParseMods clears it on success.
+    Js data;
+    if (!Hub_Cli(L"mod list", data, err)) return false;
+    Hub_ParseMods(data, out);
     return true;
 }
 
@@ -8148,7 +8167,7 @@ static bool Hub_SelfLine(const std::wstring& l) {
 // "failed", and the next block runs, so one bad mod never stops a setup of 180. A line holding a
 // tab is a first choice and a fallback: the part after the tab runs when the first is refused.
 static bool Hub_RunBlocks(SetWindow& w, const std::vector<HubBlock>& blocks, std::wstring& err,
-                          std::vector<size_t>* failed = nullptr) {
+                          std::vector<size_t>* failed = nullptr, PCWSTR label = nullptr) {
     std::vector<HubBlock> now;
     std::vector<std::wstring> last;
     for (auto& b : blocks) {
@@ -8168,7 +8187,13 @@ static bool Hub_RunBlocks(SetWindow& w, const std::vector<HubBlock>& blocks, std
     auto run = std::make_shared<Run>();
     if (!run->done) { err = L"Could not start the change."; return false; }
     w.saving = true;
-    Set_SetStatus(w, L"Saving…");
+    // The footer says what is happening and counts the seconds, so a slow Windhawk reads as slow and
+    // not as stuck. Whatever this job last wrote is cleared when it ends (see below).
+    const std::wstring base = label ? label : L"Saving";
+    std::wstring shownText = base + L"…";
+    Set_SetStatus(w, shownText.c_str());
+    const ULONGLONG started = GetTickCount64();
+    ULONGLONG lastTick = 0;
     ULONGLONG budget = 20000;
     for (auto& b : now)
         for (auto& l : b.lines)
@@ -8209,13 +8234,23 @@ static bool Hub_RunBlocks(SetWindow& w, const std::vector<HubBlock>& blocks, std
         if (r == WAIT_OBJECT_0) { finished = true; break; }
         if (GetTickCount64() > deadline) break;
         // A long job says where it is: "Step 37 of 181: Taskbar Styler".
-        if (now.size() > 3 && run->step != shown) {
+        const ULONGLONG secs = (GetTickCount64() - started) / 1000;
+        if (now.size() > 3 && (run->step != shown || (secs >= 3 && secs != lastTick))) {
             shown = run->step;
+            if (secs >= 3) lastTick = secs;
             std::wstring name;
             { std::lock_guard<std::mutex> g(run->lock); name = run->name; }
-            const std::wstring text = L"Step " + std::to_wstring(shown) + L" of " + std::to_wstring(now.size()) +
-                                      (name.empty() ? L"" : L": " + name) + L". You can keep using the window.";
-            Set_SetStatus(w, text.c_str());
+            shownText = L"Step " + std::to_wstring(shown) + L" of " + std::to_wstring(now.size()) +
+                        (name.empty() ? L"" : L": " + name) +
+                        (secs >= 3 ? L". " + std::to_wstring(secs) + L" s. You can keep using the window."
+                                   : L". You can keep using the window.");
+            Set_SetStatus(w, shownText.c_str());
+        } else if (now.size() <= 3) {
+            if (secs >= 3 && secs != lastTick) {
+                lastTick = secs;
+                shownText = base + L"… " + std::to_wstring(secs) + L" s";
+                Set_SetStatus(w, shownText.c_str());
+            }
         }
         MSG m;
         while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
@@ -8232,6 +8267,8 @@ static bool Hub_RunBlocks(SetWindow& w, const std::vector<HubBlock>& blocks, std
     if (finished) worker.join();
     else worker.detach();  // Each windhawk-cli call ends itself on its own deadline.
     w.saving = false;
+    // A caller that has nothing more to say used to leave "Saving…" on screen for good.
+    if (w.status == shownText && !w.statusError) Set_SetStatus(w, L"");
     if (quit) PostQuitMessage(quitCode);
     if (!finished) {
         err = L"Windhawk did not finish in time. Some changes may have been applied.";
@@ -8254,12 +8291,12 @@ static bool Hub_RunBlocks(SetWindow& w, const std::vector<HubBlock>& blocks, std
     return true;
 }
 
-static bool Hub_RunJob(SetWindow& w, const std::vector<std::wstring>& lines, std::wstring& err) {
-    return Hub_RunBlocks(w, {HubBlock{L"", lines}}, err);
+static bool Hub_RunJob(SetWindow& w, const std::vector<std::wstring>& lines, std::wstring& err, PCWSTR label = nullptr) {
+    return Hub_RunBlocks(w, {HubBlock{L"", lines}}, err, nullptr, label);
 }
 #else
 // Runs CLI command lines through the elevated helper while the window keeps painting.
-static bool Hub_RunJob(SetWindow& w, const std::vector<std::wstring>& lines, std::wstring& err) {
+static bool Hub_RunJob(SetWindow& w, const std::vector<std::wstring>& lines, std::wstring& err, PCWSTR label = nullptr) {
     const std::wstring job = Hub_DataDir() + L"\\job-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
                              std::to_wstring(GetTickCount64()) + L".txt";
     const std::wstring out = job + L".out";
@@ -8285,7 +8322,10 @@ static bool Hub_RunJob(SetWindow& w, const std::vector<std::wstring>& lines, std
         return false;
     }
     w.saving = true;
-    Set_SetStatus(w, L"Saving…");
+    std::wstring shownText = std::wstring(label ? label : L"Saving") + L"…";
+    const ULONGLONG started = GetTickCount64();
+    ULONGLONG lastTick = 0;
+    Set_SetStatus(w, shownText.c_str());
     ULONGLONG budget = 20000;
     for (auto& l : lines) budget += Hub_LongCli(l) ? 310000 : 15000;
     const ULONGLONG deadline = GetTickCount64() + budget;
@@ -8294,6 +8334,12 @@ static bool Hub_RunJob(SetWindow& w, const std::vector<std::wstring>& lines, std
     for (;;) {
         DWORD r = MsgWaitForMultipleObjects(1, &sei.hProcess, FALSE, 100, QS_ALLINPUT);
         if (r == WAIT_OBJECT_0 || GetTickCount64() > deadline) break;
+        const ULONGLONG secs = (GetTickCount64() - started) / 1000;
+        if (secs >= 3 && secs != lastTick) {
+            lastTick = secs;
+            shownText = std::wstring(label ? label : L"Saving") + L". " + std::to_wstring(secs) + L" s";
+            Set_SetStatus(w, shownText.c_str());
+        }
         MSG m;
         while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) {
             if (m.message == WM_QUIT) {
@@ -8312,6 +8358,7 @@ static bool Hub_RunJob(SetWindow& w, const std::vector<std::wstring>& lines, std
     }
     CloseHandle(sei.hProcess);
     w.saving = false;
+    if (w.status == shownText && !w.statusError) Set_SetStatus(w, L"");
     if (quit) PostQuitMessage(quitCode);
     std::string raw;
     bool read = Hub_ReadFile(out, raw);
@@ -8339,11 +8386,11 @@ static bool Hub_RunJob(SetWindow& w, const std::vector<std::wstring>& lines, std
 // The standalone build runs every block in one admin run and stops at the first refusal. A
 // fallback after a tab is dropped here: the elevated helper takes one command per line.
 static bool Hub_RunBlocks(SetWindow& w, const std::vector<HubBlock>& blocks, std::wstring& err,
-                          std::vector<size_t>* failed = nullptr) {
+                          std::vector<size_t>* failed = nullptr, PCWSTR label = nullptr) {
     std::vector<std::wstring> lines;
     for (auto& b : blocks)
         for (auto& l : b.lines) if (!Hub_IsDeskLine(l)) lines.push_back(l.substr(0, l.find(L'\t')));
-    const bool ok = Hub_RunJob(w, lines, err);
+    const bool ok = Hub_RunJob(w, lines, err, label);
     if (!ok && failed) failed->clear();
     return ok;
 }
@@ -8966,6 +9013,12 @@ static void Hub_FeatureFields(SetWindow& w) {
     autoUp.def = L"1"; autoUp.group = L"Updates"; autoUp.page = kPgSettings;
     autoUp.cur = autoUp.value = Hub_AppInt(L"autoUpdate", 1) ? L"1" : L"0";
     w.fields.push_back(autoUp);
+    SetField turnOn{};
+    turnOn.kind = SetField::Check; turnOn.key = L"installTurnOn"; turnOn.label = L"Turn a new mod on after installing it";
+    turnOn.desc = L"From the Marketplace and DavidHiFi's list, with a desktop check after. Updates keep their state, and mods you stage yourself stay off.";
+    turnOn.def = L"1"; turnOn.group = L"Updates"; turnOn.page = kPgSettings;
+    turnOn.cur = turnOn.value = Hub_AppInt(L"installTurnOn", 1) ? L"1" : L"0";
+    w.fields.push_back(turnOn);
     SetField autoDeps{};
     autoDeps.kind = SetField::Check; autoDeps.key = L"autoDeps"; autoDeps.label = L"Set up the apps a mod needs";
     autoDeps.desc = L"When one of your mods needs another app, such as PawnIO for the CPU readings, it is installed and kept up to date.";
@@ -10086,7 +10139,14 @@ static void Hub_FeatureItems(SetWindow& w, float& y) {
             Hub_StDetail(w, y, g_repoId);
             bool installed = false;
             for (auto& m : g_hub.mods) installed |= m.id == g_repoId;
-            if (!installed) link(L"Install turned off", L"Installs this mod without loading it into any app.", L"hub:install:" + g_repoId);
+            if (!installed) {
+                if (Hub_TurnOnNew()) {
+                    link(L"Install and turn on", L"Installs this mod and turns it on, with a desktop check after.", L"hub:install:" + g_repoId);
+                    link(L"Install turned off", L"Installs this mod without loading it into any app.", L"hub:installOff:" + g_repoId);
+                } else {
+                    link(L"Install turned off", L"Installs this mod without loading it into any app. Turn it on from the Mods page.", L"hub:install:" + g_repoId);
+                }
+            }
             else Hub_Notice(w, y, L"Already installed. Change its settings on the Mods page.");
             link(L"Full description and credits", L"Open this mod's page on the Windhawk website.", L"https://windhawk.net/mods/" + g_repoId);
         } else {
@@ -10161,9 +10221,9 @@ static void Hub_FeatureItems(SetWindow& w, float& y) {
         if (missing) {
             Hub_Group(w, y, L"More from DavidHiFi");
             Hub_Notice(w, y, std::to_wstring(missing) + (missing == 1 ? L" of his mods is" : L" of his mods are") +
-                                 L" not installed yet. Each one installs turned off.");
+                                 L" not installed yet. Each one installs " + std::wstring(Hub_TurnOnNew() ? L"and turns on." : L"turned off."));
             Hub_FeedByCat(w, y, notHere, [&](const HubFeedMod& f) {
-                link((L"Install " + f.name).c_str(), (f.desc.empty() ? std::wstring(L"Installs turned off.") : f.desc + L" Installs turned off.").c_str(), L"hub:feed:" + f.id);
+                link((L"Install " + f.name).c_str(), (f.desc.empty() ? std::wstring(Hub_TurnOnNew() ? L"Installs and turns on." : L"Installs turned off.") : f.desc + (Hub_TurnOnNew() ? L" Installs and turns on." : L" Installs turned off.")).c_str(), L"hub:feed:" + f.id);
             });
         }
         bool anyPreset = false;
@@ -10460,11 +10520,20 @@ template<class Operation> static bool Hub_WaitRead(SetWindow& w, Operation opera
     std::atomic<bool> finished = false;
     bool result = false;
     w.saving = true;
-    Set_SetStatus(w, text);
+    std::wstring shownText = text;
+    Set_SetStatus(w, shownText.c_str());
+    const ULONGLONG started = GetTickCount64();
+    ULONGLONG lastTick = 0;
     std::thread worker([&] { result = operation(); finished = true; });
     bool quit = false; int quitCode = 0;
     while (!finished) {
         MsgWaitForMultipleObjects(0, nullptr, FALSE, 100, QS_ALLINPUT);
+        const ULONGLONG secs = (GetTickCount64() - started) / 1000;
+        if (secs >= 3 && secs != lastTick) {
+            lastTick = secs;
+            shownText = std::wstring(text) + L" " + std::to_wstring(secs) + L" s";
+            Set_SetStatus(w, shownText.c_str());
+        }
         MSG message;
         while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
             if (message.message == WM_QUIT) { quit = true; quitCode = (int)message.wParam; continue; }
@@ -10472,8 +10541,44 @@ template<class Operation> static bool Hub_WaitRead(SetWindow& w, Operation opera
         }
     }
     worker.join(); w.saving = false;
+    if (w.status == shownText && !w.statusError) Set_SetStatus(w, L"");  // Never leave the busy text behind.
     if (quit) PostQuitMessage(quitCode);
     return result;
+}
+
+// Re-reads Windhawk's mod list while the window keeps painting. Only the CLI call runs on the
+// worker; the list is built here, on the window's own thread. Falls back to the plain read.
+static void Hub_ReloadList(SetWindow& w) {
+    Js data;
+    std::wstring err;
+    if (Hub_WaitRead(w, [&] { return Hub_Cli(L"mod list", data, err); }, L"Reading Windhawk…")) {
+        std::vector<HubMod> fresh;
+        Hub_ParseMods(data, fresh);
+        Hub_LoadList(w, &fresh);
+    } else {
+        Hub_LoadList(w);
+    }
+}
+
+// "Turn a new mod on after installing it", on unless the user turned it off in the Workshop's settings.
+static bool Hub_TurnOnNew() { return Hub_AppInt(L"installTurnOn", 1) != 0; }
+
+// A mod that was just installed goes on the safe way: one at a time, window-frame mods last, the
+// desktop checked after. Returns the line for the footer; bad is set when it did not turn on.
+static std::wstring Hub_TurnOnInstalled(SetWindow& w, const std::wstring& id, bool& bad) {
+    bad = false;
+    const HubMod* m = Hub_FindMod(id);
+    if (!m) m = Hub_FindMod(L"local@" + id);
+    if (!m)
+        for (auto& cand : g_hub.mods) {
+            const size_t at = cand.id.rfind(L'@');
+            if (at != std::wstring::npos && cand.id.substr(at + 1) == id) { m = &cand; break; }
+        }
+    if (!m) { bad = true; return L"Installed, but Windhawk does not list it yet. Refresh the Mods page."; }
+    const std::wstring name = m->name;
+    if (m->enabled) return name + L" is installed and on.";
+    const std::wstring done = Hub_GradualOn(w, {{m->id, name}}, bad);
+    return bad ? done : name + L" is installed and on.";
 }
 
 static bool Hub_BackupFiles(const std::vector<std::wstring>& ids, std::wstring& err, std::wstring* restoreOut = nullptr) {
@@ -10620,15 +10725,28 @@ static void Hub_FeedInstall(SetWindow& w, const std::vector<HubFeedMod>& list) {
         if (on) lines.push_back(L"mod enable " + Set_QuoteArg(list[i].id));
     }
     if (!installed.empty() && !Hub_Backup(installed, err)) { cleanup(); Set_SetStatus(w, err.c_str(), true); return; }
-    const bool ok = Hub_RunJob(w, lines, err);
+    const std::wstring busy = list.size() == 1 ? L"Installing " + list[0].name : L"Installing " + std::to_wstring(list.size()) + L" mods";
+    const bool ok = Hub_RunJob(w, lines, err, busy.c_str());
     cleanup();
-    Hub_LoadList(w);
+    Hub_ReloadList(w);
     Set_BuildAndClamp(w);
-    if (!ok) { Set_SetStatus(w, (err + L" The old copies are in backups.").c_str(), true); return; }
+    if (!ok) { Set_SetStatus(w, (err + (installed.empty() ? L"" : L" The old copies are in backups.")).c_str(), true); return; }
     g_feedStatus = list.size() == 1 ? list[0].name + L" is now " + list[0].version + L"."
                                     : std::to_wstring(list.size()) + L" mods from DavidHiFi are up to date.";
+    // New mods go on at once (unless the setting is off); a mod that was already installed keeps its state.
+    std::vector<std::pair<std::wstring, std::wstring>> fresh;
+    if (Hub_TurnOnNew())
+        for (auto& f : list)
+            if (f.id != kHubSelfId && std::find(installed.begin(), installed.end(), f.id) == installed.end())
+                if (const HubMod* m = Hub_FindMod(f.id); m && !m->enabled) fresh.push_back({m->id, m->name});
+    std::wstring done = installed.empty() ? L"Installed. Turn it on from the Mods page." : L"Updated. The old copies are in backups.";
+    bool bad = false;
+    if (!fresh.empty()) {
+        done = Hub_GradualOn(w, fresh, bad);
+        if (!bad) done = fresh.size() == 1 ? fresh[0].second + L" is installed and on." : done + L" They are installed and on.";
+    }
     Set_BuildAndClamp(w);
-    Set_SetStatus(w, installed.empty() ? L"Installed turned off. Turn it on from the Mods page." : L"Updated. The old copies are in backups.");
+    Set_SetStatus(w, done.c_str(), bad);
 }
 
 // The config lines for one mod: which apps it loads into beyond its own list.
@@ -11087,9 +11205,10 @@ static void Hub_Action(SetWindow& w, const std::wstring& action) {
     } else if (action.find(L"hub:repo:") == 0) {
         g_repoId = action.substr(9); g_repoDetail = L"Reading mod details.";
         if (Hub_ValidId(g_repoId)) Hub_StartRead(w, L"detail", L"repo show " + Set_QuoteArg(g_repoId));
-    } else if (action.find(L"hub:install:") == 0 || action.find(L"hub:update:") == 0) {
-        const bool install = action.find(L"hub:install:") == 0;
-        const auto id = action.substr(install ? 12 : 11);
+    } else if (action.find(L"hub:install:") == 0 || action.find(L"hub:installOff:") == 0 || action.find(L"hub:update:") == 0) {
+        const bool stayOff = action.find(L"hub:installOff:") == 0;
+        const bool install = stayOff || action.find(L"hub:install:") == 0;
+        const auto id = action.substr(stayOff ? 15 : install ? 12 : 11);
         if (!Hub_ValidId(id)) return;
         std::wstring err;
         std::wstring args = install ? L"mod install " : L"mod update ";
@@ -11099,8 +11218,20 @@ static void Hub_Action(SetWindow& w, const std::wstring& action) {
         if (!install) {
             if (!Hub_Backup({id}, err)) { Set_SetStatus(w, err.c_str(), true); return; }
         }
-        if (!Hub_RunJob(w, {args}, err)) Set_SetStatus(w, err.c_str(), true);
-        else { Hub_LoadList(w); Set_SetStatus(w, install ? L"Installed turned off." : L"Updated. Previous source and settings are saved in backups."); }
+        const std::wstring busy = (install ? L"Installing " : L"Updating ") + id;
+        if (!Hub_RunJob(w, {args}, err, busy.c_str())) Set_SetStatus(w, err.c_str(), true);
+        else {
+            Hub_ReloadList(w);
+            Set_BuildAndClamp(w);
+            if (install && !stayOff && Hub_TurnOnNew() && id != kHubSelfId) {
+                bool bad = false;
+                const std::wstring done = Hub_TurnOnInstalled(w, id, bad);
+                Set_BuildAndClamp(w);
+                Set_SetStatus(w, done.c_str(), bad);
+            } else {
+                Set_SetStatus(w, install ? L"Installed. Turn it on from the Mods page." : L"Updated. Previous source and settings are saved in backups.");
+            }
+        }
     } else if (action == L"hub:presetSave") {
         const auto name = Hub_Input(w, L"hub.presetName");
         std::wstring err;
@@ -11573,7 +11704,6 @@ static const HubTiRow kHubTiRows[] = {
     {L"local@seamless-launchpad", L"Seamless Launchpad", L"settingsTrayIcon", true},
     {L"local@seamless-snipper", L"Seamless Snipper", L"settingsTrayIcon", true},
     {L"local@seamless-sound-manager", L"Seamless Sound Manager", L"settingsTrayIcon", true},
-    {L"local@seamless-task-manager", L"Seamless Task Manager", L"settingsTrayIcon", true},
     {L"local@seamless-taskbar", L"Seamless Taskbar", L"SettingsWindow.settingsTrayIcon", true},
     {L"local@seamless-taskbar", L"Seamless Taskbar: AI usage gauge", L"ai.settingsTrayIcon", false},
     {L"local@seamless-title-bars", L"Seamless Title Bars", L"settingsTrayIcon", true},
@@ -11793,7 +11923,7 @@ static void Hub_TiItems(SetWindow& w, float& y) {
             const HubFeedMod* f = Hub_FeedFind(id);
             std::wstring name = f ? f->name : std::wstring(kHubTiRows[i].label);
             if (const size_t colon = name.find(L':'); colon != std::wstring::npos) name.resize(colon);
-            link(name, L"Install it first to choose its tray icon. It installs turned off.", L"hub:trayGet:" + id);
+            link(name, L"Install it first to choose its tray icon. It installs " + std::wstring(Hub_TurnOnNew() ? L"and turns on." : L"turned off."), L"hub:trayGet:" + id);
         }
     }
     Hub_Group(w, y, L"Seamless Workshop");
@@ -11845,8 +11975,7 @@ struct HubApRow {
     PCWSTR does;            // What Open shows, for the row's description.
 };
 
-// From each mod's own tray code (REPORT.md lists the line each one was read from). Seamless Task
-// Manager has no window of its own: it restyles Task Manager, so Open starts Task Manager. Seamless
+// From each mod's own tray code (REPORT.md lists the line each one was read from). Seamless
 // Security has no window class of its own yet (its draft is still a copy of the Firewall), so Open
 // shows its card instead of guessing. Seamless Overclocker is never listed.
 static const HubApRow kHubApRows[] = {
@@ -11854,7 +11983,6 @@ static const HubApRow kHubApRows[] = {
      L"Opens the Optimizer window."},
     {L"local@seamless-download-manager", L"Seamless Download Manager", L"SeamlessDownloadManagerMsg", WM_APP + 45,
      L"Opens the download list."},
-    {L"local@seamless-task-manager", L"Seamless Task Manager", nullptr, 0, L"Starts Task Manager with this mod's look."},
     {L"local@seamless-security", L"Seamless Security", nullptr, 0, L"Shows its card, with its settings."},
     {L"local@seamless-windows-firewall", L"Seamless Windows Firewall", L"SeamlessFirewall_FloatingWnd_v1", WM_APP + 102,
      L"Opens the firewall panel."},
@@ -11915,12 +12043,6 @@ static const HubApRow* Hub_ApRow(const std::wstring& id) {
 
 // Shows the app. False when its window is not there yet.
 static bool Hub_ApShow(SetWindow& w, const HubApRow& r) {
-    if (wcscmp(r.id, L"local@seamless-task-manager") == 0) {
-        const HINSTANCE res = ShellExecuteW(nullptr, L"open", L"taskmgr.exe", nullptr, nullptr, SW_SHOWNORMAL);
-        if ((INT_PTR)res <= 32) Set_SetStatus(w, L"Task Manager did not start.", true);
-        else Set_SetStatus(w, L"Started Task Manager.");
-        return true;
-    }
     if (!r.cls) {
         if (!Hub_OpenDetail(w, r.id)) Set_SetStatus(w, L"It is not in the mod list right now.", true);
         return true;
@@ -11978,7 +12100,7 @@ static void Hub_ApItems(SetWindow& w, float& y) {
     for (int i = 0; i < kHubApCount; i++) {
         if (Hub_FindMod(kHubApRows[i].id) || !Hub_FeedFind(kHubApRows[i].id)) continue;
         if (!head) { Hub_Group(w, y, L"Not installed"); head = true; }
-        Hub_AddLink(w, y, kHubApRows[i].label, L"Install it to use it here. It installs turned off.",
+        Hub_AddLink(w, y, kHubApRows[i].label, L"Install it to use it here. It installs " + std::wstring(Hub_TurnOnNew() ? L"and turns on." : L"turned off."),
                     Hub_In(std::wstring(L"hub:trayGet:") + kHubApRows[i].id));
     }
 }
@@ -13332,7 +13454,7 @@ static std::wstring Hub_GradualOn(SetWindow& w, const std::vector<std::pair<std:
     bool ok = true;
     std::wstring err;
     const bool stopped = Hub_FullTurnOn(w, on, blocks, failed, ok, err);
-    Hub_LoadList(w);
+    Hub_ReloadList(w);
     size_t off = 0;
     for (auto& [id, name] : on)
         if (const HubMod* m = Hub_FindMod(id); !m || !m->enabled) off++;
@@ -14618,15 +14740,14 @@ static void Hub_ExTop(SetWindow& w, float& y) {
 }
 
 // His public GitHub projects (gh repo list DavidHiFi --visibility public, 2026-12-03), with the
-// account's own settings repo left out. Never a private one: HaloCord's new home is private, so
-// HaloCord points to Yapfast instead.
+// account's own settings repo left out. Never a private one: the old private HaloCord and
+// Yapfast repos are not linked; HaloCord lives on as HaloCord for Sunbird.
 struct HubRepo {
     PCWSTR name, desc, url;
 };
 static const HubRepo kHubRepos[] = {
-    {L"Yapfast", L"The next HaloCord: its voice add-ons built in, with stereo mic, clearer calls and its own settings page.",
-     L"https://github.com/DavidHiFi/yapfast"},
-    {L"HaloCord", L"Retired. It lives on inside Yapfast, above.", L"https://github.com/DavidHiFi/HaloCord"},
+    {L"HaloCord for Sunbird", L"His HaloCord voice app, continued as Sunbird.",
+     L"https://github.com/DavidHiFi/HaloCord-Sunbird"},
     {L"FreeDictate", L"Type with your voice in any app. Hold Ctrl+Win, speak, let go. Runs on your PC, no account.",
      L"https://github.com/DavidHiFi/freedictate"},
     {L"Seamless Download Manager", L"A fast download manager with its own browser add-on, in the Mocha look.",
