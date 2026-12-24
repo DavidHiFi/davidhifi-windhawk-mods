@@ -1045,6 +1045,10 @@ class Backdrop {
                                   sizeof(disableTransitions));
             COLORREF border = kColorNone;
             DwmSetWindowAttribute(window_, kDwmaBorderColor, &border, sizeof(border));
+            // A layered window clips DWM rounding to a solid block in the top-left.
+            // The light effect already fades out at the edges, so the window stays square.
+            int corner = kCornerDoNotRound;
+            DwmSetWindowAttribute(window_, kDwmaWindowCornerPreference, &corner, sizeof(corner));
 
             winrt::com_ptr<DesktopInterop> interop;
             winrt::check_hresult(
@@ -1189,7 +1193,8 @@ class Backdrop {
             }
         }
 
-        int corner = zoomed ? kCornerDoNotRound : kCornerRound;
+        // Keep the window square. Rounding a layered window draws a blank block.
+        int corner = kCornerDoNotRound;
         if (corner != cornerState_) {
             DwmSetWindowAttribute(window_, kDwmaWindowCornerPreference, &corner, sizeof(corner));
             cornerState_ = corner;
