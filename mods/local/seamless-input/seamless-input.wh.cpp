@@ -7103,7 +7103,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -7117,7 +7117,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"A new version is installed as soon as one is found.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -12703,7 +12703,7 @@ static HICON MakeTrayIcon(bool muted) { return Crisp_ShrinkIcon(MakeTrayIcon_Big
 static bool SoundsMuted() { return !g_onAll || (!g_onKeyboard && !g_onMouse); }
 
 static void TrayTip(NOTIFYICONDATAW& nid) {
-    std::wstring tip = L"Seamless Key Click: ";
+    std::wstring tip = L"Clack: ";
     if (!g_onAll) tip += L"sounds off";
     else if (g_onKeyboard && g_onMouse) tip += L"keyboard and mouse on";
     else if (g_onKeyboard) tip += L"keyboard on, mouse off";
@@ -13348,7 +13348,7 @@ static bool EnsureWindow() {
     wc.lpszClassName = kClass;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     RegisterClassW(&wc);
-    g.hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kClass, L"Seamless Key Click",
+    g.hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kClass, L"Clack",
                              WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, wc.hInstance, nullptr);
     g.look.clear();
     return g.hwnd != nullptr;
@@ -13718,7 +13718,7 @@ static DWORD WINAPI UiThread(LPVOID) {
     wc.hInstance = (HINSTANCE)windhawk_tool_mod::GetCurrentModuleHandle();
     wc.lpszClassName = L"SeamlessKeyClickMsg";
     RegisterClassW(&wc);
-    g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Seamless Key Click", WS_POPUP, 0, 0, 0, 0,
+    g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Clack", WS_POPUP, 0, 0, 0, 0,
                                nullptr, nullptr, wc.hInstance, nullptr);
     if (g_msgWnd) {
         g_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
@@ -15008,7 +15008,7 @@ constexpr PCWSTR kSetKsUrl = L"https://github.com/nathan-fiscaletti/keyboardsoun
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
     L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Key%20Click%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Key Click";
+constexpr PCWSTR kSetTitle = L"Clack";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -17163,7 +17163,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -17177,7 +17177,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"A new version is installed as soon as one is found.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -17881,7 +17881,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     }
     float x = mark.right + 20;
     float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
-    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Key Click", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
+    ay = Set_FlowText(p, w.fBig.get(), L"Clack", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  MIT license  \u00B7  A Windhawk mod";
 #else
@@ -17962,7 +17962,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Clack", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
     p.Text(w.fRailName.get(), L"Key Click", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
@@ -20239,7 +20239,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Key Click settings", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Clack settings", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {

@@ -1907,7 +1907,7 @@ static void UpdateTray(bool add) {
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_SGC_TRAY;
     nid.hIcon = icon ? icon : LoadIconW(nullptr, IDI_APPLICATION);
-    std::wstring tip = std::wstring(L"Seamless Crosshair: ") + (g_shown ? L"on, " : L"hidden, ") + StyleLabel(c.style);
+    std::wstring tip = std::wstring(L"Sight: ") + (g_shown ? L"on, " : L"hidden, ") + StyleLabel(c.style);
     if (!g_lookExe.empty()) tip += L" (" + g_lookExe + L"'s own look)";
     wcsncpy_s(nid.szTip, tip.c_str(), _TRUNCATE);
     if (!g_trayAdded || add) {
@@ -2346,7 +2346,7 @@ static bool EnsureWindow() {
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     RegisterClassW(&wc);
     g.hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-                             kClass, L"Seamless Game Crosshair", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, wc.hInstance,
+                             kClass, L"Sight", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, wc.hInstance,
                              nullptr);
     if (g.hwnd) SetWindowDisplayAffinity(g.hwnd, g.affinity);
     return g.hwnd != nullptr;
@@ -2879,10 +2879,10 @@ static DWORD WINAPI UiThread(LPVOID) {
     oc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     oc.lpszClassName = L"SeamlessCrosshairOverlay";
     RegisterClassW(&oc);
-    g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Seamless Game Crosshair", WS_POPUP, 0, 0, 0, 0,
+    g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Sight", WS_POPUP, 0, 0, 0, 0,
                                nullptr, nullptr, inst, nullptr);
     g_overlay = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-                                oc.lpszClassName, L"Seamless Game Crosshair", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr,
+                                oc.lpszClassName, L"Sight", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr,
                                 inst, nullptr);
     if (g_msgWnd && g_overlay) {
         g_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
@@ -4490,7 +4490,7 @@ constexpr PCWSTR kSetCrossOverUrl = L"https://github.com/lacymorrow/crossover";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
     L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Game%20Crosshair%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Crosshair";
+constexpr PCWSTR kSetTitle = L"Sight";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -6668,7 +6668,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     }
     float x = mark.right + 20;
     float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
-    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Crosshair", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
+    ay = Set_FlowText(p, w.fBig.get(), L"Sight", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  MIT license  \u00B7  A Windhawk mod";
 #else
@@ -6727,7 +6727,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Sight", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
     p.Text(w.fRailName.get(), L"Crosshair", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
@@ -8593,7 +8593,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Game Crosshair settings", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Sight settings", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {

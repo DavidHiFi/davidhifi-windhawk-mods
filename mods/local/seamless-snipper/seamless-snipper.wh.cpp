@@ -6760,7 +6760,7 @@ static void StartRegion() {
     o.hoverApp.clear();
     o.zoom = g_cfg.magZoom;
     o.copiedAt = 0;
-    o.hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, kOverlayClass, L"Seamless Snipper", WS_POPUP, o.shot.x,
+    o.hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, kOverlayClass, L"Snipper", WS_POPUP, o.shot.x,
                              o.shot.y, o.shot.w, o.shot.h, nullptr, nullptr, g_inst, nullptr);
     if (!o.hwnd) {
         o.shot.px.clear();
@@ -8477,7 +8477,7 @@ static void ShowToast(SaveJob* raw) {
     const Config& c = g_cfg;
     if (!c.toast && !job->msgOnly && job->error.empty()) return;
     if (!t.hwnd) {
-        t.hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kToastClass, L"Seamless Snipper",
+        t.hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kToastClass, L"Snipper",
                                  WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, g_inst, nullptr);
         if (!t.hwnd) return;
         int corner = 1;  // DWMWCP_DONOTROUND: the card draws its own corners.
@@ -9937,7 +9937,7 @@ static LRESULT CALLBACK Proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
 static void Start(int seconds, int mode) {
     if (!g_hwnd) {
-        g_hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kClass, L"Seamless Snipper", WS_POPUP, 0,
+        g_hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kClass, L"Snipper", WS_POPUP, 0,
                                  0, 10, 10, nullptr, nullptr, g_inst, nullptr);
         if (!g_hwnd) return;
         int corner = 2;  // DWMWCP_ROUND
@@ -10551,8 +10551,8 @@ static void UpdateTray(bool add) {
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_SNP_TRAY;
     nid.hIcon = icon ? icon : LoadIconW(nullptr, IDI_APPLICATION);
-    wcsncpy_s(nid.szTip, gifcapture::Finishing() ? L"Seamless Snipper - finishing GIF"
-                      : gifcapture::Active() ? L"Seamless Snipper - recording GIF" : L"Seamless Snipper", _TRUNCATE);
+    wcsncpy_s(nid.szTip, gifcapture::Finishing() ? L"Snipper - finishing GIF"
+                      : gifcapture::Active() ? L"Snipper - recording GIF" : L"Snipper", _TRUNCATE);
     if (!g_trayAdded || add) {
         if (g_trayAdded) Shell_NotifyIconW(NIM_DELETE, &nid);
         g_trayAdded = Shell_NotifyIconW(NIM_ADD, &nid) != FALSE;
@@ -11017,7 +11017,7 @@ static DWORD WINAPI UiThread(LPVOID) {
     cdown::RegisterWindowClass();
     pin::Register();
     LoadLastRegion();
-    g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Seamless Snipper", WS_POPUP, 0, 0, 0, 0, nullptr,
+    g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Snipper", WS_POPUP, 0, 0, 0, 0, nullptr,
                                nullptr, g_inst, nullptr);
     g_uiOk = g_msgWnd && g_d2d && g_dw;
     if (g_uiOk) {
@@ -31017,7 +31017,7 @@ constexpr PCWSTR kSetBasedOnUrl = L"https://github.com/ShareX/ShareX";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
     L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Snipper%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Snipper";
+constexpr PCWSTR kSetTitle = L"Snipper";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -33301,7 +33301,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -33315,7 +33315,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"A new version is installed as soon as one is found.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -34042,7 +34042,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     }
     float x = mark.right + 20;
     float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
-    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Snipper", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
+    ay = Set_FlowText(p, w.fBig.get(), L"Snipper", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  MIT license  \u00B7  A Windhawk mod";
 #else
@@ -36482,7 +36482,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Snipper settings", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Snipper settings", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {

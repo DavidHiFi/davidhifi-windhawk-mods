@@ -4726,7 +4726,7 @@ void OpenDockMenu(float along) {
     M.rows.clear();
     M.key.clear();
     M.hot = -1;
-    M.rows.push_back(MenuRow{L"Seamless Dock", L"", false, true, nullptr});
+    M.rows.push_back(MenuRow{L"Pier", L"", false, true, nullptr});
     M.rows.push_back(MenuRow{L"", L"", true});
     M.rows.push_back(MenuRow{L"Position", L"", false, true, nullptr});
     const wchar_t* names[] = {L"Across from the taskbar", L"Bottom", L"Top", L"Left", L"Right"};
@@ -5688,10 +5688,10 @@ HWND MakeTitle() {
         GetProcAddress(GetModuleHandleW(L"user32.dll"), "CreateWindowInBand"));
     HWND h = nullptr;
     if (inBand)
-        h = inBand(ex, L"SeamlessDockTitle", L"Seamless Dock title", WS_POPUP, 0, 0, 10, 10, nullptr,
+        h = inBand(ex, L"SeamlessDockTitle", L"Pier title", WS_POPUP, 0, 0, 10, 10, nullptr,
                    nullptr, GetModuleHandleW(nullptr), nullptr, 1);
     if (!h)
-        h = CreateWindowExW(ex, L"SeamlessDockTitle", L"Seamless Dock title", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr,
+        h = CreateWindowExW(ex, L"SeamlessDockTitle", L"Pier title", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr,
                             GetModuleHandleW(nullptr), nullptr);
     ApplyStreamerMode(h);
     return h;
@@ -6733,11 +6733,11 @@ DWORD WINAPI DockThread(void*) {
     LoadPins();
     g_mon = MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY);
 
-    g_dock = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, L"SeamlessDock", L"Seamless Dock",
+    g_dock = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, L"SeamlessDock", L"Pier",
                              WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, inst, nullptr);
     g_pop = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_LAYERED, L"SeamlessDockPreview",
-                            L"Seamless Dock preview", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, inst, nullptr);
-    g_menu = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED, L"SeamlessDockMenu", L"Seamless Dock menu", WS_POPUP,
+                            L"Pier preview", WS_POPUP, 0, 0, 10, 10, nullptr, nullptr, inst, nullptr);
+    g_menu = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED, L"SeamlessDockMenu", L"Pier menu", WS_POPUP,
                              0, 0, 10, 10, nullptr, nullptr, inst, nullptr);
     // The pill is made on the guard thread (see OwnTitle).
     StartZGuard();
@@ -6756,10 +6756,10 @@ DWORD WINAPI DockThread(void*) {
     }
     // Owned by the dock, so it always sits just above it.
     g_lens.hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
-                                  L"SeamlessDockLens", L"Seamless Dock magnify", WS_POPUP, 0, 0, 1, 1, g_dock, nullptr,
+                                  L"SeamlessDockLens", L"Pier magnify", WS_POPUP, 0, 0, 1, 1, g_dock, nullptr,
                                   inst, nullptr);
     g_tip.hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
-                                 L"SeamlessDockTip", L"Seamless Dock name", WS_POPUP, 0, 0, 1, 1, g_dock, nullptr, inst,
+                                 L"SeamlessDockTip", L"Pier name", WS_POPUP, 0, 0, 1, 1, g_dock, nullptr, inst,
                                  nullptr);
     for (HWND h : {g_dock, g_pop, g_menu, g_lens.hwnd, g_tip.hwnd}) ApplyStreamerMode(h);
     g_dockSurf.hwnd = g_dock;

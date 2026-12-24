@@ -1656,7 +1656,7 @@ __declspec(dllexport) BOOL WhTool_ModInit() {
         m_glide::Uninit();
         return FALSE;
     }
-    Wh_Log(L"Seamless Scrawling ready");
+    Wh_Log(L"Drift ready");
     return TRUE;
 }
 __declspec(dllexport) void WhTool_ModSettingsChanged() {

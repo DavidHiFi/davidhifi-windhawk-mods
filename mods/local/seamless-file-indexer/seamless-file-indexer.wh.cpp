@@ -1329,7 +1329,7 @@ constexpr PCWSTR kSetWindhawkUrl = L"https://windhawk.net/";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
     L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20File%20Indexer%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless File Indexer";
+constexpr PCWSTR kSetTitle = L"Ledger";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -3531,7 +3531,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -3545,7 +3545,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"A new version is installed as soon as one is found.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -4282,7 +4282,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
         p.rt->SetTransform(old);
     }
     float x = mark.right + 20;
-    p.Text(w.fBig.get(), L"Seamless File Indexer", {x, row.top + 18, row.right - 16, row.top + 46}, mocha::text);
+    p.Text(w.fBig.get(), L"Ledger", {x, row.top + 18, row.right - 16, row.top + 46}, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  MIT license  \u00B7  A Windhawk mod";
 #else
@@ -4364,7 +4364,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Ledger", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
     p.Text(w.fRailName.get(), L"File Indexer", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
@@ -6679,7 +6679,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless File Indexer settings", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Ledger settings", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {
@@ -7083,7 +7083,7 @@ static void UpdateTray(HWND hwnd, bool recreate) {
     nid.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_APP_TRAY;
     nid.hIcon = icon;
-    std::wstring tip = L"Seamless File Indexer\n" + sfi::StatusText();
+    std::wstring tip = L"Ledger\n" + sfi::StatusText();
     if (tip.size() >= ARRAYSIZE(nid.szTip)) {
         // End on a complete line. At least the newline after the title always fits.
         constexpr wchar_t more[] = L"\nRight-click for details";
@@ -7165,7 +7165,7 @@ static DWORD WINAPI TrayThread(void*) {
         return 0;
     }
     // A hidden top-level window, not a message-only one: only top-level windows hear TaskbarCreated.
-    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Seamless File Indexer", WS_POPUP, 0, 0, 0, 0,
+    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Ledger", WS_POPUP, 0, 0, 0, 0,
                                 nullptr, nullptr, inst, nullptr);
     Mod_Streamer(hwnd);
     if (!hwnd) {
@@ -7220,7 +7220,7 @@ static bool IsProcessElevated() {
 BOOL WhTool_ModInit() {
     // Windhawk supplies the elevated host needed to read the NTFS file table.
     if (!IsProcessElevated()) {
-        Wh_Log(L"Seamless File Indexer needs the elevated Windhawk host.");
+        Wh_Log(L"Ledger needs the elevated Windhawk host.");
         return FALSE;
     }
     sfi::Start();

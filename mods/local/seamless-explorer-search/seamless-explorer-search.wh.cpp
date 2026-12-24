@@ -2091,7 +2091,7 @@ static void DrawPopup() {
     if (p.rows.empty() && !Trim(p.query).empty() && g_fHint) {
         PCWSTR msg = p.waiting  ? L"Searching"
                      : p.dirty ? L"Press Enter to search"
-                     : p.status == kEvNoEverything ? L"The Seamless File Indexer isn't running, so there is nothing to search. Turn its mod on."
+                     : p.status == kEvNoEverything ? L"The Ledger isn't running, so there is nothing to search. Turn its mod on."
                      : p.status == kEvTimeout ? L"The index took too long to answer. Try again."
                      : p.status == kEvError   ? L"The index turned the search down."
                                               : L"No results";
@@ -3237,9 +3237,9 @@ static void UpdateTray(bool add) {
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_LS_TRAY;
     nid.hIcon = icon ? icon : LoadIconW(nullptr, IDI_APPLICATION);
-    PCWSTR tip = g_paused      ? L"Seamless Explorer Search: paused"
-                 : g_listaryUp ? L"Seamless Explorer Search: resting while Listary runs"
-                               : L"Seamless Explorer Search: search File Explorer with the Seamless File Indexer";
+    PCWSTR tip = g_paused      ? L"Sift: paused"
+                 : g_listaryUp ? L"Sift: resting while Listary runs"
+                               : L"Sift: search File Explorer with the Ledger";
     wcsncpy_s(nid.szTip, tip, _TRUNCATE);
     if (!g_trayAdded || add) {
         if (g_trayAdded) Shell_NotifyIconW(NIM_DELETE, &nid);
@@ -3467,9 +3467,9 @@ static DWORD WINAPI UiThread(LPVOID) {
     pc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     RegisterClassW(&pc);
     if (g_d2d && g_dw) {
-        g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, kMsgClass, L"Seamless Explorer Search", WS_POPUP, 0, 0, 0, 0, nullptr,
+        g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, kMsgClass, L"Sift", WS_POPUP, 0, 0, 0, 0, nullptr,
                                    nullptr, g_inst, nullptr);
-        g_pop.hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, kPopupClass, L"Seamless Explorer Search",
+        g_pop.hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, kPopupClass, L"Sift",
                                      WS_POPUP | WS_THICKFRAME, -32000, -32000, 10, 10, nullptr, nullptr, g_inst, nullptr);
     }
     if (g_msgWnd && g_pop.hwnd) {
@@ -5361,11 +5361,11 @@ static std::vector<SetField> Set_NeedsConfirm(std::vector<SetField> fields, std:
 static std::vector<SetField> Set_MakeFields() {
     using K = SetField;
     return {
-{K::Choice, L"searchEngine", L"Search engine", L"What File Explorer's own search box uses. Seamless File Indexer is instant. Windows Search is the built-in one.", L"everything", {{L"everything", L"Seamless File Indexer"}, {L"windows", L"Windows Search"}}, 0, 100, 0, L"Search box"},
+{K::Choice, L"searchEngine", L"Search engine", L"What File Explorer's own search box uses. Ledger is instant. Windows Search is the built-in one.", L"everything", {{L"everything", L"Ledger"}, {L"windows", L"Windows Search"}}, 0, 100, 0, L"Search box"},
 {K::Check, L"typeToSearch", L"Pop-up when you type", L"Off, typing in a folder jumps to the first file with that letter, like Windows does. On, typing opens the search pop-up.", L"0", {}, 0, 100, 0, L"Pop-up"},
 {K::Hotkey, L"popupHotkey", L"Pop-up shortcut", L"Opens the search pop-up in a folder or an Open and Save window. Elsewhere the shortcut passes through to other apps. Clear it to turn the shortcut off.", L"Ctrl+Shift+F", {}, 0, 0, 0, L"Pop-up"},
 {K::Check, L"searchKeys", L"Take over Ctrl+F, Ctrl+E and F3", L"These keys open the pop-up straight away. Off, they go to File Explorer's search box, which uses the engine above.", L"0", {}, 0, 100, 0, L"Pop-up"},
-{K::Check, L"dialogSearchBox", L"Open and Save search box uses the pop-up", L"Clicking or typing in the search box of an app's Open or Save window opens the search pop-up, which uses the Seamless File Indexer. Off, the box is left to Windows.", L"1", {}, 0, 100, 0, L"Search box"},
+{K::Check, L"dialogSearchBox", L"Open and Save search box uses the pop-up", L"Clicking or typing in the search box of an app's Open or Save window opens the search pop-up, which uses the Ledger. Off, the box is left to Windows.", L"1", {}, 0, 100, 0, L"Search box"},
 {K::Check, L"sameWindow", L"Open folders in the same window", L"Enter on a folder goes there in the window you searched from. Off, it opens a new window.", L"1", {}, 0, 100, 0, L"In Explorer windows"},
 {K::Choice, L"position", L"Search box position", L"Where the box sits inside the folder window.", L"top", {{L"top", L"Top of the folder"}, {L"bottom", L"Bottom of the folder"}}, 0, 100, 0, L"In Explorer windows"},
 {K::Check, L"hideOnFocusLost", L"Hide when focus is lost", L"The search box closes when you click somewhere else.", L"1", {}, 0, 100, 0, L"Behaviour"},
@@ -5399,7 +5399,7 @@ struct SetPageInfo {
 };
 static const SetPageInfo kSetPages[] = {
 {L"General", L"How File Explorer's search box and the search pop-up work.", 0xE713},
-{L"Search", L"Seamless File Indexer does the indexing. These shape the results.", 0xE721},
+{L"Search", L"Ledger does the indexing. These shape the results.", 0xE721},
 {L"Appearance", L"Choose how the search box looks.", 0xE790},
 {L"Look", L"Choose how this settings window looks and whether its tray icon is shown.", 0xE790},
 {L"About", L"Version, credits, support and links.", 0xE946},
@@ -5444,7 +5444,7 @@ constexpr PCWSTR kSetDittoUrl = L"https://www.listary.com";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
     L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Explorer%20Search%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Explorer Search";
+constexpr PCWSTR kSetTitle = L"Sift";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -6849,8 +6849,8 @@ static D2D1_RECT_F Set_RowRect(const SetWindow& w, const SetItem& it) {
 }
 
 // The About page cards grow with their text, so nothing clips at any width.
-constexpr PCWSTR kSearchAboutTitle = L"Seamless Explorer Search";
-constexpr PCWSTR kSearchAboutDesc = L"Fast search for every File Explorer window, on the Seamless File Indexer.";
+constexpr PCWSTR kSearchAboutTitle = L"Sift";
+constexpr PCWSTR kSearchAboutDesc = L"Fast search for every File Explorer window, on the Ledger.";
 constexpr PCWSTR kSearchAboutMade = L"Made by DavidHiFi. Inspired by Listary by Bopsoft. The index idea comes from Everything by voidtools.";
 
 static std::wstring SearchAboutVersion() {
@@ -7636,7 +7636,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -7650,7 +7650,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"A new version is installed as soon as one is found.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -8427,7 +8427,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Sift", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
     p.Text(w.fRailName.get(), L"Explorer Search", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
@@ -10628,7 +10628,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Explorer Search settings", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Sift settings", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {

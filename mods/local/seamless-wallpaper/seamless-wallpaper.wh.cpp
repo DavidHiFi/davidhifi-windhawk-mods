@@ -20993,7 +20993,7 @@ void AddTrayIcon(HWND hwnd) {
         g_trayIcon = MakeMountainIcon();
     }
     g_notifyIcon.hIcon = g_trayIcon ? g_trayIcon : LoadIcon(nullptr, IDI_APPLICATION);
-    wcscpy_s(g_notifyIcon.szTip, L"Seamless Wallpaper: click to pick a wallpaper");
+    wcscpy_s(g_notifyIcon.szTip, L"Scenery: click to pick a wallpaper");
     if (!Shell_NotifyIconW(NIM_ADD, &g_notifyIcon) &&
         !Shell_NotifyIconW(NIM_MODIFY, &g_notifyIcon)) {
         SetTimer(hwnd, kTrayRetryTimer, 2000, nullptr);
@@ -21011,7 +21011,7 @@ int ShowTrayMenu(HWND hwnd) {
     items.push_back(::stset::Set_MenuRow(3, L"\uF061", L"Next wallpaper"));
     items.push_back(::stset::Set_MenuSep());
     items.push_back(::stset::Set_MenuRow(4, L"\uF07C", L"Choose wallpaper folder"));
-    items.push_back(::stset::Set_MenuRow(5, L"\uF013", L"Seamless Wallpaper settings"));
+    items.push_back(::stset::Set_MenuRow(5, L"\uF013", L"Scenery settings"));
     const int cmd = RunSeamlessMenu(hwnd, items, nullptr);
     if (g_pickerCloseAfterBreadcrumbMenu) {
         g_pickerCloseAfterBreadcrumbMenu = false;

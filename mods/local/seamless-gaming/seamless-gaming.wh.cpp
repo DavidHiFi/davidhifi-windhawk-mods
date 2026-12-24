@@ -3506,7 +3506,7 @@ namespace {
 constexpr wchar_t kCtrlClass[] = L"SeamlessFpsOverlay_Control_v1";
 constexpr wchar_t kOverlayClass[] = L"SeamlessFpsOverlay_Overlay_v1";
 constexpr wchar_t kGlassClass[] = L"SeamlessFpsOverlay_Glass_v1";
-constexpr wchar_t kTrayTip[] = L"Seamless FPS Overlay";
+constexpr wchar_t kTrayTip[] = L"Pace";
 constexpr wchar_t kSessionName[] = L"SeamlessFpsOverlay";
 
 constexpr UINT WM_APP_RELOAD_SETTINGS = WM_APP + 101;
@@ -6968,7 +6968,7 @@ static void SyncCopies() {
             // Not always on top: the mirror rides directly above its own window, so whatever covers that
             // window (your game, another app) covers the mirror too.
             cop = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-                                  kOverlayClass, L"Seamless FPS Overlay", WS_POPUP, p.x, p.y, g_w, g_h, nullptr,
+                                  kOverlayClass, L"Pace", WS_POPUP, p.x, p.y, g_w, g_h, nullptr,
                                   nullptr, inst, nullptr);
             Mod_Streamer(cop);
             if (!cop) continue;
@@ -7664,7 +7664,7 @@ static void SetEnabled(bool on) {
         UpdateGfxTimer();
     }
     if (g_trayAdded) {
-        wcscpy_s(g_nid.szTip, on ? L"Seamless FPS Overlay: on" : L"Seamless FPS Overlay: off");
+        wcscpy_s(g_nid.szTip, on ? L"Pace: on" : L"Pace: off");
         g_nid.uFlags = NIF_TIP | NIF_SHOWTIP;
         Shell_NotifyIconW(NIM_MODIFY, &g_nid);
         g_nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
@@ -7777,7 +7777,7 @@ static void AddTrayIcon(HWND hwnd) {
     g_nid.uCallbackMessage = WM_APP_TRAY_CALLBACK;
     g_nid.hIcon = MakeBadgeIcon(GetSystemMetricsForDpi(SM_CXSMICON, GetDpiForWindow(hwnd)));
     if (!g_nid.hIcon) g_nid.hIcon = CopyIcon(LoadIconW(nullptr, IDI_APPLICATION));
-    wcscpy_s(g_nid.szTip, g_enabled ? L"Seamless FPS Overlay: on" : L"Seamless FPS Overlay: off");
+    wcscpy_s(g_nid.szTip, g_enabled ? L"Pace: on" : L"Pace: off");
     Shell_NotifyIconW(NIM_DELETE, &g_nid);  // A copy left by a crashed run.
     if (Shell_NotifyIconW(NIM_ADD, &g_nid)) {
         g_trayAdded = true;
@@ -8097,11 +8097,11 @@ static DWORD WINAPI UiThreadProc(LPVOID) {
     RegisterClassExW(&cc);
 
     g_overlay = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-                                kOverlayClass, L"Seamless FPS Overlay", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, inst,
+                                kOverlayClass, L"Pace", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, inst,
                                 nullptr);
     Mod_Streamer(g_overlay);
     // Not a message-only window: the taskbar's "I restarted" broadcast has to reach it.
-    g_ctrl = CreateWindowExW(WS_EX_TOOLWINDOW, kCtrlClass, L"Seamless FPS Overlay control", WS_POPUP, 0, 0, 0, 0,
+    g_ctrl = CreateWindowExW(WS_EX_TOOLWINDOW, kCtrlClass, L"Pace control", WS_POPUP, 0, 0, 0, 0,
                              nullptr, nullptr, inst, nullptr);
     Mod_Streamer(g_ctrl);
     if (g_ctrl) {
@@ -9362,7 +9362,7 @@ BOOL ToolInit() {
             g_uiReady = nullptr;
         }
     }
-    Wh_Log(L"Seamless FPS Overlay started.");
+    Wh_Log(L"Pace started.");
     return TRUE;
 }
 
@@ -9388,7 +9388,7 @@ void ToolUninit() {
     seamless_sensors::StopPublisher(500);
     // A window thread that is still running keeps reading the sensors: left open then.
     if (uiDone) seamless_sensors::CloseReader();
-    Wh_Log(L"Seamless FPS Overlay stopped cleanly.");
+    Wh_Log(L"Pace stopped cleanly.");
     SeamlessMenuSkin::Uninit();
 }
 
@@ -9901,7 +9901,7 @@ constexpr PCWSTR kSetKsUrl = L"https://github.com/namazso/PawnIO.Modules";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
     L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20FPS%20Overlay%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless FPS Overlay";
+constexpr PCWSTR kSetTitle = L"Pace";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -12091,7 +12091,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -12105,7 +12105,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"A new version is installed as soon as one is found.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -12842,7 +12842,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     }
     float x = mark.right + 20;
     float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
-    ay = Set_FlowText(p, w.fBig.get(), L"Seamless FPS Overlay", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
+    ay = Set_FlowText(p, w.fBig.get(), L"Pace", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  A Windhawk mod";
 #else
@@ -12923,7 +12923,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Pace", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
     p.Text(w.fRailName.get(), L"FPS Overlay", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
@@ -15232,7 +15232,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless FPS Overlay settings", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Pace settings", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {
@@ -17087,7 +17087,7 @@ struct Drs {
         return nullptr;
     }
 
-    std::wstring OwnProfileName(const std::wstring& exeLower) { return L"Seamless FPS Capper - " + exeLower; }
+    std::wstring OwnProfileName(const std::wstring& exeLower) { return L"Pace - " + exeLower; }
 
     NvDRSProfileHandle Profile(const std::wstring& target, bool create, bool* created) {
         if (created) *created = false;
@@ -17634,7 +17634,7 @@ double GlobalFps() {
 }
 
 void TrayTip(NOTIFYICONDATAW& nid) {
-    std::wstring tip = L"Seamless FPS Capper: in-game cap ";
+    std::wstring tip = L"Pace: in-game cap ";
     if (!CapOn()) {
         tip += L"off. Click to turn it on.";
     } else {
@@ -17841,7 +17841,7 @@ DWORD WINAPI UiThreadProc(LPVOID) {
     wc.hInstance = (HINSTANCE)windhawk_tool_mod::GetCurrentModuleHandle();
     wc.lpszClassName = L"SeamlessFpsCapperMsg";
     RegisterClassW(&wc);
-    g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Seamless FPS Capper", WS_POPUP, 0, 0, 0, 0,
+    g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Pace", WS_POPUP, 0, 0, 0, 0,
                                nullptr, nullptr, wc.hInstance, nullptr);
     Mod_Streamer(g_msgWnd);
     if (g_msgWnd) {
@@ -18177,7 +18177,7 @@ constexpr PCWSTR kSetPaletteUrl = L"https://github.com/catppuccin/catppuccin";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
     L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20FPS%20Capper%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless FPS Capper";
+constexpr PCWSTR kSetTitle = L"Pace";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -20484,7 +20484,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -20498,7 +20498,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"A new version is installed as soon as one is found.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -21236,7 +21236,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     }
     float x = mark.right + 20;
     float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
-    ay = Set_FlowText(p, w.fBig.get(), L"Seamless FPS Capper", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
+    ay = Set_FlowText(p, w.fBig.get(), L"Pace", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  GPL-3.0  \u00B7  A Windhawk mod";
 #else
@@ -21317,7 +21317,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Pace", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
     p.Text(w.fRailName.get(), L"FPS Capper", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
@@ -23643,7 +23643,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless FPS Capper settings", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Pace settings", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {

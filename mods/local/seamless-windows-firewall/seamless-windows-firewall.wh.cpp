@@ -693,7 +693,7 @@ constexpr wchar_t kWndClass[]       = L"SeamlessFirewall_FloatingWnd_v1";
 constexpr wchar_t kCtrlWndClass[]   = L"SeamlessFirewall_ControlWnd_v1";
 constexpr wchar_t kCyclePopupClass[] = L"SeamlessFirewall_CyclePopup_v1";
 constexpr wchar_t kRulePrefix[]     = L"SeamlessFirewall_";
-constexpr wchar_t kTrayTip[]        = L"Seamless Defender";
+constexpr wchar_t kTrayTip[]        = L"Bouncer";
 
 constexpr UINT WM_APP_RELOAD_SETTINGS = WM_APP + 101;
 constexpr UINT WM_APP_TRAY_CALLBACK   = WM_APP + 102;
@@ -2367,7 +2367,7 @@ static bool EnsureWfpEngineLocked() {
     if (g_wfpEngine) return true;
     FWPM_SESSION0 session{};
     session.flags = FWPM_SESSION_DYNAMIC;
-    static wchar_t sName[] = L"Seamless Windows Firewall session";
+    static wchar_t sName[] = L"Bouncer session";
     session.displayData.name = sName;
     DWORD err = FwpmEngineOpen0(nullptr, RPC_C_AUTHN_WINNT, nullptr, &session, &g_wfpEngine);
     if (err != ERROR_SUCCESS) {
@@ -2380,7 +2380,7 @@ static bool EnsureWfpEngineLocked() {
         if (UuidCreate(&g_sublayerGuid) == RPC_S_OK) {
             FWPM_SUBLAYER0 sub{};
             sub.subLayerKey = g_sublayerGuid;
-            static wchar_t subName[] = L"Seamless Windows Firewall sublayer";
+            static wchar_t subName[] = L"Bouncer sublayer";
             sub.displayData.name = subName;
             sub.displayData.description = subName;
             sub.flags = 0;
@@ -5197,7 +5197,7 @@ static bool FwConfirm(const wchar_t* title, const wchar_t* body, const wchar_t* 
         // Never skip the safety question: fall back to the stock box if ours cannot open.
         g_confirm = nullptr;
         std::wstring text = std::wstring(body) + L"\n\n" + yes + L"?";
-        return MessageBoxW(owner, text.c_str(), L"Seamless Defender",
+        return MessageBoxW(owner, text.c_str(), L"Bouncer",
                            MB_YESNO | (question ? MB_ICONQUESTION : MB_ICONWARNING) | MB_TOPMOST) == IDYES;
     }
     g_hConfirm = hwnd;
@@ -5818,13 +5818,13 @@ static void AddListenRule(const ListenAsk& a, bool allow, bool automatic = false
         INetFwRule* r = nullptr;
         if (SUCCEEDED(CoCreateInstance(__uuidof(NetFwRule), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&r))) && r) {
             std::wstring nm = L"Seamless Firewall: " + a.name;
-            std::wstring desc = automatic ? L"Allowed by itself: Seamless Defender, Allow every app by itself."
-                                : allow   ? L"Allowed from the Seamless Defender connection box."
-                                          : L"Blocked from the Seamless Defender connection box.";
+            std::wstring desc = automatic ? L"Allowed by itself: Bouncer, Allow every app by itself."
+                                : allow   ? L"Allowed from the Bouncer connection box."
+                                          : L"Blocked from the Bouncer connection box.";
             BSTR bName = SysAllocString(nm.c_str());
             BSTR bDesc = SysAllocString(desc.c_str());
             BSTR bApp = SysAllocString(a.path.c_str());
-            BSTR bGrp = SysAllocString(L"Seamless Windows Firewall");
+            BSTR bGrp = SysAllocString(L"Bouncer");
             r->put_Name(bName);
             r->put_Description(bDesc);
             r->put_ApplicationName(bApp);
@@ -9275,7 +9275,7 @@ static void SetCycleWidgetRevealed(bool reveal) {
         ComputeCycleWidgetRect(wrc, 0.0);
         g_hCycleWidget = CreateWindowExW(
             WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED,
-            kCycleWidgetClass, L"Seamless Defender clock", WS_POPUP,
+            kCycleWidgetClass, L"Bouncer clock", WS_POPUP,
             wrc.left, wrc.top, wrc.right - wrc.left, wrc.bottom - wrc.top,
             nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
         Mod_Streamer(g_hCycleWidget);
@@ -10177,7 +10177,7 @@ static void ContextMenuSync(bool on) {
             writeFailures++;
     };
     const std::wstring base = L"\"" + exe + L"\" -windhawk-tool-mod \"" WH_MOD_ID L"\" ";
-    setSz(L"", L"MUIVerb", L"Seamless Defender");
+    setSz(L"", L"MUIVerb", L"Bouncer");
     setSz(L"", L"SubCommands", L"");
     setSz(L"", L"Position", L"Bottom");
     setSz(L"", L"Icon", L"%SystemRoot%\\System32\\FirewallControlPanel.dll,0", REG_EXPAND_SZ);
@@ -10277,9 +10277,9 @@ static int ContextMenuBlock(const std::wstring& path, Direction dir) {
             std::wstring nm = L"Seamless Firewall: " + GetFileNameOnly(path) +
                               (d == NET_FW_RULE_DIR_IN ? L" (in)" : L" (out)");
             BSTR bName = SysAllocString(nm.c_str());
-            BSTR bDesc = SysAllocString(L"Blocked from the Seamless Defender right-click menu.");
+            BSTR bDesc = SysAllocString(L"Blocked from the Bouncer right-click menu.");
             BSTR bApp = SysAllocString(path.c_str());
-            BSTR bGrp = SysAllocString(L"Seamless Windows Firewall");
+            BSTR bGrp = SysAllocString(L"Bouncer");
             r->put_Name(bName);
             r->put_Description(bDesc);
             r->put_ApplicationName(bApp);
@@ -10643,7 +10643,7 @@ static DWORD WINAPI UiThreadProc(LPVOID) {
     ComputeTargetRect(0.0, initRc);
     g_hWnd = CreateWindowExW(
         WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-        kWndClass, L"Seamless Defender", WS_POPUP,
+        kWndClass, L"Bouncer", WS_POPUP,
         initRc.left, initRc.top, initRc.right - initRc.left, initRc.bottom - initRc.top,
         nullptr, nullptr, wc.hInstance, nullptr);
     Mod_Streamer(g_hWnd);
@@ -11932,7 +11932,7 @@ BOOL WhTool_ModInit() {
     ContextMenuSync(g_settings.contextMenu && !g_uiCtrlFailed.load());
     swfdef::RequestRefresh();
     swfdef::StartIfWanted();
-    LogAudit(L"Seamless Defender started.");
+    LogAudit(L"Bouncer started.");
     return TRUE;
 }
 
@@ -11978,7 +11978,7 @@ void WhTool_ModUninit() {
     ListenWatchStop();
     ListenPromptsGiveBack();
     ContextMenuSync(false);  // No menu entry is left behind while the mod is off.
-    LogAudit(L"Seamless Defender stopped cleanly.");
+    LogAudit(L"Bouncer stopped cleanly.");
     if (uiExited) SeamlessMenuSkin::Uninit();
 }
 
@@ -12221,7 +12221,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"confirmBoxSize", L"Box size", L"How big the connection box and the warning boxes are.", L"large", {{L"normal", L"Normal"}, {L"large", L"Large"}, {L"extralarge", L"Extra large"}}, 0, 100, 0, L"Connection requests"},
 {K::Check, L"confirmBoxGlass", L"Blurred box", L"On, the connection box and the warning boxes are frosted glass. Off, they are solid.", L"1", {}, 0, 100, 0, L"Connection requests"},
 {K::Check, L"confirmBoxBackdrop", L"Darken the screens behind the box", L"On, every screen goes dark and blurred while the connection box or a warning box waits for you. It never takes a click.", L"1", {}, 0, 100, 0, L"Connection requests"},
-{K::Check, L"contextMenu", L"Right-click menu for apps", L"Adds Seamless Defender to the right-click menu of every program file, with Block, Allow again and Open the panel. A block made there stays after a restart, like a normal firewall rule.", L"1", {}, 0, 100, 0, L"Right-click menu"},
+{K::Check, L"contextMenu", L"Right-click menu for apps", L"Adds Bouncer to the right-click menu of every program file, with Block, Allow again and Open the panel. A block made there stays after a restart, like a normal firewall rule.", L"1", {}, 0, 100, 0, L"Right-click menu"},
 {K::Choice, L"windowSizePreset", L"Panel size", L"", L"default", {{L"default", L"Normal (480 by 528)"}, {L"large", L"Large (680 by 680)"}, {L"extralarge", L"Extra large (840 by 840)"}}, 0, 100, 1, L"Panel"},
 {K::Number, L"panelScale", L"Panel scale", L"Resize the panel as a percentage of the selected size.", L"100", {}, 90, 150, 1, L"Panel"},
 {K::Choice, L"defaultFilter", L"List shown first", L"The tab the panel opens on.", L"user", {{L"user", L"Running apps"}, {L"allowed", L"Allowed"}, {L"blocked", L"Blocked"}, {L"system", L"System apps"}, {L"excluded", L"Hidden apps"}}, 0, 100, 1, L"Panel"},
@@ -12311,7 +12311,7 @@ constexpr PCWSTR kSetKsUrl = L"https://github.com/k-ashix";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
     L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Defender%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Defender";
+constexpr PCWSTR kSetTitle = L"Bouncer";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -14537,7 +14537,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -14551,7 +14551,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"A new version is installed as soon as one is found.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -15288,7 +15288,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     }
     float x = mark.right + 20;
     float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
-    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Defender", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
+    ay = Set_FlowText(p, w.fBig.get(), L"Bouncer", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  A Windhawk mod";
 #else
@@ -15369,7 +15369,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Bouncer", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
     p.Text(w.fRailName.get(), L"Defender", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
@@ -17719,7 +17719,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Defender settings", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Bouncer settings", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {

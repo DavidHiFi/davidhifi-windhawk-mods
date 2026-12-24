@@ -4677,7 +4677,7 @@ static NOTIFYICONDATAW Cap_TrayData() {
     nid.uID = kTrayId;
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_SCM_TRAY;
-    std::wstring tip = L"Seamless Clipboard Manager";
+    std::wstring tip = L"Stash";
     if (g_capturePaused) tip += L" - saving paused";
     wcsncpy_s(nid.szTip, tip.c_str(), _TRUNCATE);
     return nid;
@@ -10881,7 +10881,7 @@ void Confirm_Open(const std::wstring& heading, const std::wstring& body, const s
     f->buttons[0].text = okText;
     f->onOk = std::move(onOk);
     g_confirm = f;
-    HWND h = CreateHelperWindow(kPropsClass, L"Seamless Clipboard Manager", f);
+    HWND h = CreateHelperWindow(kPropsClass, L"Stash", f);
     if (!h) {
         if (g_confirm == f) {
             g_confirm = nullptr;
@@ -11876,7 +11876,7 @@ constexpr PCWSTR kSetDittoUrl = L"https://github.com/sabrogden/Ditto";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
     L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Clipboard%20Manager%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Clipboard Manager";
+constexpr PCWSTR kSetTitle = L"Stash";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -14074,7 +14074,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -14088,7 +14088,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"A new version is installed as soon as one is found.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -14815,7 +14815,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     }
     float x = mark.right + 20;
     float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
-    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Clipboard Manager", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
+    ay = Set_FlowText(p, w.fBig.get(), L"Stash", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  GPL-3.0 license  \u00B7  A Windhawk mod";
 #else
@@ -14897,7 +14897,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Stash", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
     p.Text(w.fRailName.get(), L"Clipboard", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
@@ -17207,7 +17207,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Clipboard Manager settings", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Stash settings", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, g_hInstance, nullptr);
     if (!hwnd) {
@@ -18873,7 +18873,7 @@ static DWORD WINAPI UiThread(LPVOID) {
     RegisterClassExW(&wc);
     // A real (hidden) top-level window, not HWND_MESSAGE: it must receive the
     // TaskbarCreated broadcast and own the tray icon.
-    g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, kMsgClass, L"Seamless Clipboard Manager", WS_POPUP,
+    g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, kMsgClass, L"Stash", WS_POPUP,
                                0, 0, 0, 0, nullptr, nullptr, g_hInstance, nullptr);
     g_taskbarCreatedMsg = RegisterWindowMessageW(L"TaskbarCreated");
     ChangeWindowMessageFilterEx(g_msgWnd, g_taskbarCreatedMsg, MSGFLT_ALLOW, nullptr);
