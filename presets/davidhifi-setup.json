@@ -1240,6 +1240,8 @@
       "settings": {
         "autoFolderIcons.enabled": 1,
         "autoFolderIcons.useFavicon": 1,
+        "columnHeaderHover": "#1E1E2E",
+        "columnHeaderPressed": "#11111B",
         "copyContents.askHashMB": 256,
         "copyContents.contentsKey": "T",
         "copyContents.contentsModifiers": "ctrl_shift",
