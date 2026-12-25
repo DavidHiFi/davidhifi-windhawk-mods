@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id startup-control
-// @name Startup Control
+// @name Tidy
 // @description Manage startup apps, scheduled tasks and Windows startup locations.
-// @version 0.2.5
+// @version 0.2.7
 // @author DavidHiFi
 // @github https://github.com/DavidHiFi
 // @homepage https://github.com/DavidHiFi/davids-windhawk-mods
@@ -15,9 +15,9 @@
 
 // ==WindhawkModReadme==
 /*
-# Startup Control
+# Tidy
 
-![Startup Control](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/startup-control.png)
+![Tidy](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/startup-control.png)
 
 See and switch off everything that starts with Windows, in one calm window.
 
@@ -29,10 +29,13 @@ See and switch off everything that starts with Windows, in one calm window.
   end, edit the task file, make a new task, delete one.
 - Things Windows protects show as view-only, so nothing important gets broken.
 - Each scan type and safety prompt can be switched off in the settings.
+- Right-click an app and choose "Start a minute later" to let a heavy one wait.
+  Its row says so, and the switch still turns it off. A row can also say when an
+  app was slow to start. That only appears after the next time you sign in.
 
 ## What's new in 0.2.0
 
-- Streamer mode (in settings) keeps Startup Control out of clips and screen shares.
+- Streamer mode (in settings) keeps Tidy out of clips and screen shares.
 - Right-click any entry: open its file location or registry location, see its
   properties, copy it, search for it online, or delete it.
 - Undo changes: after anything you change, a button puts it back. That includes
@@ -69,7 +72,7 @@ See and switch off everything that starts with Windows, in one calm window.
 This is a first release. Keep Autoruns around until you have checked the
 entries you care about.
 
-Startup Control was written from scratch from how Windows documents these
+Tidy was written from scratch from how Windows documents these
 places. Autoruns is not open source, and none of its code or files are used.
 */
 // ==/WindhawkModReadme==
@@ -78,7 +81,7 @@ places. Autoruns is not open source, and none of its code or files are used.
 /*
 - openSettingsWindow: false
   $name: "Open the settings window"
-  $description: "Flip this switch either way and press Save to open the Startup Control window."
+  $description: "Flip this switch either way and press Save to open the Tidy window."
 - scanRegistry: true
   $name: "Scan registry locations"
   $description: "Include logon entries and advanced integrations."
@@ -165,7 +168,7 @@ places. Autoruns is not open source, and none of its code or files are used.
   $description: Hides this mod from clips, recordings and screen shares. You still see and use it.
 - settingsTrayIcon: true
   $name: "Tray icon"
-  $description: "Show Startup Control in the notification area."
+  $description: "Show Tidy in the notification area."
 - settingsAutoApply: false
   $name: Apply changes straight away
   $description: On, every change applies the moment you make it and there is no Save button. Off, changes wait for Save.
@@ -204,6 +207,8 @@ places. Autoruns is not open source, and none of its code or files are used.
 #include <cmath>
 #include <memory>
 #include <map>
+#include <set>
+#include <tlhelp32.h>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -819,6 +824,8 @@ struct Entry {
     std::vector<BYTE> raw;
     DWORD startMode = 0;
     std::wstring title, who;  // Shown on screen only: a readable name and who made it.
+    int waitMin = 0;          // 1 when it starts a minute after sign-in, through a task this mod owns.
+    int slowMs = -1;          // CPU time in the first minute after sign-in, or -1 when we have no reading.
 };
 struct Inventory {
     std::vector<Entry> entries;
@@ -1330,6 +1337,7 @@ void TaskFolderScan(Inventory& inv, ITaskFolder* folder, unsigned depth = 0) {
         task->get_Name(&name); task->get_Path(&path);
         e.name = Bstr(name); e.source = Bstr(path); e.key = e.source;
         SysFreeString(name); SysFreeString(path);
+        if (e.key.rfind(L"\\Tidy\\Wait-", 0) == 0) continue;
         VARIANT_BOOL on = VARIANT_FALSE;
         task->get_Enabled(&on); e.enabled = on != VARIANT_FALSE;
         TASK_STATE state{}; DATE last = 0, next = 0; LONG result = 0, missed = 0;
@@ -1414,7 +1422,7 @@ inline std::wstring BasicTaskXml(const std::wstring& executable, const std::wstr
                                  const std::wstring& directory, bool boot) {
     return L"<?xml version=\"1.0\" encoding=\"UTF-16\"?>"
            L"<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">"
-           L"<RegistrationInfo><Description>Created in Startup Control</Description></RegistrationInfo>"
+           L"<RegistrationInfo><Description>Created in Tidy</Description></RegistrationInfo>"
            L"<Triggers>" + std::wstring(boot ? L"<BootTrigger><Enabled>true</Enabled></BootTrigger>" :
            L"<LogonTrigger><Enabled>true</Enabled></LogonTrigger>") + L"</Triggers>"
            L"<Principals><Principal id=\"Owner\"><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>"
@@ -2084,7 +2092,7 @@ std::wstring TaskXmlFor(const std::wstring& exe, const std::wstring& args, const
         : L"<Principal id=\"Author\"><UserId>" + account + L"</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal>";
     return L"<?xml version=\"1.0\" encoding=\"UTF-16\"?>"
            L"<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">"
-           L"<RegistrationInfo><Author>" + account + L"</Author><Description>Created in Startup Control</Description></RegistrationInfo>"
+           L"<RegistrationInfo><Author>" + account + L"</Author><Description>Created in Tidy</Description></RegistrationInfo>"
            L"<Triggers>" + t + L"</Triggers><Principals>" + principal + L"</Principals>"
            L"<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>"
            L"<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><StartWhenAvailable>true</StartWhenAvailable><ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Enabled>true</Enabled></Settings>"
@@ -2123,6 +2131,278 @@ HRESULT DeleteTask(const std::wstring& path, std::wstring& receipt) {
     task.Reset();
     hr = RemoveTask(connection, path); if (FAILED(hr)) return hr;
     c.phase = 1; return StoreChange(c);
+}
+// A startup app can wait a minute after sign-in. The original entry is switched off, and a task
+// in \Tidy starts the same command a minute later. One saved change undoes both.
+inline unsigned WaitHash(bool machine, const std::wstring& key, const std::wstring& value, DWORD view) {
+    unsigned h = 2166136261u;
+    std::wstring s = (machine ? L"M|" : L"U|") + key + L"|" + value + L"|" + std::to_wstring(view);
+    for (wchar_t c : s) h = (h ^ (unsigned)towlower(c)) * 16777619u;
+    return h;
+}
+inline std::wstring WaitTaskPath(bool machine, const std::wstring& key, const std::wstring& value, DWORD view) {
+    wchar_t name[16];
+    swprintf_s(name, L"Wait-%08X", WaitHash(machine, key, value, view));
+    return std::wstring(L"\\Tidy\\") + name;
+}
+// Splits a startup command into its program and the rest, which is kept exactly as written.
+// An unquoted path with spaces is matched against the target the scan already worked out.
+inline bool SplitRun(const Entry& e, std::wstring& exe, std::wstring& args) {
+    std::wstring run = Expand(e.command.empty() ? L"\"" + e.target + L"\"" : e.command);
+    size_t first = run.find_first_not_of(L" \t");
+    if (first == run.npos) return false;
+    run.erase(0, first);
+    size_t rest;
+    const std::wstring target = Expand(e.target);
+    if (run[0] == L'"') {
+        size_t end = run.find(L'"', 1);
+        if (end == run.npos) return false;
+        exe = run.substr(1, end - 1);
+        rest = end + 1;
+    } else if (!target.empty() && Lower(run).rfind(Lower(target), 0) == 0) {
+        exe = run.substr(0, target.size());
+        rest = target.size();
+    } else {
+        rest = (std::min)(run.find_first_of(L" \t"), run.size());
+        exe = run.substr(0, rest);
+    }
+    size_t from = run.find_first_not_of(L" \t", rest);
+    args = from == run.npos ? L"" : run.substr(from);
+    // Task Scheduler starts programs and scripts, not documents or web links.
+    const std::wstring low = Lower(exe);
+    return low.ends_with(L".exe") || low.ends_with(L".com") || low.ends_with(L".bat") || low.ends_with(L".cmd");
+}
+inline HRESULT EnsureTidyFolder(TaskConnection& connection) {
+    auto root = connection.Folder(L"\\");
+    if (!root) return HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND);
+    ComPtr<ITaskFolder> created;
+    VARIANT empty{};
+    HRESULT hr = root->CreateFolder(BString(L"Tidy"), empty, &created);
+    return hr == HRESULT_FROM_WIN32(ERROR_ALREADY_EXISTS) ? S_OK : hr;
+}
+// The same on/off bytes Windows uses for the Startup apps list.
+inline bool ApprovalOffBytes(const RegValue& current, RegValue& desired) {
+    if (current.exists && (current.type != REG_BINARY || current.bytes.size() != 12 || current.bytes[1] || current.bytes[2] || current.bytes[3]))
+        return false;
+    if (current.exists) {
+        BYTE state = current.bytes[0];
+        if (state != 2 && state != 3 && state != 6 && state != 7) return false;
+    }
+    desired = RegValue{true, REG_BINARY, current.exists ? current.bytes : std::vector<BYTE>(12)};
+    desired.bytes[0] = current.exists && current.bytes[0] >= 6 ? 7 : 3;
+    FILETIME time{};
+    GetSystemTimeAsFileTime(&time);
+    memcpy(desired.bytes.data() + 4, &time, sizeof(time));
+    return true;
+}
+HRESULT WaitStart(const Entry& e, std::wstring& receipt) {
+    if (e.machine || e.missing || e.windows || e.disabledStore || !e.writable || !e.enabled) return E_INVALIDARG;
+    if (e.kind != Kind::Registry && e.kind != Kind::Shortcut) return E_INVALIDARG;
+    if (e.kind == Kind::Registry && !Lower(e.key).ends_with(L"\\run")) return HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED);
+    std::wstring exe, args, dir;
+    if (!SplitRun(e, exe, args)) return HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED);
+    const std::wstring folderTag = L"Working folder: ";
+    if (e.kind == Kind::Shortcut && e.detail.rfind(folderTag, 0) == 0) dir = Expand(e.detail.substr(folderTag.size()));
+    const std::wstring account = XmlEscape(CurrentAccount());
+    std::wstring suffix = e.kind == Kind::Shortcut ? L"StartupFolder" : (e.view == KEY_WOW64_32KEY ? L"Run32" : L"Run");
+    const std::wstring approval = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\" + suffix;
+    std::lock_guard<std::mutex> guard(g_changeMutex);
+    RegValue current;
+    HRESULT hr = ReadValue(e.machine, approval, e.value, KEY_WOW64_64KEY, current);
+    if (FAILED(hr)) return hr;
+    bool nowOn = !current.exists || current.bytes.empty() || current.bytes[0] == 2 || current.bytes[0] == 6;
+    if (!nowOn) return HRESULT_FROM_WIN32(ERROR_REVISION_MISMATCH);
+    RegValue off;
+    if (!ApprovalOffBytes(current, off)) return HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED);
+    std::wstring task = WaitTaskPath(e.machine, e.key, e.value, e.view);
+    std::wstring xml = L"<?xml version=\"1.0\" encoding=\"UTF-16\"?>"
+        L"<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">"
+        L"<RegistrationInfo><Description>Starts a minute after sign-in</Description></RegistrationInfo>"
+        L"<Triggers><LogonTrigger><Enabled>true</Enabled><UserId>" + account + L"</UserId><Delay>PT1M</Delay></LogonTrigger></Triggers>"
+        L"<Principals><Principal id=\"Owner\"><UserId>" + account + L"</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>"
+        L"<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>"
+        L"<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><ExecutionTimeLimit>PT0S</ExecutionTimeLimit></Settings>"
+        L"<Actions Context=\"Owner\"><Exec><Command>" + XmlEscape(exe) + L"</Command><Arguments>" + XmlEscape(args) +
+        L"</Arguments>" + (dir.empty() ? L"" : L"<WorkingDirectory>" + XmlEscape(dir) + L"</WorkingDirectory>") + L"</Exec></Actions></Task>";
+    Change c;
+    c.operation = L"Starts a minute later";
+    c.subject = e.name + L"\n" + task;
+    c.machine = e.machine;
+    c.location = approval;
+    c.value = e.value;
+    c.view = KEY_WOW64_64KEY;
+    c.beforeExists = current.exists;
+    c.beforeType = current.type;
+    c.before = current.bytes;
+    c.afterExists = off.exists;
+    c.afterType = off.type;
+    c.after = off.bytes;
+    hr = StoreChange(c);
+    if (FAILED(hr)) return hr;
+    receipt = c.path;
+    TaskConnection connection;
+    if (FAILED(connection.status)) return connection.status;
+    hr = EnsureTidyFolder(connection);
+    if (FAILED(hr)) return hr;
+    if (connection.Task(task)) {
+        hr = RemoveTask(connection, task);
+        if (FAILED(hr)) return hr;
+    }
+    hr = RegisterXml(task, xml, true, false);
+    if (FAILED(hr)) return hr;
+    hr = RegisterXml(task, xml, false, false);
+    if (FAILED(hr)) return hr;
+    hr = WriteValue(e.machine, approval, e.value, KEY_WOW64_64KEY, off);
+    if (FAILED(hr)) { RemoveTask(connection, task); return hr; }
+    RegValue actual;
+    hr = ReadValue(e.machine, approval, e.value, KEY_WOW64_64KEY, actual);
+    if (FAILED(hr) || !(actual == off)) { RemoveTask(connection, task); return FAILED(hr) ? hr : HRESULT_FROM_WIN32(ERROR_WRITE_FAULT); }
+    c.phase = 1;
+    return StoreChange(c);
+}
+// Drops the delayed start. The app stays off unless turnBackOn is set, which is "start straight away".
+HRESULT WaitClear(const Entry& e, bool turnBackOn, std::wstring& receipt) {
+    std::wstring task = WaitTaskPath(e.machine, e.key, e.value, e.view);
+    HRESULT hr = turnBackOn ? S_OK : DeleteTask(task, receipt);
+    if (!turnBackOn) return hr;
+    TaskConnection connection;
+    if (FAILED(connection.status)) return connection.status;
+    if (connection.Task(task)) {
+        hr = DeleteTask(task, receipt);
+        if (FAILED(hr)) return hr;
+    }
+    Entry on = e;
+    on.enabled = false;
+    on.waitMin = 0;
+    return ApprovalToggle(on, true, receipt);
+}
+void MarkWaits(std::vector<Entry>& entries) {
+    TaskConnection connection;
+    if (FAILED(connection.status)) return;
+    auto folder = connection.Folder(L"\\Tidy");
+    if (!folder) return;
+    ComPtr<IRegisteredTaskCollection> tasks;
+    if (FAILED(folder->GetTasks(TASK_ENUM_HIDDEN, &tasks)) || !tasks) return;
+    LONG count = 0;
+    tasks->get_Count(&count);
+    std::set<std::wstring> names;
+    for (LONG i = 1; i <= count; ++i) {
+        VARIANT index{}; index.vt = VT_I4; index.lVal = i;
+        ComPtr<IRegisteredTask> task;
+        if (FAILED(tasks->get_Item(index, &task))) continue;
+        BSTR name = nullptr;
+        task->get_Name(&name);
+        std::wstring n = Bstr(name);
+        SysFreeString(name);
+        if (n.rfind(L"Wait-", 0) == 0) names.insert(n);
+    }
+    for (auto& e : entries) {
+        wchar_t name[16];
+        swprintf_s(name, L"Wait-%08X", WaitHash(e.machine, e.key, e.value, e.view));
+        if (names.count(name)) e.waitMin = 1;
+    }
+}
+inline ULONGLONG FileTimeNum(const FILETIME& f) {
+    ULARGE_INTEGER u;
+    u.LowPart = f.dwLowDateTime;
+    u.HighPart = f.dwHighDateTime;
+    return u.QuadPart;
+}
+// When Explorer started this session. A reading from another sign-in is ignored.
+ULONGLONG ExplorerStart() {
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return 0;
+    PROCESSENTRY32W pe{};
+    pe.dwSize = sizeof(pe);
+    ULONGLONG start = 0;
+    if (Process32FirstW(snap, &pe)) {
+        do {
+            if (_wcsicmp(pe.szExeFile, L"explorer.exe") != 0) continue;
+            HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pe.th32ProcessID);
+            if (!h) continue;
+            FILETIME created{}, exited{}, kernel{}, user{};
+            if (GetProcessTimes(h, &created, &exited, &kernel, &user)) start = FileTimeNum(created);
+            CloseHandle(h);
+            if (start) break;
+        } while (Process32NextW(snap, &pe));
+    }
+    CloseHandle(snap);
+    return start;
+}
+std::atomic<bool> g_costStop{false};
+std::atomic<bool> g_costDone{true};
+void ApplySignInCost(std::vector<Entry>& entries) {
+    auto root = DataRoot();
+    std::vector<BYTE> bytes;
+    if (root.empty() || FAILED(ReadFileBytes(root + L"\\sign-in-cost.txt", bytes)) || bytes.size() < 2 || bytes.size() % sizeof(wchar_t)) return;
+    std::wstring text(bytes.size() / sizeof(wchar_t), 0);
+    memcpy(text.data(), bytes.data(), bytes.size());
+    size_t pos = 0;
+    auto line = [&]() {
+        auto end = text.find(L'\n', pos);
+        std::wstring s = text.substr(pos, end == std::wstring::npos ? std::wstring::npos : end - pos);
+        if (!s.empty() && s.back() == L'\r') s.pop_back();
+        pos = end == std::wstring::npos ? text.size() : end + 1;
+        return s;
+    };
+    ULONGLONG live = ExplorerStart();
+    if (!live || _wcstoui64(line().c_str(), nullptr, 10) != live) return;
+    std::map<std::wstring, int> costs;
+    while (pos < text.size()) {
+        std::wstring s = line();
+        auto sp = s.find(L' ');
+        if (sp == std::wstring::npos) continue;
+        int ms = _wtoi(s.substr(sp + 1).c_str());
+        if (ms > 0) costs[s.substr(0, sp)] = ms;
+    }
+    for (auto& e : entries) {
+        std::wstring path = e.target.empty() ? e.command : e.target;
+        while (!path.empty() && path.front() == L'"') path.erase(path.begin());
+        std::wstring leaf = Lower(Leaf(path));
+        auto cut = leaf.find_first_of(L" \"");
+        if (cut != std::wstring::npos) leaf.erase(cut);
+        auto it = costs.find(leaf);
+        if (it != costs.end()) e.slowMs = it->second;
+    }
+}
+void SampleSignInCost() {
+    struct Done { ~Done() { g_costDone = true; } } done;
+    ULONGLONG started = ExplorerStart();
+    FILETIME now{};
+    GetSystemTimeAsFileTime(&now);
+    const ULONGLONG minute = 60ULL * 10000000ULL;
+    ULONGLONG clock = FileTimeNum(now);
+    if (!started || clock < started || clock - started > 4 * minute) return;
+    for (int i = 0; i < 50 && !g_costStop.load(); ++i) Sleep(1000);
+    if (g_costStop.load()) return;
+    std::map<std::wstring, int> best;
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return;
+    PROCESSENTRY32W pe{};
+    pe.dwSize = sizeof(pe);
+    if (Process32FirstW(snap, &pe)) {
+        do {
+            HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pe.th32ProcessID);
+            if (!h) continue;
+            FILETIME created{}, exited{}, kernel{}, user{};
+            if (GetProcessTimes(h, &created, &exited, &kernel, &user)) {
+                ULONGLONG born = FileTimeNum(created);
+                if (born >= started && born - started <= 3 * minute) {
+                    int ms = (int)((FileTimeNum(kernel) + FileTimeNum(user)) / 10000ULL);
+                    std::wstring leaf = Lower(pe.szExeFile);
+                    auto it = best.find(leaf);
+                    if (it == best.end() || ms > it->second) best[leaf] = ms;
+                }
+            }
+            CloseHandle(h);
+        } while (Process32NextW(snap, &pe));
+    }
+    CloseHandle(snap);
+    std::wstring text = std::to_wstring(started) + L"\n";
+    for (auto& [name, ms] : best)
+        if (ms > 0) text += name + L" " + std::to_wstring(ms) + L"\n";
+    auto root = DataRoot();
+    if (!root.empty()) AtomicFile(root + L"\\sign-in-cost.txt", TextBytes(text));
 }
 // ---- Deleting entries, always with a saved original ------------------------------------------
 // Delete is never one-way. Each kind saves what it needs first, then removes, and UndoAny puts it
@@ -2403,6 +2683,30 @@ HRESULT UndoAny(const std::wstring& receipt) {
         if (c.operation == L"Registry key deleted") return c.phase == 2 ? E_INVALIDARG : UndoKeyTree(c);
         if (c.operation == L"Shortcut deleted") return c.phase == 2 ? E_INVALIDARG : UndoShortcutFile(c);
         if (c.operation == L"Service deleted") return c.phase == 2 ? E_INVALIDARG : UndoService(c);
+        if (c.operation == L"Starts a minute later") {
+            if (c.phase == 2) return E_INVALIDARG;
+            auto cut = c.subject.find(L'\n');
+            std::wstring task = cut == std::wstring::npos ? L"" : c.subject.substr(cut + 1);
+            TaskConnection connection;
+            if (FAILED(connection.status)) return connection.status;
+            if (!task.empty() && connection.Task(task)) {
+                hr = RemoveTask(connection, task);
+                if (FAILED(hr)) return hr;
+            }
+            RegValue before{c.beforeExists, c.beforeType, c.before}, after{c.afterExists, c.afterType, c.after}, current;
+            hr = ReadValue(c.machine, c.location, c.value, c.view, current);
+            if (FAILED(hr)) return hr;
+            if (!(current == before)) {
+                if (!(current == after)) return HRESULT_FROM_WIN32(ERROR_REVISION_MISMATCH);
+                hr = WriteValue(c.machine, c.location, c.value, c.view, before);
+                if (FAILED(hr)) return hr;
+                hr = ReadValue(c.machine, c.location, c.value, c.view, current);
+                if (FAILED(hr)) return hr;
+                if (!(current == before)) return HRESULT_FROM_WIN32(ERROR_WRITE_FAULT);
+            }
+            c.phase = 2;
+            return StoreChange(c);
+        }
         if (c.operation == L"Task deleted") {
             if (c.phase == 2) return E_INVALIDARG;
             TaskConnection connection; if (FAILED(connection.status)) return connection.status;
@@ -2647,6 +2951,7 @@ static LRESULT CALLBACK Quiet_Cbt(int code, WPARAM wp, LPARAM lp) {
         BOOL cloak = TRUE;
         DwmSetWindowAttribute((HWND)wp, 13 /* DWMWA_CLOAK */, &cloak, sizeof(cloak));
     }
+    if (code == HCBT_ACTIVATE || code == HCBT_SETFOCUS) return 1;
     return CallNextHookEx(nullptr, code, wp, lp);
 }
 void Settings_Close();
@@ -2854,7 +3159,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"confirmDevices", L"Ask before turning off a device", L"Turning off a device needs a second click.", L"1", {}, 0, 100, 9, L"Safety"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 9, L"Settings window"},
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, 9, L"Settings window"},
-{K::Check, L"settingsTrayIcon", L"Tray icon", L"Show Startup Control in the notification area.", L"1", {}, 0, 100, 9, L"Settings window"},
+{K::Check, L"settingsTrayIcon", L"Tray icon", L"Show Tidy in the notification area.", L"1", {}, 0, 100, 9, L"Settings window"},
 {K::Check, L"streamerMode", L"Streamer mode", L"Hides this mod from clips, recordings and screen shares. You still see and use it.", L"0", {}, 0, 100, 9, L"Streaming"},
     };
 }
@@ -2874,7 +3179,7 @@ static const SetPageInfo kSetPages[] = {
 {L"Advanced locations", L"Other startup and system integration locations.", 0xE81E},
 {L"Changes", L"Saved originals and receipts for changes made here.", 0xE81C},
 {L"Settings", L"Scanning, display and this window.", 0xE713},
-{L"About", L"Startup Control, credits and support.", 0xE946},
+{L"About", L"Tidy, credits and support.", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
 // About sits apart at the end of the sidebar, as in Seamless Dictate.
@@ -2912,7 +3217,7 @@ constexpr PCWSTR kSetDittoUrl = L"https://windhawk.net/mods/fullscreen-start";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
     L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Launchpad%5D%20";
-constexpr PCWSTR kSetTitle = L"Startup Control";
+constexpr PCWSTR kSetTitle = L"Tidy";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -5879,7 +6184,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     }
     float x = mark.right + 20;
     float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
-    ay = Set_FlowText(p, w.fBig.get(), L"Startup Control", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
+    ay = Set_FlowText(p, w.fBig.get(), L"Tidy", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  MIT license  \u00B7  A Windhawk mod";
 #else
@@ -8305,7 +8610,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Startup Control", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Tidy", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {
@@ -8452,7 +8757,7 @@ void CloseSettingsWindow() {
  if(g_settingsThread) { WaitForSingleObject(g_settingsThread,15000); CloseHandle(g_settingsThread); g_settingsThread=nullptr; }
 }
 
-// ---- Startup Control screens: lists, details, task definition, new task, changes ----------
+// ---- Tidy screens: lists, details, task definition, new task, changes ----------
 // Pages 0 to 8 are drawn here inside the shared settings window. Settings and About stay the
 // template's own pages.
 constexpr int SC_REFRESH = 4102;
@@ -8610,10 +8915,27 @@ static std::wstring SC_Name(const sc::Entry& e) {
 }
 // The line under a name: who made it, or the raw command when asked for.
 static std::wstring SC_Where(const sc::Entry& e);
+static std::wstring SC_Pace(const sc::Entry& e) {
+    std::wstring pace;
+    if (e.slowMs >= 1000) pace = L"Slow at sign-in";
+    else if (e.slowMs >= 300) pace = L"A bit slow";
+    if (e.waitMin) pace = pace.empty() ? L"Starts a minute later" : pace + L" \u00b7 Starts a minute later";
+    return pace;
+}
 static std::wstring SC_Line(const sc::Entry& e) {
-    if (e.who.empty() || Wh_GetIntSetting(L"showCommands") != 0) return SC_Where(e);
-    bool mark = e.view == KEY_WOW64_32KEY && Wh_GetIntSetting(L"groupByLocation") == 0;
-    return mark ? L"32-bit \u00b7 " + e.who : e.who;
+    std::wstring line = (e.who.empty() || Wh_GetIntSetting(L"showCommands") != 0) ? SC_Where(e) : e.who;
+    if (!e.who.empty() && Wh_GetIntSetting(L"showCommands") == 0 && e.view == KEY_WOW64_32KEY && Wh_GetIntSetting(L"groupByLocation") == 0)
+        line = L"32-bit \u00b7 " + e.who;
+    std::wstring pace = SC_Pace(e);
+    if (pace.empty()) return line;
+    return line.empty() ? pace : pace + L" \u00b7 " + line;
+}
+static bool SC_CanWait(const sc::Entry& e) {
+    if (e.machine || e.missing || e.windows || e.disabledStore || !e.writable || !e.enabled || e.waitMin) return false;
+    if (e.kind != sc::Kind::Registry && e.kind != sc::Kind::Shortcut) return false;
+    if (e.kind == sc::Kind::Registry && !sc::Lower(e.key).ends_with(L"\\run")) return false;
+    std::wstring exe, args;
+    return sc::SplitRun(e, exe, args);
 }
 static const UINT32 kScAccents[] = {mocha::blue, mocha::mauve, mocha::teal, mocha::peach, mocha::green,
                                     mocha::pink, mocha::lavender, mocha::yellow, mocha::sapphire};
@@ -8730,8 +9052,9 @@ static void SC_Filter(SetWindow& w) {
         const auto& e = g_sc.entries[i];
         if (e.kind == sc::Kind::Notice || !SC_InPage(e, w.page)) continue;
         if (!viewOnly && !e.writable) continue;
-        if (w.page != 0 && g_sc.show == 1 && !e.enabled) continue;
-        if (w.page != 0 && g_sc.show == 2 && e.enabled) continue;
+        bool on = e.enabled || e.waitMin;
+        if (w.page != 0 && g_sc.show == 1 && !on) continue;
+        if (w.page != 0 && g_sc.show == 2 && on) continue;
         if (!q.empty() && sc::Lower(e.name + L" " + e.title + L" " + e.who + L" " + e.source + L" " + SC_Where(e) + L" " + e.command + L" " + e.category + L" " + e.user).find(q) ==
                               std::wstring::npos)
             continue;
@@ -8748,7 +9071,7 @@ static void SC_Filter(SetWindow& w) {
         if (byMode && !xw && x.startMode != y.startMode) return x.startMode < y.startMode;
         int c = _wcsicmp(key[a].c_str(), key[b].c_str());
         if (c) return c < 0;
-        if (sort == 1 && x.enabled != y.enabled) return x.enabled;
+        if (sort == 1 && (x.enabled || x.waitMin) != (y.enabled || y.waitMin)) return x.enabled || x.waitMin;
         if (sort == 2) {
             c = _wcsicmp(x.source.c_str(), y.source.c_str());
             if (c) return c < 0;
@@ -9226,7 +9549,8 @@ static float SC_KnobOf(const sc::Entry& e) {
     auto it = g_sc.knob.find(e.id);
     if (it != g_sc.knob.end()) return it->second;
     auto want = g_sc.want.find(e.id);
-    return (want != g_sc.want.end() ? want->second : e.enabled) ? 1.0f : 0.0f;
+    bool on = want != g_sc.want.end() ? want->second : (e.waitMin || e.enabled);
+    return on ? 1.0f : 0.0f;
 }
 static void SC_DrawSwitch(SetPaint& p, D2D1_RECT_F tr, float kn, float hov, bool busy) {
     p.Round(tr, 11, mocha::surface1, busy ? 0.6f : 1.0f);
@@ -9350,7 +9674,6 @@ static void SC_DrawRow(SetPaint& p, SetWindow& w, const SC_Item& it, float hov) 
     float right = r.right - (SC_Toggleable(e) ? 104 : 150);
     if (e.missing) {
         D2D1_RECT_F badge{right - 112, mid - 11, right - 8, mid + 11};
-        p.Edge(badge, 11, mocha::peach, 0.8f, 2);
         p.Text(g_sc.fChip.get(), L"File missing", badge, mocha::peach);
         right = badge.left;
     }
@@ -9485,6 +9808,10 @@ static void SC_DrawItem(SetPaint& p, SetWindow& w, const SC_Item& it, int i) {
             p.Text(w.fBig.get(), SC_Name(e), {it.r.left + 86, it.r.top + 18, right, it.r.top + 48}, mocha::text);
             std::wstring state = sc::State(e);
             if (e.kind == sc::Kind::Service || e.kind == sc::Kind::Driver) state += std::wstring(L" · Starts: ") + SC_ModeName(e.startMode);
+            {
+                std::wstring pace = SC_Pace(e);
+                if (!pace.empty()) state += L" · " + pace;
+            }
             if (g_sc.want.count(e.id)) state += L" · Working...";
             p.Text(g_sc.fSub.get(), state, {it.r.left + 86, it.r.top + 52, right, it.r.top + 72}, e.missing ? mocha::peach : mocha::subtext0);
             break;
@@ -9503,7 +9830,10 @@ static void SC_DrawItem(SetPaint& p, SetWindow& w, const SC_Item& it, int i) {
             SC_Box(p, it.r, 16, 0);
             float right = it.r.right - SC_PillW(L"Undo changes", 0xE7A7) - 24;
             static const PCWSTR phases[] = {L"Not finished", L"Done", L"Undone"};
-            p.Text(g_sc.fName.get(), c.subject, {it.r.left + 18, it.r.top + 9, right, it.r.top + 30}, c.phase == 2 ? mocha::subtext0 : mocha::text);
+            std::wstring who = c.subject;
+            auto cut = who.find(L'\n');
+            if (cut != std::wstring::npos) who.erase(cut);
+            p.Text(g_sc.fName.get(), who, {it.r.left + 18, it.r.top + 9, right, it.r.top + 30}, c.phase == 2 ? mocha::subtext0 : mocha::text);
             p.Text(g_sc.fSub.get(), c.operation + L" · " + c.location, {it.r.left + 18, it.r.top + 31, right, it.r.top + 50}, mocha::overlay2);
             std::wstring when = sc::FileTimeText(c.path);
             p.Text(g_sc.fSub.get(), when + (when.empty() ? L"" : L" · ") + phases[std::min<DWORD>(c.phase, 2)],
@@ -9734,6 +10064,21 @@ static void SC_Toggle(SetWindow& w, int idx) {
     const sc::Entry e = g_sc.entries[idx];
     if (!SC_Toggleable(e)) { SC_Status(w, L"This entry is view only."); return; }
     if (g_sc.want.count(e.id)) return;
+    if (e.waitMin) {
+        g_sc.confirmId.clear();
+        g_sc.want[e.id] = false;
+        if (!g_sc.knob.count(e.id)) g_sc.knob[e.id] = 1.0f;
+        SC_Status(w, L"It won't start when you sign in.");
+        SC_RunAsync(w.hwnd, [e](SC_Result& r) {
+            r.kind = R_Toggle;
+            r.id = e.id;
+            r.on = false;
+            r.value = 3;
+            r.label = L"Stopped the delayed start of " + e.name;
+            r.hr = sc::WaitClear(e, false, r.receipt);
+        });
+        return;
+    }
     bool to = !e.enabled;
     if ((e.kind == sc::Kind::Service || e.kind == sc::Kind::Driver) && to) {
         if (g_sc.mode != 1) SC_OpenDetails(w, idx);
@@ -9937,7 +10282,7 @@ static POINT SC_ScreenPoint(SetWindow& w, float x, float cy) {
     ClientToScreen(w.hwnd, &pt);
     return pt;
 }
-enum SC_Cmd { C_Details = 1, C_Toggle, C_File, C_Folder, C_Reg, C_Props, C_CopyCommand, C_CopyPlace, C_Search, C_Delete, C_Yes, C_No };
+enum SC_Cmd { C_Details = 1, C_Toggle, C_File, C_Folder, C_Reg, C_Props, C_CopyCommand, C_CopyPlace, C_Search, C_Delete, C_Yes, C_No, C_Wait };
 // Asks in place before anything is removed.
 static void SC_AskDelete(SetWindow& w, const sc::Entry& e, POINT spot) {
     std::wstring why = sc::DeleteBlock(e);
@@ -9961,7 +10306,9 @@ static void SC_Menu(SetWindow& w, int idx, POINT spot) {
     std::vector<SetMenuItem> m;
     m.push_back(Set_MenuRow(C_Details, L"\uEA74", L"Details"));
     if (SC_Toggleable(e))
-        m.push_back(Set_MenuRow(C_Toggle, e.enabled ? L"\uEABD" : L"\uEB2C", e.enabled ? L"Turn off" : L"Turn on"));
+        m.push_back(Set_MenuRow(C_Toggle, (e.enabled || e.waitMin) ? L"\uEABD" : L"\uEB2C", (e.enabled || e.waitMin) ? L"Turn off" : L"Turn on"));
+    if (e.waitMin) m.push_back(Set_MenuRow(C_Wait, L"\uE823", L"Start straight away"));
+    else if (SC_CanWait(e)) m.push_back(Set_MenuRow(C_Wait, L"\uE823", L"Start a minute later"));
     m.push_back(Set_MenuSep());
     m.push_back(Set_MenuRow(C_File, L"\uEA7B", L"Open file location", false, SC_FileOf(e).empty() && e.kind != sc::Kind::Task));
     if (e.kind == sc::Kind::Shortcut) m.push_back(Set_MenuRow(C_Folder, L"\uEA83", L"Open shortcut folder"));
@@ -9987,6 +10334,21 @@ static void SC_Menu(SetWindow& w, int idx, POINT spot) {
         case C_CopyCommand: SC_Copy(w, e.command); break;
         case C_CopyPlace: SC_Copy(w, e.source); break;
         case C_Search: SC_SearchOnline(e); break;
+        case C_Wait: {
+            bool later = e.waitMin == 0;
+            g_sc.want[e.id] = true;
+            if (!g_sc.knob.count(e.id)) g_sc.knob[e.id] = (e.enabled || e.waitMin) ? 1.0f : 0.0f;
+            SC_Status(w, later ? L"It will start a minute after you sign in." : L"It will start straight away again.");
+            SC_RunAsync(w.hwnd, [e, later](SC_Result& r) {
+                r.kind = R_Toggle;
+                r.id = e.id;
+                r.on = true;
+                r.value = later ? 1 : 2;
+                r.label = (later ? L"Starts a minute later: " : L"Starts straight away: ") + e.name;
+                r.hr = later ? sc::WaitStart(e, r.receipt) : sc::WaitClear(e, true, r.receipt);
+            });
+            break;
+        }
     }
     Set_Invalidate(w);
 }
@@ -10139,6 +10501,12 @@ static void SC_OnDone(SetWindow& w, SC_Result& r) {
                     e.startMode = r.value;
                     e.enabled = r.value != SERVICE_DISABLED;
                     SC_Status(w, (e.name + L" now starts: " + SC_ModeName(r.value) + L".").c_str());
+                } else if (r.value == 1 || r.value == 2 || r.value == 3) {
+                    e.waitMin = r.value == 1 ? 1 : 0;
+                    e.enabled = r.value == 2;
+                    SC_Status(w, r.value == 1 ? L"It will start a minute after you sign in."
+                                             : r.value == 2 ? L"It will start straight away again."
+                                                            : L"It won't start when you sign in.");
                 } else {
                     e.enabled = r.on;
                     if ((e.kind == sc::Kind::Service || e.kind == sc::Kind::Driver) && !r.on) e.startMode = SERVICE_DISABLED;
@@ -10312,6 +10680,8 @@ static bool SC_Message(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT& resul
                 g_sc.entries = sc::g_inventory.entries;
                 g_sc.errors = sc::g_inventory.errors;
             }
+            sc::MarkWaits(g_sc.entries);
+            sc::ApplySignInCost(g_sc.entries);
             g_sc.loaded = true;
             g_sc.scanning = false;
             g_sc.knob.clear();
@@ -10343,7 +10713,7 @@ static bool SC_Message(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, LRESULT& resul
                     float target = 0;
                     if (idx >= 0) {
                         auto want = g_sc.want.find(it->first);
-                        target = (want != g_sc.want.end() ? want->second : g_sc.entries[idx].enabled) ? 1.0f : 0.0f;
+                        target = (want != g_sc.want.end() ? want->second : (g_sc.entries[idx].enabled || g_sc.entries[idx].waitMin)) ? 1.0f : 0.0f;
                     }
                     float d = target - it->second;
                     if (idx < 0 || fabsf(d) < 0.02f) {
@@ -10551,7 +10921,7 @@ void UpdateTray() {
     data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     data.uCallbackMessage = kTrayMessage;
     data.hIcon = g_trayIcon;
-    wcscpy_s(data.szTip, L"Startup Control");
+    wcscpy_s(data.szTip, L"Tidy");
     bool wanted = Wh_GetIntSetting(L"settingsTrayIcon") != 0;
     if (wanted) {
         g_trayShown = Shell_NotifyIconW(g_trayShown ? NIM_MODIFY : NIM_ADD, &data) != FALSE;
@@ -10575,7 +10945,7 @@ LRESULT CALLBACK ToolWindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (LOWORD(lp) == NIN_SELECT || LOWORD(lp) == NIN_KEYSELECT) scui::OpenSettingsWindow();
         if (LOWORD(lp) == WM_CONTEXTMENU) {
             std::vector<scui::SetMenuItem> menu = {
-                {1, L"\uEA7A", L"Open Startup Control"},  // Nerd Font codicons, like the other mods' menus.
+                {1, L"\uEA7A", L"Open Tidy"},  // Nerd Font codicons, like the other mods' menus.
                 {2, L"\uEB37", L"Refresh entries"},
             };
             POINT at{GET_X_LPARAM(wp), GET_Y_LPARAM(wp)};
@@ -10625,7 +10995,7 @@ BOOL WhTool_ModInit() {
     WNDCLASSW cls{}; cls.hInstance = (HINSTANCE)&__ImageBase;
     cls.lpfnWndProc = ToolWindowProc; cls.lpszClassName = L"WindhawkStartupControlTool";
     if (!RegisterClassW(&cls) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return FALSE;
-    g_toolWindow = CreateWindowExW(WS_EX_TOOLWINDOW, cls.lpszClassName, L"Startup Control", 0,
+    g_toolWindow = CreateWindowExW(WS_EX_TOOLWINDOW, cls.lpszClassName, L"Tidy", 0,
                                   0, 0, 0, 0, nullptr, nullptr, cls.hInstance, nullptr);
     if (!g_toolWindow) return FALSE;
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -10640,6 +11010,8 @@ BOOL WhTool_ModInit() {
     OpenRequestChanged();
     Wh_Log(L"init: tray wanted=%d shown=%d open switch=%d", trayWanted, g_trayShown,
            Wh_GetIntSetting(L"openSettingsWindow") != 0);
+    sc::g_costDone = false;
+    std::thread([] { sc::SampleSignInCost(); }).detach();
     return TRUE;
 }
 void WhTool_ModEntryPoint() {
@@ -10651,6 +11023,8 @@ void WhTool_ModSettingsChanged() {
     if (g_toolWindow) PostMessageW(g_toolWindow, kReloadMessage, 0, 0);
 }
 void WhTool_ModUninit() {
+    sc::g_costStop = true;
+    for (int i = 0; i < 40 && !sc::g_costDone.load(); ++i) Sleep(100);
     scui::CloseSettingsWindow();
     sc::StopScan();
     for (int i = 0; i < 200 && scui::g_scJobs.load() > 0; ++i) Sleep(50);
