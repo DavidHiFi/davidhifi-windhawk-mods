@@ -27,7 +27,7 @@ Tool and other apps. It covers the link preview card, the QR code and copy
 buttons, contacts, Nearby Sharing, the "Share using" app grid, the "..." menu
 and the tooltips.
 
-![Seamless Share preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-share.png)
+![Pass preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-share.png)
 
 Out of the box it uses Catppuccin Mocha: a blurred dark glass window, FiraCode
 Nerd Font in Medium weight, 2 px grey edges at rest and a blue to mauve
@@ -176,7 +176,7 @@ struct Theme {
 
 // clang-format off
 
-// Seamless Share built-in look. Names come from the live share window tree
+// Pass built-in look. Names come from the live share window tree
 // (SharePickerUI.dll, mapped 2026-11-12). The mod only loads in the share
 // window's own ShellExperienceHost, so the menu and tooltip rules stay there.
 const Theme g_themeMocha = {{
@@ -8784,7 +8784,7 @@ void MergeResourceVariables() {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Seamless Share: typed settings and the optional layout recorder.
+// Pass: typed settings and the optional layout recorder.
 
 std::atomic<bool> g_ssDumpEnabled;
 std::mutex g_ssDumpMutex;

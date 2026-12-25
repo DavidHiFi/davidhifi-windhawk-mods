@@ -19,7 +19,7 @@
 // ==WindhawkModReadme==
 /*
 
-Seamless Flyouts gives classic menus the same look as the taskbar's own menus: a blurred
+Sheet gives classic menus the same look as the taskbar's own menus: a blurred
 Catppuccin Mocha body, rounded corners, roomy rows, separators that run to the border, one soft
 hover with a blue outline, and submenus that open beside their parent with a small gap.
 
@@ -31,7 +31,7 @@ Built on Translucent Windows by Undisputed00x.
 ## What's new in 2.2.2
 
 - The Task Scheduler menu bar (and any classic menu bar drawn through the extended theme path) now gets the same dark glass fill as the rest of the menu.
-- The Epic Online Services uninstaller, and any app inside `\\epic games\\epic online services\\`, now loads Seamless Flyouts' hooks instead of painting black.
+- The Epic Online Services uninstaller, and any app inside `\\epic games\\epic online services\\`, now loads Sheet' hooks instead of painting black.
 - Title bars now match the body's dark glass colour on every app that holds them, not only on 32-bit windows.
 
 ## What's new in 2.2.1
@@ -53,7 +53,7 @@ Built on Translucent Windows by Undisputed00x.
 - Open and Save windows now match File Explorer: the side panel uses the same round pills,
   row height, font and colours, with no pins, arrows or lines, and the column header is plain
   with no dividers or sort arrow.
-- Seamless Controls now leaves these windows to Seamless Flyouts, so no square grey slab.
+- Mocha now leaves these windows to Sheet, so no square grey slab.
 
 ## What's new in 2.1.3
 
@@ -73,7 +73,7 @@ Built on Translucent Windows by Undisputed00x.
 
 - Open and Save windows in every app now look like File Explorer: the address bar is a
   rounded dock, back, forward and up share one dock beside it, and the search box is gone
-  (Seamless Explorer Search does that job, just start typing).
+  (Sift does that job, just start typing).
 - Buttons, drop-down boxes and text boxes in classic windows get the same rounded dock with
   a grey edge, glowing blue to mauve when you point at them or type in them.
 - Toolbar buttons and back and forward get the soft menu pill when you point at them.
@@ -210,7 +210,7 @@ This is caused by default by the AccentBlur API.❕
   $name: Right-click menu open and close animation
   $description: >-
     Animates right-click menus and submenus smoothly when they open and close.
-    Follows Seamless Workshop by default.
+    Follows Bench by default.
   $options:
   - global: Follow global setting
   - on: On
@@ -218,7 +218,7 @@ This is caused by default by the AccentBlur API.❕
 - MenuAnimStyle: global
   $name: Right-click menu animation style
   $description: >-
-    How right-click menus and submenus open and close. Follows Seamless Workshop by default.
+    How right-click menus and submenus open and close. Follows Bench by default.
   $options:
   - global: Follow global setting
   - fadeSlide: Fade + slide
@@ -228,7 +228,7 @@ This is caused by default by the AccentBlur API.❕
 - MenuAnimSpeed: global
   $name: Right-click menu animation speed
   $description: >-
-    How fast right-click menus open and close. Follows Seamless Workshop by default.
+    How fast right-click menus open and close. Follows Bench by default.
   $options:
   - global: Follow global setting
   - veryQuick: Very quick
@@ -411,7 +411,7 @@ This is caused by default by the AccentBlur API.❕
 #include <ShellScalingApi.h>
 
 // ---------------------------------------------------------------------------------------------
-// Menu room: shared by Seamless Flyouts and the tool mods' menu look.
+// Menu room: shared by Sheet and the tool mods' menu look.
 // - Every popup menu window in this process is caught as it is created, title bar (system)
 //   menus included, which never pass through TrackPopupMenu.
 // - Menus that Windows draws get 2 px more frame on every side, so the hover has side room
@@ -775,7 +775,7 @@ static VOID Uninit()
 }  // namespace SeamlessMenuRoom
 // ---------------------------------------------------------------------------------------------
 // ---------------------------------------------------------------------------------------------
-// Menu pill: the one hover look for every menu row, the same pill Seamless Clipboard Manager
+// Menu pill: the one hover look for every menu row, the same pill Stash
 // draws: a soft blue to mauve fill (16 %) and a 1 px blue to mauve ring (80 %), radius 8.
 // Drawn at the row's real size each time, because a stretched nine-grid can't hold a gradient.
 // ---------------------------------------------------------------------------------------------
@@ -2075,7 +2075,7 @@ static VOID OnCreate(HWND hWnd, HWND parent)
 
 // 2.1.4: Open and Save windows get File Explorer's look: the side panel's round pills with no
 // pins, arrows or lines, Explorer's row height and font, and a plain column header. The window
-// is marked with a property so Seamless Controls leaves it to us (it draws square fills and
+// is marked with a property so Mocha leaves it to us (it draws square fills and
 // column dividers there otherwise).
 namespace SeamlessPicker {
 
@@ -2313,7 +2313,7 @@ static BOOL DrawTreeItem(HDC hdc, INT iStateId, LPCRECT pRect, LPCRECT pClip)
     return ok;
 }
 
-// Undo what we changed, so the window looks stock again (and Seamless Controls takes it back).
+// Undo what we changed, so the window looks stock again (and Mocha takes it back).
 static BOOL CALLBACK RestoreChild(HWND hWnd, LPARAM)
 {
     if (GetPropW(hWnd, kTreeStyleProp) || GetPropW(hWnd, kTreeFontProp)) {
@@ -5847,7 +5847,7 @@ BOOL CThemeCache::CacheModuleLocationButton(INT iStateId, INT stateIndex)
     return TRUE;
 }
 
-// Seamless Explorer draws the view buttons on the status bar dock (CommandModule part 4,
+// Folio draws the view buttons on the status bar dock (CommandModule part 4,
 // small and square). Painting the current view button here took the paint away from it: the
 // styler never saw the button, so the stock icon and a light grey 24px box stayed on screen.
 static bool StylerOwnsViewButton(LPCRECT pRect)
@@ -7748,7 +7748,7 @@ static LRESULT WINAPI HookedDefWindowProcW(HWND hWnd, UINT msg, WPARAM wParam, L
     return DefWindowProc_orig(hWnd, msg, wParam, lParam);
 }
 
-// Seamless Title Bars' colours.activeColor ("#RRGGBB"), read once; #1E1E2E when unset.
+// Masthead' colours.activeColor ("#RRGGBB"), read once; #1E1E2E when unset.
 // 32-bit windows have no Title Bars at all, and 64-bit windows whose proc never routes
 // WM_ACTIVATE/WM_NCACTIVATE through DefWindowProc miss its caption colour, so both get
 // this same colour here and keep the blurred body's dark caption.

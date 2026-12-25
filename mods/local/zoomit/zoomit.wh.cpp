@@ -83,7 +83,7 @@ in the settings. The bubble hides itself in full screen games and videos, and in
 any app you list.
 
 ## Bubble animation
-The bubble fades and slides in and out. It follows the global Seamless Workshop
+The bubble fades and slides in and out. It follows the global Bench
 motion setting by default. The settings let you turn it on or off, pick the
 style and the speed for this mod alone. It stays still when Windows
 animations are off.
@@ -297,14 +297,14 @@ Shamenson. MIT.
   $description: '0 is square. 0 to 40 (Suggested: 14)'
 - animation: global
   $name: Bubble open and close animation
-  $description: 'Animates the hover bubble when it shows and hides. Follows Seamless Workshop by default (Suggested: Follow global setting)'
+  $description: 'Animates the hover bubble when it shows and hides. Follows Bench by default (Suggested: Follow global setting)'
   $options:
   - global: Follow global setting
   - on: On
   - off: Off
 - animationStyle: global
   $name: Bubble animation style
-  $description: 'How the bubble opens and closes. Follows Seamless Workshop by default (Suggested: Follow global setting)'
+  $description: 'How the bubble opens and closes. Follows Bench by default (Suggested: Follow global setting)'
   $options:
   - global: Follow global setting
   - fadeSlide: Fade + slide
@@ -313,7 +313,7 @@ Shamenson. MIT.
   - slide: Slide only
 - animationSpeed: global
   $name: Bubble animation speed
-  $description: 'How fast the bubble opens and closes. Follows Seamless Workshop by default (Suggested: Follow global setting)'
+  $description: 'How fast the bubble opens and closes. Follows Bench by default (Suggested: Follow global setting)'
   $options:
   - global: Follow global setting
   - veryQuick: Very quick

@@ -1,7 +1,7 @@
 // ==WindhawkMod==
 // @id              seamless-wobbly-windows
 // @name            Wobble
-// @description     Jelly window dragging that keeps Snap, works with Seamless Window Manager's Alt-drag, wobbles the Rim ring and can add animated color glows behind see-through windows
+// @description     Jelly window dragging that keeps Snap, works with Sash's Alt-drag, wobbles the Rim ring and can add animated color glows behind see-through windows
 // @version         1.2.33
 // @author          DavidHiFi, HeyJeay, HaVeN80, lalimatyus
 // @github          https://github.com/DavidHiFi
@@ -29,16 +29,16 @@ Grab a window and it moves like jelly, with the same springs as the original
 Window Wobble. The title bar keeps up with the pointer, the body trails
 behind, and it settles with a wobble when you let go.
 
-![Seamless Wobbly Windows](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-wobbly-windows.gif)
+![Wobble](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-wobbly-windows.gif)
 
 ## What it adds
 
 - **Windows still does the moving.** The wobble rides on top of the normal
   move, so Snap, Snap Layouts, drag-to-restore and shake all keep working.
-- **Alt-drag wobbles too.** Moves started by Seamless Window Manager's held
+- **Alt-drag wobbles too.** Moves started by Sash's held
   key wobble the same way as a title bar drag.
 - **The border wobbles with the window.** If window borders are on in
-  Seamless Tools (or the older Seamless Borders mod), the ring
+  Kit (or the older Rim mod), the ring
   is drawn into the wobble, so it bends with the window instead of standing
   still or vanishing.
 - **Smooth bends.** The window's edges and the border curve smoothly as
@@ -126,14 +126,14 @@ title bar to move a window without the wobble.
   speckles it picked up from the glass and the colour glow under it, so the
   window looks the same moving as it does still. Turn it off under "Smooth
   glass while dragging".
-- Glass windows styled by Seamless Look get their real tint again while you
-  drag. Seamless Flyouts now lives inside Seamless Look, and the drag copy was
+- Glass windows styled by Mocha get their real tint again while you
+  drag. Sheet now lives inside Mocha, and the drag copy was
   still reading its settings under the old name.
 
 ## What's new in 1.2.25
 
-- The coloured border bends with the window again. Seamless Borders now lives
-  inside Seamless Tools, and the drag copy was still looking for it under its
+- The coloured border bends with the window again. Rim now lives
+  inside Kit, and the drag copy was still looking for it under its
   old name, so the real border showed through as a broken, jagged line while
   you dragged.
 
@@ -148,11 +148,11 @@ title bar to move a window without the wobble.
   blur, so they look the same moving as they do at rest.
 
 ## What's new in 1.2.14
-- The Seamless Borders ring is told twice more that the window stepped
+- The Rim ring is told twice more that the window stepped
   aside, so it leaves the old spot sooner on an Alt-drag.
 
 ## What's new in 1.2.13
-- With Seamless Borders on, the window's coloured ring no longer stays
+- With Rim on, the window's coloured ring no longer stays
   behind at the old spot while the window wobbles somewhere else.
 
 ## What's new in 1.2.12
@@ -220,10 +220,10 @@ by [HaVeN80](https://github.com/haven80) (GPL-3.0), merged in.
   $name: Custom wobble
   $description: Used only when Wobbliness is set to Custom.
 - borders: true
-  $name: Wobble the Seamless Borders ring
-  $description: Draws the border ring into the wobble so it bends with the window. Only used when Seamless Borders is on.
+  $name: Wobble the Rim ring
+  $description: Draws the border ring into the wobble so it bends with the window. Only used when Rim is on.
 - windowManager: true
-  $name: Wobble Seamless Window Manager moves
+  $name: Wobble Sash moves
   $description: Moves started by the window manager's held key wobble too.
 - bypassKey: shift
   $name: Bypass key
@@ -411,7 +411,7 @@ by [HaVeN80](https://github.com/haven80) (GPL-3.0), merged in.
 */
 // ==/WindhawkModSettings==
 
-// Seamless Wobbly Windows - spring-physics window dragging for Windows.
+// Wobble - spring-physics window dragging for Windows.
 // Copyright (C) 2026 heyjeay (Window Wobble)
 // Copyright (C) 2026 DavidHiFi (follow mode, borders, window manager, renderer)
 // Copyright (C) 2026 HaVeN80 (Acrylic Color Glows)
@@ -3168,7 +3168,7 @@ static GetDpiForMonitor_t g_getDpiForMonitor = nullptr;
 static bool g_shcoreTried = false;
 
 // The monitor's DPI, not the window's: a DPI-unaware window reports 96 on
-// every monitor, while Seamless Borders and corner rounding use the monitor's.
+// every monitor, while Rim and corner rounding use the monitor's.
 static float MonitorScale(const RECT& r) {
     if (!g_shcoreTried) {
         g_shcoreTried = true;
@@ -3235,7 +3235,7 @@ struct ModSettingsKey {
 };
 
 // -----------------------------------------------------------------------------
-// Seamless Borders ring renderer (copied verbatim from Seamless Borders)
+// Rim ring renderer (copied verbatim from Rim)
 // -----------------------------------------------------------------------------
 
 struct Ring {
@@ -3340,7 +3340,7 @@ static COLORREF AccentRgb() {
     return RGB((argb >> 16) & 0xff, (argb >> 8) & 0xff, argb & 0xff);
 }
 
-// The ring as Seamless Borders would draw it for this window right now.
+// The ring as Rim would draw it for this window right now.
 struct RingSpec {
     bool  on = false;
     int   pad = 0, width = 0, offset = 0;
@@ -3348,7 +3348,7 @@ struct RingSpec {
     Ring  c1, c2;
 };
 
-// Seamless Borders moved into Seamless Tools (its settings under "borders.",
+// Rim moved into Kit (its settings under "borders.",
 // switched by borders.enabled). The old stand-alone mod is still honoured.
 struct BordersSource {
     const wchar_t* id = nullptr;    // nullptr: no ring anywhere
@@ -3422,7 +3422,7 @@ static bool BordersRingShown(HWND hwnd, const RECT& vis, int pad, int tolerance)
     return false;
 }
 
-// Would Seamless Borders ring this window? Its own rules, copied: a caption
+// Would Rim ring this window? Its own rules, copied: a caption
 // or sizing frame, or a frameless window that is not a popup, or a frameless
 // popup that shows in Alt+Tab; shown, not minimized, maximized, near-clear,
 // tiny or covering its whole screen; its program not on the exclude list.
@@ -3790,7 +3790,7 @@ static bool BuildCanvas(HWND hwnd, const RingSpec& ring, Canvas& out, bool keepA
     if (shadow >= 0) AddShadow(out, vw, vh, radius, scale, shadow > 0);
 
     if (ring.on) {
-        // Seamless Borders' own geometry: a canvas of the frame grown by pad,
+        // Rim' own geometry: a canvas of the frame grown by pad,
         // drawn as four strips, composited "over" the window.
         const int fw = vw + 2 * ring.pad, fh = vh + 2 * ring.pad;
         RECT strips[4];
@@ -6224,7 +6224,7 @@ static bool HideWindowInPlace(HWND hwnd, HideState& st, bool dropBackdrop = fals
         return false;
     }
     st.cloaked = true;
-    // Seamless Borders never heard of this cloak and left its ring at the
+    // Rim never heard of this cloak and left its ring at the
     // start spot for the whole drag (1.2.12), so say it ourselves.
     NotifyWinEvent(EVENT_OBJECT_CLOAKED, hwnd, OBJID_WINDOW, CHILDID_SELF);
     return true;
@@ -6233,7 +6233,7 @@ static bool HideWindowInPlace(HWND hwnd, HideState& st, bool dropBackdrop = fals
 // An activation change that lands while the window is hidden can leave its
 // glass in the wrong look (T3 went see-through, 2026-11-14 11:55). Telling the
 // window its real active state again makes DWM redraw the backdrop. Same fix as
-// Seamless Window Manager's RefreshBackdropAfterUncloak.
+// Sash's RefreshBackdropAfterUncloak.
 static void RefreshBackdropAfterShow(HWND hwnd) {
     const BOOL active = GetForegroundWindow() == hwnd;
     DWORD_PTR result = 0;
@@ -6285,7 +6285,7 @@ static SRWLOCK     g_queueLock = SRWLOCK_INIT;
 static DragRequest g_queued;
 static double      g_queuedAt = 0.0;
 
-// Seamless Window Manager swallows the press and the release of its held-key
+// Sash swallows the press and the release of its held-key
 // moves, so the button is invisible here. It posts this message instead:
 // wParam 1 when its move starts, 0 when it ends.
 static UINT g_extMsg = 0;
@@ -6385,10 +6385,10 @@ static bool ParseFlyoutsHexAbgr(const std::wstring& hex, DWORD& abgr) {
     return true;
 }
 
-// Fallback for windows styled by Seamless Flyouts before this mod loaded into
+// Fallback for windows styled by Sheet before this mod loaded into
 // the process (GetWindowCompositionAttribute returns FALSE on Windows 11).
 static void ReadFlyoutsGlassFallback(HWND hwnd, WindowGlass& out) {
-    // Seamless Flyouts / app glass lives in Seamless Controls, Seamless Apps, or legacy Seamless Flyouts.
+    // Sheet / app glass lives in Mocha, Tint, or legacy Sheet.
     const wchar_t* modId = nullptr;
     const wchar_t* pre = L"";
     if (ModEnabled(L"local@seamless-controls")) {
@@ -6452,7 +6452,7 @@ static void ReadFlyoutsGlassFallback(HWND hwnd, WindowGlass& out) {
 
 // How much of the backdrop behind the window shows through it: 0 when it isn't
 // see-through. Checks our hooked SetWindowCompositionAttribute record first
-// (since Seamless Flyouts overrides DWMWA_SYSTEMBACKDROP_TYPE with accent blur),
+// (since Sheet overrides DWMWA_SYSTEMBACKDROP_TYPE with accent blur),
 // then system acrylic (with Flyouts rule fallback for already-open windows),
 // then GetWindowCompositionAttribute and Flyouts fallback.
 static WindowGlass ReadWindowGlass(HWND hwnd) {
@@ -6472,7 +6472,7 @@ static WindowGlass ReadWindowGlass(HWND hwnd) {
     // Only the window's own app can set it, so what it asked for wins.
     if (RememberedBackdrop(hwnd) >= 0) backdrop = RememberedBackdrop(hwnd);
     if (backdrop == 3) {
-        // If Seamless Flyouts overrides this process with acrylicblur, use its
+        // If Sheet overrides this process with acrylicblur, use its
         // real tint and opacity instead of assuming stock system acrylic.
         ReadFlyoutsGlassFallback(hwnd, out);
         if (out.seeThrough > 0.0f) return out;
@@ -7248,7 +7248,7 @@ static void RunDrag(Device& dev, Overlay& ov, const DragRequest rq) {
     ov.WarmPipeline();
     ov.WarmPresent();
 
-    // Ring: does Seamless Borders draw one on this window right now?
+    // Ring: does Rim draw one on this window right now?
     RECT startOuter{}, startVis{};
     if (!ReadFramePair(hwnd, startOuter, startVis)) return;
     const bool bordersOn = cfg.borders && FindBorders().id != nullptr;

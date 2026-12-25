@@ -2,7 +2,7 @@
 // @id              windfall
 // @name            Windfall
 // @description     Speak a request and let your chosen agent work on your PC. Press Ctrl+Alt+H to start or stop listening.
-// @version         1.1.6
+// @version         1.1.7
 // @author          DavidHiFi, caliberda
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/seamless-skydive
@@ -28,7 +28,7 @@ Windfall needs its Windows companion in
 Speech recognition runs locally by default. Your requests go to the agent
 you choose. OpenCode Free has usage limits. Other providers may charge.
 
-Windfall works on its own. If you use Seamless Dictate, update it to 1.5
+Windfall works on its own. If you use Parrot, update it to 1.5
 or later. Dictate takes priority while recording or reading aloud. Your
 existing Windfall shortcut and preferences carry over on first use.
 */
@@ -1686,7 +1686,7 @@ STEP 1, FIND THE ASK:
 - Work out what the writer actually wants done, and why if they said. Ignore rambling, swearing, filler and talk about the dictation itself ("I'm just testing", "words from my mouth"); keep only the intent underneath.
 - When the writer changes their mind, the latest decision wins and the earlier one disappears.
 - Misheard words: read them as the closest term the writer plausibly meant, from the rest of the input and the USER VOCABULARY. If you cannot tell, keep their word.
-- Name the exact thing to change the way the writer named it (their app, project, feature, file or screen, e.g. "the prompt builder in Seamless Dictate"), and keep every person, source and example they cite as the reference to follow. Never swap it for a broader or different name.
+- Name the exact thing to change the way the writer named it (their app, project, feature, file or screen, e.g. "the prompt builder in Windfall"), and keep every person, source and example they cite as the reference to follow. Never swap it for a broader or different name.
 
 STEP 2, STAY GROUNDED IN THE INPUT:
 - Every app, tool, product, feature, file, platform, person and topic you name must come from the input (or be the correct spelling of a word in it). Never bring in outside examples, similar products, other platforms, other projects or other parts of the system the writer did not mention.
@@ -6940,7 +6940,7 @@ ComPtr<IMMDevice> FindMicrophone(IMMDeviceEnumerator* enumerator,
     return nullptr;
 }
 
-// Seamless Snipper's ask box (Magic Pointer) runs as administrator, so
+// Snipper's ask box (Magic Pointer) runs as administrator, so
 // Windows hides its keys from this mod and drops the text it types there.
 // Snipper reports Ctrl/Win/Shift/Alt while the box has the focus, and takes
 // the text as WM_COPYDATA tagged kAskBoxTextTag.
@@ -9491,7 +9491,7 @@ DWORD WINAPI PreviewThreadProc(void* param) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Windfall (Seamless Dictate Windfall): the seamless-skydive.exe helper listens
+// Windfall: the seamless-skydive.exe helper listens
 // for its name on this PC, asks the chosen agent and talks back. This mod
 // only starts and stops it, shows it in its own pop-up at the top of the
 // screen (Island, with the UI thread) and writes its settings.json; the two
@@ -10354,8 +10354,8 @@ void DiveLink::TurnOn(bool quiet) {
     if (FindWindowW(L"AIVoiceTypingOverlay_local@seamless-dictate", nullptr) ||
         FindWindowW(L"AIVoiceTypingOverlay_seamless-dictate", nullptr) ||
         FindWindowExW(HWND_MESSAGE, nullptr, L"SeamlessDictateSkydive", nullptr)) {
-        Failed(T(L"Update Seamless Dictate to use the standalone Windfall.",
-                 L"Atualize o Seamless Dictate para usar o Windfall independente."),
+        Failed(T(L"Update Parrot to use Windfall.",
+                 L"Atualize o Parrot para usar o Windfall."),
                false);
         return;
     }
@@ -12603,7 +12603,7 @@ DWORD WINAPI PillThreadProc(void*) {
     wc.lpszClassName = kPillClass;
     RegisterClassEx(&wc);
     pill.hwnd = CreateWindowEx(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED,
-                               kPillClass, L"Seamless Dictate", WS_POPUP, 0, 0, 10, 10, nullptr,
+                               kPillClass, L"Windfall", WS_POPUP, 0, 0, 10, 10, nullptr,
                                nullptr, g_module, nullptr);
     if (pill.hwnd) {
         ApplyStreamerMode(pill.hwnd);
@@ -13662,8 +13662,8 @@ const WCHAR kOverlayClass[] = L"SeamlessToolOverlay_" WH_MOD_ID;
 constexpr PCWSTR kToolTitle = L"Windfall";
 constexpr PCWSTR kToolRailName = L"Windfall";
 #else
-constexpr PCWSTR kToolTitle = L"Seamless Dictate";
-constexpr PCWSTR kToolRailName = L"Dictate";
+constexpr PCWSTR kToolTitle = L"Windfall";
+constexpr PCWSTR kToolRailName = L"Windfall";
 #endif
 const WCHAR kTrayClass[] = L"AIVoiceTypingTray_" WH_MOD_ID;
 
@@ -14028,7 +14028,7 @@ void DrawMark(ID2D1RenderTarget* target,
 // FlowVoice's icon (its simplified art at small sizes), drawn with Direct2D:
 // the tray's, and the settings window's.
 // A rounded square in the blue to mauve gradient with the microphone glyph, the same tray badge
-// the other Seamless mods wear. Drawn with GDI so the tray never shares the settings window's
+// the other mods wear. Drawn with GDI so the tray never shares the settings window's
 // Direct2D factories.
 HICON MakeWindowIcon_Big(int size) {
     if (size < 16) size = 16;
@@ -14054,7 +14054,7 @@ HICON MakeWindowIcon_Big(int size) {
     memset(glyphBits, 0, (size_t)size * size * 4);
 #ifdef WINDFALL_STANDALONE
     // Windfall's own mark: a gust of three rounded strokes, not the microphone
-    // Seamless Dictate wears. Same shape as Set_DrawMark's.
+    // Parrot wears. Same shape as Set_DrawMark's.
     {
         HGDIOBJ oldBrush = SelectObject(dc, GetStockObject(WHITE_BRUSH));
         HGDIOBJ oldPen = SelectObject(dc, GetStockObject(NULL_PEN));
@@ -17779,7 +17779,7 @@ void SettingsWindow::Open(Page page) {
     const int h = std::min<int>(MulDiv(720, dpiX, 96), work.bottom - work.top);
     m_hwnd = CreateWindowEx(
         0, kSettingsClass,
-        T(L"Seamless Dictate", L"Seamless Dictate"),
+        T(L"Windfall", L"Windfall"),
         WS_OVERLAPPEDWINDOW, (work.left + work.right - w) / 2,
         (work.top + work.bottom - h) / 2, w, h, nullptr, nullptr, g_module, this);
     if (m_hwnd) ApplyStreamerMode(m_hwnd);
@@ -20210,7 +20210,7 @@ std::wstring FeedbackUrl(bool withLog) {
                               L"\n\nWhat happened:\n\nWhat I expected:\n\nSteps to reproduce:\n";
     auto url = [&](const std::wstring& body) {
         return L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=" +
-               UrlEncode(L"[Seamless Dictate] ") + L"&body=" + UrlEncode(body);
+               UrlEncode(L"[Windfall] ") + L"&body=" + UrlEncode(body);
     };
     // Some of Windows' and the browsers' paths cut a URL past 2083
     // characters: fewer log lines until it fits (encoded, a character can
@@ -20238,7 +20238,7 @@ void SettingsWindow::BuildAbout(float x, float w, float& y) {
     m_widgets.push_back(mark);
     const std::wstring version = WH_MOD_VERSION;
     AddText(x + 92, y + 8, w - 92,
-            std::wstring(T(L"Seamless Dictate", L"Seamless Dictate")) + L"  " +
+            std::wstring(T(L"Windfall", L"Windfall")) + L"  " +
                 version.substr(0, version.rfind(L'.')),
             26, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     AddText(x + 92, y + 44, w - 92,
@@ -21099,7 +21099,7 @@ void SettingsWindow::DrawRail() {
     };
     if (IDWriteTextFormat* format = Format(14, DWRITE_FONT_WEIGHT_SEMI_BOLD, false)) {
         m_brush->SetColor(p.text);
-        railText(L"Seamless Dictate", format, D2D1::RectF(62, 22, kRailW - 12, 54));
+        railText(L"Windfall", format, D2D1::RectF(62, 22, kRailW - 12, 54));
     }
     struct Item {
         Page page;
@@ -21960,7 +21960,7 @@ void SettingsWindow::Run(const Widget& w, int option) {
                 const std::string code = option ? kUiLanguages[option - 1] : "auto";
                 UpdateConfig([&](Config& c) { c.uiLanguage = code; });
                 ApplyUiLanguage(code);
-                SetWindowText(m_hwnd, T(L"Seamless Dictate", L"Seamless Dictate"));
+                SetWindowText(m_hwnd, T(L"Windfall", L"Windfall"));
                 m_formats.clear();
             }
             break;
@@ -22603,7 +22603,7 @@ LRESULT SettingsWindow::Handle(UINT msg, WPARAM wp, LPARAM lp) {
 }
 
 // ===========================================================================
-// Settings window: the Seamless Launchpad settings GUI, the standard for every
+// Settings window: the Launchpad settings GUI, the standard for every
 // DavidHiFi mod. Generated by work\2026-11-11-universal-settings\dictate\gen.py.
 // ===========================================================================
 #include <commdlg.h>
@@ -22681,7 +22681,7 @@ COLORREF ParseColorRef(const std::wstring& text, COLORREF fallback) {
 // ---------------------------------------------------------------------------
 // 50-settings.cpp : the mod's own settings window. A sidebar of pages, grouped
 // cards, toggles, dropdowns, sliders, key boxes and colour chips, all drawn
-// with Direct2D in the style of Seamless Dictate's settings. It shows the same
+// with Direct2D in the style of Windfall's settings. It shows the same
 // settings as Windhawk's page for this mod and saves them with one elevated
 // windhawk-cli call, so the two stay in step. Windhawk then calls
 // WhTool_ModSettingsChanged by itself.
@@ -22921,7 +22921,7 @@ static const SetPageInfo kSetPages[] = {
 #endif
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
-// About sits apart at the end of the sidebar, as in Seamless Dictate.
+// About sits apart at the end of the sidebar, as in Windfall.
 #ifdef WINDFALL_STANDALONE
 constexpr int kSetAboutPage = -1;
 constexpr int kSetSkydivePage = 0;
@@ -22965,14 +22965,14 @@ constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, moc
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
 constexpr UINT_PTR kSetTimerId = 1;
 constexpr float kSetAutoDead = 10, kSetAutoR = 18, kSetAutoGain = 0.14f, kSetAutoMax = 56;
-constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Seamless Autoscroll skips this window.
+constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Coast skips this window.
 constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetDittoUrl = L"https://windhawk.net/mods/ai-voice-typing";
 constexpr PCWSTR kSetFlowUrl = L"https://flowvoice.caliberda.com.br";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Dictate%5D%20";
+    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BWindfall%5D%20";
 constexpr PCWSTR kSetTitle = kToolTitle;
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
@@ -23404,7 +23404,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(a, b), coll.get(), g.put());
         return g;
     };
-    // Blue to mauve at 45 degrees across a rect, like Seamless Borders.
+    // Blue to mauve at 45 degrees across a rect, like Rim.
     auto accent = [&](const D2D1_RECT_F& r, float a) {
         float d = ((r.right - r.left) + (r.bottom - r.top)) / 2;
         return gradient({r.left, r.top}, {r.left + d, r.top + d}, D2DColor(mocha::blue, a), D2DColor(mocha::mauve, a));
@@ -25192,7 +25192,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -25206,7 +25206,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"Bench installs a new version of this mod as soon as it finds one.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -25933,7 +25933,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     }
     float x = mark.right + 20;
     float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
-    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Dictate", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
+    ay = Set_FlowText(p, w.fBig.get(), L"Windfall", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  MIT license  \u00B7  A Windhawk mod";
 #else
@@ -26014,7 +26014,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Windfall", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
     p.Text(w.fRailName.get(), kToolRailName, {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
@@ -27751,7 +27751,7 @@ static void Set_ApplyFrame(SetWindow& w) {
     auto setComposition =
         (SetComposition_t)(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
     if (glass) {
-        // Acrylic as one sheet over the whole window, the same material Seamless Flyouts
+        // Acrylic as one sheet over the whole window, the same material Sheet
         // gives the Launchpad settings window in Explorer: the accent acrylic with an 85%
         // Mocha base tint, under the page's own crust tint. The system backdrop
         // (DWMSBT_TRANSIENTWINDOW) went light grey over bright windows and turned to a flat
@@ -28401,7 +28401,7 @@ static bool Set_Create(bool render) {
         return false;
     }
     w->hwnd = hwnd;
-    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
+    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Coast leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
     COLORREF caption = RefFromRgb(mocha::crust), captionText = RefFromRgb(mocha::text);
@@ -28490,10 +28490,10 @@ static bool Set_Create(bool render) {
 }
 
 
-// ---- Seamless Dictate: where each setting lives -----------------------------------------------
+// ---- Windfall: where each setting lives -----------------------------------------------
 // Most settings are in the mod's own configuration (Config, saved with UpdateConfig, which also
 // makes the bar and the shortcuts pick the change up). The "Settings window" ones are Windhawk
-// settings and save through windhawk-cli, as in Seamless Launchpad.
+// settings and save through windhawk-cli, as in Launchpad.
 
 static std::deque<std::wstring> g_dictText;  // Option texts the field table points at.
 
@@ -34152,7 +34152,7 @@ bool RegisterClasses() {
 
 
 // ---------------------------------------------------------------------------------------------
-// Menu room: shared by Seamless Flyouts and the tool mods' menu look.
+// Menu room: shared by Sheet and the tool mods' menu look.
 // - Every popup menu window in this process is caught as it is created, title bar (system)
 //   menus included, which never pass through TrackPopupMenu.
 // - Menus that Windows draws get 2 px more frame on every side, so the hover has the same room
@@ -34517,7 +34517,7 @@ static VOID Uninit()
 
 // ---------------------------------------------------------------------------------------------
 // Seamless menu look for this mod's own menus.
-// Windhawk runs tool mods in their own process, where Seamless Flyouts cannot reach, so the
+// Windhawk runs tool mods in their own process, where Sheet cannot reach, so the
 // menus this mod shows get the same look here: blurred Catppuccin Mocha body, rounded corners,
 // roomy rows, separators that run to the border, the blue to mauve hover pill, and
 // submenus that open beside their parent with a small gap. Only this process is touched.
@@ -34529,7 +34529,7 @@ static VOID Uninit()
 #include <commctrl.h>
 
 // ---------------------------------------------------------------------------------------------
-// Menu pill: the one hover look for every menu row, the same pill Seamless Clipboard Manager
+// Menu pill: the one hover look for every menu row, the same pill Stash
 // draws: a soft blue to mauve fill (16 %) and a 1 px blue to mauve ring (80 %), radius 8.
 // Drawn at the row's real size each time, because a stretched nine-grid can't hold a gradient.
 // ---------------------------------------------------------------------------------------------
@@ -34591,7 +34591,7 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
 
 namespace SeamlessMenuSkin {
 
-constexpr COLORREF kMenuTint = 0xA01B1111;        // Seamless Flyouts "MenuBlur" A011111B
+constexpr COLORREF kMenuTint = 0xA01B1111;        // Sheet "MenuBlur" A011111B
 constexpr UINT_PTR kSubclassId = 0x6D54;
 constexpr UINT kAccentAcrylic = 4, kWcaAccentPolicy = 19;
 
@@ -34783,7 +34783,7 @@ static VOID PlaceSubmenu(HWND hWnd, WINDOWPOS* wp)
         wp->x = (toLeft >= mi.rcWork.left) ? toLeft : (toRight + w <= mi.rcWork.right ? toRight : wp->x);
 }
 
-// Open and close motion, ported from Seamless Flyouts (which covers explorer's menus). Follows
+// Open and close motion, ported from Sheet (which covers explorer's menus). Follows
 // HKCU\Software\DavidHiFi\Motion (Enabled, Style, Speed) and Windows' animation switch. Open fades
 // and slides the live menu in; close copies the menu's pixels into a click-through ghost that
 // fades out on its own thread, so the click that closed the menu is never held up.
@@ -36251,7 +36251,7 @@ constexpr UiText kUiTexts[] = {
       L"Ошибка",
       L"त्रुटि",
       L"ত্রুটি"}},
-    {{L"Seamless Dictate",
+    {{L"Windfall",
       L"Dictado por Voz con IA",
       L"Digitação por Voz com IA",
       L"Saisie vocale par IA",

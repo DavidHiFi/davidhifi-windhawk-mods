@@ -72,7 +72,7 @@ size on the way through.
 | Click or drag the bar | Jump to that point |
 
 ## Open and close animation
-The preview fades and slides in and out. It follows the global Seamless Workshop
+The preview fades and slides in and out. It follows the global Bench
 motion setting by default. The settings below let you turn it on or off, pick
 the style and the speed for this mod alone. It stays still when Windows
 animations are off.
@@ -86,7 +86,7 @@ animations are off.
   AutoHotkey), turn on **Answer remapped keys**. Peek skips keys sent by other
   apps until you do.
 - Animated GIFs show their first frame.
-- Other mods can open a file here too: Seamless Clipboard Manager can show
+- Other mods can open a file here too: Stash can show
   a clip in Peek when you pick Peek as its previewer.
 - Turn on **Blurred glass background** in the settings for a frosted window:
   the title bar and the space around the preview blur what is behind them,
@@ -182,14 +182,14 @@ PowerToys.
   $description: Extensions to show as plain text, separated by spaces. Files with other extensions still show as text when they look like text and nothing else can preview them
 - animation: global
   $name: Open and close animation
-  $description: 'Fades the preview window in and out. Follows Seamless Workshop by default (Suggested: Follow global setting)'
+  $description: 'Fades the preview window in and out. Follows Bench by default (Suggested: Follow global setting)'
   $options:
   - global: Follow global setting
   - on: On
   - off: Off
 - animationStyle: global
   $name: Animation style
-  $description: 'How the preview opens and closes. Follows Seamless Workshop by default (Suggested: Follow global setting)'
+  $description: 'How the preview opens and closes. Follows Bench by default (Suggested: Follow global setting)'
   $options:
   - global: Follow global setting
   - fadeSlide: Fade + slide
@@ -198,7 +198,7 @@ PowerToys.
   - slide: Slide only
 - animationSpeed: global
   $name: Animation speed
-  $description: 'How fast the preview opens and closes. Follows Seamless Workshop by default (Suggested: Follow global setting)'
+  $description: 'How fast the preview opens and closes. Follows Bench by default (Suggested: Follow global setting)'
   $options:
   - global: Follow global setting
   - veryQuick: Very quick

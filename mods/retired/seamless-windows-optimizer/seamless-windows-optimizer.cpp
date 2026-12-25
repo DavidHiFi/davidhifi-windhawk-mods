@@ -20,9 +20,9 @@
 
 One window to look after Windows. Free up space, turn off tracking and ads, remove the
 built-in apps you never use, speed up games and fix a Windows that misbehaves. It lives in
-the tray and opens the same settings window as every other Seamless mod.
+the tray and opens the same settings window as every other mod.
 
-![Seamless Windows Optimizer](https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/media/previews/seamless-windows-optimizer.png)
+![Tidy](https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/media/previews/seamless-windows-optimizer.png)
 
 ## What it does
 
@@ -112,19 +112,19 @@ The mod needs admin rights, because most of what it changes belongs to Windows.
   $description: "Off, everything snaps instantly: page changes, hover fades and switches."
 - settingsTrayIcon: true
   $name: "Tray icon"
-  $description: "Keeps Seamless Windows Optimizer in the system tray. Closing the window then hides it there. Click the icon to open it, right-click it to quit."
+  $description: "Keeps Tidy in the system tray. Closing the window then hides it there. Click the icon to open it, right-click it to quit."
 - restorePoint: true
   $name: "Make a restore point first"
   $description: "Before a change to Windows settings or apps, save a Windows restore point so you can go back."
 */
 // ==/WindhawkModSettings==
 
-// Seamless Windows Optimizer: a Windhawk tool mod. It runs in its own elevated windhawk-mod
-// process, keeps a tray icon and opens the shared Seamless settings window. The cleaning and the
+// Tidy: a Windhawk tool mod. It runs in its own elevated windhawk-mod
+// process, keeps a tray icon and opens the shared settings window. The cleaning and the
 // Windows changes happen in a small helper program (swo.exe, written in Rust) that the mod
 // downloads once, checks against a fixed SHA-256 and runs hidden, reading its JSON lines.
 //
-// Build: assemble.py (the settings window is cut from the live Seamless Workshop source).
+// Build: assemble.py (the settings window is cut from the live Bench source).
 
 #include <windows.h>
 #include <windowsx.h>
@@ -276,7 +276,7 @@ COLORREF ParseColorRef(const std::wstring& text, COLORREF fallback) {
 // ---------------------------------------------------------------------------
 // 50-settings.cpp : the mod's own settings window. A sidebar of pages, grouped
 // cards, toggles, dropdowns, sliders, key boxes and colour chips, all drawn
-// with Direct2D in the style of Seamless Dictate's settings. It shows the same
+// with Direct2D in the style of Parrot's settings. It shows the same
 // settings as Windhawk's page for this mod and saves them with one elevated
 // windhawk-cli call, so the two stay in step. Windhawk then calls
 // WhTool_ModSettingsChanged by itself.
@@ -439,7 +439,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"animations", L"Animations", L"Off, everything snaps instantly: page changes, hover fades and switches.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
-{K::Check, L"settingsTrayIcon", L"Tray icon", L"Keeps Seamless Windows Optimizer in the system tray. Closing the window then hides it there. Click the icon to open it, right-click it to quit.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
+{K::Check, L"settingsTrayIcon", L"Tray icon", L"Keeps Tidy in the system tray. Closing the window then hides it there. Click the icon to open it, right-click it to quit.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"settingsAutoApply", L"Apply changes straight away", L"On, every change applies the moment you make it and there is no Save button. Off, changes wait for Save.", L"0", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"restorePoint", L"Make a restore point first", L"Before a change to Windows settings or apps, save a Windows restore point so you can go back.", L"1", {}, 0, 100, kPgLook, L"Safety"}
     };
@@ -463,7 +463,7 @@ static const SetPageInfo kSetPages[] = {
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
 static_assert(kSetPageCount == kPgAbout + 1, "one name per page");
-// About sits apart at the end of the sidebar, as in Seamless Dictate.
+// About sits apart at the end of the sidebar, as in Parrot.
 constexpr int kSetAboutPage = kSetPageCount - 1;
 constexpr float kSetAboutGap = 17;
 
@@ -491,14 +491,14 @@ constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, moc
 constexpr UINT_PTR kSetTimerId = 1;
 // Middle-click autoscroll: no movement inside kSetAutoDead, then speed grows with distance.
 constexpr float kSetAutoDead = 10, kSetAutoR = 18, kSetAutoGain = 0.14f, kSetAutoMax = 56;
-constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Seamless Autoscroll skips this window.
+constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Coast skips this window.
 constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetDittoUrl = L"https://windhawk.net/mods/fullscreen-start";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/seamless-workshop";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/seamless-workshop/issues/new?title=%5BSeamless%20Windows%20Optimizer%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Windows Optimizer";
+    L"https://github.com/DavidHiFi/seamless-workshop/issues/new?title=%5BTidy%5D%20";
+constexpr PCWSTR kSetTitle = L"Tidy";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -914,7 +914,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(a, b), coll.get(), g.put());
         return g;
     };
-    // Blue to mauve at 45 degrees across a rect, like Seamless Borders.
+    // Blue to mauve at 45 degrees across a rect, like Rim.
     auto accent = [&](const D2D1_RECT_F& r, float a) {
         float d = ((r.right - r.left) + (r.bottom - r.top)) / 2;
         return gradient({r.left, r.top}, {r.left + d, r.top + d}, D2DColor(mocha::blue, a), D2DColor(mocha::mauve, a));
@@ -2689,7 +2689,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -2703,7 +2703,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"Bench installs a new version of this mod as soon as it finds one.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -3414,7 +3414,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
     }
     float x = mark.right + 20;
     float ay = row.top;  // Bottom of the line above (Launchpad 2.7.9).
-    ay = Set_FlowText(p, w.fBig.get(), L"Seamless Windows Optimizer", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
+    ay = Set_FlowText(p, w.fBig.get(), L"Tidy", x, std::max(row.top + 18, ay + 0), row.right - 16, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  Open source  \u00B7  Runs on Windhawk";
 #else
@@ -3506,7 +3506,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Tidy", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
     p.Text(w.fRailName.get(), L"Optimizer", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
@@ -3709,7 +3709,7 @@ static void Set_DrawCaption(SetPaint& p, SetWindow& w) {
 // The title bar is drawn first; everything else is in content DIPs, shifted down by kSetCapH.
 static void Set_PlaceEdit(SetWindow& w);
 
-// The autoscroll anchor, in Seamless Autoscroll's look: a frosted Mocha disc with the 2px blue to
+// The autoscroll anchor, in Coast's look: a frosted Mocha disc with the 2px blue to
 // mauve ring, an arrow that lights blue the way the page moves, and a mauve centre dot.
 static void Set_DrawAutoScroll(SetPaint& p, SetWindow& w, bool frosted) {
     if (w.autoA <= 0.003f) return;
@@ -5098,7 +5098,7 @@ static void Set_ApplyFrame(SetWindow& w) {
     auto setComposition =
         (SetComposition_t)(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
     if (glass) {
-        // Acrylic as one sheet over the whole window, the same material Seamless Flyouts
+        // Acrylic as one sheet over the whole window, the same material Sheet
         // gives the Launchpad settings window in Explorer: the accent acrylic with an 85%
         // Mocha base tint, under the page's own crust tint. The system backdrop
         // (DWMSBT_TRANSIENTWINDOW) went light grey over bright windows and turned to a flat
@@ -5710,7 +5710,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Windows Optimizer", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Tidy", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {
@@ -5718,7 +5718,7 @@ static bool Set_Create(bool render) {
         return false;
     }
     w->hwnd = hwnd;
-    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
+    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Coast leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
     COLORREF caption = RefFromRgb(mocha::crust), captionText = RefFromRgb(mocha::text);
@@ -6103,7 +6103,7 @@ static HICON Crisp_ShrinkIcon(HICON big, int factor) {
     return out;
 }
 
-// ---- Seamless Windows Optimizer ----------------------------------------------------------
+// ---- Tidy ----------------------------------------------------------
 // Everything below this line is the optimizer itself: the catalog, the helper program, the
 // pages, the tray icon and the mod's life cycle.
 
@@ -6114,7 +6114,7 @@ static HICON Crisp_ShrinkIcon(HICON big, int factor) {
 constexpr PCWSTR kOptEngineSha = L"aa5cf08a90bbe911a4565bf48305abf052305e96c9787926e03b64b048d6d060";
 constexpr PCWSTR kOptEngineUrl = L"https://github.com/DavidHiFi/seamless-workshop/releases/download/swo-engine-v1.2.0/swo.exe";
 constexpr PCWSTR kOptEngineVersion = L"1.2.0";
-constexpr PCWSTR kOptName = L"Seamless Windows Optimizer";
+constexpr PCWSTR kOptName = L"Tidy";
 constexpr UINT_PTR kOptFeedTimer = 0x4857;  // Batches progress lines into one rebuild.
 constexpr ULONGLONG kOptArmMs = 5000;
 constexpr DWORD kOptEngineMax = 8u * 1024 * 1024;
@@ -6365,7 +6365,7 @@ static struct {
     std::vector<Js> programs, updates, space;
     std::wstring spaceDrive;     // Drive to measure; empty means every drive.
     bool spaceRetry = false;     // "--all" failed once, so the system drive was asked instead.
-    bool wantStartup = false;    // Open Startup Control once Seamless Workshop has started it.
+    bool wantStartup = false;    // Open Startup Control once Bench has started it.
     bool trayOn = false, noTray = false, quitting = false;
     UINT taskbarCreated = 0;
 } g_opt;
@@ -7669,11 +7669,11 @@ static void Opt_StartupItems(SetWindow& w, float& y) {
     const int s = Opt_StartupState();
     if (s == 0)
         Opt_AddLink(w, y, L"Get Startup Control",
-                    L"Shows and switches what opens by itself when you sign in. This opens Seamless Workshop to install it.",
+                    L"Shows and switches what opens by itself when you sign in. This opens Bench to install it.",
                     L"opt:startup-control");
     else if (s == 1)
         Opt_AddLink(w, y, L"Turn on Startup Control",
-                    L"It is installed but switched off. This opens Seamless Workshop so you can turn it on.",
+                    L"It is installed but switched off. This opens Bench so you can turn it on.",
                     L"opt:startup-control");
     else
         Opt_AddLink(w, y, L"Open Startup Control", L"Choose which apps open by themselves when you sign in.",
@@ -7694,9 +7694,9 @@ static void Opt_StartupControl(SetWindow& w) {
     g_opt.wantStartup = true;
     if (HWND ws = FindWindowW(L"SeamlessWorkshopWindow", nullptr)) {
         PostMessageW(ws, WM_APP + 2, 0, 0);
-        Set_SetStatus(w, L"Seamless Workshop is open. Install or turn on Startup Control there.");
+        Set_SetStatus(w, L"Bench is open. Install or turn on Startup Control there.");
     } else {
-        Set_SetStatus(w, L"Open Seamless Workshop from the tray first, then install Startup Control there.", true);
+        Set_SetStatus(w, L"Open Bench from the tray first, then install Startup Control there.", true);
     }
 }
 
@@ -8665,7 +8665,7 @@ static void Hub_TrayUpdate(SetWindow& w) {
 
 static void Hub_TrayMenu(SetWindow& w, int x, int y) {
     const POINT at{x, y};
-    const int cmd = Set_TrayMenu(w.hwnd, {Set_MenuRow(1, L"\uF2D0", L"Open Seamless Windows Optimizer"),
+    const int cmd = Set_TrayMenu(w.hwnd, {Set_MenuRow(1, L"\uF2D0", L"Open Tidy"),
                                           Set_MenuSep(),
                                           Set_MenuRow(3, L"\uF011", L"Quit")}, &at);
     if (cmd == 1) {
@@ -8778,7 +8778,7 @@ static LRESULT CALLBACK Hub_SubProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, U
             }
             break;
         case WM_ACTIVATE:
-            // Back from Seamless Workshop: open Startup Control if it has started since.
+            // Back from Bench: open Startup Control if it has started since.
             if (LOWORD(wp) != WA_INACTIVE && g_opt.wantStartup) {
                 if (HWND sc = Opt_StartupWindow()) {
                     g_opt.wantStartup = false;

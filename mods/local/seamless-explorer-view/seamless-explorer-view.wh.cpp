@@ -39562,7 +39562,7 @@ COLORREF ParseColorRef(const std::wstring& text, COLORREF fallback) {
 // ---------------------------------------------------------------------------
 // 50-settings.cpp : the mod's own settings window. A sidebar of pages, grouped
 // cards, toggles, dropdowns, sliders, key boxes and colour chips, all drawn
-// with Direct2D in the style of Seamless Dictate's settings. It shows the same
+// with Direct2D in the style of Parrot's settings. It shows the same
 // settings as Windhawk's page for this mod and saves them with one elevated
 // windhawk-cli call, so the two stay in step. Windhawk then calls
 // WhTool_ModSettingsChanged by itself.
@@ -39879,7 +39879,7 @@ static const SetPageInfo kSetPages[] = {
     {L"About", L"Version, credits, support and links.", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
-// About sits apart at the end of the sidebar, as in Seamless Dictate.
+// About sits apart at the end of the sidebar, as in Parrot.
 constexpr int kSetAboutPage = kSetPageCount - 1;
 constexpr float kSetAboutGap = 17;
 
@@ -39907,7 +39907,7 @@ constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, moc
 constexpr UINT_PTR kSetTimerId = 1;
 // Middle-click autoscroll: no movement inside kSetAutoDead, then speed grows with distance.
 constexpr float kSetAutoDead = 10, kSetAutoR = 18, kSetAutoGain = 0.14f, kSetAutoMax = 56;
-constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Seamless Autoscroll skips this window.
+constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Coast skips this window.
 constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetDittoUrl = L"https://github.com/DarkionAvey/windhawk-gpu-accelerated-explorer-view";
@@ -40334,7 +40334,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(a, b), coll.get(), g.put());
         return g;
     };
-    // Blue to mauve at 45 degrees across a rect, like Seamless Borders.
+    // Blue to mauve at 45 degrees across a rect, like Rim.
     auto accent = [&](const D2D1_RECT_F& r, float a) {
         float d = ((r.right - r.left) + (r.bottom - r.top)) / 2;
         return gradient({r.left, r.top}, {r.left + d, r.top + d}, D2DColor(mocha::blue, a), D2DColor(mocha::mauve, a));
@@ -43159,7 +43159,7 @@ static void Set_DrawCaption(SetPaint& p, SetWindow& w) {
 // The title bar is drawn first; everything else is in content DIPs, shifted down by kSetCapH.
 static void Set_PlaceEdit(SetWindow& w);
 
-// The autoscroll anchor, in Seamless Autoscroll's look: a frosted Mocha disc with the 2px blue to
+// The autoscroll anchor, in Coast's look: a frosted Mocha disc with the 2px blue to
 // mauve ring, an arrow that lights blue the way the page moves, and a mauve centre dot.
 static void Set_DrawAutoScroll(SetPaint& p, SetWindow& w, bool frosted) {
     if (w.autoA <= 0.003f) return;
@@ -44689,7 +44689,7 @@ static void Set_ApplyFrame(SetWindow& w) {
     auto setComposition =
         (SetComposition_t)(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
     if (glass) {
-        // Acrylic as one sheet over the whole window, the same material Seamless Flyouts
+        // Acrylic as one sheet over the whole window, the same material Sheet
         // gives the Launchpad settings window in Explorer: the accent acrylic with an 85%
         // Mocha base tint, under the page's own crust tint. The system backdrop
         // (DWMSBT_TRANSIENTWINDOW) went light grey over bright windows and turned to a flat
@@ -45305,7 +45305,7 @@ static bool Set_Create(bool render) {
     }
     w->hwnd = hwnd;
     Set_Streamer(hwnd);
-    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
+    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Coast leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
     COLORREF caption = RefFromRgb(mocha::crust), captionText = RefFromRgb(mocha::text);

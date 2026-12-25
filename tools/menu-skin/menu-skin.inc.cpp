@@ -1,7 +1,7 @@
 
 // ---------------------------------------------------------------------------------------------
 // Seamless menu look for this mod's own menus.
-// Windhawk runs tool mods in their own process, where Seamless Flyouts cannot reach, so the
+// Windhawk runs tool mods in their own process, where Sheet cannot reach, so the
 // menus this mod shows get the same look here: blurred Catppuccin Mocha body, rounded corners,
 // roomy rows, separators that run to the border, one soft hover with a blue outline, and
 // submenus that open beside their parent with a small gap. Only this process is touched.
@@ -14,7 +14,7 @@
 
 namespace SeamlessMenuSkin {
 
-constexpr COLORREF kMenuTint = 0xA01B1111;        // Seamless Flyouts "MenuBlur" A011111B
+constexpr COLORREF kMenuTint = 0xA01B1111;        // Sheet "MenuBlur" A011111B
 constexpr UINT_PTR kSubclassId = 0x6D54;
 constexpr UINT kAccentAcrylic = 4, kWcaAccentPolicy = 19;
 

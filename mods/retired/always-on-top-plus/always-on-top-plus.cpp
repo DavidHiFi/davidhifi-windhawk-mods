@@ -1844,7 +1844,7 @@ static bool IsClassName(HWND wnd, const wchar_t* name) {
     return wnd && GetClassNameW(wnd, cls, 64) && wcscmp(cls, name) == 0;
 }
 
-// The ring goes above its window and above the thin ring Seamless Borders
+// The ring goes above its window and above the thin ring Rim
 // keeps directly over it, so the thick ring covers that line. Returns the
 // highest of those Seamless strips, or the window itself when it has none.
 static HWND RingAnchor(HWND target, HWND border) {
@@ -1912,7 +1912,7 @@ static void UpdateBorder(BorderEntry* entry, HWND target) {
     float opacity = s.frameOpacity / 100.0f;
     int thickness = (int)(s.frameThickness * scale);
     float radius = s.frameRoundCorners ? WindowCornersRadius(target) * scale : 0.0f;
-    // Only when Seamless Borders strips sit over the window: reach one scaled
+    // Only when Rim strips sit over the window: reach one scaled
     // pixel past the edge line they draw (it overlaps the window by 1 px at
     // 100%), plus one for its soft edge. Otherwise the ring ends at the edge.
     float tuck = anchor != target ? std::max(1.0f, roundf(scale)) + 1.0f : 0.0f;

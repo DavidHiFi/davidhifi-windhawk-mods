@@ -103,7 +103,7 @@ static void ApplyTint(HWND hWnd) {
 using FillRect_t = int(WINAPI*)(HDC, const RECT*, HBRUSH);
 static FillRect_t FillRect_orig = nullptr;
 
-// Windows reads menu row spacing once per process. Seamless Flyouts reports the compact spacing,
+// Windows reads menu row spacing once per process. Sheet reports the compact spacing,
 // but an Ableton that was already running keeps the old one, so it is re-read once, on the UI
 // thread, the first time the menu bar paints (uxtheme ordinal 136, the same call Flyouts uses).
 static volatile LONG g_menuFlushed = 0;

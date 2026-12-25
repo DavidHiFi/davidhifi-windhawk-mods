@@ -46,10 +46,10 @@ Explorer's details view:
 Explorer doesn't show folder sizes. The mod adds this ability, which can be
 enabled in the mod settings using one of the following methods:
 
-### Via Seamless File Indexer
+### Via Ledger
 
-The folder-size setting uses the separate Seamless File Indexer Windhawk mod.
-Install and run that mod, then choose **Enabled via Seamless File Indexer**.
+The folder-size setting uses the separate Ledger Windhawk mod.
+Install and run that mod, then choose **Enabled via Ledger**.
 Sizes show straight away, and they stay current as files change.
 
 ### Calculated manually
@@ -108,7 +108,7 @@ a moment later.
 - calculateFolderSizes: disabled
   $name: Show folder sizes
   $description: >-
-    Enable folder sizes through the Seamless File Indexer mod, which must be
+    Enable folder sizes through the Ledger mod, which must be
     installed and running.
 
     An alternative option is to calculate folder sizes manually. This can be
@@ -119,7 +119,7 @@ a moment later.
     refresh, back or forward.
   $options:
   - disabled: Disabled
-  - everything: Enabled via Seamless File Indexer
+  - everything: Enabled via Ledger
   - always: Enabled, calculated manually (can be slow)
   - withShiftKey: Enabled, calculated manually while holding the Shift key
 - sortSizesMixFolders: true
@@ -262,7 +262,7 @@ enum : unsigned {
 PCWSTR g_gsQueryStatus[] = {
     L"Ok",
     L"Not in the index",
-    L"Seamless File Indexer is not running",
+    L"Ledger is not running",
     L"Pipe error",
     L"Indexer busy",
     L"Reply timeout",

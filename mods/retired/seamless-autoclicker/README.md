@@ -4,7 +4,7 @@ Hold a side mouse button and the left button together, and the left button
 keeps clicking until you let go. It runs in the background on its own, so it
 doesn't touch Explorer or the app you click in.
 
-![Seamless AutoClicker preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-autoclicker.png)
+![Tap preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-autoclicker.png)
 
 ## Features
 - **Hold to click.** Hold side button 1 or 2, then hold left click. Clicks
@@ -15,7 +15,7 @@ doesn't touch Explorer or the app you click in.
   A blue pointer means on, a grey pause sign means off. While off, every mouse
   button works as normal.
 - **Its own settings window.** Right-click the tray icon for Settings: the
-  same Catppuccin Mocha glass window as the other Seamless mods.
+  same Catppuccin Mocha glass window as the other mods.
 - **Keyboard shortcut.** An optional key to switch it on or off.
 - **G-Shift on the mouse itself.** If a Logitech mouse has G-Shift set in its
   onboard memory, pick **G-Shift (onboard memory)** and G-Shift plus left click

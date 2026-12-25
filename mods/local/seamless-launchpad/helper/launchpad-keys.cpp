@@ -1,4 +1,4 @@
-// Seamless Launchpad keys helper
+// Launchpad keys helper
 //
 // Windows keeps keys typed in a window that runs as administrator away from
 // programs that don't, Explorer included, so the mod can't see Shift + Windows

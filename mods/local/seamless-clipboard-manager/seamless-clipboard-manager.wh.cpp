@@ -19,7 +19,7 @@
 
 Keeps what you copy in a list you open with Win+V: text, images, copied files and the formatting of text from web pages and Word. Pick a clip and press Enter to paste it.
 
-![Seamless Clipboard Manager preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-clipboard-manager.png)
+![Stash preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-clipboard-manager.png)
 
 ## What's new in 1.5.12
 
@@ -213,7 +213,7 @@ Based on [Ditto](https://github.com/sabrogden/Ditto) by Scott Brogden and the Di
   $description: "The border fades from the accent color to this one (Suggested: #CBA6F7, Catppuccin mauve)."
 - ownBorder: false
   $name: Draw a window border
-  $description: Leave off when another mod, like Seamless Borders, already draws borders around windows. Menus always get their border.
+  $description: Leave off when another mod, like Rim, already draws borders around windows. Menus always get their border.
 - settingsGlass: true
   $name: Blurred settings window
   $description: Off gives this window a solid background.
@@ -717,7 +717,7 @@ struct Settings {
     COLORREF accentColor;           // "accentColor"  default #89B4FA (blue)
     COLORREF accentColor2;          // "accentColor2" default #CBA6F7 (mauve) second stop of the border gradient
     bool gradientBorder;            // "gradientBorder" default true
-    bool ownBorder;                 // "ownBorder" default false: list/preview draw their own edge border (Seamless Borders usually does)
+    bool ownBorder;                 // "ownBorder" default false: list/preview draw their own edge border (Rim usually does)
     bool nativeSettingsTitleBar = false;
     bool animations;                // "animations" default true; also needs SPI_GETCLIENTAREAANIMATION on
     int cornerRadius;               // "cornerRadius" 0..24, default 8 (rows and pills; the window uses DWM round corners)
@@ -7604,7 +7604,7 @@ void PaintMenu(ID2D1RenderTarget* rt, const MenuLevel& lv, bool offscreen) {
                          D2D1_DRAW_TEXT_OPTIONS_NONE);
         }
     }
-    // The border is always ours: Seamless Borders does not ring popups.
+    // The border is always ours: Rim does not ring popups.
     // At rest it is the plain Mocha edge; while the pointer is over the flyout it turns blue to mauve.
     const float bw = 2;
     D2D1_RECT_F edge{bw / 2, bw / 2, w - bw / 2, h - bw / 2};
@@ -11600,7 +11600,7 @@ int Harness_TestUi() {
 // ---------------------------------------------------------------------------
 // 50-settings.cpp : the mod's own settings window. A sidebar of pages, grouped
 // cards, toggles, dropdowns, sliders, key boxes and colour chips, all drawn
-// with Direct2D in the style of Seamless Dictate's settings. It shows the same
+// with Direct2D in the style of Parrot's settings. It shows the same
 // settings as Windhawk's page for this mod and saves them with one elevated
 // windhawk-cli call, so the two stay in step. Windhawk then calls
 // WhTool_ModSettingsChanged by itself.
@@ -11778,7 +11778,7 @@ static std::vector<SetField> Set_MakeFields() {
         {K::Number, L"backgroundOpacity", L"Background tint", L"0 to 100 (Suggested: 55). How much the dark tint covers the blur.", L"55", {}, 0, 100, 2, L"Background"},
         {K::Color, L"accentColor", L"Accent color", L"Color of the selection and the border (Suggested: #89B4FA, Catppuccin blue).", L"#89B4FA", {}, 0, 0, 2, L"Colors"},
         {K::Color, L"accentColor2", L"Second accent color", L"The border fades from the accent color to this one (Suggested: #CBA6F7, Catppuccin mauve).", L"#CBA6F7", {}, 0, 0, 2, L"Colors"},
-        {K::Check, L"ownBorder", L"Draw a window border", L"Leave off when another mod, like Seamless Borders, already draws borders around windows. Menus always get their border.", L"0", {}, 0, 0, 2, L"Edges and motion"},
+        {K::Check, L"ownBorder", L"Draw a window border", L"Leave off when another mod, like Rim, already draws borders around windows. Menus always get their border.", L"0", {}, 0, 0, 2, L"Edges and motion"},
         {K::Check, L"animations", L"Animations", L"The list slides and fades in and out, and hover glows fade. Also off when Windows animation effects are off.", L"1", {}, 0, 0, 2, L"Edges and motion"},
         {K::Check, L"gradientBorder", L"Gradient border", L"When off, the border uses only the accent color.", L"1", {}, 0, 0, 2, L"Edges and motion"},
         {K::Number, L"cornerRadius", L"Corner roundness", L"0 to 24 (Suggested: 8). Rounds the selection and the search bar.", L"8", {}, 0, 24, 2, L"Edges and motion"},
@@ -11839,7 +11839,7 @@ static const SetPageInfo kSetPages[] = {
 {L"About", L"Version, credits, support and links.", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
-// About sits apart at the end of the sidebar, as in Seamless Dictate.
+// About sits apart at the end of the sidebar, as in Parrot.
 constexpr int kSetAboutPage = kSetPageCount - 1;
 constexpr int kSetSyncPage = kSetAboutPage - 1;
 constexpr UINT WM_APP_SETTINGS_SYNC = WM_APP + 2;  // Sync status changed: redraw the Sync page's banner.
@@ -11869,13 +11869,13 @@ constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, moc
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
 constexpr UINT_PTR kSetTimerId = 1;
 constexpr float kSetAutoDead = 10, kSetAutoR = 18, kSetAutoGain = 0.14f, kSetAutoMax = 56;
-constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Seamless Autoscroll skips this window.
+constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Coast skips this window.
 constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetDittoUrl = L"https://github.com/sabrogden/Ditto";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Clipboard%20Manager%5D%20";
+    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BStash%5D%20";
 constexpr PCWSTR kSetTitle = L"Stash";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
@@ -12284,7 +12284,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(a, b), coll.get(), g.put());
         return g;
     };
-    // Blue to mauve at 45 degrees across a rect, like Seamless Borders.
+    // Blue to mauve at 45 degrees across a rect, like Rim.
     auto accent = [&](const D2D1_RECT_F& r, float a) {
         float d = ((r.right - r.left) + (r.bottom - r.top)) / 2;
         return gradient({r.left, r.top}, {r.left + d, r.top + d}, D2DColor(mocha::blue, a), D2DColor(mocha::mauve, a));
@@ -16590,7 +16590,7 @@ static void Set_ApplyFrame(SetWindow& w) {
     auto setComposition =
         (SetComposition_t)(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
     if (glass) {
-        // Acrylic as one sheet over the whole window, the same material Seamless Flyouts
+        // Acrylic as one sheet over the whole window, the same material Sheet
         // gives the Launchpad settings window in Explorer: the accent acrylic with an 85%
         // Mocha base tint, under the page's own crust tint. The system backdrop
         // (DWMSBT_TRANSIENTWINDOW) went light grey over bright windows and turned to a flat
@@ -17216,7 +17216,7 @@ static bool Set_Create(bool render) {
     }
     StreamProof_Apply(hwnd);
     w->hwnd = hwnd;
-    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
+    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Coast leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
     COLORREF caption = RefFromRgb(mocha::crust), captionText = RefFromRgb(mocha::text);
@@ -17411,7 +17411,7 @@ bool Settings_RenderToPng(const std::wstring& path) { return Set_RenderAt(path, 
 
 // ---- Self test ------------------------------------------------------------------
 // The 1.2.x settings checks were written for the old sidebar and footer; the window now follows the
-// shared design (Seamless Launchpad 2.4.3), so this stays an empty hook until they are rewritten.
+// shared design (Launchpad 2.4.3), so this stays an empty hook until they are rewritten.
 #ifdef SCM_HARNESS
 int Harness_TestSettings() { return 0; }
 #endif

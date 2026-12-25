@@ -1,7 +1,7 @@
 // ==WindhawkMod==
 // @id              acrylic-color-glows-plus
 // @name            Acrylic Color Glows Plus
-// @description     Animated light effects behind every glass window, including Seamless glass
+// @description     Animated light effects behind every glass window, including frosted glass
 // @version         0.6.3
 // @author          DavidHiFi, HaVeN80
 // @github          https://github.com/DavidHiFi
@@ -18,12 +18,11 @@
 
 A fork of Acrylic Color Glows by
 [HaVeN80](https://github.com/haven80). All the effects are theirs. This copy
-adds one thing: the glows also show behind every Seamless glass window, with
-no list to keep up. That covers windows Seamless Look or Seamless Settings
-Styler give glass to (T3 Code, Discord, browsers, Windows Settings) and every
-window that wears the Seamless glass itself: Seamless Windows Optimizer and
-every other Seamless mod window and settings window, Etcher, the music player
-and Steam, elevated ones included. Turn off "Seamless glass windows" to go
+adds one thing: the glows also show behind every frosted glass window, with
+no list to keep up. That covers windows Mocha or Cog give glass to (T3 Code, Discord, browsers, Windows Settings) and every
+window that wears the frosted glass itself: Tidy and
+every other mod window and settings window, Etcher, the music player
+and Steam, elevated ones included. Turn off "Frosted glass windows" to go
 back to the list only.
 
 If this helps you, you can [buy me a coffee](https://ko-fi.com/DavidHiFi).
@@ -159,8 +158,8 @@ tooltips, menus, flyouts and drop-down lists are never decorated.
   - orbs: Directional orbs
   - waves: Waves
 - seamlessGlass: true
-  $name: Seamless glass windows
-  $description: Also show the effect behind every Seamless glass window, the ones Seamless Look and Seamless Settings Styler give glass to, and every Seamless mod and settings window. Exclusions still win.
+  $name: Frosted glass windows
+  $description: Also show the effect behind every frosted glass window, the ones Mocha and Cog give glass to, and every mod and settings window. Exclusions still win.
 - mode: combined
   $name: Mode
   $options:
@@ -1881,10 +1880,10 @@ bool IsBasicCandidate(Worker const& worker, HWND hwnd) {
     return true;
 }
 
-// Plus: a window wears Seamless glass when Seamless Look marked it, or when it
+// Plus: a window wears frosted glass when Mocha marked it, or when it
 // carries the house glass sheet. The sheet sets the system backdrop to "none"
 // on purpose (DWMSBT_NONE, 1) before it turns its own acrylic on; ordinary
-// windows leave it at "auto" (0). That catches every Seamless mod window and
+// windows leave it at "auto" (0). That catches every mod window and
 // settings window, Etcher, the music player and Steam with no list to keep up.
 bool IsSeamlessGlass(HWND hwnd) {
     if (GetPropW(hwnd, L"SFBackdropHeal") || GetPropW(hwnd, L"SeamlessGlass")) {
@@ -1902,7 +1901,7 @@ bool Matches(HWND hwnd, std::wstring const& processName) {
     }
 
     // Glass windows are matched even when their process can't be named
-    // (Seamless Windows Optimizer runs elevated). Exclusions above still win.
+    // (Tidy runs elevated). Exclusions above still win.
     if (g_settings.seamlessGlass && IsSeamlessGlass(hwnd)) {
         return true;
     }
@@ -2691,9 +2690,9 @@ void Wh_ModUninit() {
 }
 
 // Windhawk tool processes start at normal rights. A normal process cannot put
-// its window below one owned by an elevated program, so admin Seamless windows
+// its window below one owned by an elevated program, so admin glass windows
 // would get no glow. Hand over to an elevated copy of this process once, the
-// same pattern Seamless Windows Optimizer uses. UAC is off here: no prompt.
+// same pattern Tidy uses. UAC is off here: no prompt.
 static void ElevateOnceIfNeeded() {
     HANDLE token = nullptr;
     if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) {

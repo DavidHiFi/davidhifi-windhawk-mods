@@ -270,7 +270,7 @@ static const int kColorCount = sizeof(kColors) / sizeof(kColors[0]);
 
 // ---------------------------------------------------------------------------
 // Settings. Every layer can be switched, the palette is the owner's copy of
-// the rice's mixer table, and the app icon can become the Seamless badge.
+// the rice's mixer table, and the app icon can become the Mocha badge.
 struct Settings {
     bool acrylic = true;
     bool colors = true;

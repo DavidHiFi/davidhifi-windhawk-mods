@@ -1,4 +1,4 @@
-# How Seamless Workshop releases work
+# How Bench releases work
 
 This page explains how a release is made, how the installer program joins it, and how to install what you download. It is the whole process in one place.
 
@@ -51,7 +51,7 @@ Publish those with `--latest=false`. The README's download button follows the la
 1. Open the [latest release](https://github.com/DavidHiFi/seamless-workshop/releases/latest) and download `SeamlessWorkshop-Setup.exe`.
 2. Run it and press **Install**. Windows asks for admin rights once.
 3. The program is not signed, so Windows may warn about it. Choose **More info**, then **Run anyway**.
-4. When it finishes, click the Seamless Workshop icon in the tray.
+4. When it finishes, click the Bench icon in the tray.
 
 The installer puts Windhawk 2.0 preview in place first if you need it, checks every download against its checksum, and then installs the Workshop mod. Running it again is safe. It skips the install when this version or a newer one is already in place.
 

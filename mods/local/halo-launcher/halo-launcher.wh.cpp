@@ -86,7 +86,7 @@ Every key in that list can be changed on the Keys page of the settings.
 ## What's new in 0.6.39
 
 - The clipboard list in Halo pastes a clip straight back into the app you came from,
-  through Seamless Clipboard Manager, so formats, images and every paste option behave
+  through Stash, so formats, images and every paste option behave
   exactly as in its own list. Enter pastes, Ctrl + Enter opens the full manager, and
   two rows at the top of the empty list open the manager and its settings. The tray
   menu has both too.
@@ -94,11 +94,11 @@ Every key in that list can be changed on the Keys page of the settings.
 ## What's new in 0.6.31
 
 - The AI button now opens its list in front of Halo even with something typed in the search box.
-- Opened with the Windows key over a full-screen game, Halo asks Seamless Taskbar to bring the top bar up with it.
+- Opened with the Windows key over a full-screen game, Halo asks Wharf to bring the top bar up with it.
 
 ## What's new in 0.6.27
 
-- Store apps show their themed icons again (the icon theme now lives in Seamless Icons), and NanaZip shows its blue and mauve icon. The settings window picks up the latest shared fixes.
+- Store apps show their themed icons again (the icon theme now lives in Iconic), and NanaZip shows its blue and mauve icon. The settings window picks up the latest shared fixes.
 
 ## What's new in 0.6.25
 
@@ -139,7 +139,7 @@ Every key in that list can be changed on the Keys page of the settings.
   - Recent projects lists the git folders one level under your project folders,
     newest change first. Enter opens one in a Windows Terminal tab, Ctrl + Enter
     opens it in your editor.
-  - Clipboard history searches what Seamless Clipboard Manager has saved. Enter
+  - Clipboard history searches what Stash has saved. Enter
     copies the picked entry back to the clipboard.
   - Media controls show Play or pause, Next track and Previous track.
   - Quick notes adds what you type to a notes file, and with just its calling
@@ -172,7 +172,7 @@ Every key in that list can be changed on the Keys page of the settings.
 
 ## What's new in 0.6.8
 
-- Seamless Launchpad and Halo can share a keyboard. When Launchpad opens with
+- Launchpad and Halo can share a keyboard. When Launchpad opens with
   one of Halo's keys, Launchpad gets it and Halo leaves it alone. Halo takes the
   key back as soon as Launchpad stops using it.
 - The General and Keys pages warn you when a key there is also Launchpad's.
@@ -748,7 +748,7 @@ bool SameKey(Hotkey a, Hotkey b) {
     return a.vk && a.vk == b.vk && a.mods == b.mods;
 }
 
-// The key Seamless Launchpad opens with, read from its settings by its own rules: none while
+// The key Launchpad opens with, read from its settings by its own rules: none while
 // it is off or set to Off, or when its own keys are empty or keys it won't use. running: only
 // while its window is up in Explorer, so Halo has the key back when Launchpad is gone.
 Hotkey LaunchpadKey(bool running) {
@@ -1571,7 +1571,7 @@ static std::wstring ThemeReadFile(const std::wstring& path) {
 
 static void ReadIconTheme() {
     g_themeRead = true;
-    // Store app icons live in Seamless Icons now (UWP Assets Redirect Plus was folded into
+    // Store app icons live in Iconic now (UWP Assets Redirect Plus was folded into
     // it); the old mod is still read when it is installed on its own.
     struct ThemeSource {
         const wchar_t* mod;
@@ -1621,8 +1621,8 @@ static void ReadIconTheme() {
         if (cut != std::wstring::npos) roots.push_back(r.substr(0, cut));
     }
     roots.push_back(L"C:\\ProgramData\\Windhawk\\Engine\\ModsWritable\\mod-storage");
-    // Seamless Icons' own app icons (NanaZip) sit outside the theme file and win over it,
-    // the same order Seamless Icons uses. Applied when this reader returns.
+    // Iconic' own app icons (NanaZip) sit outside the theme file and win over it,
+    // the same order Iconic uses. Applied when this reader returns.
     struct AppIconsLast {
         std::vector<std::pair<std::wstring, std::wstring>> icons;
         ~AppIconsLast() {
@@ -1772,7 +1772,7 @@ ID2D1Bitmap* LoadBitmap(const std::wstring& path, float targetDip) {
 
 // ---------------------------------------------------------------- glass
 
-// The launcher grid's own material, the same as every Seamless settings window: accent
+// The launcher grid's own material, the same as every settings window: accent
 // acrylic with an almost clear tint (state 4, flags 2, 0x012E1E1E) so only the blur shows,
 // blur-behind over the whole window and the frame extended. The page paints Mocha crust
 // over it. The system backdrop (DWMSBT_TRANSIENTWINDOW) read as a light grey slab and went
@@ -2185,7 +2185,7 @@ ComPtr<ID2D1LinearGradientBrush> MochaGradient(D2D1_RECT_F r, float alpha, bool 
     return b;
 }
 
-// The selected row: the 2px blue to mauve edge every Seamless card hovers to, no fill.
+// The selected row: the 2px blue to mauve edge every card hovers to, no fill.
 void FillSelection(D2D1_RECT_F r, float radius) {
     D2D1_RECT_F in = D2D1::RectF(r.left + 1, r.top + 1, r.right - 1, r.bottom - 1);
     if (auto ring = MochaGradient(r, 1.0f))
@@ -2956,7 +2956,7 @@ HWND g_revealBars[4]{};
 int g_revealCount = 0;
 
 // Explorer keeps its taskbar under a window that fills the monitor (a game) and refuses
-// z-order changes from other programs, so Seamless Taskbar raises the bar from inside
+// z-order changes from other programs, so Wharf raises the bar from inside
 // Explorer when asked: wParam 1 while Halo is open from the Windows key, 0 when it closes.
 void RestoreTaskbarOrder() {
     for (int i = 0; i < g_revealCount; i++)
@@ -3183,7 +3183,7 @@ LRESULT CALLBACK KeyboardProc(int code, WPARAM wp, LPARAM lp) {
     bool down = wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN;
     bool isWin = k->vkCode == VK_LWIN || k->vkCode == VK_RWIN;
     if (k->flags & LLKHF_INJECTED) {
-        // Another tool that swallows its own Win chord (Seamless Clipboard on Win+V) sends an
+        // Another tool that swallows its own Win chord (Stash on Win+V) sends an
         // unused key while Win is held, so that press was a chord, not a lone tap.
         if (down && !isWin) g_winAlone = false;
         return CallNextHookEx(nullptr, code, wp, lp);
@@ -3261,7 +3261,7 @@ void UnregisterKeys() {
 void RegisterKeys() {
     UnregisterKeys();
     if (g.recording) return;  // back when the key box stops listening
-    // Seamless Launchpad's key is Launchpad's while it runs; it says when that changes.
+    // Launchpad's key is Launchpad's while it runs; it says when that changes.
     const Hotkey launchpad = LaunchpadKey(true);
     auto add = [&](const std::wstring& text, const std::wstring& keyword) {
         Hotkey hk = ParseHotkey(text);
@@ -4540,7 +4540,7 @@ void AiLaunchAgent(int a) {
     HaloLaunchTerminalTab(kAgents[a].name, dir, g.agentCmd[a]);
 }
 
-// ---- reading Seamless Clipboard Manager's saved history (read only) ----------------
+// ---- reading Stash's saved history (read only) ----------------
 // A small reader for the SQLite file the Clipboard Manager saves into. It walks the pages
 // of the file by hand and reads the write-ahead log too, so clips saved seconds ago show
 // up. It opens nothing for writing and never creates a file.
@@ -8540,7 +8540,7 @@ void ShowLauncherMenu(POINT at) {
 // ---------------------------------------------------------------- a row's right-click menu
 // Windows' own menu for the app or file (the same entries File Explorer and Start show),
 // with fitting icons, then the plugin's actions Windows has no entry for, then pin to taskbar
-// through Seamless Taskbar (Windows takes that one from File Explorer's process only).
+// through Wharf (Windows takes that one from File Explorer's process only).
 
 constexpr UINT kShellFirst = 1, kShellLast = 0x6FFF;   // Windows' entries
 constexpr int kFlowFirst = 0x7000;                    // the plugin's actions, by position
@@ -8656,7 +8656,7 @@ void ShellMenuToItems(IContextMenu* cm, IContextMenu3* cm3, IContextMenu2* cm2, 
             (int)(GetTickCount() - deadline) < 0) {
             wchar_t v[128] = {};
             if (SUCCEEDED(cm->GetCommandString(mi.wID - kShellFirst, GCS_VERBW, nullptr, (LPSTR)v, ARRAYSIZE(v)))) verb = v;
-            // Windows takes these from File Explorer only; Halo offers them through Seamless Taskbar.
+            // Windows takes these from File Explorer only; Halo offers them through Wharf.
             if (_wcsicmp(verb.c_str(), L"taskbarpin") == 0 || _wcsicmp(verb.c_str(), L"taskbarunpin") == 0) continue;
         }
         item.glyph = AppMenuGlyph(verb, item.label);
@@ -8677,7 +8677,7 @@ void ShellMenuToItems(IContextMenu* cm, IContextMenu3* cm3, IContextMenu2* cm2, 
     }
 }
 
-// Seamless Taskbar answers from inside File Explorer: 2 pinned, 1 not pinned, 0 not possible.
+// Wharf answers from inside File Explorer: 2 pinned, 1 not pinned, 0 not possible.
 LRESULT AskTaskbarPin(DWORD code, const std::wstring& name) {
     HWND bridge = FindWindowExW(HWND_MESSAGE, nullptr, L"SeamlessTaskbarPinBridge", nullptr);
     if (!bridge || name.empty()) return 0;
@@ -9290,7 +9290,7 @@ LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     if (g_launchpadKeysMsg && msg == g_launchpadKeysMsg) {
-        // Seamless Launchpad changed its key, started or stopped. Look now, and again once its
+        // Launchpad changed its key, started or stopped. Look now, and again once its
         // window has come or gone.
         RegisterKeys();
         SetTimer(hwnd, kTimerLaunchpadKeys, 1500, nullptr);
@@ -9319,7 +9319,7 @@ LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     }
     if (g_toggleMsg && msg == g_toggleMsg) {
-        // 2: open, never close. Seamless Launchpad sends it for a keyboard Start that reached
+        // 2: open, never close. Launchpad sends it for a keyboard Start that reached
         // Explorer; a Windows-key tap served here a moment ago already opened Halo.
         if (wp == 2) {
             if (g.visible || g.pendingShow || GetTickCount() - g_lastWinTap.load() < 1500) return 1;
@@ -9793,7 +9793,7 @@ void HaloGlyph(ID2D1RenderTarget* rt, D2D1_RECT_F r, float alpha, ID2D1Brush* fi
 }
 
 // ---------------------------------------------------------------------------------------------
-// Menu room: shared by Seamless Flyouts and the tool mods' menu look.
+// Menu room: shared by Sheet and the tool mods' menu look.
 // - Every popup menu window in this process is caught as it is created, title bar (system)
 //   menus included, which never pass through TrackPopupMenu.
 // - Menus that Windows draws get 2 px more frame on every side, so the hover has the same room
@@ -10158,7 +10158,7 @@ static VOID Uninit()
 
 // ---------------------------------------------------------------------------------------------
 // Seamless menu look for this mod's own menus.
-// Windhawk runs tool mods in their own process, where Seamless Flyouts cannot reach, so the
+// Windhawk runs tool mods in their own process, where Sheet cannot reach, so the
 // menus this mod shows get the same look here: blurred Catppuccin Mocha body, rounded corners,
 // roomy rows, separators that run to the border, the blue to mauve hover pill, and
 // submenus that open beside their parent with a small gap. Only this process is touched.
@@ -10170,7 +10170,7 @@ static VOID Uninit()
 #include <commctrl.h>
 
 // ---------------------------------------------------------------------------------------------
-// Menu pill: the one hover look for every menu row, the same pill Seamless Clipboard Manager
+// Menu pill: the one hover look for every menu row, the same pill Stash
 // draws: a 2 px blue to mauve ring and no fill, radius 8.
 // Drawn at the row's real size each time, because a stretched nine-grid can't hold a gradient.
 // ---------------------------------------------------------------------------------------------
@@ -10232,7 +10232,7 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
 
 namespace SeamlessMenuSkin {
 
-constexpr COLORREF kMenuTint = 0xA01B1111;        // Seamless Flyouts "MenuBlur" A011111B
+constexpr COLORREF kMenuTint = 0xA01B1111;        // Sheet "MenuBlur" A011111B
 constexpr UINT_PTR kSubclassId = 0x6D54;
 constexpr UINT kAccentAcrylic = 4, kWcaAccentPolicy = 19;
 
@@ -10707,7 +10707,7 @@ void WhTool_ModUninit() {
 }
 
 // ===========================================================================
-// Settings window: the Seamless Launchpad settings GUI, the standard for every
+// Settings window: the Launchpad settings GUI, the standard for every
 // DavidHiFi mod. Generated by work\2026-11-11-halo-launcher\gen.py.
 // ===========================================================================
 extern "C" IMAGE_DOS_HEADER __ImageBase;
@@ -10788,7 +10788,7 @@ COLORREF ParseColorRef(const std::wstring& text, COLORREF fallback) {
 // ---------------------------------------------------------------------------
 // 50-settings.cpp : the mod's own settings window. A sidebar of pages, grouped
 // cards, toggles, dropdowns, sliders, key boxes and colour chips, all drawn
-// with Direct2D in the style of Seamless Dictate's settings. It shows the same
+// with Direct2D in the style of Parrot's settings. It shows the same
 // settings as Windhawk's page for this mod and saves them with one elevated
 // windhawk-cli call, so the two stay in step. Windhawk then calls
 // WhTool_ModSettingsChanged by itself.
@@ -11163,7 +11163,7 @@ static const SetPageInfo kSetPages[] = {
 {L"About", L"", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
-// About sits apart at the end of the sidebar, as in Seamless Dictate.
+// About sits apart at the end of the sidebar, as in Parrot.
 constexpr int kSetAboutPage = kSetPageCount - 1;
 constexpr float kSetAboutGap = 17;
 
@@ -11190,7 +11190,7 @@ constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, moc
 constexpr UINT_PTR kSetTimerId = 1;
 // Middle-click autoscroll: no movement inside kSetAutoDead, then speed grows with distance.
 constexpr float kSetAutoDead = 10, kSetAutoR = 18, kSetAutoGain = 0.14f, kSetAutoMax = 56;
-constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Seamless Autoscroll skips this window.
+constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Coast skips this window.
 constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetDittoUrl = L"https://github.com/Flow-Launcher/Flow.Launcher";
@@ -11322,7 +11322,7 @@ static std::wstring Set_KeyStatusText() {
 }
 
 // The General and Keys pages warn about a key there (as the window shows it now, saved or not)
-// that Seamless Launchpad also opens with: while Launchpad runs, that key opens Launchpad.
+// that Launchpad also opens with: while Launchpad runs, that key opens Launchpad.
 // Empty when nothing clashes.
 static std::wstring g_launchpadWarnShown;
 
@@ -11640,7 +11640,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(a, b), coll.get(), g.put());
         return g;
     };
-    // Blue to mauve at 45 degrees across a rect, like Seamless Borders.
+    // Blue to mauve at 45 degrees across a rect, like Rim.
     auto accent = [&](const D2D1_RECT_F& r, float a) {
         float d = ((r.right - r.left) + (r.bottom - r.top)) / 2;
         return gradient({r.left, r.top}, {r.left + d, r.top + d}, D2DColor(mocha::blue, a), D2DColor(mocha::mauve, a));
@@ -15102,7 +15102,7 @@ static void Set_DrawCaption(SetPaint& p, SetWindow& w) {
 // The title bar is drawn first; everything else is in content DIPs, shifted down by kSetCapH.
 static void Set_PlaceEdit(SetWindow& w);
 
-// The autoscroll anchor, in Seamless Autoscroll's look: a frosted Mocha disc with the 2px blue to
+// The autoscroll anchor, in Coast's look: a frosted Mocha disc with the 2px blue to
 // mauve ring, an arrow that lights blue the way the page moves, and a mauve centre dot.
 static void Set_DrawAutoScroll(SetPaint& p, SetWindow& w, bool frosted) {
     if (w.autoA <= 0.003f) return;
@@ -17220,7 +17220,7 @@ static void Set_ApplyFrame(SetWindow& w) {
     auto setComposition =
         (SetComposition_t)(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
     if (glass) {
-        // Acrylic as one sheet over the whole window, the same material Seamless Flyouts
+        // Acrylic as one sheet over the whole window, the same material Sheet
         // gives the Launchpad settings window in Explorer: the accent acrylic with an 85%
         // Mocha base tint, under the page's own crust tint. The system backdrop
         // (DWMSBT_TRANSIENTWINDOW) went light grey over bright windows and turned to a flat
@@ -17854,7 +17854,7 @@ static bool Set_Create(bool render) {
         return false;
     }
     w->hwnd = hwnd;
-    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
+    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Coast leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
     COLORREF caption = RefFromRgb(mocha::crust), captionText = RefFromRgb(mocha::text);

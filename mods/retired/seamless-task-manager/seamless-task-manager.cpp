@@ -22,7 +22,7 @@ Every Task Manager tweak in one mod, each one a switch in the settings, plus the
 Catppuccin Mocha look on Task Manager's menus, flyouts, tooltips, dialogs and
 accent colours.
 
-![Seamless Task Manager preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-task-manager.png)
+![Tasks preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-task-manager.png)
 
 ## What's new in 1.1.5
 
@@ -77,8 +77,8 @@ The look is drawn with the styling engine of
 
 - The process lists themselves are drawn by an older part of Windows that the
   look can't reach. Menus, flyouts, tooltips, dialogs and accents get the look.
-- Window edges and the title bar come from Seamless Title Bars and the window
-  border mods, and Win32 menus from Seamless Flyouts, so nothing is drawn twice.
+- Window edges and the title bar come from Masthead and the window
+  border mods, and Win32 menus from Sheet, so nothing is drawn twice.
 - Turn off the original nine mods while this one is on.
 
 Made by [DavidHiFi](https://github.com/DavidHiFi). Like it?
@@ -770,8 +770,8 @@ HICON MakeTrayIcon_Big(bool on) {
 HICON MakeTrayIcon(bool on) { return Crisp_ShrinkIcon(MakeTrayIcon_Big(on), 4); }
 
 void TrayTip(NOTIFYICONDATAW& nid) {
-    PCWSTR tip = g_enabled.load() ? L"Seamless Task Manager: Mocha look on."
-                                  : L"Seamless Task Manager: off. Click to turn it on.";
+    PCWSTR tip = g_enabled.load() ? L"Tasks: Mocha look on."
+                                  : L"Tasks: off. Click to turn it on.";
     wcsncpy_s(nid.szTip, tip, _TRUNCATE);
 }
 
@@ -867,7 +867,7 @@ DWORD WINAPI UiThreadProc(LPVOID) {
     wc.hInstance = (HINSTANCE)StmModuleHandle();
     wc.lpszClassName = L"SeamlessTaskManagerMsg";
     RegisterClassW(&wc);
-    g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Seamless Task Manager", WS_POPUP, 0, 0, 0, 0,
+    g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Tasks", WS_POPUP, 0, 0, 0, 0,
                                nullptr, nullptr, wc.hInstance, nullptr);
     if (g_msgWnd) {
         // This copy runs as administrator; let Explorer's tray messages through.
@@ -911,7 +911,7 @@ void StopThread(HANDLE& t, DWORD tid) {
 }  // namespace
 
 // ---------------------------------------------------------------------------------------------
-// Menu room: shared by Seamless Flyouts and the tool mods' menu look.
+// Menu room: shared by Sheet and the tool mods' menu look.
 // - Every popup menu window in this process is caught as it is created, title bar (system)
 //   menus included, which never pass through TrackPopupMenu.
 // - Menus that Windows draws get 2 px more frame on every side, so the hover has the same room
@@ -1276,7 +1276,7 @@ static VOID Uninit()
 
 // ---------------------------------------------------------------------------------------------
 // Seamless menu look for this mod's own menus.
-// Windhawk runs tool mods in their own process, where Seamless Flyouts cannot reach, so the
+// Windhawk runs tool mods in their own process, where Sheet cannot reach, so the
 // menus this mod shows get the same look here: blurred Catppuccin Mocha body, rounded corners,
 // roomy rows, separators that run to the border, the blue to mauve hover pill, and
 // submenus that open beside their parent with a small gap. Only this process is touched.
@@ -1288,7 +1288,7 @@ static VOID Uninit()
 #include <commctrl.h>
 
 // ---------------------------------------------------------------------------------------------
-// Menu pill: the one hover look for every menu row, the same pill Seamless Clipboard Manager
+// Menu pill: the one hover look for every menu row, the same pill Stash
 // draws: a soft blue to mauve fill (16 %) and a 1 px blue to mauve ring (80 %), radius 8.
 // Drawn at the row's real size each time, because a stretched nine-grid can't hold a gradient.
 // ---------------------------------------------------------------------------------------------
@@ -1353,7 +1353,7 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
 
 namespace SeamlessMenuSkin {
 
-constexpr COLORREF kMenuTint = 0xA01B1111;        // Seamless Flyouts "MenuBlur" A011111B
+constexpr COLORREF kMenuTint = 0xA01B1111;        // Sheet "MenuBlur" A011111B
 constexpr UINT_PTR kSubclassId = 0x6D54;
 constexpr UINT kAccentAcrylic = 4, kWcaAccentPolicy = 19;
 
@@ -6713,7 +6713,7 @@ static Features ReadFeatures() {
 // Replace the body between BEGIN and END with parts\f_priority.inc.cpp.
 // ---------------------------------------------------------------------------
 // BEGIN f_priority
-// f_priority: remembered priorities for Seamless Task Manager.
+// f_priority: remembered priorities for Tasks.
 // Paste after the mod's own #includes and before WhTool_ModInit.
 // Region 1 is pure (no Windows). Region 2 stores rules through Wh_*Value.
 // Region 3 touches processes and is cut out by F_PRIORITY_NO_WIN32.
@@ -7991,7 +7991,7 @@ void WhTool_ModUninit() {
 }
 
 // ===========================================================================
-// Settings window: the Seamless Launchpad settings GUI, the standard for every
+// Settings window: the Launchpad settings GUI, the standard for every
 // DavidHiFi mod. Generated by work\2026-11-12-seamless-autoclicker\gen.py.
 // ===========================================================================
 extern "C" IMAGE_DOS_HEADER __ImageBase;
@@ -8058,7 +8058,7 @@ COLORREF ParseColorRef(const std::wstring& text, COLORREF fallback) {
 // ---------------------------------------------------------------------------
 // 50-settings.cpp : the mod's own settings window. A sidebar of pages, grouped
 // cards, toggles, dropdowns, sliders, key boxes and colour chips, all drawn
-// with Direct2D in the style of Seamless Dictate's settings. It shows the same
+// with Direct2D in the style of Parrot's settings. It shows the same
 // settings as Windhawk's page for this mod and saves them with one elevated
 // windhawk-cli call, so the two stay in step. Windhawk then calls
 // WhTool_ModSettingsChanged by itself.
@@ -8252,7 +8252,7 @@ static const SetPageInfo kSetPages[] = {
 {L"About", L"Version, credits, support and links.", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
-// About sits apart at the end of the sidebar, as in Seamless Dictate.
+// About sits apart at the end of the sidebar, as in Parrot.
 constexpr int kSetAboutPage = kSetPageCount - 1;
 constexpr float kSetAboutGap = 17;
 constexpr int kSetDropMax = 9;  // A dropdown with more options than this scrolls.
@@ -8276,14 +8276,14 @@ constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, moc
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
 constexpr UINT_PTR kSetTimerId = 1;
 constexpr float kSetAutoDead = 10, kSetAutoR = 18, kSetAutoGain = 0.14f, kSetAutoMax = 56;
-constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Seamless Autoscroll skips this window.
+constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Coast skips this window.
 constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetPaletteUrl = L"https://github.com/catppuccin/catppuccin";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Task%20Manager%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Task Manager";
+    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BTasks%5D%20";
+constexpr PCWSTR kSetTitle = L"Tasks";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -8686,7 +8686,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(a, b), coll.get(), g.put());
         return g;
     };
-    // Blue to mauve at 45 degrees across a rect, like Seamless Borders.
+    // Blue to mauve at 45 degrees across a rect, like Rim.
     auto accent = [&](const D2D1_RECT_F& r, float a) {
         float d = ((r.right - r.left) + (r.bottom - r.top)) / 2;
         return gradient({r.left, r.top}, {r.left + d, r.top + d}, D2DColor(mocha::blue, a), D2DColor(mocha::mauve, a));
@@ -10460,7 +10460,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
         p.rt->SetTransform(old);
     }
     float x = mark.right + 20;
-    p.Text(w.fBig.get(), L"Seamless Task Manager", {x, row.top + 18, row.right - 16, row.top + 46}, mocha::text);
+    p.Text(w.fBig.get(), L"Tasks", {x, row.top + 18, row.right - 16, row.top + 46}, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  GPL-3.0  \u00B7  A Windhawk mod";
 #else
@@ -10542,7 +10542,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Tasks", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
     p.Text(w.fRailName.get(), L"Task Manager", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
@@ -11867,7 +11867,7 @@ static void Set_ApplyFrame(SetWindow& w) {
     auto setComposition =
         (SetComposition_t)(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
     if (glass) {
-        // Acrylic as one sheet over the whole window, the same material Seamless Flyouts
+        // Acrylic as one sheet over the whole window, the same material Sheet
         // gives the Launchpad settings window in Explorer: the accent acrylic with an 85%
         // Mocha base tint, under the page's own crust tint. The system backdrop
         // (DWMSBT_TRANSIENTWINDOW) went light grey over bright windows and turned to a flat
@@ -12440,7 +12440,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Task Manager settings", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Tasks settings", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {
@@ -12448,7 +12448,7 @@ static bool Set_Create(bool render) {
         return false;
     }
     w->hwnd = hwnd;
-    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
+    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Coast leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
     COLORREF caption = RefFromRgb(mocha::crust), captionText = RefFromRgb(mocha::text);

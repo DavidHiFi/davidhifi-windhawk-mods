@@ -6,7 +6,7 @@ Adds a second drawer to the hidden tray icons panel and lets you restyle both.
 The defaults follow Catppuccin Mocha: a dark acrylic blur with a blue to mauve
 gradient border.
 
-![Seamless Tray Drawer preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-tray-drawer.png)
+![Drawer preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-tray-drawer.png)
 
 ## Features
 

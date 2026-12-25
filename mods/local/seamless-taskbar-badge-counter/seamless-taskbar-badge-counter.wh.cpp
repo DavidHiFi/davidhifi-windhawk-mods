@@ -31,7 +31,7 @@
 A small badge on each taskbar app tells you how many of its windows are open,
 so you know at a glance that there are three Explorer windows behind one icon.
 
-![Seamless Taskbar Badge Counter preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-taskbar-badge-counter.png)
+![Tally preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-taskbar-badge-counter.png)
 
 ## Features
 - **Window count badge.** A number on the app icon when it has two or more windows.
@@ -686,7 +686,7 @@ winrt::Windows::UI::Color LerpColor(winrt::Windows::UI::Color a,
     return c;
 }
 
-// Diagonal blue to mauve edge, the same as every Seamless mod's hover edge.
+// Diagonal blue to mauve edge, the same as every mod's hover edge.
 Media::Brush CreateGradientBrush(const std::wstring &startValue,
                                  const std::wstring &endValue,
                                  winrt::Windows::UI::Color fallbackStart,

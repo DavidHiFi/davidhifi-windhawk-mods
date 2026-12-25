@@ -2,9 +2,9 @@
 
 [☕ Support on Ko-fi](https://ko-fi.com/DavidHiFi)
 
-![Seamless Power Action Countdown preview](../../../media/previews/seamless-power-action-countdown.png)
+![Countdown preview](../../../media/previews/seamless-power-action-countdown.png)
 
-Seamless Power Action Countdown shows a glassy countdown before Windows shuts down,
+Countdown shows a glassy countdown before Windows shuts down,
 restarts, sleeps or hibernates, so one mis-click never sends the PC away at once. Any
 key, click or scroll cancels it, and the cancelling press never reaches the app
 underneath.

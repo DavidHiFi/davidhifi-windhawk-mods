@@ -1,7 +1,7 @@
 // ==WindhawkMod==
 // @id              seamless-compiz-cube
 // @name            Cube
-// @description     Rounded 3D desktop cube with Mocha borders, switching desktops through Seamless Window Manager
+// @description     Rounded 3D desktop cube with Mocha borders, switching desktops through Sash
 // @version         1.0.11
 // @author          DavidHiFi, Soham
 // @github          https://github.com/DavidHiFi
@@ -23,19 +23,19 @@
 /*
 # Cube
 
-A 3D glass desktop cube for Windows 11 with rounded faces, blue and mauve borders and FiraCode text. Turning the cube switches workspaces through Seamless Window Manager.
+A 3D glass desktop cube for Windows 11 with rounded faces, blue and mauve borders and FiraCode text. Turning the cube switches workspaces through Sash.
 
-![Seamless Compiz Cube preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-compiz-cube.gif)
+![Cube preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-compiz-cube.gif)
 
-This is a fork of Soham's Compiz Desktop Cube. The cube itself, the live desktop capture and the gestures are Soham's work. This version adds the look, the borders, the font options, the settings window and the Seamless Window Manager switching.
+This is a fork of Soham's Compiz Desktop Cube. The cube itself, the live desktop capture and the gestures are Soham's work. This version adds the look, the borders, the font options, the settings window and the Sash switching.
 
 ## Features
 - **Rounded faces.** Every face is clipped to a rounded rectangle. The radius is a setting (16 by default) and grows with the cube as it opens, so the full-screen desktop stays square until you start dragging.
 - **Borders that react.** Each face has a resting border. The face you point at, and the face the cube will land on, get a blue to mauve gradient border that fades in and out. You choose the width, the colors and which faces light up.
-- **Switches through Seamless Window Manager.** When the cube lands on a face, it sends that desktop's "Switch to desktop N" hotkey from Seamless Window Manager. If that mod is off or its hotkey does nothing, the cube falls back to the normal Windows shortcut.
+- **Switches through Sash.** When the cube lands on a face, it sends that desktop's "Switch to desktop N" hotkey from Sash. If that mod is off or its hotkey does nothing, the cube falls back to the normal Windows shortcut.
 - **Fonts.** The badges, labels and toasts use FiraCode Nerd Font Medium at 13 by default. Family, weight and size are settings. If the font is not installed, Segoe UI is used.
 - **Mocha colors.** Face accents, the window switcher glow, badges, the add and remove zones and the toasts all use the same palette as the rest of the desktop.
-- **Settings window.** Right-click the tray icon and choose Settings, or open the mod's settings in Windhawk. Same layout as the other Seamless mods.
+- **Settings window.** Right-click the tray icon and choose Settings, or open the mod's settings in Windhawk. Same layout as the other mods.
 
 ## How to use
 1. Press and hold the left mouse button on empty space of the taskbar.
@@ -46,10 +46,10 @@ This is a fork of Soham's Compiz Desktop Cube. The cube itself, the live desktop
 
 ## Setup
 - Windows 11 and Windhawk 1.4 or newer.
-- For switching through Seamless Window Manager, install and enable it. Leave its "Switch to desktop N" hotkeys on their defaults (Ctrl+Alt+Shift+1 to 9) or set them to anything with at least one modifier. Desktops 10 and up use the Windows shortcut.
+- For switching through Sash, install and enable it. Leave its "Switch to desktop N" hotkeys on their defaults (Ctrl+Alt+Shift+1 to 9) or set them to anything with at least one modifier. Desktops 10 and up use the Windows shortcut.
 
 ## Notes
-- Seamless Window Manager has no workspace layer of its own. It only has the "Switch to desktop N" hotkeys, so that is what the cube uses. Adding and removing desktops still uses the Windows shortcuts.
+- Sash has no workspace layer of its own. It only has the "Switch to desktop N" hotkeys, so that is what the cube uses. Adding and removing desktops still uses the Windows shortcuts.
 - The real taskbar is hidden from the capture, so every face is the full desktop. The taskbar comes back as soon as the gesture ends.
 - The live desktop is streamed into the front face and the blurred background. Other desktops are rebuilt from the wallpaper and a capture of each window. Windows cannot render apps of other desktops, so those faces cannot be live.
 - The overlay is hidden from screenshots and recorders on purpose. Turn on "Screen Recording Mode" to make it visible.
@@ -58,7 +58,7 @@ This is a fork of Soham's Compiz Desktop Cube. The cube itself, the live desktop
 
 ## Credits
 - Compiz Desktop Cube for Windows 11 by Soham (MIT License), which this mod is based on.
-- Styling, borders, fonts, settings window and Seamless Window Manager switching by DavidHiFi.
+- Styling, borders, fonts, settings window and Sash switching by DavidHiFi.
 */
 // ==/WindhawkModReadme==
 
@@ -91,9 +91,9 @@ This is a fork of Soham's Compiz Desktop Cube. The cube itself, the live desktop
   $description: "0 to 1000 (Suggested: 150). Milliseconds for the border to fade between resting and selected."
 - SwitchMethod: "0"
   $name: Switch desktops with
-  $description: Seamless Window Manager sends its own "Switch to desktop N" hotkey. If it is off or does not react, the Windows shortcut is used.
+  $description: Sash sends its own "Switch to desktop N" hotkey. If it is off or does not react, the Windows shortcut is used.
   $options:
-  - "0": Seamless Window Manager
+  - "0": Sash
   - "1": Windows shortcut only
 - FontFamily: FiraCode Nerd Font
   $name: Font
@@ -343,7 +343,7 @@ This is a fork of Soham's Compiz Desktop Cube. The cube itself, the live desktop
 #endif
 
 // ===========================================================================
-// Settings window: the Seamless Launchpad settings GUI, the standard for every
+// Settings window: the Launchpad settings GUI, the standard for every
 // DavidHiFi mod. Generated by work\2026-11-12-compiz-cube\fork\setgen.py.
 // ===========================================================================
 #include <map>
@@ -496,7 +496,7 @@ COLORREF ParseColorRef(const std::wstring& text, COLORREF fallback) {
 // ---------------------------------------------------------------------------
 // 50-settings.cpp : the mod's own settings window. A sidebar of pages, grouped
 // cards, toggles, dropdowns, sliders, key boxes and colour chips, all drawn
-// with Direct2D in the style of Seamless Dictate's settings. It shows the same
+// with Direct2D in the style of Parrot's settings. It shows the same
 // settings as Windhawk's page for this mod and saves them with one elevated
 // windhawk-cli call, so the two stay in step. Windhawk then calls
 // WhTool_ModSettingsChanged by itself.
@@ -657,7 +657,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"ZoomAnimation", L"Zoom open and close animation", L"The desktop shrinks gradually into the cube while you drag and grows back on release.", L"1", {}, 0, 100, 3, L"Speed"},
 {K::Number, L"ZoomSpeed", L"Zoom speed (%)", L"Speed of the open and close zoom.", L"90", {}, 10, 500, 3, L"Speed"},
 {K::Number, L"CloseFadeDuration", L"Close fade duration (ms)", L"Final crossfade from the cube to the real desktop. 0 for instant.", L"140", {}, 0, 1500, 3, L"Speed"},
-{K::Choice, L"SwitchMethod", L"Switch desktops with", L"Seamless Window Manager sends its own \"Switch to desktop N\" hotkey. If it is off or does not react, the Windows shortcut is used.", L"0", {{L"0", L"Seamless Window Manager"}, {L"1", L"Windows shortcut only"}}, 0, 100, 4, L"Desktop switching"},
+{K::Choice, L"SwitchMethod", L"Switch desktops with", L"Sash sends its own \"Switch to desktop N\" hotkey. If it is off or does not react, the Windows shortcut is used.", L"0", {{L"0", L"Sash"}, {L"1", L"Windows shortcut only"}}, 0, 100, 4, L"Desktop switching"},
 {K::Check, L"SuppressSystemAnimation", L"Suppress Windows desktop slide animation", L"Hides the Windows desktop slide animation only while the cube switches desktops. Your Windows \"Animation effects\" setting is never changed.", L"1", {}, 0, 100, 4, L"Desktop switching"},
 {K::Number, L"SwitchSettleDelay", L"Switch settle delay (ms)", L"Extra time the overlay stays up after Windows reports the new desktop.", L"120", {}, 0, 2000, 4, L"Desktop switching"},
 {K::Check, L"AutoHideTaskbarFix", L"Re-hide auto-hide taskbar", L"After the gesture, an auto-hide taskbar is hidden again right away and ready for the next gesture.", L"1", {}, 0, 100, 4, L"Desktop switching"},
@@ -685,7 +685,7 @@ static const SetPageInfo kSetPages[] = {
 {L"About", L"Version, credits, support and links.", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
-// About sits apart at the end of the sidebar, as in Seamless Dictate.
+// About sits apart at the end of the sidebar, as in Parrot.
 constexpr int kSetAboutPage = kSetPageCount - 1;
 constexpr float kSetAboutGap = 17;
 
@@ -706,14 +706,14 @@ constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, moc
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
 constexpr UINT_PTR kSetTimerId = 1;
 constexpr float kSetAutoDead = 10, kSetAutoR = 18, kSetAutoGain = 0.14f, kSetAutoMax = 56;
-constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Seamless Autoscroll skips this window.
+constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Coast skips this window.
 constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetDittoUrl = L"https://windhawk.net/mods/compiz-desktop-cube";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Compiz%20Cube%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Compiz Cube";
+    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BCube%5D%20";
+constexpr PCWSTR kSetTitle = L"Cube";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -1100,7 +1100,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(a, b), coll.get(), g.put());
         return g;
     };
-    // Blue to mauve at 45 degrees across a rect, like Seamless Borders.
+    // Blue to mauve at 45 degrees across a rect, like Rim.
     auto accent = [&](const D2D1_RECT_F& r, float a) {
         float d = ((r.right - r.left) + (r.bottom - r.top)) / 2;
         return gradient({r.left, r.top}, {r.left + d, r.top + d}, D2DColor(mocha::blue, a), D2DColor(mocha::mauve, a));
@@ -2244,7 +2244,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
         p.rt->SetTransform(old);
     }
     float x = mark.right + 20;
-    p.Text(w.fBig.get(), L"Seamless Compiz Cube", {x, row.top + 18, row.right - 16, row.top + 46}, mocha::text);
+    p.Text(w.fBig.get(), L"Cube", {x, row.top + 18, row.right - 16, row.top + 46}, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  MIT license  \u00B7  A Windhawk mod";
 #else
@@ -2304,7 +2304,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Cube", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
     p.Text(w.fRailName.get(), L"Compiz Cube", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
@@ -3504,7 +3504,7 @@ static void Set_ApplyFrame(SetWindow& w) {
     auto setComposition =
         (SetComposition_t)(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
     if (glass) {
-        // Acrylic as one sheet over the whole window, the same material Seamless Flyouts
+        // Acrylic as one sheet over the whole window, the same material Sheet
         // gives the Launchpad settings window in Explorer: the accent acrylic with an 85%
         // Mocha base tint, under the page's own crust tint. The system backdrop
         // (DWMSBT_TRANSIENTWINDOW) went light grey over bright windows and turned to a flat
@@ -4064,7 +4064,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Compiz Cube settings", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Cube settings", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {
@@ -4072,7 +4072,7 @@ static bool Set_Create(bool render) {
         return false;
     }
     w->hwnd = hwnd;
-    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
+    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Coast leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
     COLORREF caption = RefFromRgb(mocha::crust), captionText = RefFromRgb(mocha::text);
@@ -4316,7 +4316,7 @@ static void Update(HWND hwnd) {
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_TRAY;
     nid.hIcon = g_icon;
-    wcscpy_s(nid.szTip, L"Seamless Compiz Cube");
+    wcscpy_s(nid.szTip, L"Cube");
     if (g_shown && Shell_NotifyIconW(NIM_MODIFY, &nid)) return;
     g_shown = Shell_NotifyIconW(NIM_ADD, &nid) != FALSE;
     if (g_shown) {
@@ -4389,7 +4389,7 @@ static DWORD WINAPI HostThread(void*) {
     wc.lpszClassName = kHostClass;
     RegisterClassW(&wc);
     g_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
-    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, kHostClass, L"Seamless Compiz Cube tray", WS_POPUP, 0, 0, 0, 0,
+    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, kHostClass, L"Cube tray", WS_POPUP, 0, 0, 0, 0,
                                 nullptr, nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (hwnd) {
         ChangeWindowMessageFilterEx(hwnd, g_taskbarCreated, MSGFLT_ALLOW, nullptr);
@@ -4966,8 +4966,8 @@ namespace VDManager {
     static void SendAddDesktop() { SendWinCtrlKey('D'); }
     static void SendCloseDesktop() { SendWinCtrlKey(VK_F4); }
 
-    // ---- Seamless Window Manager bridge ----
-    // Seamless Window Manager has no workspace layer of its own. Its workspace switch is the "Switch to desktop N" hotkeys
+    // ---- Sash bridge ----
+    // Sash has no workspace layer of its own. Its workspace switch is the "Switch to desktop N" hotkeys
     // (hotkeyDesktop1..9). The cube sends the key combination the user set there, then confirms through the registry
     // exactly like the Windows shortcut path. If the mod is missing, disabled, or does not react, the callers fall back.
     namespace SwmBridge {
@@ -4983,7 +4983,7 @@ namespace VDManager {
             return !(st == ERROR_SUCCESS && type == REG_DWORD && disabled == 1);
         }
 
-        // Same grammar as Seamless Window Manager's own parser: "Ctrl+Alt+Shift+1", or a number (key | flags << 8).
+        // Same grammar as Sash's own parser: "Ctrl+Alt+Shift+1", or a number (key | flags << 8).
         static void ParseHotkey(const wchar_t* value, int* key, DWORD* mods) {
             *key = 0;
             *mods = 0;
@@ -6076,7 +6076,7 @@ private:
         int oldTotal = 0, origCur = 0, goalA = 0, goalC = 0;
         bool waiting = false;
         int waitCur = -1;
-        bool jumpSent = false;              // the Seamless Window Manager hotkey was sent for this leg
+        bool jumpSent = false;              // the Sash hotkey was sent for this leg
         bool swmFailed = false;             // not available or did not react: use the Windows shortcut
         int jumpStartCur = -1;
         std::chrono::steady_clock::time_point jumpAt;
@@ -6274,7 +6274,7 @@ private:
     std::chrono::steady_clock::time_point m_nextStep;
     std::chrono::steady_clock::time_point m_lastStepSent;
     std::chrono::steady_clock::time_point m_nextPoll;
-    bool m_swmMode = false;              // this switch goes through Seamless Window Manager's hotkey
+    bool m_swmMode = false;              // this switch goes through Sash's hotkey
     bool m_swmSent = false;
     int  m_swmStartIdx = -1;
     std::chrono::steady_clock::time_point m_swmSentAt;
@@ -6640,7 +6640,7 @@ bool CubeRenderer::WarmInit() {
 
     m_hwnd = CreateWindowExW(
         WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_NOREDIRECTIONBITMAP | WS_EX_TRANSPARENT,
-        kOverlayClassName, L"Seamless Compiz Cube", WS_POPUP,
+        kOverlayClassName, L"Cube", WS_POPUP,
         0, 0, 16, 16, nullptr, nullptr, hMod, this);
     if (!m_hwnd) {
         LOG_ERR(L"CreateWindowExW failed: %lu", GetLastError());
@@ -8057,7 +8057,7 @@ void CubeRenderer::UpdateVdOp() {
             if (m_vd.stage == 3 || timedOut) { FinishVdOp(!timedOut); return; }
             m_vd.stage = 1;
         } else {
-            // Seamless Window Manager first (desktops 1 to 9), the Windows shortcut if it does not react.
+            // Sash first (desktops 1 to 9), the Windows shortcut if it does not react.
             if (!m_vd.swmFailed && goal >= 0 && goal <= 8) {
                 if (!m_vd.jumpSent) {
                     m_vd.jumpStartCur = cur;
@@ -8706,7 +8706,7 @@ void CubeRenderer::BeginCommit(bool cancel) {
         m_stepsLeft = std::abs(delta);
         m_stepIntervalMs = m_cfg.suppressSysAnim ? 45 : 120;
         m_switchTimeoutMs = 800 + 350 * m_stepsLeft;
-        // Seamless Window Manager has a hotkey for desktops 1 to 9. Anything else, or SWM missing, uses the Windows shortcut.
+        // Sash has a hotkey for desktops 1 to 9. Anything else, or SWM missing, uses the Windows shortcut.
         m_swmMode = m_cfg.useSwm && target >= 0 && target <= 8 && VDManager::SwmBridge::IsAvailable();
         m_swmSent = false;
         m_swmStartIdx = cur;
@@ -8733,7 +8733,7 @@ void CubeRenderer::UpdateSwitching() {
         return (int)std::chrono::duration_cast<std::chrono::milliseconds>(now - t0).count();
     };
 
-    // Seamless Window Manager path: press its hotkey once, then watch the registry. If the desktop has not moved at all
+    // Sash path: press its hotkey once, then watch the registry. If the desktop has not moved at all
     // after 900 ms (the mod is off or its hotkey is taken), step with the Windows shortcut instead.
     if (m_swmMode) {
         int rc = -1;

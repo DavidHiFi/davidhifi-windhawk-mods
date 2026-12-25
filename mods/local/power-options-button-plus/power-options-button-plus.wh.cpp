@@ -2278,7 +2278,7 @@ DWORD WINAPI UiThreadProc(LPVOID) {
 // ------------------------------------------------------------
 
 // ---------------------------------------------------------------------------------------------
-// Menu room: shared by Seamless Flyouts and the tool mods' menu look.
+// Menu room: shared by Sheet and the tool mods' menu look.
 // - Every popup menu window in this process is caught as it is created, title bar (system)
 //   menus included, which never pass through TrackPopupMenu.
 // - Menus that Windows draws get 2 px more frame on every side, so the hover has the same room
@@ -2475,7 +2475,7 @@ static LRESULT CALLBACK AimProc(INT code, WPARAM w, LPARAM l)
     return CallNextHookEx(nullptr, code, w, l);
 }
 
-// Open and close motion, the same as the Seamless Workshop menu: 160 ms ease-out in, 120 ms
+// Open and close motion, the same as the Bench menu: 160 ms ease-out in, 120 ms
 // ease-in out, an 8 px rise (10 px for slide only), from the shared "All mods" motion settings.
 // Only the first menu of a session moves; submenus appear at once, as in the Workshop.
 static const WCHAR* const kMotionProp = L"SeamlessMenuMotion";   // style + 1 | scale percent << 8
@@ -2789,7 +2789,7 @@ static VOID Uninit()
 
 // ---------------------------------------------------------------------------------------------
 // Seamless menu look for this mod's own menus.
-// Windhawk runs tool mods in their own process, where Seamless Flyouts cannot reach, so the
+// Windhawk runs tool mods in their own process, where Sheet cannot reach, so the
 // menus this mod shows get the same look here: blurred Catppuccin Mocha body, rounded corners,
 // roomy rows, separators that run to the border, the blue to mauve hover pill, and
 // submenus that open beside their parent with a small gap. Only this process is touched.
@@ -2801,7 +2801,7 @@ static VOID Uninit()
 #include <commctrl.h>
 
 // ---------------------------------------------------------------------------------------------
-// Menu pill: the one hover look for every menu row, the same pill Seamless Clipboard Manager
+// Menu pill: the one hover look for every menu row, the same pill Stash
 // draws: a soft blue to mauve fill (16 %) and a 1 px blue to mauve ring (80 %), radius 8.
 // Drawn at the row's real size each time, because a stretched nine-grid can't hold a gradient.
 // ---------------------------------------------------------------------------------------------
@@ -2866,7 +2866,7 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
 
 namespace SeamlessMenuSkin {
 
-constexpr COLORREF kMenuTint = 0xA01B1111;        // Seamless Flyouts "MenuBlur" A011111B
+constexpr COLORREF kMenuTint = 0xA01B1111;        // Sheet "MenuBlur" A011111B
 constexpr UINT_PTR kSubclassId = 0x6D54;
 constexpr UINT kAccentAcrylic = 4, kWcaAccentPolicy = 19;
 
@@ -3060,7 +3060,7 @@ static VOID PlaceSubmenu(HWND hWnd, WINDOWPOS* wp)
         wp->x = (toLeft >= mi.rcWork.left) ? toLeft : (toRight + w <= mi.rcWork.right ? toRight : wp->x);
 }
 
-// Open and close motion, ported from Seamless Flyouts (which covers explorer's menus). Follows
+// Open and close motion, ported from Sheet (which covers explorer's menus). Follows
 // HKCU\Software\DavidHiFi\Motion (Enabled, Style, Speed) and Windows' animation switch. Open fades
 // and slides the live menu in; close copies the menu's pixels into a click-through ghost that
 // fades out on its own thread, so the click that closed the menu is never held up.

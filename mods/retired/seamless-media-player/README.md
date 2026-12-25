@@ -4,7 +4,7 @@ A taskbar media player and a live audio visualizer in one mod. It shows album
 art, the title and the buttons, and the spectrum bars sit right beside it or
 behind it.
 
-![Seamless Media Player preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-media-player.png)
+![Reel preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-media-player.png)
 
 ## Features
 - **Player and bars stay together.** The bars follow the player's right edge,

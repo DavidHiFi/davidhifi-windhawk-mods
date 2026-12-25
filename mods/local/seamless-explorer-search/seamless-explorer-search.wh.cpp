@@ -19,13 +19,13 @@
 # Sift
 
 Windows' own search in File Explorer is slow and its index misses things. This
-mod hands it to the Seamless File Indexer. The box at the top right of every
+mod hands it to the Ledger. The box at the top right of every
 folder now says "Search all files": click it, or press Ctrl+E, and a search box
 drops into the top of that window and fills with matches as you type, straight
 from the index. Files in the folder you are in come first, then everything else
 on your drives.
 
-![Seamless Explorer Search settings](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-explorer-search.png)
+![Sift settings](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-explorer-search.png)
 
 ## What it does
 
@@ -69,14 +69,14 @@ on your drives.
 ## What's new in 2.3.10
 
 - Every letter typed in File Explorer's top-right search box now goes to the
-  Seamless File Indexer. Before, only the first letter did: once the pop-up had
+  Ledger. Before, only the first letter did: once the pop-up had
   the keyboard, Explorer lost track of which window the box was in and sent the
   next letters to Windows Search, which showed its slow "index is not running"
   page and closed the pop-up.
 
 ## What's new in 2.3.9
 
-- File Explorer's top-right search box searches the Seamless File Indexer again.
+- File Explorer's top-right search box searches the Ledger again.
   The mod now uses the tool header's hybrid form, so its Explorer-side hooks
   actually start in explorer.exe (the older launcher callbacks are no longer
   called by the header, which quietly left the box to Windows Search), and it
@@ -84,14 +84,14 @@ on your drives.
 
 ## What's new in 2.3.7
 
-- File Explorer's top-right search box searches the Seamless File Indexer again.
+- File Explorer's top-right search box searches the Ledger again.
   On newer Windows builds the box code loads after this mod starts, so the mod now
   waits for it and keeps trying until its hooks are on, instead of quietly leaving
   the box to Windows Search.
 
 ## What's new in 2.3.5
 
-- The search box in an app's Open and Save window now uses the Seamless File Indexer
+- The search box in an app's Open and Save window now uses the Ledger
   too. Clicking it, or typing in it, opens the search pop-up for that window, so it
   never shows "No items match" again now Windows' own indexing is off. Turn it off
   with "Open and Save search box uses the pop-up".
@@ -102,8 +102,8 @@ on your drives.
 
 ## What's new in 2.3.0
 
-- Search runs on the Seamless File Indexer mod instead of Everything, so there is
-  one index on your PC for every Seamless mod. Results and ranking work as before.
+- Search runs on the Ledger mod instead of Everything, so there is
+  one index on your PC for every mod. Results and ranking work as before.
 
 ## What's new in 2.2.2
 
@@ -121,14 +121,14 @@ on your drives.
 
 ## What it needs
 
-The Seamless File Indexer mod must be on. Without it, the search pop-up says so
+The Ledger mod must be on. Without it, the search pop-up says so
 instead of showing results, and File Explorer's search box quietly goes back to
 Windows Search.
 
 ## Credits
 
 Inspired by Listary by Bopsoft (https://www.listary.com). No Listary code is
-used. The index is the Seamless File Indexer, an independent take on the idea
+used. The index is the Ledger, an independent take on the idea
 behind Everything by voidtools (https://www.voidtools.com).
 */
 // ==/WindhawkModReadme==
@@ -137,9 +137,9 @@ behind Everything by voidtools (https://www.voidtools.com).
 /*
 - searchEngine: "everything"
   $name: "Search engine"
-  $description: "What File Explorer's own search box uses. Seamless File Indexer is instant. Windows Search is the built-in one."
+  $description: "What File Explorer's own search box uses. Ledger is instant. Windows Search is the built-in one."
   $options:
-  - everything: "Seamless File Indexer"
+  - everything: "Ledger"
   - windows: "Windows Search"
 - typeToSearch: false
   $name: "Pop-up when you type"
@@ -152,7 +152,7 @@ behind Everything by voidtools (https://www.voidtools.com).
   $description: "These keys open the pop-up straight away. Off, they go to File Explorer's search box, which uses the engine above."
 - dialogSearchBox: true
   $name: "Open and Save search box uses the pop-up"
-  $description: "Clicking or typing in the search box of an app's Open or Save window opens the search pop-up, which uses the Seamless File Indexer. Off, the box is left to Windows."
+  $description: "Clicking or typing in the search box of an app's Open or Save window opens the search pop-up, which uses the Ledger. Off, the box is left to Windows."
 - sameWindow: true
   $name: "Open folders in the same window"
   $description: "Enter on a folder goes there in the window you searched from. Off, it opens a new window."
@@ -276,7 +276,7 @@ behind Everything by voidtools (https://www.voidtools.com).
 #define WH_TOOL_MOD_HYBRID
 #include <windhawk_tool_mod.h>
 
-// Seamless Explorer Search core: a Windhawk tool mod (its own windhawk-mod.exe process; in
+// Sift core: a Windhawk tool mod (its own windhawk-mod.exe process; in
 // Explorer only the search-box hooks of namespace inapp run). Start typing in a File Explorer window and a search box drops into
 // that window: results come from Everything, this folder first, then everywhere. Enter opens a
 // folder in the same window or a file in its app; Ctrl+Enter shows the item in its folder.
@@ -875,7 +875,7 @@ static bool ListaryRunning() {
 static std::atomic<bool> g_stopping{false};
 
 // ---------------------------------------------------------------------------
-// Index client: one request over the Seamless File Indexer pipe per query. One thread owns
+// Index client: one request over the Ledger pipe per query. One thread owns
 // the worker window. The UI posts a request and gets the merged reply posted back; it never waits.
 // ---------------------------------------------------------------------------
 
@@ -1598,7 +1598,7 @@ static bool TransparencyOn() {
     return v != 0;
 }
 
-// File Explorer's own glass (Seamless Flyouts' explorer.exe rule, AccentBlurBehind D81E1E2E):
+// File Explorer's own glass (Sheet' explorer.exe rule, AccentBlurBehind D81E1E2E):
 // acrylic accent with a Mocha base tint at the search box opacity, 85% being Explorer's 0xD8.
 // The tint carries the whole look, so the popup paints no wash of its own on top.
 static bool SetGlass(HWND hwnd, bool on, int opacity) {
@@ -2031,7 +2031,7 @@ static void DrawPopup() {
         rt->EndDraw();
         return;
     }
-    // Edge: the window borders' look (Seamless Borders: 2 px, accent to mauve at 45 degrees),
+    // Edge: the window borders' look (Rim: 2 px, accent to mauve at 45 degrees),
     // on DWM's own corner curve so no corner gets shaved.
     {
         const float ew = 2, er = std::max(p.radius - ew / 2, 0.0f), t = (W + H) / 2;
@@ -3554,7 +3554,7 @@ static DWORD WINAPI UiThread(LPVOID) {
 static HANDLE g_singleInstance;
 
 // ---------------------------------------------------------------------------------------------
-// Menu room: shared by Seamless Flyouts and the tool mods' menu look.
+// Menu room: shared by Sheet and the tool mods' menu look.
 // - Every popup menu window in this process is caught as it is created, title bar (system)
 //   menus included, which never pass through TrackPopupMenu.
 // - Menus that Windows draws get 2 px more frame on every side, so the hover has the same room
@@ -3919,7 +3919,7 @@ static VOID Uninit()
 
 // ---------------------------------------------------------------------------------------------
 // Seamless menu look for this mod's own menus.
-// Windhawk runs tool mods in their own process, where Seamless Flyouts cannot reach, so the
+// Windhawk runs tool mods in their own process, where Sheet cannot reach, so the
 // menus this mod shows get the same look here: blurred Catppuccin Mocha body, rounded corners,
 // roomy rows, separators that run to the border, the blue to mauve hover pill, and
 // submenus that open beside their parent with a small gap. Only this process is touched.
@@ -3931,7 +3931,7 @@ static VOID Uninit()
 #include <commctrl.h>
 
 // ---------------------------------------------------------------------------------------------
-// Menu pill: the one hover look for every menu row, the same pill Seamless Clipboard Manager
+// Menu pill: the one hover look for every menu row, the same pill Stash
 // draws: a soft blue to mauve fill (16 %) and a 1 px blue to mauve ring (80 %), radius 8.
 // Drawn at the row's real size each time, because a stretched nine-grid can't hold a gradient.
 // ---------------------------------------------------------------------------------------------
@@ -3996,7 +3996,7 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
 
 namespace SeamlessMenuSkin {
 
-constexpr COLORREF kMenuTint = 0xA01B1111;        // Seamless Flyouts "MenuBlur" A011111B
+constexpr COLORREF kMenuTint = 0xA01B1111;        // Sheet "MenuBlur" A011111B
 constexpr UINT_PTR kSubclassId = 0x6D54;
 constexpr UINT kAccentAcrylic = 4, kWcaAccentPolicy = 19;
 
@@ -4190,7 +4190,7 @@ static VOID PlaceSubmenu(HWND hWnd, WINDOWPOS* wp)
         wp->x = (toLeft >= mi.rcWork.left) ? toLeft : (toRight + w <= mi.rcWork.right ? toRight : wp->x);
 }
 
-// Open and close motion, ported from Seamless Flyouts (which covers explorer's menus). Follows
+// Open and close motion, ported from Sheet (which covers explorer's menus). Follows
 // HKCU\Software\DavidHiFi\Motion (Enabled, Style, Speed) and Windows' animation switch. Open fades
 // and slides the live menu in; close copies the menu's pixels into a click-through ghost that
 // fades out on its own thread, so the click that closed the menu is never held up.
@@ -5141,7 +5141,7 @@ BOOL Wh_ModSettingsChanged(BOOL* bReload) {
 }
 
 // ===========================================================================
-// Settings window: the Seamless Launchpad settings GUI, the standard for every
+// Settings window: the Launchpad settings GUI, the standard for every
 // DavidHiFi mod. Generated by work\2026-11-12-listary-port\gen.py.
 // ===========================================================================
 extern "C" IMAGE_DOS_HEADER __ImageBase;
@@ -5208,7 +5208,7 @@ COLORREF ParseColorRef(const std::wstring& text, COLORREF fallback) {
 // ---------------------------------------------------------------------------
 // 50-settings.cpp : the mod's own settings window. A sidebar of pages, grouped
 // cards, toggles, dropdowns, sliders, key boxes and colour chips, all drawn
-// with Direct2D in the style of Seamless Dictate's settings. It shows the same
+// with Direct2D in the style of Parrot's settings. It shows the same
 // settings as Windhawk's page for this mod and saves them with one elevated
 // windhawk-cli call, so the two stay in step. Windhawk then calls
 // WhTool_ModSettingsChanged by itself.
@@ -5405,7 +5405,7 @@ static const SetPageInfo kSetPages[] = {
 {L"About", L"Version, credits, support and links.", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
-// About sits apart at the end of the sidebar, as in Seamless Dictate.
+// About sits apart at the end of the sidebar, as in Parrot.
 constexpr int kSetAboutPage = kSetPageCount - 1;
 constexpr float kSetAboutGap = 17;
 constexpr int kSetDropMax = 9;  // A dropdown with more options than this scrolls.
@@ -5437,13 +5437,13 @@ constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, moc
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
 constexpr UINT_PTR kSetTimerId = 1;
 constexpr float kSetAutoDead = 10, kSetAutoR = 18, kSetAutoGain = 0.14f, kSetAutoMax = 56;
-constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Seamless Autoscroll skips this window.
+constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Coast skips this window.
 constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetDittoUrl = L"https://www.listary.com";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Explorer%20Search%5D%20";
+    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSift%5D%20";
 constexpr PCWSTR kSetTitle = L"Sift";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
@@ -5852,7 +5852,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(a, b), coll.get(), g.put());
         return g;
     };
-    // Blue to mauve at 45 degrees across a rect, like Seamless Borders.
+    // Blue to mauve at 45 degrees across a rect, like Rim.
     auto accent = [&](const D2D1_RECT_F& r, float a) {
         float d = ((r.right - r.left) + (r.bottom - r.top)) / 2;
         return gradient({r.left, r.top}, {r.left + d, r.top + d}, D2DColor(mocha::blue, a), D2DColor(mocha::mauve, a));
@@ -8345,7 +8345,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it) {
     float x = mark.right + 20, r = row.right - 16, y = row.top + 18;
     SearchAboutGeo g = SearchAboutLayout(w);
     if (g.splitTitle) {
-        p.Text(w.fBig.get(), L"Seamless", {x, y, r, y + 27}, mocha::text);
+        p.Text(w.fBig.get(), L"Sift", {x, y, r, y + 27}, mocha::text);
         p.Text(w.fBig.get(), L"Explorer Search", {x, y + 27, r, y + 54}, mocha::text);
     } else {
         p.Text(w.fBig.get(), kSearchAboutTitle, {x, y, r, y + 28}, mocha::text);
@@ -10054,7 +10054,7 @@ static void Set_ApplyFrame(SetWindow& w) {
     auto setComposition =
         (SetComposition_t)(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
     if (glass) {
-        // Acrylic as one sheet over the whole window, the same material Seamless Flyouts
+        // Acrylic as one sheet over the whole window, the same material Sheet
         // gives the Launchpad settings window in Explorer: the accent acrylic with an 85%
         // Mocha base tint, under the page's own crust tint. The system backdrop
         // (DWMSBT_TRANSIENTWINDOW) went light grey over bright windows and turned to a flat
@@ -10636,7 +10636,7 @@ static bool Set_Create(bool render) {
         return false;
     }
     w->hwnd = hwnd;
-    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
+    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Coast leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
     COLORREF caption = RefFromRgb(mocha::crust), captionText = RefFromRgb(mocha::text);

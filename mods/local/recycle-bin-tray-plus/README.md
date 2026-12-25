@@ -5,7 +5,7 @@
 ![Recycle Bin Tray Plus preview](../../../media/previews/recycle-bin-tray-plus.png)
 
 The Plus version gives its menus the same look as the rest of the desktop: a blurred,
-rounded Catppuccin menu with roomy rows and one soft hover, matching Seamless Flyouts.
+rounded Catppuccin menu with roomy rows and one soft hover, matching Sheet.
 Based on Recycle Bin Tray by Wildstyle23.
 
 ![Drag and drop support](https://raw.githubusercontent.com/wildstyle23/Recycle-Bin-Tray-Icon/refs/heads/main/Images/Recycle%20Bin%20Tray%20Icon.png)

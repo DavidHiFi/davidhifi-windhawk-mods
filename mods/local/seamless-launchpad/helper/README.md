@@ -1,4 +1,4 @@
-# Keys helper for Seamless Launchpad
+# Keys helper for Launchpad
 
 Windows keeps keys you press in an app running as administrator away from
 apps that don't run that way, Explorer included. So while such an app is in

@@ -13137,7 +13137,7 @@ static void ClearQuotaEventState(QuotaUiInstance& state) {
     state.mochaChipStyle = nullptr;
 }
 
-// Mocha look for the tile menus, matching Seamless Taskbar Utilities: acrylic with a
+// Mocha look for the tile menus, matching Utilities: acrylic with a
 // blue-to-mauve 2 px border, FiraCode Medium, and the dock hover on every item (mantle
 // fill, 1 px blue ring, mauve when pressed, radius 8). Brushes go through
 // FlyoutSolidBrush to dodge the popup dimming noted above.

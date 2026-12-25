@@ -21,7 +21,7 @@ Adds a second drawer to the hidden tray icons panel and lets you restyle both.
 The defaults follow Catppuccin Mocha: a dark acrylic blur with a blue to mauve
 gradient border.
 
-![Seamless Tray Drawer preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-tray-drawer.png)
+![Drawer preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-tray-drawer.png)
 
 ## Features
 
@@ -36,7 +36,7 @@ gradient border.
 - Open both drawers every time you open the panel, if you like.
 - Give the second drawer and the right-click menu the same look.
 - Icons in both drawers grow when you point at them, with the same easing as
-  Seamless Dock Animation's dock.
+  Pier's dock.
 - The footer button gets a soft hover box with a colored edge.
 
 ## How to use
@@ -2192,7 +2192,7 @@ Controls::Border CreateDrawerFooter() {
 // END SEAMLESS LOOK
 
 // BEGIN HOVER ZOOM
-// Same recipe as Seamless Dock Animation's dock: the size follows the pointer
+// Same recipe as Pier's dock: the size follows the pointer
 // distance on a cosine curve, fades in and out over 250 ms, and is eased every
 // frame. The whole icon button grows from its centre, hover box included.
 constexpr double kZoomFocusMs = 250.0;

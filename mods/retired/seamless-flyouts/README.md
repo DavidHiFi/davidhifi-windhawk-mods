@@ -2,9 +2,9 @@
 
 [☕ Support on Ko-fi](https://ko-fi.com/DavidHiFi)
 
-![Seamless Flyouts preview](../../../media/previews/seamless-flyouts.png)
+![Sheet preview](../../../media/previews/seamless-flyouts.png)
 
-Seamless Flyouts gives classic menus the same look as the taskbar's own menus: a blurred
+Sheet gives classic menus the same look as the taskbar's own menus: a blurred
 Catppuccin Mocha body, rounded corners, roomy rows, separators that run to the border, one soft
 hover with a blue outline, and submenus that open beside their parent with a small gap.
 

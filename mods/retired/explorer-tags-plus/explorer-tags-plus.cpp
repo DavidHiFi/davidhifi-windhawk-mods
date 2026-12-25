@@ -2300,7 +2300,7 @@ Colors GetColors(Panel* p) {
     }
     // Measured on the tree in dark theme: background 25, separator 56, selection 51.
     c.sep = RGB(0x45, 0x47, 0x5A);       // Mocha surface1, like the toolbar lines
-    // The folder tree's own state colours (Seamless Explorer View navTree.*): fills at
+    // The folder tree's own state colours (Sweep navTree.*): fills at
     // opacity 75 and edges at 100, both out of 255, so the two lists blend the same.
     // On Explorer's glass the tree's background is black, which shows the backdrop, so the
     // tree's see-through pills land on the Mocha base the glass shows, not on black. Mix

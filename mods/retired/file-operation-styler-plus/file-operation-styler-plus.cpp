@@ -1889,7 +1889,7 @@ namespace
     DWORD MakeGlassAccentGradientColor()
     {
         // ACCENT_POLICY uses AABBGGRR. COLORREF already stores BBGGRR.
-        // Same recipe as the Explorer window blur (Seamless Flyouts): acrylic
+        // Same recipe as the Explorer window blur (Sheet): acrylic
         // accent whose tint alpha is the opacity setting (85 = 0xD8).
         DWORD alpha = static_cast<DWORD>(
             std::clamp(g_settings.glassStrength, 0, 100) * 255 / 100);

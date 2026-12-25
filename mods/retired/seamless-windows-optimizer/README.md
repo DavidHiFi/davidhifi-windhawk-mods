@@ -1,15 +1,15 @@
 # Tidy
 
-One window for storage cleanup, privacy switches, Windows settings, app removal and repair tools. It opens from the system tray and uses the same settings window as the other Seamless mods.
+One window for storage cleanup, privacy switches, Windows settings, app removal and repair tools. It opens from the system tray and uses the same settings window as the other mods.
 
-![Seamless Windows Optimizer preview](../../../media/previews/seamless-windows-optimizer.png)
+![Tidy preview](../../../media/previews/seamless-windows-optimizer.png)
 
 ## Pages
 
 - **Overview** shows your PC at a glance on cards: Windows, processor, memory, graphics and screens, with one card per drive showing its type, a fill bar and a warning when space runs low. Quick jobs sit underneath.
 - **Clean up** scans files left by Windows, browsers, games and apps. Choose what to remove, then press Clean. "What is taking up space" finds the biggest folders and files on any drive, or on every drive at once.
 - **Privacy** holds switches for tracking, ads, suggestions, activity history and Windows AI features.
-- **Performance** covers game and power settings and background services. Its "Starts with Windows" link opens Startup Control, or offers to install it through Seamless Workshop.
+- **Performance** covers game and power settings and background services. Its "Starts with Windows" link opens Startup Control, or offers to install it through Bench.
 - **Apps** lists every program and Store app with its icon and size. Tick the ones you want gone and remove them all in one go, with a second click to confirm. Search, sort, filter by kind and switch between a grid and a list. The view you pick is remembered.
 - **Updates** changes Windows Update behaviour and can hide unwanted updates.
 - **Windows** holds small File Explorer, taskbar and Start fixes.
@@ -25,7 +25,7 @@ The mod downloads a small helper from this project's GitHub releases the first t
 
 The mod needs administrator rights for changes to Windows settings.
 
-Install it through Seamless Workshop. The helper source is in this repository's `swo-engine` folder.
+Install it through Bench. The helper source is in this repository's `swo-engine` folder.
 
 ## Credits
 

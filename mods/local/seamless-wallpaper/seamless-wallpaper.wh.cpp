@@ -18,7 +18,7 @@
 /*
 # Scenery
 
-![Seamless Wallpaper preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-wallpaper.png)
+![Scenery preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-wallpaper.png)
 
 Everything about your wallpaper in one mod. It holds seven small mods as modules. Each module has its own switch at the top of its settings, so you only run what you want.
 
@@ -91,7 +91,7 @@ Turning a module off stops its code. Nothing of it keeps running.
 
 ## What's new in 1.1.0
 
-- The Wallpaper switcher moved here from Seamless Taskbar, so every wallpaper feature lives in one mod. Your old picker settings are carried over by the Workshop.
+- The Wallpaper switcher moved here from Wharf, so every wallpaper feature lives in one mod. Your old picker settings are carried over by the Workshop.
 
 ## What's new in 1.0.0
 
@@ -13695,7 +13695,7 @@ void ToolUninit()
 
 // ---------------------------------------------------------------------------
 // Module: switcher (Wallpaper switcher, from Simple Wallpaper Switcher 0.1.3)
-// Moved here from Seamless Taskbar 0.4.69. Authors: DavidHiFi, HHeitlager.
+// Moved here from Wharf 0.4.69. Authors: DavidHiFi, HHeitlager.
 // Simple Wallpaper Switcher, Copyright (c) HHeitlager. MIT License:
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this software
 // and associated documentation files (the "Software"), to deal in the Software without
@@ -13706,7 +13706,7 @@ void ToolUninit()
 // Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
 // ---------------------------------------------------------------------------
 namespace stset {
-// The house menu engine from Seamless Taskbar 0.4.69; the switcher draws its menus with it.
+// The house menu engine from Wharf 0.4.69; the switcher draws its menus with it.
 namespace mocha {
 constexpr UINT32 base = 0x1E1E2E, mantle = 0x181825, crust = 0x11111B,
                  surface0 = 0x313244, surface1 = 0x45475A, surface2 = 0x585B70,
@@ -13957,7 +13957,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(a, b), coll.get(), g.put());
         return g;
     };
-    // Blue to mauve at 45 degrees across a rect, like Seamless Borders.
+    // Blue to mauve at 45 degrees across a rect, like Rim.
     auto accent = [&](const D2D1_RECT_F& r, float a) {
         float d = ((r.right - r.left) + (r.bottom - r.top)) / 2;
         return gradient({r.left, r.top}, {r.left + d, r.top + d}, D2DColor(mocha::blue, a), D2DColor(mocha::mauve, a));

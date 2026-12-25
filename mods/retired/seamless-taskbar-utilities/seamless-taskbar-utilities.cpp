@@ -21,7 +21,7 @@ Right-click an empty spot on the taskbar to restart Explorer, clear temp files,
 free up memory and more. Results show up in a small card above the taskbar.
 Nothing asks for admin rights.
 
-![Seamless Taskbar Utilities preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-taskbar-utilities.png)
+![Utilities preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-taskbar-utilities.png)
 
 ## Features
 - **Restart Explorer.** Restarts the taskbar and desktop in one click.
@@ -5442,7 +5442,7 @@ static bool HookTaskbarViewDllSymbols(HMODULE module) {
         g_taskListButtonOnContextRequestedOriginal ||
         g_taskListButtonHandlersHandleContextRequestedOriginal ||
         g_taskbarResourcesOnTaskListButtonContextRequestedOriginal;
-    // Seamless Taskbar Utilities adds the menu item from its own menu hook.
+    // Utilities adds the menu item from its own menu hook.
     const bool hasAddMenuRoute = true;
     const bool hasMiddleClickRoute =
         g_taskbarControllerOnPointerPressedHandlerOriginal != nullptr;
@@ -9894,7 +9894,7 @@ void ThemeMenuIcon(wuxc::IconElement const& icon, const ModSettings& cfg) {
     }
 }
 
-// Menu pill: the one hover look for every menu row, the same pill Seamless Clipboard Manager
+// Menu pill: the one hover look for every menu row, the same pill Stash
 // draws: a soft blue to mauve fill (16 %) and a 1 px blue to mauve ring (80 %), radius 8.
 // The taskbar's menu template never applies the ring resources, so the ring is set on the item
 // while the pointer is over it. An item whose submenu is open keeps its ring until a sibling

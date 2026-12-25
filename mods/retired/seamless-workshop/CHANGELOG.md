@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each Seamless Workshop release. The Workshop checks for a new version once a day and offers it on its Updates page.
+What changed in each Bench release. The Workshop checks for a new version once a day and offers it on its Updates page.
 
 ## 1.4.1
 
@@ -38,7 +38,7 @@ What changed in each Seamless Workshop release. The Workshop checks for a new ve
 - Mods and Marketplace show every mod as a card, in a grid or a list. Switch between them at the top of the page.
 - Search, Show and Sort sit above the list and work as you type or pick.
 - Optional "Show on Discord" setting, off by default.
-- The tray icon has its own id, so pinning it no longer moves the icons of other Seamless mods.
+- The tray icon has its own id, so pinning it no longer moves the icons of the other mods.
 - Plainer names and descriptions on the Settings page.
 
 ## 1.0.0

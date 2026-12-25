@@ -58,7 +58,7 @@ Hold the middle mouse button and move the mouse to scroll, the way browsers do,
 in File Explorer, your browser and every other app. A small frosted glass circle
 marks where you started and lights up the way you are scrolling.
 
-![Seamless Autoscroll preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-autoscroll.png)
+![Coast preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-autoscroll.png)
 
 ## What's new in 2.0.3
 
@@ -82,10 +82,10 @@ marks where you started and lights up the way you are scrolling.
 
 ## What's new in 2.0.0
 
-- Seamless Autoscroll Global is now part of this mod. One mod, one set of
+- Coast Global is now part of this mod. One mod, one set of
   settings, and the frosted circle in every app. Turn off **Every other app
   too** to keep it to File Explorer, browsers and your list.
-- If you had Seamless Autoscroll Global, remove it. This version does its job.
+- If you had Coast Global, remove it. This version does its job.
 
 ## Features
 
@@ -491,7 +491,7 @@ static void StopAutoscroll() {
 // Message handler shared by the PeekMessage and DispatchMessage hooks.
 // Returns true when the message is consumed and must be suppressed.
 // ===========================================================================
-// Seamless settings windows run their own middle-click autoscroll (shared settings engine,
+// settings windows run their own middle-click autoscroll (shared settings engine,
 // 2026-11-16) and mark their top-level window with this property. Leave those to them, so a
 // middle click never draws two circles.
 static bool WindowOwnsAutoscroll(HWND hwnd) {

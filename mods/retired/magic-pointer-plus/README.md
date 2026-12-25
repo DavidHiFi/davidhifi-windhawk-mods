@@ -3,7 +3,7 @@
 [☕ Support on Ko-fi](https://ko-fi.com/DavidHiFi)
 
 The Plus version gives its menus the same look as the rest of the desktop: a blurred,
-rounded Catppuccin menu with roomy rows and one soft hover, matching Seamless Flyouts.
+rounded Catppuccin menu with roomy rows and one soft hover, matching Sheet.
 Based on Magic Pointer by Rono.
 
 The Magic Pointer from Google's Googlebooks, on Windows: an AI mouse cursor.

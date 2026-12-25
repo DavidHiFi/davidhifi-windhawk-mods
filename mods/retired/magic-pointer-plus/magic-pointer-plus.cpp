@@ -45,7 +45,7 @@
 # Magic Pointer Plus
 
 The Plus version gives its menus the same look as the rest of the desktop: a blurred,
-rounded Catppuccin menu with roomy rows and one soft hover, matching Seamless Flyouts.
+rounded Catppuccin menu with roomy rows and one soft hover, matching Sheet.
 Based on Magic Pointer by Rono.
 The Magic Pointer from Google's Googlebooks, on Windows: an AI mouse cursor.
 Wiggle the mouse, then point at anything on screen, select it, and ask Gemini,
@@ -15558,7 +15558,7 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
 
 
 // ---------------------------------------------------------------------------------------------
-// Menu room: shared by Seamless Flyouts and the tool mods' menu look.
+// Menu room: shared by Sheet and the tool mods' menu look.
 // - Every popup menu window in this process is caught as it is created, title bar (system)
 //   menus included, which never pass through TrackPopupMenu.
 // - Menus that Windows draws get 2 px more frame on every side, so the hover has the same room
@@ -15769,7 +15769,7 @@ static VOID Uninit()
 
 // ---------------------------------------------------------------------------------------------
 // Seamless menu look for this mod's own menus.
-// Windhawk runs tool mods in their own process, where Seamless Flyouts cannot reach, so the
+// Windhawk runs tool mods in their own process, where Sheet cannot reach, so the
 // menus this mod shows get the same look here: blurred Catppuccin Mocha body, rounded corners,
 // roomy rows, separators that run to the border, one soft hover with a blue outline, and
 // submenus that open beside their parent with a small gap. Only this process is touched.
@@ -15782,7 +15782,7 @@ static VOID Uninit()
 
 namespace SeamlessMenuSkin {
 
-constexpr COLORREF kMenuTint = 0xA01B1111;        // Seamless Flyouts "MenuBlur" A011111B
+constexpr COLORREF kMenuTint = 0xA01B1111;        // Sheet "MenuBlur" A011111B
 constexpr UINT_PTR kSubclassId = 0x6D54;
 constexpr UINT kAccentAcrylic = 4, kWcaAccentPolicy = 19;
 

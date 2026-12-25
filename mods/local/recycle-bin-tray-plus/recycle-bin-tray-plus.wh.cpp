@@ -16,7 +16,7 @@
 # Recycle Bin Tray Plus
 
 The Plus version gives its menus the same look as the rest of the desktop: a blurred,
-rounded Catppuccin menu with roomy rows and one soft hover, matching Seamless Flyouts.
+rounded Catppuccin menu with roomy rows and one soft hover, matching Sheet.
 Based on Recycle Bin Tray by Wildstyle23.
 
 ## What's new in 1.0.11
@@ -182,15 +182,15 @@ For emptying actions triggered through the mod, this setting takes precedence ov
 
 ## Icon Styles
 
-> **Choose one icon style:** `System` · `Seamless badge` · `Vector` · `Font` · `Custom Icon`
+> **Choose one icon style:** `System` · `Mocha badge` · `Vector` · `Font` · `Custom Icon`
 
-### Seamless badge
+### Mocha badge
 
-A trash can drawn on the same blue to mauve rounded badge as every other Seamless tray icon: an outline can when the bin is empty, a solid can with its lid tipped open when it holds files. It looks the same in light and dark mode.
+A trash can drawn on the same blue to mauve rounded badge as every other tray icon: an outline can when the bin is empty, a solid can with its lid tipped open when it holds files. It looks the same in light and dark mode.
 
 ### System
 
-The default. Uses the Windows Shell's own empty and full Recycle Bin icons, the same pair Seamless Dock shows, so the tray and the dock always match.
+The default. Uses the Windows Shell's own empty and full Recycle Bin icons, the same pair Pier shows, so the tray and the dock always match.
 
 This is the simplest option and generally provides the closest match to the native Windows appearance.
 
@@ -470,13 +470,13 @@ This project is licensed under the GNU General Public License Version 3.0.
       - vector: Custom vector icon (Windows 11 style)
       - font: Font glyph (installed font)
       - custom: Custom files (.ico, .png, .bmp, .jpg)
-      - badge: Seamless badge (blue to mauve)
+      - badge: Mocha badge (blue to mauve)
     $options:fr-FR:
       - system: Icône système par défaut
       - vector: Icône vectorielle personnalisée (style Windows 11)
       - font: Glyphe d'une police installée
       - custom: Fichiers personnalisés (.ico, .png, .bmp, .jpg)
-      - badge: Badge Seamless (bleu vers mauve)
+      - badge: Badge Mocha (bleu vers mauve)
   $name: "General"
   $name:fr-FR: "Général"
   $description: "Core tray behavior and icon renderer selection."
@@ -2471,7 +2471,7 @@ void LoadSettingsInto(ModSettings& s) {
         bool healed = false;
         WCHAR szStyleNow[32];
         // 1.0.9: the style is no longer forced to the badge. System is the
-        // default so the tray shows the same icons as Seamless Dock.
+        // default so the tray shows the same icons as Pier.
         ReadStringSetting(L"general.iconStyle", szStyleNow, ARRAYSIZE(szStyleNow), L"system");
         if (szStyleNow[0] == L'\0') {
             s.iconStyle = IconStyle::System;
@@ -3247,7 +3247,7 @@ HICON CreateVectorTrashIcon(int iconSize, bool isEmpty, bool isDarkTheme, std::w
     return hIcon;
 }
 
-// Seamless Icons' icon theme only reaches Explorer, not this process, so the stock
+// Iconic' icon theme only reaches Explorer, not this process, so the stock
 // icon file is swapped here for the theme's copy, mapped the same way the theme does.
 static std::wstring IconThemeResourceFile(const std::wstring& path) {
     const wchar_t* modKey = L"SOFTWARE\\Windhawk\\Engine\\Mods\\local@seamless-icons";
@@ -3640,10 +3640,10 @@ HICON LoadCustomIcon(
     return hIcon;
 }
 
-// Seamless badge: the house tray badge (rounded plate, Catppuccin Mocha blue
+// Mocha badge: the house tray badge (rounded plate, Catppuccin Mocha blue
 // to mauve) with a trash can in crust. Empty is an outline can; full is a solid
 // can with its lid tipped open and paper heaped over the rim. It does not
-// follow the light or dark theme, like every other Seamless tray badge.
+// follow the light or dark theme, like every other tray badge.
 static float RbSegDist(float px, float py, float ax, float ay, float bx, float by) {
     const float dx = bx - ax, dy = by - ay;
     float t = ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy);
@@ -5986,7 +5986,7 @@ DWORD WINAPI TrayThreadProc(LPVOID) {
 
 
 // ---------------------------------------------------------------------------------------------
-// Menu room: shared by Seamless Flyouts and the tool mods' menu look.
+// Menu room: shared by Sheet and the tool mods' menu look.
 // - Every popup menu window in this process is caught as it is created, title bar (system)
 //   menus included, which never pass through TrackPopupMenu.
 // - Menus that Windows draws get 2 px more frame on every side, so the hover has the same room
@@ -6183,7 +6183,7 @@ static LRESULT CALLBACK AimProc(INT code, WPARAM w, LPARAM l)
     return CallNextHookEx(nullptr, code, w, l);
 }
 
-// Open and close motion, the same as the Seamless Workshop menu: 160 ms ease-out in, 120 ms
+// Open and close motion, the same as the Bench menu: 160 ms ease-out in, 120 ms
 // ease-in out, an 8 px rise (10 px for slide only), from the shared "All mods" motion settings.
 // Only the first menu of a session moves; submenus appear at once, as in the Workshop.
 static const WCHAR* const kMotionProp = L"SeamlessMenuMotion";   // style + 1 | scale percent << 8
@@ -6497,7 +6497,7 @@ static VOID Uninit()
 
 // ---------------------------------------------------------------------------------------------
 // Seamless menu look for this mod's own menus.
-// Windhawk runs tool mods in their own process, where Seamless Flyouts cannot reach, so the
+// Windhawk runs tool mods in their own process, where Sheet cannot reach, so the
 // menus this mod shows get the same look here: blurred Catppuccin Mocha body, rounded corners,
 // roomy rows, separators that run to the border, the blue to mauve hover pill, and
 // submenus that open beside their parent with a small gap. Only this process is touched.
@@ -6509,7 +6509,7 @@ static VOID Uninit()
 #include <commctrl.h>
 
 // ---------------------------------------------------------------------------------------------
-// Menu pill: the one hover look for every menu row, the same pill Seamless Clipboard Manager
+// Menu pill: the one hover look for every menu row, the same pill Stash
 // draws: a soft blue to mauve fill (16 %) and a 1 px blue to mauve ring (80 %), radius 8.
 // Drawn at the row's real size each time, because a stretched nine-grid can't hold a gradient.
 // ---------------------------------------------------------------------------------------------
@@ -6574,7 +6574,7 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
 
 namespace SeamlessMenuSkin {
 
-constexpr COLORREF kMenuTint = 0xA01B1111;        // Seamless Flyouts "MenuBlur" A011111B
+constexpr COLORREF kMenuTint = 0xA01B1111;        // Sheet "MenuBlur" A011111B
 constexpr UINT_PTR kSubclassId = 0x6D54;
 constexpr UINT kAccentAcrylic = 4, kWcaAccentPolicy = 19;
 
@@ -6768,7 +6768,7 @@ static VOID PlaceSubmenu(HWND hWnd, WINDOWPOS* wp)
         wp->x = (toLeft >= mi.rcWork.left) ? toLeft : (toRight + w <= mi.rcWork.right ? toRight : wp->x);
 }
 
-// Open and close motion, ported from Seamless Flyouts (which covers explorer's menus). Follows
+// Open and close motion, ported from Sheet (which covers explorer's menus). Follows
 // HKCU\Software\DavidHiFi\Motion (Enabled, Style, Speed) and Windows' animation switch. Open fades
 // and slides the live menu in; close copies the menu's pixels into a click-through ghost that
 // fades out on its own thread, so the click that closed the menu is never held up.

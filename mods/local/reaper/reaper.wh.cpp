@@ -2770,7 +2770,7 @@ static void PaintList(Gdiplus::Graphics& g, Session* s, int w) {
     float ch = static_cast<float>(ColumnHeaderHeight(s));
     std::vector<int> vis = VisibleColumns(s);
 
-    // Seamless Music Player .tbl-head dock: rounded mantle bar with 2px surface1 outer edge.
+    // Vinyl .tbl-head dock: rounded mantle bar with 2px surface1 outer edge.
     Gdiplus::RectF headDock(s->Sf(12), y, fw - s->Sf(24), ch);
     float headRad = s->Sf(10);
     FillRound(g, headDock, headRad, Col(p.mantle, s->glassOn ? 0xD8 : 0xFF));

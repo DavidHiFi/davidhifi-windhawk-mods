@@ -64,7 +64,7 @@ The preview shows window borders. Notification animation is still being tested.
 ## Credits
 
 Gradient rotation is inspired by [Animated Gradient Window Borders](https://github.com/ramensoftware/windhawk-mods/pull/8129)
-by amix4all. Seamless Borders draws the effect with its own strip renderer.
+by amix4all. Rim draws the effect with its own strip renderer.
 
 Based on [Custom Window Corner Radius](https://windhawk.net/mods/custom-corner-radius)
 by [m417z](https://github.com/m417z), originally submitted by

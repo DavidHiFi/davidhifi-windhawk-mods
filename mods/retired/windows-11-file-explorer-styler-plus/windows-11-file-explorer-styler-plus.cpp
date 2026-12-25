@@ -37,9 +37,9 @@ Styler** and **Windows 11 Notification Center Styler** mods.
 
 ## Uptime after the title
 
-File Explorer draws its own title, so the uptime that Seamless Title Bars
+File Explorer draws its own title, so the uptime that Masthead
 adds after every other window's title is added here too: how long the
-window has been open, after the folder name. It uses Seamless Title Bars'
+window has been open, after the folder name. It uses Masthead'
 own uptime settings (which units, compact or clock, separator, colour) and
 hides when that mod or its uptime is off.
 
@@ -548,7 +548,7 @@ Windows](https://windhawk.net/mods/translucent-windows) mod.
   $name: Uptime after the title
   $description: >-
     Shows how long the window has been open after the folder name, the same
-    way Seamless Title Bars shows it on every other window. Look and units
+    way Masthead shows it on every other window. Look and units
     follow that mod's uptime settings.
 - xamlDiagnosticsHandling: alert
   $name: XAML diagnostics consumer handling
@@ -10789,7 +10789,7 @@ void UninitializeResourceVariables() {
 ////////////////////////////////////////////////////////////////////////////////
 // Uptime after the title.
 //
-// Seamless Title Bars adds how long each window has been open after its title,
+// Masthead adds how long each window has been open after its title,
 // but File Explorer draws its own title (the tab header), so that text never
 // shows there. This adds the same text as a dimmer run after the folder name.
 // It reads that mod's own uptime settings, so both look the same, and it hides
@@ -10814,7 +10814,7 @@ struct Look {
     bool colorSet = true;
 };
 
-// Same layout as Seamless Title Bars' saved window times.
+// Same layout as Masthead' saved window times.
 struct BornRecord {
     unsigned long long hwnd;
     unsigned long long t;
@@ -10908,7 +10908,7 @@ bool ParseColor(PCWSTR s, winrt::Windows::UI::Color* color) {
     return true;
 }
 
-// The look as Seamless Title Bars has it set. The whole set is read again only
+// The look as Masthead has it set. The whole set is read again only
 // when that mod's settings change time or its on/off state moves.
 Look CurrentLook() {
     ULONGLONG tick = GetTickCount64();
@@ -10992,7 +10992,7 @@ Look CurrentLook() {
     return fresher;
 }
 
-// "2d 03h 05m 12s" or "2d 3:05:12", as Seamless Title Bars writes it. A unit
+// "2d 03h 05m 12s" or "2d 3:05:12", as Masthead writes it. A unit
 // that is off rolls into the next smaller one.
 void FormatUptime(const Look& look, ULONGLONG secs, WCHAR* out, size_t cap) {
     static const ULONGLONG kUnit[4] = {86400, 3600, 60, 1};
@@ -11058,7 +11058,7 @@ void FormatUptime(const Look& look, ULONGLONG secs, WCHAR* out, size_t cap) {
 }
 
 // When the window was first seen. A window that was already open when the mod
-// loaded counts from the load, as Seamless Title Bars counts Explorer's.
+// loaded counts from the load, as Masthead counts Explorer's.
 ULONGLONG BornFor(HWND hwnd) {
     AcquireSRWLockExclusive(&g_bornLock);
     auto it = g_born.find(hwnd);

@@ -21,7 +21,7 @@ One place for DavidHiFi's Windhawk mods. Install them, keep them up to date,
 turn them on and off, and change their settings, all from one window that
 lives in the tray.
 
-![Seamless Workshop](https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/media/previews/seamless-workshop.png)
+![Bench](https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/media/previews/seamless-workshop.png)
 
 Needs the latest Windhawk alpha.
 
@@ -47,7 +47,7 @@ Needs the latest Windhawk alpha.
 
 ## What's new in 1.7.2
 
-- Menus in this window fade in and out as one piece, the same as Seamless Launchpad's.
+- Menus in this window fade in and out as one piece, the same as Launchpad's.
 - Long page intros show in full. In a narrow window the third line was cut in half.
 
 ## What's new in 1.7.0
@@ -225,7 +225,7 @@ DavidHiFi's settings, any setting like that keeps your own value.
   $description: "Use the normal Windows title bar and buttons on this window."
 - settingsTrayIcon: true
   $name: "Tray icon"
-  $description: "Keeps Seamless Workshop in the system tray. Click the icon to open it, right-click it for a menu."
+  $description: "Keeps Bench in the system tray. Click the icon to open it, right-click it for a menu."
 - animations: true
   $name: "Animations"
   $description: "Off, everything snaps instantly: page changes, hover fades and switches."
@@ -251,10 +251,10 @@ DavidHiFi's settings, any setting like that keeps your own value.
   - slow: "Slow"
 - feedCheck: true
   $name: "Check for updates every hour"
-  $description: "Look for new versions of DavidHiFi's mods and of Seamless Workshop at startup and every hour."
+  $description: "Look for new versions of DavidHiFi's mods and of Bench at startup and every hour."
 - autoUpdate: true
   $name: "Install updates by themselves"
-  $description: "New versions of DavidHiFi's mods and of Seamless Workshop go in within the hour. Your settings stay."
+  $description: "New versions of DavidHiFi's mods and of Bench go in within the hour. Your settings stay."
 - installTurnOn: true
   $name: "Turn a new mod on after installing it"
   $description: "A mod you install from the Marketplace or DavidHiFi's list goes on straight away, with a desktop check after. Mods you write or stage yourself stay off, and updates keep their on or off state."
@@ -266,13 +266,13 @@ DavidHiFi's settings, any setting like that keeps your own value.
   $description: "Once you have Mocha Steam or FreeDictate, new versions go in within a few hours. Never while the app is open."
 - discordPresence: false
   $name: "Discord Rich Presence"
-  $description: "Show on your Discord profile that you are using Seamless Workshop. Off by default."
+  $description: "Show on your Discord profile that you are using Bench. Off by default."
 */
 // ==/WindhawkModSettings==
 
 #define HUB_MOD 1
 
-// Seamless Workshop: every Windhawk mod in one window, on the Seamless Launchpad settings engine.
+// Bench: every Windhawk mod in one window, on the Launchpad settings engine.
 // Windhawk itself (engine, compiler, mod store) stays stock; this app reads and changes mods
 // through windhawk-cli. Changes need admin rights, so they run in a hidden, elevated copy of
 // this exe ("--apply <job file>") that only ever starts windhawk-cli.
@@ -812,7 +812,7 @@ constexpr UINT_PTR kHubSwitchTimer = 0x485A;  // A switch flipped while a save r
 
 constexpr WCHAR kHubKey[] = L"Software\\SeamlessWorkshop";
 
-// One-time copy from the old Seamless Hub key. The old key is left in place.
+// One-time copy from the old Bench key. The old key is left in place.
 static void Hub_MigrateStore() {
     HKEY key;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, kHubKey, 0, KEY_READ, &key) == ERROR_SUCCESS) { RegCloseKey(key); return; }
@@ -1020,7 +1020,7 @@ COLORREF ParseColorRef(const std::wstring& text, COLORREF fallback) {
 // ---------------------------------------------------------------------------
 // 50-settings.cpp : the mod's own settings window. A sidebar of pages, grouped
 // cards, toggles, dropdowns, sliders, key boxes and colour chips, all drawn
-// with Direct2D in the style of Seamless Dictate's settings. It shows the same
+// with Direct2D in the style of Parrot's settings. It shows the same
 // settings as Windhawk's page for this mod and saves them with one elevated
 // windhawk-cli call, so the two stay in step. Windhawk then calls
 // WhTool_ModSettingsChanged by itself.
@@ -1183,7 +1183,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"nativeSettingsTitleBar", L"Native Windows title bar", L"Use the normal Windows title bar and buttons on this window.", L"0", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"animations", L"Animations", L"Off, everything snaps instantly: page changes, hover fades and switches.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
-{K::Check, L"settingsTrayIcon", L"Tray icon", L"Keeps Seamless Workshop in the system tray. Closing the window then hides it there. Click the icon to open it, right-click it to quit.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
+{K::Check, L"settingsTrayIcon", L"Tray icon", L"Keeps Bench in the system tray. Closing the window then hides it there. Click the icon to open it, right-click it to quit.", L"1", {}, 0, 100, kPgLook, L"Settings window"},
 {K::Check, L"motionEnabled", L"Window animations for all mods", L"Off, every DavidHiFi mod opens and closes its windows instantly.", L"1", {}, 0, 100, kPgLook, L"All mods"},
 {K::Choice, L"motionStyle", L"Animation style for all mods", L"How windows, menus and flyouts open and close across all mods set to Follow global.", L"fadeSlide", {{L"fadeSlide", L"Fade + slide"}, {L"fade", L"Pure fade"}, {L"pop", L"Pop (scale + fade)"}, {L"slide", L"Slide only"}}, 0, 100, kPgLook, L"All mods"},
 {K::Choice, L"motionSpeed", L"Animation speed for all mods", L"Mods set to Follow the global speed use this one.", L"normal", {{L"veryQuick", L"Very quick"}, {L"quick", L"Quick"}, {L"normal", L"Normal"}, {L"relaxed", L"Relaxed"}, {L"slow", L"Slow"}}, 0, 100, kPgLook, L"All mods"}
@@ -1210,7 +1210,7 @@ static const SetPageInfo kSetPages[] = {
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
 static_assert(kSetPageCount == kPgAbout + 1, "one name per page");
-// About sits apart at the end of the sidebar, as in Seamless Dictate.
+// About sits apart at the end of the sidebar, as in Parrot.
 constexpr int kSetAboutPage = kSetPageCount - 1;
 constexpr float kSetAboutGap = 17;
 
@@ -1238,14 +1238,14 @@ constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, moc
 constexpr UINT_PTR kSetTimerId = 1;
 // Middle-click autoscroll: no movement inside kSetAutoDead, then speed grows with distance.
 constexpr float kSetAutoDead = 10, kSetAutoR = 18, kSetAutoGain = 0.14f, kSetAutoMax = 56;
-constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Seamless Autoscroll skips this window.
+constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Coast skips this window.
 constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetDittoUrl = L"https://windhawk.net/mods/fullscreen-start";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/seamless-workshop";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/seamless-workshop/issues/new?title=%5BSeamless%20Workshop%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Workshop";
+    L"https://github.com/DavidHiFi/seamless-workshop/issues/new?title=%5BBench%5D%20";
+constexpr PCWSTR kSetTitle = L"Bench";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -1661,7 +1661,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(a, b), coll.get(), g.put());
         return g;
     };
-    // Blue to mauve at 45 degrees across a rect, like Seamless Borders.
+    // Blue to mauve at 45 degrees across a rect, like Rim.
     auto accent = [&](const D2D1_RECT_F& r, float a) {
         float d = ((r.right - r.left) + (r.bottom - r.top)) / 2;
         return gradient({r.left, r.top}, {r.left + d, r.top + d}, D2DColor(mocha::blue, a), D2DColor(mocha::mauve, a));
@@ -3497,7 +3497,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -3511,7 +3511,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"Bench installs a new version of this mod as soon as it finds one.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -4219,7 +4219,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it, int idx)
         p.rt->SetTransform(old);
     }
     float x = mark.right + 20;
-    p.Text(w.fBig.get(), L"Seamless Workshop", {x, row.top + 18, row.right - 16, row.top + 46}, mocha::text);
+    p.Text(w.fBig.get(), L"Bench", {x, row.top + 18, row.right - 16, row.top + 46}, mocha::text);
 #ifdef WH_MOD_VERSION
     std::wstring ver = std::wstring(L"Version ") + WH_MOD_VERSION + L"  \u00B7  Open source  \u00B7  Runs on Windhawk";
 #else
@@ -4312,7 +4312,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Bench", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
     p.Text(w.fRailName.get(), L"Workshop", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
@@ -4515,7 +4515,7 @@ static void Set_DrawCaption(SetPaint& p, SetWindow& w) {
 // The title bar is drawn first; everything else is in content DIPs, shifted down by kSetCapH.
 static void Set_PlaceEdit(SetWindow& w);
 
-// The autoscroll anchor, in Seamless Autoscroll's look: a frosted Mocha disc with the 2px blue to
+// The autoscroll anchor, in Coast's look: a frosted Mocha disc with the 2px blue to
 // mauve ring, an arrow that lights blue the way the page moves, and a mauve centre dot.
 static void Set_DrawAutoScroll(SetPaint& p, SetWindow& w, bool frosted) {
     if (w.autoA <= 0.003f) return;
@@ -5911,7 +5911,7 @@ static void Set_ApplyFrame(SetWindow& w) {
     auto setComposition =
         (SetComposition_t)(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
     if (glass) {
-        // Acrylic as one sheet over the whole window, the same material Seamless Flyouts
+        // Acrylic as one sheet over the whole window, the same material Sheet
         // gives the Launchpad settings window in Explorer: the accent acrylic with an 85%
         // Mocha base tint, under the page's own crust tint. The system backdrop
         // (DWMSBT_TRANSIENTWINDOW) went light grey over bright windows and turned to a flat
@@ -6523,7 +6523,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Workshop", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Bench", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {
@@ -6531,7 +6531,7 @@ static bool Set_Create(bool render) {
         return false;
     }
     w->hwnd = hwnd;
-    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
+    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Coast leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
     COLORREF caption = RefFromRgb(mocha::crust), captionText = RefFromRgb(mocha::text);
@@ -7997,7 +7997,7 @@ static bool Hub_Elevated() {
     return elevated;
 }
 
-// ---- desk.inc (Seamless Workshop 1.6.0) ----
+// ---- desk.inc (Bench 1.6.0) ----
 // Copying DavidHiFi's configuration turns the mods on one at a time and watches the desktop after
 // each one. Two made-up job lines do it, run by Hub_RunBlocks like any windhawk-cli line:
 //   @health              before a mod goes on: the desktop must be answering (waits up to 30 s).
@@ -8626,15 +8626,15 @@ static void Hub_WhuResult(SetWindow& w, WPARAM progress);
 static bool Hub_WhuAction(SetWindow& w, const std::wstring& action);
 static std::wstring g_repoId, g_repoReadme, g_engineStatus;
 static HANDLE g_discord = INVALID_HANDLE_VALUE;
-// Public id of the "Seamless Workshop" Discord app. Not a secret: Discord shows it to everyone.
+// Public id of the "Bench" Discord app. Not a secret: Discord shows it to everyone.
 static constexpr PCWSTR kDiscordAppId = L"1573117909683798127";
 static std::wstring g_discordId;
 static std::string g_discordBuffer;
 static bool g_discordReady = false;
 static ULONGLONG g_discordSent = 0, g_discordRetry = 0;
 // The "Show on Discord" description: the plain line, then how the link to Discord is doing.
-static constexpr PCWSTR kDiscordDesc = L"Your Discord profile shows that you are using Seamless Workshop.";
-static WCHAR g_discordDesc[240] = L"Your Discord profile shows that you are using Seamless Workshop.";
+static constexpr PCWSTR kDiscordDesc = L"Your Discord profile shows that you are using Bench.";
+static WCHAR g_discordDesc[240] = L"Your Discord profile shows that you are using Bench.";
 static std::wstring g_discordNote;
 static std::wstring Hub_JsDump(const Js& j);
 // Staged install guard: the file's hash at the last passing Check. Install refuses a changed file.
@@ -9233,7 +9233,7 @@ static bool Hub_FeedEntry(const Js& j, HubFeedMod& m, bool app) {
     if (!Hub_FeedVersion(m.version) || m.sha.size() != 64 || m.sha.find_first_not_of(L"0123456789abcdef") != std::wstring::npos) return false;
     if (m.url.rfind(L"https://", 0) != 0 && !Hub_FeedLocal()) return false;
     if (m.url.empty() || m.url.size() > 2048) return false;
-    if (m.name.empty()) m.name = app ? L"Seamless Workshop" : m.id.substr(6);
+    if (m.name.empty()) m.name = app ? L"Bench" : m.id.substr(6);
     if (m.name.size() > 80) m.name.resize(80);
     if (m.desc.size() > 300) m.desc.resize(300);
     m.changes = Js_Text(j.get(L"changes"));
@@ -9310,7 +9310,7 @@ static void Hub_TrayBalloon(SetWindow& w, const std::wstring& title, const std::
     nid.cbSize = sizeof(nid); nid.hWnd = w.hwnd; nid.uID = TrayIconId();
     // Every modify repeats the tip and NIF_SHOWTIP: a modify without them drops the standard tooltip.
     nid.uFlags = NIF_INFO | NIF_TIP | NIF_SHOWTIP;
-    wcscpy_s(nid.szTip, L"Seamless Workshop");
+    wcscpy_s(nid.szTip, L"Bench");
     nid.dwInfoFlags = NIIF_INFO | NIIF_RESPECT_QUIET_TIME;
     wcsncpy_s(nid.szInfoTitle, title.c_str(), _TRUNCATE);
     wcsncpy_s(nid.szInfo, text.c_str(), _TRUNCATE);
@@ -9384,7 +9384,7 @@ static void Hub_FeedResult(SetWindow& w, bool manual) {
             std::wstring text = updates == 1 ? first + L" is ready."
                               : updates ? std::to_wstring(updates) + L" of your mods have new versions."
                                         : L"";
-            if (Hub_AppNewer()) text += (text.empty() ? L"" : L" ") + std::wstring(L"Seamless Workshop ") + g_feedApp.version + L" is ready.";
+            if (Hub_AppNewer()) text += (text.empty() ? L"" : L" ") + std::wstring(L"Bench ") + g_feedApp.version + L" is ready.";
             text += L" Open the Updates page to install.";
             // One update: say what changed, so the user can decide from the tray.
             const std::wstring& news = updates == 1 && !Hub_AppNewer() ? firstChanges
@@ -9739,7 +9739,7 @@ static void Hub_WelcomeItems(SetWindow& w, float& y) {
     if (!Hub_ShowWelcome()) return;
     static bool asked = false;  // One feed read for the welcome; a failed one waits for the Updates page.
     if (!asked && !g_feedChecked && !g_feedBusy && !w.render && w.hwnd) { asked = true; Hub_FeedStart(w.hwnd, true); }
-    Hub_Group(w, y, L"Welcome to Seamless Workshop");
+    Hub_Group(w, y, L"Welcome to Bench");
     Hub_Notice(w, y, L"This window installs, updates and removes DavidHiFi's Windhawk mods. "
                      L"Get his whole setup in one go, or pick the mods you want.");
     Hub_FullSetupItems(w, y, false);
@@ -10247,20 +10247,20 @@ static void Hub_FeatureItems(SetWindow& w, float& y) {
                      L"hub:removeAll");
             else if (his)
                 link(L"Remove all of DavidHiFi's mods",
-                     (L"Takes off his " + count + L". Your other mods and Seamless Workshop stay. A backup is saved first.").c_str(),
+                     (L"Takes off his " + count + L". Your other mods and Bench stay. A backup is saved first.").c_str(),
                      L"hub:removeAll");
         }
-        Hub_Group(w, y, L"Seamless Workshop");
+        Hub_Group(w, y, L"Bench");
         const std::wstring appNews = g_feedApp.changes.empty() ? std::wstring() : L"New: " + g_feedApp.changes + L" ";
 #ifdef HUB_MOD
         if (Hub_AppNewer())
-            link((L"Update Seamless Workshop to " + g_feedApp.version).c_str(), (appNews + L"Downloads it, checks it and installs it through Windhawk. The window reopens by itself.").c_str(), L"hub:appUpdate");
+            link((L"Update Bench to " + g_feedApp.version).c_str(), (appNews + L"Downloads it, checks it and installs it through Windhawk. The window reopens by itself.").c_str(), L"hub:appUpdate");
 #else
         if (Hub_AppNewer())
-            link((L"Update Seamless Workshop to " + g_feedApp.version).c_str(), (appNews + L"Downloads it, checks it, swaps it in and opens the new version.").c_str(), L"hub:appUpdate");
+            link((L"Update Bench to " + g_feedApp.version).c_str(), (appNews + L"Downloads it, checks it, swaps it in and opens the new version.").c_str(), L"hub:appUpdate");
 #endif
         else
-            Hub_Notice(w, y, std::wstring(L"Seamless Workshop ") + WH_MOD_VERSION + (g_feedChecked ? L". This is the newest version." : L"."));
+            Hub_Notice(w, y, std::wstring(L"Bench ") + WH_MOD_VERSION + (g_feedChecked ? L". This is the newest version." : L"."));
     } else if (w.page == kPgEditor) {
         Hub_EditorItems(w, y);
     } else if (w.page == kPgPresets) {
@@ -10273,7 +10273,7 @@ static void Hub_FeatureItems(SetWindow& w, float& y) {
         link(L"Compile disabled mod", L"Backs up first. The mod must be off. Runs through the load gate.", L"hub:compile");
         link(L"Check staged source", L"Validate metadata and settings without installing or loading anything.", L"hub:check");
         link(L"Install checked source turned off", L"Only if the file is unchanged since Check. Backs up first.", L"hub:stagedInstall");
-        if (Hub_GlassReady()) link(L"Glass check", L"Compare every mod's settings window glass with Seamless Launchpad.", L"hub:glass");
+        if (Hub_GlassReady()) link(L"Glass check", L"Compare every mod's settings window glass with Launchpad.", L"hub:glass");
         link(L"Open reports and backups", L"Saved command results and preset rollback files.", L"hub:reports");
         link(L"Open stock Windhawk", L"Use Windhawk's own editor and log window.", L"hub:stock");
     } else if (w.page == kPgSettings) {
@@ -10501,7 +10501,7 @@ static bool Hub_Snapshot(const std::vector<std::wstring>& ids, const std::wstrin
 static bool Hub_ReadPreset(const std::wstring& path, Js& data, std::wstring& err) {
     std::string raw;
     if (!Hub_ReadFile(path, raw) || !Js_Parse(Hub_Wide(raw), data) ||
-        !Hub_PresetFormat(Js_Text(data.get(L"format")))) { err = L"This is not a Seamless Workshop preset."; return false; }
+        !Hub_PresetFormat(Js_Text(data.get(L"format")))) { err = L"This is not a Bench preset."; return false; }
     const Js* mods = data.get(L"mods");
     if (!mods || mods->t != Js::Arr || mods->a.empty() || mods->a.size() > 300) { err = L"Presets must contain one to 300 mods."; return false; }
     std::set<std::wstring> seen;
@@ -10761,7 +10761,7 @@ static void Hub_ConfigLines(const HubFeedMod& f, std::vector<std::wstring>& line
     lines.push_back(head + L"includeExcludeCustomOnly " + (f.customOnly ? L"true" : L"false"));
 }
 
-// ---- fullsetup2.inc (Seamless Workshop 1.6.0) ----
+// ---- fullsetup2.inc (Bench 1.6.0) ----
 // The last part of "Copy DavidHiFi's configuration": the mods go on one at a time, the ones that
 // load into the window manager (dwm) last, with the desktop checked after each (desk.inc).
 
@@ -11001,7 +11001,7 @@ static bool Hub_AppUpdate(const HubFeedMod& app, bool, std::wstring& err) {
     std::string raw;
     if (!Hub_Download(app.url, raw, err)) return false;
     if (Hub_Sha256Data(raw) != app.sha) { err = L"The download does not match the feed. Nothing changed."; return false; }
-    if (L"local@" + Hub_SourceId(raw) != kHubSelfId) { err = L"The download is not Seamless Workshop. Nothing changed."; return false; }
+    if (L"local@" + Hub_SourceId(raw) != kHubSelfId) { err = L"The download is not Bench. Nothing changed."; return false; }
     const auto dir = Hub_DataDir() + L"\\feed";
     CreateDirectoryW(dir.c_str(), nullptr);
     g_selfFile = dir + L"\\seamless-workshop.wh.cpp";
@@ -11037,7 +11037,7 @@ static bool Hub_AppUpdate(const HubFeedMod& app, bool relaunch, std::wstring& er
         STARTUPINFOW si{sizeof(si)};
         PROCESS_INFORMATION pi{};
         if (!CreateProcessW(me.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) {
-            err = L"The new version is in place. Open Seamless Workshop again to use it."; return false;
+            err = L"The new version is in place. Open Bench again to use it."; return false;
         }
         CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
     }
@@ -11253,7 +11253,7 @@ static void Hub_Action(SetWindow& w, const std::wstring& action) {
     else if (action == L"hub:presetImport") {
         WCHAR file[32768]{};
         OPENFILENAMEW ofn{sizeof(ofn)}; ofn.hwndOwner = w.hwnd;
-        ofn.lpstrFilter = L"Seamless Workshop presets\0*.json\0\0"; ofn.lpstrFile = file; ofn.nMaxFile = 32768;
+        ofn.lpstrFilter = L"Bench presets\0*.json\0\0"; ofn.lpstrFile = file; ofn.nMaxFile = 32768;
         ofn.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
         if (!GetOpenFileNameW(&ofn)) return;
         Js data; std::wstring err;
@@ -11320,7 +11320,7 @@ static void Hub_Action(SetWindow& w, const std::wstring& action) {
         if (!Hub_AppNewer()) return;
         std::wstring err;
         const HubFeedMod app = g_feedApp;
-        if (!Hub_WaitRead(w, [&] { return Hub_AppUpdate(app, true, err); }, L"Downloading Seamless Workshop...")) {
+        if (!Hub_WaitRead(w, [&] { return Hub_AppUpdate(app, true, err); }, L"Downloading Bench...")) {
             Set_SetStatus(w, err.c_str(), true); return;
         }
 #ifdef HUB_MOD
@@ -11328,7 +11328,7 @@ static void Hub_Action(SetWindow& w, const std::wstring& action) {
         if (!Hub_RunJob(w, {L"@selfinstall " + app.sha + L" " + Set_QuoteArg(g_selfFile)}, err)) {
             Set_SetStatus(w, err.c_str(), true); return;
         }
-        Set_SetStatus(w, (L"Installing Seamless Workshop " + app.version + L". It restarts in a moment.").c_str());
+        Set_SetStatus(w, (L"Installing Bench " + app.version + L". It restarts in a moment.").c_str());
 #else
         g_hub.quitting = true;
         PostMessageW(w.hwnd, WM_CLOSE, 0, 0);
@@ -11664,13 +11664,13 @@ static void Hub_Presence() {
     }
     if (!g_discordReady || GetTickCount64() < g_discordSent + 30000) return;
     const std::string payload = "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":" + std::to_string(GetCurrentProcessId()) +
-        ",\"activity\":{\"details\":\"Setting up Windhawk mods\",\"assets\":{\"large_image\":\"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/media/discord/seamless-workshop.png\",\"large_text\":\"Seamless Workshop\"},"
+        ",\"activity\":{\"details\":\"Setting up Windhawk mods\",\"assets\":{\"large_image\":\"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/media/discord/seamless-workshop.png\",\"large_text\":\"Bench\"},"
         "\"timestamps\":{\"start\":" + std::to_string(since) + "}}},\"nonce\":\"" + std::to_string(GetTickCount64()) + "\"}";
     if (!Hub_DiscordSend(1, payload)) Hub_ClearPresence();
     else g_discordSent = GetTickCount64();
 }
 // ---- end of features.inc ----
-// ---- tray.inc (Seamless Workshop 1.6.0) ----
+// ---- tray.inc (Bench 1.6.0) ----
 // The Tray icons page: one switch per DavidHiFi mod that keeps a tray icon, plus Windhawk's own.
 // Each switch writes that mod's own setting with "mod settings set", the same command the Save
 // button uses, and Windhawk's row writes "app settings set hideTrayIcon" like the Settings page.
@@ -11687,33 +11687,33 @@ struct HubTiRow {
 static const HubTiRow kHubTiRows[] = {
     {L"local@halo-launcher", L"Halo Launcher", L"settingsTrayIcon", true},
     {L"local@network-speedtest-plus", L"Network Speed Test Plus", L"settingsTrayIcon", true},
-    {L"local@seamless-bulk-rename", L"Seamless Bulk Rename", L"settingsTrayIcon", true},
-    {L"local@seamless-clipboard-manager", L"Seamless Clipboard Manager", L"trayIcon,settingsTrayIcon", true},
-    {L"local@seamless-controls", L"Seamless Controls", L"settingsTrayIcon", true},
-    {L"local@seamless-crash-watch", L"Seamless Crash Watch", L"settingsTrayIcon", true},
-    {L"local@seamless-crosshair", L"Seamless Crosshair", L"settingsTrayIcon", true},
-    {L"local@seamless-dictate", L"Seamless Dictate", L"showTrayIcon,settingsTrayIcon", true},
-    {L"local@seamless-download-manager", L"Seamless Download Manager", L"settingsTrayIcon", true},
-    {L"local@seamless-explorer-search", L"Seamless Explorer Search", L"settingsTrayIcon", true},
-    {L"local@seamless-explorer-view", L"Seamless Explorer View", L"settingsTrayIcon", true},
-    {L"local@seamless-file-unlocker", L"Seamless File Unlocker", L"settingsTrayIcon", true},
-    {L"local@seamless-fps-capper", L"Seamless FPS Capper", L"settingsTrayIcon", true},
-    {L"local@seamless-fps-overlay", L"Seamless FPS Overlay", L"settingsTrayIcon", true},
-    {L"local@seamless-input", L"Seamless Input: pointer effects", L"pointerAfterimage.settingsTrayIcon", true},
-    {L"local@seamless-input", L"Seamless Input: key sounds", L"keyClick.settingsTrayIcon", true},
-    {L"local@seamless-launchpad", L"Seamless Launchpad", L"settingsTrayIcon", true},
-    {L"local@seamless-snipper", L"Seamless Snipper", L"settingsTrayIcon", true},
-    {L"local@seamless-sound-manager", L"Seamless Sound Manager", L"settingsTrayIcon", true},
-    {L"local@seamless-taskbar", L"Seamless Taskbar", L"SettingsWindow.settingsTrayIcon", true},
-    {L"local@seamless-taskbar", L"Seamless Taskbar: AI usage gauge", L"ai.settingsTrayIcon", false},
-    {L"local@seamless-title-bars", L"Seamless Title Bars", L"settingsTrayIcon", true},
-    {L"local@seamless-tools", L"Seamless Tools: auto clicker", L"autoClicker.settingsTrayIcon", true},
-    {L"local@seamless-wallpaper", L"Seamless Wallpaper: lock screen preview", L"lockScreen.preview.trayIcon", false},
-    {L"local@seamless-window-manager", L"Seamless Windows", L"settingsTrayIcon", true},
-    {L"local@seamless-window-manager", L"Seamless Windows: cube", L"cube.SettingsWindow.settingsTrayIcon", true},
-    {L"local@seamless-windows-firewall", L"Seamless Windows Firewall", L"settingsTrayIcon", true},
-    {L"local@seamless-windows-optimizer", L"Seamless Windows Optimizer", L"settingsTrayIcon", true},
-    {L"local@seamless-winver-configurator", L"Seamless Winver Configurator", L"settingsTrayIcon", true},
+    {L"local@seamless-bulk-rename", L"Recast", L"settingsTrayIcon", true},
+    {L"local@seamless-clipboard-manager", L"Stash", L"trayIcon,settingsTrayIcon", true},
+    {L"local@seamless-controls", L"Mocha", L"settingsTrayIcon", true},
+    {L"local@seamless-crash-watch", L"Impeccable Notifier", L"settingsTrayIcon", true},
+    {L"local@seamless-crosshair", L"Sight", L"settingsTrayIcon", true},
+    {L"local@seamless-dictate", L"Parrot", L"showTrayIcon,settingsTrayIcon", true},
+    {L"local@seamless-download-manager", L"Sluice", L"settingsTrayIcon", true},
+    {L"local@seamless-explorer-search", L"Sift", L"settingsTrayIcon", true},
+    {L"local@seamless-explorer-view", L"Sweep", L"settingsTrayIcon", true},
+    {L"local@seamless-file-unlocker", L"Pry", L"settingsTrayIcon", true},
+    {L"local@seamless-fps-capper", L"Cap", L"settingsTrayIcon", true},
+    {L"local@seamless-fps-overlay", L"Frame", L"settingsTrayIcon", true},
+    {L"local@seamless-input", L"Nudge: pointer effects", L"pointerAfterimage.settingsTrayIcon", true},
+    {L"local@seamless-input", L"Nudge: key sounds", L"keyClick.settingsTrayIcon", true},
+    {L"local@seamless-launchpad", L"Launchpad", L"settingsTrayIcon", true},
+    {L"local@seamless-snipper", L"Snipper", L"settingsTrayIcon", true},
+    {L"local@seamless-sound-manager", L"Chime", L"settingsTrayIcon", true},
+    {L"local@seamless-taskbar", L"Wharf", L"SettingsWindow.settingsTrayIcon", true},
+    {L"local@seamless-taskbar", L"Wharf: AI usage gauge", L"ai.settingsTrayIcon", false},
+    {L"local@seamless-title-bars", L"Masthead", L"settingsTrayIcon", true},
+    {L"local@seamless-tools", L"Kit: auto clicker", L"autoClicker.settingsTrayIcon", true},
+    {L"local@seamless-wallpaper", L"Scenery: lock screen preview", L"lockScreen.preview.trayIcon", false},
+    {L"local@seamless-window-manager", L"Sash", L"settingsTrayIcon", true},
+    {L"local@seamless-window-manager", L"Sash: cube", L"cube.SettingsWindow.settingsTrayIcon", true},
+    {L"local@seamless-windows-firewall", L"Sash Firewall", L"settingsTrayIcon", true},
+    {L"local@seamless-windows-optimizer", L"Tidy", L"settingsTrayIcon", true},
+    {L"local@seamless-winver-configurator", L"Plaque", L"settingsTrayIcon", true},
     {L"local@simple-window-switcher-plus", L"Simple Window Switcher Plus", L"settingsTrayIcon", true},
     {L"local@startup-control", L"Startup Control", L"settingsTrayIcon", true},
 };
@@ -11926,7 +11926,7 @@ static void Hub_TiItems(SetWindow& w, float& y) {
             link(name, L"Install it first to choose its tray icon. It installs " + std::wstring(Hub_TurnOnNew() ? L"and turns on." : L"turned off."), L"hub:trayGet:" + id);
         }
     }
-    Hub_Group(w, y, L"Seamless Workshop");
+    Hub_Group(w, y, L"Bench");
     link(L"This app's own tray icon", L"Set on the Look page, with the rest of this window's settings.", L"hub:trayLook");
 }
 
@@ -11962,7 +11962,7 @@ static bool Hub_TiDrawLink(SetPaint& p, SetWindow& w, const SetItem& it, int idx
 }
 // ---- end of tray.inc ----
 
-// ---- apps.inc (Seamless Workshop 1.6.0) ----
+// ---- apps.inc (Bench 1.6.0) ----
 // The Apps page: DavidHiFi's mods that work like apps, each with an Open button and its on or off
 // switch. The switches are the same switch as the Mods page, so they go through Hub_ApplySwitches.
 // Open asks the running mod to show its window the way a click on its tray icon does: the mod's
@@ -11979,14 +11979,14 @@ struct HubApRow {
 // Security has no window class of its own yet (its draft is still a copy of the Firewall), so Open
 // shows its card instead of guessing. Seamless Overclocker is never listed.
 static const HubApRow kHubApRows[] = {
-    {L"local@seamless-windows-optimizer", L"Seamless Windows Optimizer", L"SeamlessWindowsOptimizerWindow", WM_APP + 13,
+    {L"local@seamless-windows-optimizer", L"Tidy", L"SeamlessWindowsOptimizerWindow", WM_APP + 13,
      L"Opens the Optimizer window."},
-    {L"local@seamless-download-manager", L"Seamless Download Manager", L"SeamlessDownloadManagerMsg", WM_APP + 45,
+    {L"local@seamless-download-manager", L"Sluice", L"SeamlessDownloadManagerMsg", WM_APP + 45,
      L"Opens the download list."},
     {L"local@seamless-security", L"Seamless Security", nullptr, 0, L"Shows its card, with its settings."},
-    {L"local@seamless-windows-firewall", L"Seamless Windows Firewall", L"SeamlessFirewall_FloatingWnd_v1", WM_APP + 102,
+    {L"local@seamless-windows-firewall", L"Sash Firewall", L"SeamlessFirewall_FloatingWnd_v1", WM_APP + 102,
      L"Opens the firewall panel."},
-    {L"local@seamless-file-indexer", L"Seamless File Indexer", L"SeamlessFileIndexerTray", WM_APP + 20,
+    {L"local@seamless-file-indexer", L"Ledger", L"SeamlessFileIndexerTray", WM_APP + 20,
      L"Opens the File Indexer window."},
 };
 constexpr int kHubApCount = (int)(sizeof(kHubApRows) / sizeof(kHubApRows[0]));
@@ -12127,7 +12127,7 @@ static bool Hub_ApAction(SetWindow& w, const std::wstring& action) {
 // ---- end of apps.inc ----
 
 // ---- cards.inc (inlined) ----
-// Seamless Workshop 1.1: the Mods and Marketplace pages as a full-width card grid or list,
+// Bench 1.1: the Mods and Marketplace pages as a full-width card grid or list,
 // with one toolbar line (search, Show, Sort by, Grid or List). Toolbar choices apply at once.
 
 static std::wstring g_cardArmId;         // The mod whose bin was clicked once.
@@ -12383,15 +12383,15 @@ constexpr HubStFold kHubStFolds[] = {
     {L"xs-nomsedgewebview4copilot", L"local@seamless-apps"},
 };
 constexpr struct { PCWSTR id, name; } kHubStSuiteNames[] = {
-    {L"local@seamless-apps", L"Seamless Apps"},
-    {L"local@seamless-controls", L"Seamless Look"},
-    {L"local@seamless-explorer", L"Seamless Explorer"},
-    {L"local@seamless-icons", L"Seamless Icons"},
-    {L"local@seamless-input", L"Seamless Input"},
-    {L"local@seamless-taskbar", L"Seamless Taskbar"},
-    {L"local@seamless-tools", L"Seamless Tools"},
-    {L"local@seamless-wallpaper", L"Seamless Wallpaper"},
-    {L"local@seamless-window-manager", L"Seamless Windows"},
+    {L"local@seamless-apps", L"Tint"},
+    {L"local@seamless-controls", L"Mocha"},
+    {L"local@seamless-explorer", L"Folio"},
+    {L"local@seamless-icons", L"Iconic"},
+    {L"local@seamless-input", L"Nudge"},
+    {L"local@seamless-taskbar", L"Wharf"},
+    {L"local@seamless-tools", L"Kit"},
+    {L"local@seamless-wallpaper", L"Scenery"},
+    {L"local@seamless-window-manager", L"Sash"},
 };
 // ---- market17.inc: the whole Windhawk store on the Marketplace (1.7.0) ----
 // Windhawk's Explore page reads mods.windhawk.net/catalog.json. The Workshop reads the same file,
@@ -12904,8 +12904,8 @@ static int Hub_LinkBtnHoverId(int i, int b) { return 40000 + i * 8 + b; }
 constexpr int kBtnEverything = 7;  // Card hover slot 7 (Hub_BtnHoverId has 8 per card).
 constexpr PCWSTR kEvUrl = L"https://www.voidtools.com/downloads/";
 
-// Better File Sizes reads folder sizes from Everything. Seamless Explorer Search moved to the
-// Seamless File Indexer, so it is not listed; add an id here if another mod starts using it.
+// Better File Sizes reads folder sizes from Everything. Sift moved to the
+// Ledger, so it is not listed; add an id here if another mod starts using it.
 static bool Hub_EvUses(const std::wstring& id) {
     return id == L"explorer-details-better-file-sizes" || id == L"local@explorer-details-better-file-sizes";
 }
@@ -13563,7 +13563,7 @@ constexpr PCWSTR kWhuAsset = L"windhawk_setup_offline.exe";
 constexpr PCWSTR kWhuSigner = L"Michael Maltsev";
 constexpr ULONGLONG kWhuMaxBytes = 600ull << 20;
 constexpr PCWSTR kWhuNotOurs =
-    L"The Seamless Workshop is not affiliated with Windhawk or its developer. Updates come straight from "
+    L"The Bench is not affiliated with Windhawk or its developer. Updates come straight from "
     L"Windhawk's own releases on GitHub, and Windhawk's own installer does the update.";
 
 struct HubWhuRelease {
@@ -14723,7 +14723,7 @@ static bool Hub_ExtraAction(SetWindow& w, const std::wstring& action) {
     return true;
 }
 // ---- end of extras.inc ----
-// ---- extras2.inc (Seamless Workshop 1.6.0) ----
+// ---- extras2.inc (Bench 1.6.0) ----
 // The Extras page in one order: every message and warning at the top, then the switches, then
 // each app, then the rest of DavidHiFi's public projects.
 
@@ -14750,9 +14750,9 @@ static const HubRepo kHubRepos[] = {
      L"https://github.com/DavidHiFi/HaloCord-Sunbird"},
     {L"FreeDictate", L"Type with your voice in any app. Hold Ctrl+Win, speak, let go. Runs on your PC, no account.",
      L"https://github.com/DavidHiFi/freedictate"},
-    {L"Seamless Download Manager", L"A fast download manager with its own browser add-on, in the Mocha look.",
+    {L"Sluice", L"A fast download manager with its own browser add-on, in the Mocha look.",
      L"https://github.com/DavidHiFi/seamless-download-manager"},
-    {L"Seamless Music Player", L"A light music player with Soulseek and YouTube downloads, in the Mocha look.",
+    {L"Vinyl", L"A light music player with Soulseek and YouTube downloads, in the Mocha look.",
      L"https://github.com/DavidHiFi/seamless-music-player"},
     {L"Mocha Steam", L"His Mocha look for Steam, with see-through menus and a one-step setup.", L"https://github.com/DavidHiFi/MochaSteam"},
     {L"Lua Tools Collection", L"A Steam add-on that puts every game with a Lua Tools script into one collection.",
@@ -14764,7 +14764,7 @@ static const HubRepo kHubRepos[] = {
     {L"Blutac Launcher", L"Install, update and start Call of Duty mods on Plutonium, with LAN play.",
      L"https://github.com/DavidHiFi/Blutac-Launcher"},
     {L"T6 QoL", L"Quality of life fixes for Black Ops II Zombies.", L"https://github.com/DavidHiFi/T6-QoL"},
-    {L"Seamless Workshop", L"This app and every DavidHiFi mod, in one place.", L"https://github.com/DavidHiFi/seamless-workshop"},
+    {L"Bench", L"This app and every DavidHiFi mod, in one place.", L"https://github.com/DavidHiFi/seamless-workshop"},
     {L"Windhawk mods", L"His mods sent to the official Windhawk list.", L"https://github.com/DavidHiFi/windhawk-mods"},
     {L"His website", L"All of his themes, apps, mods and Call of Duty tools on one page.",
      L"https://github.com/DavidHiFi/davidhifi.github.io"},
@@ -14797,9 +14797,9 @@ static void Hub_AutoSelf(SetWindow& w) {
     Hub_RegSet(L"Set.autoSelfTries", tries + 1);
     std::wstring err;
     // Windhawk replaces the running mod after this returns and starts the new one.
-    if (!Hub_WaitRead(w, [&] { return Hub_AppUpdate(app, false, err); }, L"Downloading Seamless Workshop...") ||
+    if (!Hub_WaitRead(w, [&] { return Hub_AppUpdate(app, false, err); }, L"Downloading Bench...") ||
         !Hub_RunJob(w, {L"@selfinstall " + app.sha + L" " + Set_QuoteArg(g_selfFile)}, err))
-        g_feedStatus = L"Seamless Workshop " + app.version + L" did not install by itself. " + err;
+        g_feedStatus = L"Bench " + app.version + L" did not install by itself. " + err;
 #else
     (void)w;  // The test program never swaps itself out unasked.
 #endif
@@ -15005,7 +15005,7 @@ static void Hub_AutoUpdate(SetWindow& w) {
 // ---- end of auto.inc ----
 // ---- Tray ---------------------------------------------------------------------------
 
-// The shared tray badge (copied from Seamless Crosshair's MakeTrayIcon): a rounded square in the
+// The shared tray badge (copied from Sight's MakeTrayIcon): a rounded square in the
 // blue to mauve gradient with the puzzle glyph cut out, drawn with GDI.
 static HICON Hub_MakeTrayIcon_Big() {
     int size = GetSystemMetricsForDpi(SM_CXICON, GetDpiForSystem()) * 4;
@@ -15087,7 +15087,7 @@ static void Hub_TrayUpdate(SetWindow& w) {
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_HUB_TRAY;
     nid.hIcon = badge ? badge : w.iconSmall;
-    wcscpy_s(nid.szTip, L"Seamless Workshop");
+    wcscpy_s(nid.szTip, L"Bench");
     if (g_hub.trayOn) {
         Shell_NotifyIconW(NIM_MODIFY, &nid);
         return;
@@ -15105,7 +15105,7 @@ static void Hub_TrayUpdate(SetWindow& w) {
 // The tray menu, drawn by the shared Seamless menu renderer.
 static void Hub_TrayMenu(SetWindow& w, int x, int y) {
     const POINT at{x, y};
-    const int cmd = Set_TrayMenu(w.hwnd, {Set_MenuRow(1, L"\uF2D0", L"Open Seamless Workshop"),
+    const int cmd = Set_TrayMenu(w.hwnd, {Set_MenuRow(1, L"\uF2D0", L"Open Bench"),
                                           Set_MenuRow(2, L"\uF021", L"Check for updates", false, w.saving),
                                           Set_MenuSep(),
                                           Set_MenuRow(3, L"\uF011", L"Quit")}, &at);
@@ -15579,7 +15579,7 @@ static int Hub_SelfTest(const std::wstring& report) {
         check(Hub_ModSource(mod(L"taskbar-styler", L"X", L"m417z", {})) == 1);
         check(Hub_ModSource(mod(L"local@mine", L"X", L"someone, DavidHiFi", {})) == 2);
         check(Hub_ModArea(mod(L"a", L"Corner Radius", L"", {L"dwm.exe"})) == 0);
-        check(Hub_ModArea(mod(L"a", L"Seamless Taskbar", L"", {L"explorer.exe"})) == 1);
+        check(Hub_ModArea(mod(L"a", L"Wharf", L"", {L"explorer.exe"})) == 1);
         check(Hub_ModArea(mod(L"a", L"Explorer Tags", L"", {L"explorer.exe"})) == 3);
         check(Hub_ModArea(mod(L"a", L"Snipper", L"", {L"windhawk.exe"})) == 4);
         check(Hub_ModArea(mod(L"a", L"Dark Paint", L"", {L"mspaint.exe"})) == 5);
@@ -15986,7 +15986,7 @@ static DWORD WINAPI Hub_CloseFalseFailure(void*) {
 BOOL WhTool_ModInit() {
     WorkshopCaret_Load();
     // Installing, updating and switching mods needs admin rights, so the tool process hands
-    // over to an elevated copy of itself once, the same way Seamless Snipper does.
+    // over to an elevated copy of itself once, the same way Snipper does.
     if (!Hub_Elevated()) {
         WCHAR self[MAX_PATH]{};
         GetModuleFileNameW(nullptr, self, MAX_PATH);
