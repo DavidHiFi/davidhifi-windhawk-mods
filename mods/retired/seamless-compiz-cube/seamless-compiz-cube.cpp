@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-compiz-cube
-// @name            Seamless Compiz Cube
+// @name            Cube
 // @description     Rounded 3D desktop cube with Mocha borders, switching desktops through Seamless Window Manager
 // @version         1.0.11
 // @author          DavidHiFi, Soham
@@ -21,7 +21,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Compiz Cube
+# Cube
 
 A 3D glass desktop cube for Windows 11 with rounded faces, blue and mauve borders and FiraCode text. Turning the cube switches workspaces through Seamless Window Manager.
 

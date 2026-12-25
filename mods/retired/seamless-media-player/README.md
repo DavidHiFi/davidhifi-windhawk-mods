@@ -1,4 +1,4 @@
-# Seamless Media Player
+# Reel
 
 A taskbar media player and a live audio visualizer in one mod. It shows album
 art, the title and the buttons, and the spectrum bars sit right beside it or

@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-color-picker
-// @name            Seamless Color Picker
+// @name            Swatch
 // @description     A full color picker on a hotkey, with a screen magnifier, recent colors and one-click copy
 // @version         1.1.16
 // @author          DavidHiFi, Jaex, ShareX contributors
@@ -13,7 +13,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Color Picker
+# Swatch
 
 Press a hotkey and a color picker opens, laid out like the one in ShareX: a
 color box, a slider, every color value you need, and a magnifier that picks any

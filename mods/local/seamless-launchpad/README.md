@@ -1,9 +1,9 @@
-# Seamless Launchpad
+# Launchpad
 
 Replaces the Start menu with a fullscreen grid of all your apps, in the style
 of the macOS Launchpad, with instant search and a blurred background.
 
-![Seamless Launchpad preview](../../../media/previews/seamless-launchpad.png)
+![Launchpad preview](../../../media/previews/seamless-launchpad.png)
 
 ## Features
 

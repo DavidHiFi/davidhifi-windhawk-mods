@@ -1,4 +1,4 @@
-# Seamless Title Bars
+# Masthead
 
 [☕ Support on Ko-fi](https://ko-fi.com/DavidHiFi)
 
@@ -7,7 +7,7 @@ restyles the caption buttons, and gives Store apps, browsers, Office, Discord,
 Spotify and Windows Terminal a proper Windows title bar. Each part has its own
 switch, so you only turn on what you want.
 
-![Seamless Title Bars preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-title-bars.png)
+![Masthead preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-title-bars.png)
 
 ## Features
 - **Colours.** One colour for focused and unfocused title bars, plus dark mode

@@ -1,4 +1,4 @@
-# Seamless Dictate
+# Parrot
 
 [☕ Support on Ko-fi](https://ko-fi.com/DavidHiFi)
 
@@ -6,7 +6,7 @@ Hold a shortcut, speak, and your words are typed where the cursor is, in any
 app. Groq uses your saved key to transcribe your speech, clean it up
 in your chosen style or translate it.
 
-![Seamless Dictate preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dictate.png)
+![Parrot preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-dictate.png)
 
 ![Smooth Mocha dictation pill](../../../media/previews/seamless-dictate-glass.png)
 

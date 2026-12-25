@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id           better-volume-mixer-plus
-// @name         Seamless Volume Mixer
+// @name         Fader
 // @description  A compact tray volume mixer with per-app volume up to 1000%, a per-app compressor, and per-app output and input devices
-// @version      1.4.50
+// @version      1.4.51
 // @author       DavidHiFi, 0Allu, shubho
 // @github       https://github.com/DavidHiFi
 // @homepage     https://github.com/DavidHiFi/davids-windhawk-mods
@@ -14,12 +14,12 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Volume Mixer
+# Fader
 
 A compact volume mixer in the system tray, with per-app volume up to 1000%,
 a per-app compressor and per-app audio devices.
 
-![Seamless Volume Mixer preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/better-volume-mixer-plus.png)
+![Fader preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/better-volume-mixer-plus.png)
 
 ## Features
 
@@ -6332,8 +6332,8 @@ TrayAction GetTrayAction(UINT event, bool version4) {
 // this exact name. With the number off, a zero-width space at the end (the tooltip
 // reads the same) keeps the rules off the icon, so the slot is normal width.
 const wchar_t* TrayTip() {
-    return g_settings.trayVolumeNumber ? L"Seamless Volume Mixer"
-                                       : L"Seamless Volume Mixer\u200B";
+    return g_settings.trayVolumeNumber ? L"Fader"
+                                       : L"Fader\u200B";
 }
 
 void AddTrayIcon(HWND hWnd) {

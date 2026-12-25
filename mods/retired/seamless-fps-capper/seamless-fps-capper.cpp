@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-fps-capper
-// @name            Seamless FPS Capper
+// @name            Cap
 // @description     An open frame rate cap for every game: in the game itself or through the NVIDIA driver, with per-game caps, a tray switch and shortcuts
 // @version         1.0.5
 // @author          DavidHiFi
@@ -21,7 +21,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless FPS Capper
+# Cap
 
 Caps the frame rate of your games, the job RivaTuner does, as a Windhawk mod.
 One cap for every game, or a cap of its own for each game, with a tray switch

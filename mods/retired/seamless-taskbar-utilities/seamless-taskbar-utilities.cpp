@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-taskbar-utilities
-// @name            Seamless Taskbar Utilities
+// @name            Utilities
 // @description     Quick system tools in the taskbar right-click menu, with a Catppuccin Mocha menu and result cards
 // @version         1.7.1
 // @author          DavidHiFi, Marco Petrucci
@@ -15,7 +15,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Taskbar Utilities
+# Utilities
 
 Right-click an empty spot on the taskbar to restart Explorer, clear temp files,
 free up memory and more. Results show up in a small card above the taskbar.

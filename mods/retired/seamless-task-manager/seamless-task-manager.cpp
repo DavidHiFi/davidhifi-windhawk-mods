@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-task-manager
-// @name            Seamless Task Manager
+// @name            Tasks
 // @description     Every Task Manager tweak in one mod, with the Catppuccin Mocha look on its menus, flyouts and accents
 // @version         1.1.18
 // @author          DavidHiFi, GF-Huang, Luiz Bizzio, sb4ssman, chenxustu1, Joe Ye, Nehoray-Bitan, Abdullah Masood, m417z
@@ -16,7 +16,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Task Manager
+# Tasks
 
 Every Task Manager tweak in one mod, each one a switch in the settings, plus the
 Catppuccin Mocha look on Task Manager's menus, flyouts, tooltips, dialogs and

@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              seamless-explorer
-// @name            Seamless Explorer
+// @name            Folio
 // @description     Thirty-nine small File Explorer mods in one, each with its own switch: look, windows and tabs, right-click menu, copying and fixes
-// @version         1.2.13
+// @version         1.2.14
 // @author          DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH, Ivan Holik, HeyOkay
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -16,9 +16,9 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Explorer
+# Folio
 
-![Seamless Explorer preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-explorer.png)
+![Folio preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-explorer.png)
 
 39 small File Explorer mods in one. Every one has its own switch at the top of its settings.
 Turn a switch off and that part stops. The rest keeps working.
@@ -33,7 +33,7 @@ Turn a switch off and that part stops. The rest keeps working.
 - **No focus box** (`hideFocusBorder`): Removes the white box around the selected file.
 - **No lines in the folder tree** (`noTreeLines`): Hides the thin lines in the left pane and lets you tighten the spacing.
 - **Nested folder indent** (`nestedIndent`): Sets how far nested folders step in, in the folder tree, with a thin guide line for each level. Off at first.
-- **Explorer search** (`explorerSearch`): A fast search pop-up for folders and Open and Save windows, filled as you type. File Explorer's own search box opens it. Needs the Seamless File Indexer mod. Off at first.
+- **Explorer search** (`explorerSearch`): A fast search pop-up for folders and Open and Save windows, filled as you type. File Explorer's own search box opens it. Needs the Ledger mod. Off at first.
 - **Video scrubber** (`videoScrubber`): Scrub a video by moving the pointer across its thumbnail. Needs FFmpeg installed separately. Off at first.
 - **File type icons and names** (`fileTypeProperties`): Pick the icon and the type name for any file ending.
 - **Classic menu bar** (`folderMenuBar`): Brings back the menu bar and other classic parts of File Explorer.
@@ -92,7 +92,7 @@ the part that was switched on last before this version first, so each part still
 
 ## Not in here
 
-- Seamless Explorer View (the smooth file lists and icon grids) is its own mod with its own settings window.
+- Folio View (the smooth file lists and icon grids) is its own mod with its own settings window.
 - Better file sizes, Never auto-expand tree items and No Store in Open with work in every program,
   so they live in Seamless Look.
 - Keyboard shortcut actions live in Seamless Input. Toggle hidden files and Unlock folder in use live
@@ -140,7 +140,7 @@ Each part keeps its original licence notice in a comment above its code.
 - Preview downloaded files is [Enable Preview Pane for Downloaded Files](https://windhawk.net/mods/enable-preview-pane-for-downloads) by [javierpetrucci](https://github.com/javierpetrucci), MIT.
 - Explorer Extras is [Explorer Extras](https://windhawk.net/mods/explorer-extras) by [AristideBH](https://github.com/AristideBH), MIT.
 - Nested folder indent is based on [Explorer Tree Nested Indent](https://windhawk.net/mods/explorer-tree-nested-indent) by [Ivan Holik](https://github.com/vanomuradeli), MIT.
-- Explorer search was Seamless Explorer Search by DavidHiFi. It is inspired by Listary by Bopsoft and uses no Listary code. The index idea comes from [Everything](https://www.voidtools.com) by voidtools.
+- Explorer search was Sift by DavidHiFi. It is inspired by Listary by Bopsoft and uses no Listary code. The index idea comes from [Everything](https://www.voidtools.com) by voidtools.
 - Video scrubber is based on [Explorer Video Scrubber](https://github.com/HeyOkay/ExplorerVideoScrubber) by [HeyOkay](https://github.com/HeyOkay), MIT. FFmpeg is a separate install and is not part of this mod.
 
 ## What's new in 1.2.10
@@ -176,7 +176,7 @@ Each part keeps its original licence notice in a comment above its code.
 - Nested folder indent: pick how far nested folders step in, in the folder tree, with a thin
   guide line for each level. It starts off, so nothing changes until you switch it on. It works
   in File Explorer windows; Open and Save boxes in other apps are not covered.
-- Explorer search joins the suite. It was Seamless Explorer Search, and your settings for it come
+- Explorer search joins the suite. It was Sift, and your settings for it come
   across. File Explorer's own search box opens the search pop-up again.
 - Video scrubber joins the suite, switched off. Switch it on, install FFmpeg, and moving the
   pointer across a video's thumbnail scrubs through it. It is Explorer Video Scrubber by HeyOkay
@@ -1532,9 +1532,9 @@ Each part keeps its original licence notice in a comment above its code.
       File Indexer mod.
   - searchEngine: "everything"
     $name: "Search engine"
-    $description: "What File Explorer's own search box uses. Seamless File Indexer is instant. Windows Search is the built-in one."
+    $description: "What File Explorer's own search box uses. Ledger is instant. Windows Search is the built-in one."
     $options:
-    - everything: "Seamless File Indexer"
+    - everything: "Ledger"
     - windows: "Windows Search"
   - typeToSearch: false
     $name: "Pop-up when you type"
@@ -1696,10 +1696,10 @@ Each part keeps its original licence notice in a comment above its code.
   $description: Hides this mod from clips, recordings and screen shares. You still see and use it.
 */
 // ==/WindhawkModSettings==
-// Seamless Explorer 1.1.9 is generated by gen.py from the live sources of 36 small Explorer mods.
+// Folio 1.1.9 is generated by gen.py from the live sources of 36 small Explorer mods.
 // Each module keeps its own code in its own namespace, with its own saved-data folder; the dispatcher is last.
 // ============================================================================
-// Seamless Explorer: hook chaining.
+// Folio: hook chaining.
 // Windhawk refuses a second hook on a function one mod already hooked. Every module here lives
 // in one mod, so each target gets one real hook, and the modules' hooks are called one after the
 // other (first one registered is called first). Each module's "original function" pointer is a small
@@ -1770,7 +1770,7 @@ static void ApplyStreamerModeAll() {
 #include <map>
 
 // Seamless: Explorer search runs its pop-up, index client and tray icon in the mod's own process
-// (windhawk-mod.exe), as Seamless Explorer Search did on its own. The tool header picks the role:
+// (windhawk-mod.exe), as Sift did on its own. The tool header picks the role:
 // in that process it calls the WhTool_* functions at the end of this file; in explorer.exe it calls
 // the suite's own Wh_* functions as before. It goes before the suite's hook macro, so its one hook
 // (the entry point of its own process) is a plain Windhawk hook.
@@ -2047,7 +2047,7 @@ inline bool HookSymbols(HMODULE module, const WindhawkUtils::SYMBOL_HOOK* symbol
 
 
 // ============================================================================
-// Seamless Explorer: setting names and setting watch.
+// Folio: setting names and setting watch.
 // Every module reads its settings under its own name (tags.collapsed, copyQueue.speed and so on).
 // Around each module a macro sends its Wh_GetIntSetting and Wh_GetStringSetting calls here, and
 // the module's name is put in front of the setting name. A module that asks for a reload on every
@@ -2152,7 +2152,7 @@ inline bool Changed(int slot) {
 
 
 // ============================================================================
-// Seamless Explorer: saved data, one share per module.
+// Folio: saved data, one share per module.
 // All modules here are one Windhawk mod, so they would share one set of saved values and one storage
 // folder. Around each module that saves anything, a macro sends its Wh_GetIntValue, Wh_SetIntValue,
 // Wh_GetStringValue, Wh_SetStringValue, Wh_GetBinaryValue, Wh_SetBinaryValue, Wh_DeleteValue and
@@ -20586,7 +20586,7 @@ void FinishStatusDockButtons(StatusDockBuffer& buffer) {
 }
 
 
-// The GPU view toggle, after its own painter (Seamless Explorer View's
+// The GPU view toggle, after its own painter (Folio View's
 // DrawViewToggle). That painter puts a filled RoundRect plate behind the icon
 // on hover and press, and a 1px square-cornered focus ring, after the
 // background fill we catch. So the whole slice is laid again from the rest
@@ -40460,7 +40460,7 @@ Colors GetColors(Panel* p) {
     }
     // Measured on the tree in dark theme: background 25, separator 56, selection 51.
     c.sep = RGB(0x45, 0x47, 0x5A);       // Mocha surface1, like the toolbar lines
-    // The folder tree's own state colours (Seamless Explorer View navTree.*): fills at
+    // The folder tree's own state colours (Folio View navTree.*): fills at
     // opacity 75 and edges at 100, both out of 255, so the two lists blend the same.
     // On Explorer's glass the tree's background is black, which shows the backdrop, so the
     // tree's see-through pills land on the Mocha base the glass shows, not on black. Mix
@@ -93056,7 +93056,7 @@ void ModUninit() {
 
 // ===== BEGIN module nestedIndent =====
 // Explorer Tree Nested Indent 1.5.0 by Ivan Holik (https://github.com/vanomuradeli), licence MIT.
-// Source: https://github.com/vanomuradeli/windhawk-mods. Changes for Seamless Explorer are marked "Seamless:".
+// Source: https://github.com/vanomuradeli/windhawk-mods. Changes for Folio are marked "Seamless:".
 #pragma push_macro("Wh_GetIntSetting")
 #pragma push_macro("Wh_GetStringSetting")
 #define Wh_GetIntSetting(...) suitefp::GetInt(-1, L"nestedIndent.", __VA_ARGS__)
@@ -93827,7 +93827,7 @@ void ModBeforeUninit() {
 // ===== END module nestedIndent =====
 
 // ===== BEGIN module explorerSearch =====
-// Explorer search, from Seamless Explorer Search (DavidHiFi). Settings read as explorerSearch.<name>, saved
+// Explorer search, from Sift (DavidHiFi). Settings read as explorerSearch.<name>, saved
 // values as explorerSearch.<name>. The settings window below reads and saves the full names itself, so the
 // setting macros end before it. WH_MOD_ID stays the suite's: the window saves to this mod.
 #pragma push_macro("Wh_GetIntSetting")
@@ -94225,7 +94225,7 @@ static bool ListaryRunning() {
 static std::atomic<bool> g_stopping{false};
 
 // ---------------------------------------------------------------------------
-// Index client: one request over the Seamless File Indexer pipe per query. One thread owns
+// Index client: one request over the Ledger pipe per query. One thread owns
 // the worker window. The UI posts a request and gets the merged reply posted back; it never waits.
 // ---------------------------------------------------------------------------
 
@@ -95429,7 +95429,7 @@ static void DrawPopup() {
     if (p.rows.empty() && !Trim(p.query).empty() && g_fHint) {
         PCWSTR msg = p.waiting  ? L"Searching"
                      : p.dirty ? L"Press Enter to search"
-                     : p.status == kEvNoEverything ? L"The Seamless File Indexer isn't running, so there is nothing to search. Turn its mod on."
+                     : p.status == kEvNoEverything ? L"Ledger isn't running, so there is nothing to search. Turn it on."
                      : p.status == kEvTimeout ? L"The index took too long to answer. Try again."
                      : p.status == kEvError   ? L"The index turned the search down."
                                               : L"No results";
@@ -96546,9 +96546,9 @@ static void UpdateTray(bool add) {
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     nid.uCallbackMessage = WM_LS_TRAY;
     nid.hIcon = icon ? icon : LoadIconW(nullptr, IDI_APPLICATION);
-    PCWSTR tip = g_paused      ? L"Seamless Explorer Search: paused"
-                 : g_listaryUp ? L"Seamless Explorer Search: resting while Listary runs"
-                               : L"Seamless Explorer Search: search File Explorer with the Seamless File Indexer";
+    PCWSTR tip = g_paused      ? L"Sift: paused"
+                 : g_listaryUp ? L"Sift: resting while Listary runs"
+                               : L"Sift: search File Explorer with Ledger";
     wcsncpy_s(nid.szTip, tip, _TRUNCATE);
     if (!g_trayAdded || add) {
         if (g_trayAdded) Shell_NotifyIconW(NIM_DELETE, &nid);
@@ -96773,10 +96773,10 @@ static DWORD WINAPI UiThread(LPVOID) {
     pc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     RegisterClassW(&pc);
     if (g_d2d && g_dw) {
-        g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, kMsgClass, L"Seamless Explorer Search", WS_POPUP, 0, 0, 0, 0, nullptr,
+        g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, kMsgClass, L"Sift", WS_POPUP, 0, 0, 0, 0, nullptr,
                                    nullptr, g_inst, nullptr);
                                    ApplyStreamerMode(g_msgWnd);
-        g_pop.hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, kPopupClass, L"Seamless Explorer Search",
+        g_pop.hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, kPopupClass, L"Sift",
                                      WS_POPUP | WS_THICKFRAME, -32000, -32000, 10, 10, nullptr, nullptr, g_inst, nullptr);
                                      ApplyStreamerMode(g_pop.hwnd);
     }
@@ -98581,7 +98581,7 @@ static std::vector<SetField> Set_NeedsConfirm(std::vector<SetField> fields, std:
 static std::vector<SetField> Set_MakeFields() {
     using K = SetField;
     return {
-{K::Choice, L"explorerSearch.searchEngine", L"Search engine", L"What File Explorer's own search box uses. Seamless File Indexer is instant. Windows Search is the built-in one.", L"everything", {{L"everything", L"Seamless File Indexer"}, {L"windows", L"Windows Search"}}, 0, 100, 0, L"Search box"},
+{K::Choice, L"explorerSearch.searchEngine", L"Search engine", L"What File Explorer's own search box uses. Ledger is instant. Windows Search is the built-in one.", L"everything", {{L"everything", L"Ledger"}, {L"windows", L"Windows Search"}}, 0, 100, 0, L"Search box"},
 {K::Check, L"explorerSearch.typeToSearch", L"Pop-up when you type", L"Off, typing in a folder jumps to the first file with that letter, like Windows does. On, typing opens the search pop-up.", L"0", {}, 0, 100, 0, L"Pop-up"},
 {K::Hotkey, L"explorerSearch.popupHotkey", L"Pop-up shortcut", L"Opens the search pop-up in a folder or an Open and Save window. Elsewhere the shortcut passes through to other apps. Clear it to turn the shortcut off.", L"Ctrl+Shift+F", {}, 0, 0, 0, L"Pop-up"},
 {K::Check, L"explorerSearch.searchKeys", L"Take over Ctrl+F, Ctrl+E and F3", L"These keys open the pop-up straight away. Off, they go to File Explorer's search box, which uses the engine above.", L"0", {}, 0, 100, 0, L"Pop-up"},
@@ -98612,7 +98612,7 @@ struct SetPageInfo {
 };
 static const SetPageInfo kSetPages[] = {
 {L"General", L"How File Explorer's search box and the search pop-up work.", 0xE713},
-{L"Search", L"Seamless File Indexer does the indexing. These shape the results.", 0xE721},
+{L"Search", L"Ledger does the indexing. These shape the results.", 0xE721},
 {L"Appearance", L"Choose how the search box looks.", 0xE790},
 {L"Look", L"Choose how this settings window looks and whether its tray icon is shown.", 0xE790},
 {L"About", L"Version, credits, support and links.", 0xE946},
@@ -98655,8 +98655,8 @@ constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetDittoUrl = L"https://www.listary.com";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20Explorer%20Search%5D%20";
-constexpr PCWSTR kSetTitle = L"Seamless Explorer Search";
+    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSift%5D%20";
+constexpr PCWSTR kSetTitle = L"Sift";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
@@ -100086,8 +100086,8 @@ static D2D1_RECT_F Set_RowRect(const SetWindow& w, const SetItem& it) {
 }
 
 // The About page cards grow with their text, so nothing clips at any width.
-constexpr PCWSTR kSearchAboutTitle = L"Seamless Explorer Search";
-constexpr PCWSTR kSearchAboutDesc = L"Fast search for every File Explorer window, on the Seamless File Indexer.";
+constexpr PCWSTR kSearchAboutTitle = L"Sift";
+constexpr PCWSTR kSearchAboutDesc = L"Fast search for every File Explorer window, on Ledger.";
 constexpr PCWSTR kSearchAboutMade = L"Made by DavidHiFi. Inspired by Listary by Bopsoft. The index idea comes from Everything by voidtools.";
 
 static std::wstring SearchAboutVersion() {
@@ -100883,7 +100883,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every Seamless mod you have.";
+    f.desc = L"Looks for new versions of every mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -100897,7 +100897,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
+        f.desc = L"Installs a new version of this mod as soon as one is found.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -101636,7 +101636,7 @@ static void Set_DrawAbout(SetPaint& p, SetWindow& w, const SetItem& it) {
     float x = mark.right + 20, r = row.right - 16, y = row.top + 18;
     SearchAboutGeo g = SearchAboutLayout(w);
     if (g.splitTitle) {
-        p.Text(w.fBig.get(), L"Seamless", {x, y, r, y + 27}, mocha::text);
+        p.Text(w.fBig.get(), L"Sift", {x, y, r, y + 27}, mocha::text);
         p.Text(w.fBig.get(), L"Explorer Search", {x, y + 27, r, y + 54}, mocha::text);
     } else {
         p.Text(w.fBig.get(), kSearchAboutTitle, {x, y, r, y + 28}, mocha::text);
@@ -101718,7 +101718,7 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         float my = (tb.top + tb.bottom) / 2;
         Set_DrawMark(p, w.fIcon.get(), {d.left + 56, my - 13, d.left + 82, my + 13}, textA);
     }
-    p.Text(w.fRailName.get(), L"Seamless", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
+    p.Text(w.fRailName.get(), L"Sift", {d.left + 90, d.top + 9, d.left + w.railW - 10, d.top + 33}, mocha::text, textA);
     p.Text(w.fRailName.get(), L"Explorer Search", {d.left + 90, d.top + 32, d.left + w.railW - 10, d.top + 56}, mocha::text, textA);
     for (int i = 0; i < kSetPageCount; i++) {
         D2D1_RECT_F r = Set_RailRect(w, i);
@@ -103965,7 +103965,7 @@ static bool Set_Create(bool render) {
     // The built-in title bar until Set_ApplyFrame reads the switches.
     kSetCapH = 40.0f;
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
-    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Seamless Explorer Search settings", style,
+    HWND hwnd = CreateWindowExW(0, kSettingsClass, L"Sift settings", style,
                                 render ? offX : CW_USEDEFAULT, render ? offY : CW_USEDEFAULT, 800, 600, w->owner,
                                 nullptr, (HINSTANCE)&__ImageBase, nullptr);
     if (!hwnd) {
@@ -107801,7 +107801,7 @@ BOOL ModSettingsChanged(BOOL* reload) {
 // ===== END module videoScrubber =====
 
 // ============================================================================
-// Seamless Explorer dispatcher: the one set of entry points Windhawk calls. It starts each module
+// Folio dispatcher: the one set of entry points Windhawk calls. It starts each module
 // whose switch is on, in the order below (the mod that loaded last before this one is called first,
 // so the same module still wins when two hook one function), and stops them in the reverse order.
 // ============================================================================
@@ -108123,7 +108123,7 @@ BOOL Wh_ModInit() {
         m.enabledAtInit = suitedisp::IsEnabled(m);
         if (!m.enabledAtInit) continue;
         m.started = m.init() != FALSE;
-        if (!m.started) Wh_Log(L"Seamless Explorer: %s did not start", m.name);
+        if (!m.started) Wh_Log(L"Folio: %s did not start", m.name);
         any = any || m.started;
     }
     // In a normal Explorer process the mod stays loaded even when every switch is off, so a switch turned

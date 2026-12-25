@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-power-action-countdown
-// @name            Seamless Power Action Countdown
+// @name            Countdown
 // @description     Mocha glass countdown before shutdown, restart, sleep or hibernation. Any key or click cancels
 // @version         2.0.3
 // @author          DavidHiFi, Nerdworld
@@ -16,7 +16,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Power Action Countdown
+# Countdown
 
 A clean countdown before Windows shuts down, restarts, sleeps or hibernates.
 Any key, click or scroll cancels it. The overlay matches the Mocha rice: real

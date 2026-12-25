@@ -1,9 +1,9 @@
-# Seamless Explorer View
+# Sweep
 
 Hardware rendering for Explorer's file lists and icon grids, with right-click
 submenus that open fully populated instead of an empty box.
 
-![Seamless Explorer View preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-explorer-view.png)
+![Sweep preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-explorer-view.png)
 
 ## Features
 

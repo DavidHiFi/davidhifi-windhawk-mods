@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              seamless-winver-configurator
-// @name            Seamless Winver Configurator
+// @name            Plaque
 // @description     Customize About Windows with themes, logos, classic dialogs, text rules and redirection
-// @version         1.2.0
+// @version         1.2.1
 // @author          DavidHiFi, ItsTauTvyDas, aubymori, Thomas Shrader, winui64, m417z
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
@@ -16,7 +16,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Winver Configurator
+# Plaque
 
 Six About Windows mods in one. Theme the About box, put your own picture in it,
 bring back the About box of an older Windows, change its words, or open
@@ -1084,7 +1084,7 @@ static bool TryRedirectWinver(HWND hWnd, const ModConfig& cfg) {
             _snwprintf_s(errMsg, ARRAYSIZE(errMsg), _TRUNCATE,
                          L"Unable to launch the replacement (error 0x%08lX).", launchError);
         }
-        MessageBoxW(hWnd, errMsg, L"Seamless Winver Configurator", MB_OK | MB_ICONERROR);
+        MessageBoxW(hWnd, errMsg, L"Plaque", MB_OK | MB_ICONERROR);
         return false;
     }
 
@@ -1755,19 +1755,19 @@ static INT ShowClassicWinverDialog(HWND hWnd, LPCWSTR szApp, LPCWSTR szOtherStuf
     }
     if (!hmShell) {
         MessageBoxW(hWnd, L"Could not load the chosen shell32.dll. Check the path in Classic Winver settings.",
-                    L"Seamless Winver Configurator", MB_ICONERROR);
+                    L"Plaque", MB_ICONERROR);
         goto cleanup;
     }
 
     {
         VS_FIXEDFILEINFO* vi = ClassicGetVersionInfo(hmShell);
         if (!vi) {
-            MessageBoxW(hWnd, L"Could not read version info from shell32.dll.", L"Seamless Winver Configurator", MB_ICONERROR);
+            MessageBoxW(hWnd, L"Could not read version info from shell32.dll.", L"Plaque", MB_ICONERROR);
             goto cleanup;
         }
         WinverVersion ver = DetermineWinverVersion(vi);
         if (ver == WVV_UNKNOWN) {
-            MessageBoxW(hWnd, L"Unsupported shell32.dll version for Classic Winver.", L"Seamless Winver Configurator", MB_ICONERROR);
+            MessageBoxW(hWnd, L"Unsupported shell32.dll version for Classic Winver.", L"Plaque", MB_ICONERROR);
             goto cleanup;
         }
 
@@ -1779,12 +1779,12 @@ static INT ShowClassicWinverDialog(HWND hWnd, LPCWSTR szApp, LPCWSTR szOtherStuf
         if (ver == WVV_WINSRV03) {
             hmMSGina = LoadLibraryExW(cfg.msginaDllPath.c_str(), nullptr, LOAD_LIBRARY_AS_DATAFILE);
             if (!hmMSGina) {
-                MessageBoxW(hWnd, L"Could not load msgina.dll for Server 2003 branding.", L"Seamless Winver Configurator", MB_ICONERROR);
+                MessageBoxW(hWnd, L"Could not load msgina.dll for Server 2003 branding.", L"Plaque", MB_ICONERROR);
                 goto cleanup;
             }
         }
         if (!FindResourceW(hmDialog, MAKEINTRESOURCEW(DLG_ABOUT), RT_DIALOG)) {
-            MessageBoxW(hWnd, L"About dialog resource was not found in the chosen DLL.", L"Seamless Winver Configurator", MB_ICONERROR);
+            MessageBoxW(hWnd, L"About dialog resource was not found in the chosen DLL.", L"Plaque", MB_ICONERROR);
             goto cleanup;
         }
 
@@ -1865,7 +1865,7 @@ constexpr UINT_PTR kTimerFade = 0x5C01, kTimerGif = 0x5C02;
 constexpr int kSlidePx = 8;
 constexpr int kMaxLogoHeight = 72;
 constexpr int kMaxLogoSide = 1024;
-constexpr PCWSTR kModTitle = L"Seamless Winver Configurator";
+constexpr PCWSTR kModTitle = L"Plaque";
 
 struct DefaultGeom {
     HWND hWnd = nullptr;

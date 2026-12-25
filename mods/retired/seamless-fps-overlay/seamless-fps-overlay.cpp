@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-fps-overlay
-// @name            Seamless FPS Overlay
+// @name            Frame
 // @description     FPS, frame times and PC temperatures over any game, with nothing put into the game
 // @version         1.2.9
 // @author          DavidHiFi
@@ -15,7 +15,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless FPS Overlay
+# Frame
 
 An in-game overlay for FPS, frame times, the worst moments and your graphics
 card and processor readings. It looks like the RivaTuner benchmark layout,

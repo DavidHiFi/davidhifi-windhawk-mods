@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-workshop
-// @name            Seamless Workshop
+// @name            Bench
 // @description     One window to install, update, turn on and off, and set up DavidHiFi's Windhawk mods
 // @version         1.7.7
 // @author          DavidHiFi
@@ -15,7 +15,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Workshop
+# Bench
 
 One place for DavidHiFi's Windhawk mods. Install them, keep them up to date,
 turn them on and off, and change their settings, all from one window that

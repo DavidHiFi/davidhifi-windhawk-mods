@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-autoclicker
-// @name            Seamless AutoClicker
+// @name            Tap
 // @description     Hold a side mouse button and left click keeps clicking, with a lock, a tray switch and its own settings window
 // @version         1.6.15
 // @author          DavidHiFi
@@ -20,7 +20,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless AutoClicker
+# Tap
 
 Hold a side mouse button and the left button together, and the left button
 keeps clicking until you let go. It runs in the background on its own, so it

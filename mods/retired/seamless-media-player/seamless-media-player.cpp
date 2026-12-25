@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-media-player
-// @name            Seamless Media Player
+// @name            Reel
 // @description     A media player with a live audio visualizer beside it, right on the taskbar
 // @version 1.10.4
 // @author          DavidHiFi, Salyts, USER-TOURNE, GR0UD, uMk0
@@ -14,7 +14,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Media Player
+# Reel
 
 A media player and a live audio visualizer in one mod. The player shows what's
 playing with album art and buttons, and the spectrum bars sit right beside it.

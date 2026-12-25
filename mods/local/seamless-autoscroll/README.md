@@ -1,10 +1,10 @@
-# Seamless Autoscroll
+# Coast
 
 Hold the middle mouse button in File Explorer and move the mouse to scroll, the
 way browsers do. A small frosted glass circle marks where you started and lights
 up the way you are scrolling.
 
-![Seamless Autoscroll preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-autoscroll.png)
+![Coast preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-autoscroll.png)
 
 ## Features
 - **The same circle in your browser.** Chrome, Edge, Brave, Vivaldi, Opera and

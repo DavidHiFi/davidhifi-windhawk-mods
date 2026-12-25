@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-share
-// @name            Seamless Share
+// @name            Pass
 // @description     Restyles the Windows 11 share window: blurred glass, your font, soft gradient hover edges
 // @version         1.0.2
 // @author          DavidHiFi, m417z
@@ -20,7 +20,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Share
+# Pass
 
 Restyles the share window you get from "Share" in File Explorer, Edge, Snipping
 Tool and other apps. It covers the link preview card, the QR code and copy

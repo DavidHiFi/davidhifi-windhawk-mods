@@ -67,7 +67,7 @@ Step 2 adds mods that are still waiting for review to **Explore**. Of mine, only
 
 4. Pick `windhawk-import.json`, let it finish, then reopen Windhawk.
 
-My sign-ins, folders, device names and other personal settings are left out, so set those yourself. Two settings I use are off in this file until you turn them on: Auto Clean, which deletes files by itself, and Seamless Defender's **Allow every app by itself**, which stops asking before an app accepts connections. To move your own setup between PCs, use **Export ...** on the old one and **Import ...** on the new one.
+My sign-ins, folders, device names and other personal settings are left out, so set those yourself. Two settings I use are off in this file until you turn them on: Auto Clean, which deletes files by itself, and Bouncer's **Allow every app by itself**, which stops asking before an app accepts connections. To move your own setup between PCs, use **Export ...** on the old one and **Import ...** on the new one.
 
 ## Choose a release
 
@@ -94,67 +94,67 @@ For a specific version, download the mod's `.wh.cpp` file from that release and 
 <br>
 
 **Taskbar**
-- [Seamless Taskbar](mods/local/seamless-taskbar): the whole riced taskbar with system info, media, dock, clock and tray.
+- [Wharf](mods/local/seamless-taskbar): the whole riced taskbar with system info, media, dock, clock and tray.
 
 **Explorer**
 - [Better file sizes in Explorer details Plus](mods/local/explorer-details-better-file-sizes-plus): folder sizes and clearer file sizes.
 - [Peek](mods/local/peek): select a file and press Space to preview it.
-- [Seamless Explorer](mods/local/seamless-explorer): 39 small File Explorer mods in one, each with its own switch.
-- [Seamless Explorer Search](mods/local/seamless-explorer-search): Explorer's search box searches the Seamless File Indexer.
-- [Seamless Explorer View](mods/local/seamless-explorer-view): smooth scrolling file lists and full right-click submenus.
-- [Seamless File Indexer](mods/local/seamless-file-indexer): a fast file index with folder sizes for every drive.
-- [Seamless Scrawling](mods/local/seamless-scrawling): smooth mouse wheel scrolling that glides to a stop.
+- [Folio](mods/local/seamless-explorer): 39 small File Explorer mods in one, each with its own switch.
+- [Sift](mods/local/seamless-explorer-search): Explorer's search box searches the Ledger.
+- [Sweep](mods/local/seamless-explorer-view): smooth scrolling file lists and full right-click submenus.
+- [Ledger](mods/local/seamless-file-indexer): a fast file index with folder sizes for every drive.
+- [Glide](mods/local/seamless-scrawling): smooth mouse wheel scrolling that glides to a stop.
 
 **Icons**
-- [Seamless Icons](mods/local/seamless-icons): icon themes, app icons and shortcut arrows.
+- [Iconic](mods/local/seamless-icons): icon themes, app icons and shortcut arrows.
 
 **Windows**
-- [Seamless Borders](mods/local/seamless-borders): coloured borders around windows, menus and notifications.
-- [Seamless Title Bars](mods/local/seamless-title-bars): one title bar look in every kind of app.
-- [Seamless Windows](mods/local/seamless-window-manager): move, snap, pin, switch and arrange windows.
-- [Seamless Wobbly Windows](mods/local/seamless-wobbly-windows): jelly window dragging that keeps Snap.
+- [Rim](mods/local/seamless-borders): coloured borders around windows, menus and notifications.
+- [Masthead](mods/local/seamless-title-bars): one title bar look in every kind of app.
+- [Sash](mods/local/seamless-window-manager): move, snap, pin, switch and arrange windows.
+- [Wobble](mods/local/seamless-wobbly-windows): jelly window dragging that keeps Snap.
 - [Simple Window Switcher Plus](mods/local/simple-window-switcher-plus): Alt+Tab with Vista animations and blur.
 
 **Look**
 - [Acrylic Color Glows Plus](mods/local/acrylic-color-glows-plus): moving light behind every glass window.
-- [Seamless Look](mods/local/seamless-controls): rounded Mocha buttons, blurred menus and your font.
-- [Seamless Winver Configurator](mods/local/seamless-winver-configurator): your own About Windows box.
+- [Mocha](mods/local/seamless-controls): rounded Mocha buttons, blurred menus and your font.
+- [Plaque](mods/local/seamless-winver-configurator): your own About Windows box.
 - [Theme Tool Plus](mods/local/theme-tool-plus): switch Windows themes, with a Catppuccin Mocha theme included.
 
 **Apps**
-- [Seamless Apps](mods/local/seamless-apps): small fixes and dark looks for Windows apps and browsers.
-- [Seamless Chromium Browsers](mods/local/seamless-chromium-browsers): see-through Helium and Brave in Catppuccin colours.
-- [Seamless Settings Styler](mods/local/seamless-settings-styler): Catppuccin Mocha for Windows Settings.
-- [Seamless System Informer](mods/local/seamless-system-informer): a frosted Mocha look for System Informer.
+- [Tint](mods/local/seamless-apps): small fixes and dark looks for Windows apps and browsers.
+- [Glaze](mods/local/seamless-chromium-browsers): see-through Helium and Brave in Catppuccin colours.
+- [Cog](mods/local/seamless-settings-styler): Catppuccin Mocha for Windows Settings.
+- [Frost](mods/local/seamless-system-informer): a frosted Mocha look for System Informer.
 
 **Wallpaper**
-- [Seamless Wallpaper](mods/local/seamless-wallpaper): parallax, live video, lock screen pictures and a wallpaper picker.
+- [Scenery](mods/local/seamless-wallpaper): parallax, live video, lock screen pictures and a wallpaper picker.
 
 **Tools**
 - [Keystone](mods/local/keystone): a registry editor with search, favourites, tabs and undo.
 - [Menu Uninstaller](mods/local/seamless-menu-uninstaller): right-click an app to uninstall it and deal with what it leaves behind.
 - [Reaper](mods/local/reaper): press Ctrl+Alt+F4 to pick a busy app and end it.
-- [Seamless Bulk Rename](mods/local/seamless-bulk-rename): rename many files at once with a live before and after list.
-- [Seamless File Unlocker](mods/local/seamless-file-unlocker): find what holds a file and let go of it.
-- [Seamless Input](mods/local/seamless-input): keyboard, mouse and text tweaks, each with its own switch.
-- [Seamless Tools](mods/local/seamless-tools): small tray tools, window borders, auto clean and fixes.
+- [Recast](mods/local/seamless-bulk-rename): rename many files at once with a live before and after list.
+- [Pry](mods/local/seamless-file-unlocker): find what holds a file and let go of it.
+- [Nudge](mods/local/seamless-input): keyboard, mouse and text tweaks, each with its own switch.
+- [Kit](mods/local/seamless-tools): small tray tools, window borders, auto clean and fixes.
 - [ZoomIt](mods/local/zoomit): zoom and draw on the screen with a hotkey.
 
 **Gaming**
-- [Seamless Clipper](mods/local/seamless-clipper): instant replay and screen recording with ShadowPlay keys.
-- [Seamless Gaming](mods/local/seamless-gaming): borderless windows, an FPS cap and an FPS overlay.
+- [Clipper](mods/local/seamless-clipper): instant replay and screen recording with ShadowPlay keys.
+- [Arena](mods/local/seamless-gaming): borderless windows, an FPS cap and an FPS overlay.
 
 **Programs**
 - [Halo Launcher](mods/local/halo-launcher): press a key, type a few letters, press Enter.
-- [Seamless Clipboard Manager](mods/local/seamless-clipboard-manager): everything you copy in a list you open with Win+V.
-- [Seamless Crash Watch](mods/local/seamless-crash-watch): a notice when a program crashes, and an AI agent to find out why.
-- [Seamless Dictate](mods/local/seamless-dictate): hold a shortcut and speak to type in any app.
-- [Seamless Download Manager](https://github.com/DavidHiFi/seamless-download-manager): our split download app that resumes, from the tray. It is a standalone app, not a Windhawk mod.
-- [Seamless Launchpad](mods/local/seamless-launchpad): a fullscreen grid of all your apps in place of Start.
-- [Seamless Snipper](mods/local/seamless-snipper): snip a region, a window or the whole screen.
-- [Seamless Sound Manager](mods/local/seamless-sound-manager): change every Windows sound with one of 161 schemes.
-- [Seamless Volume Mixer](mods/local/better-volume-mixer-plus): per-app volume up to 1000% and per-app devices.
-- [Seamless Defender](mods/local/seamless-windows-firewall): turn Windows Defender off or on without a restart, and block or allow any app's internet in one click.
+- [Stash](mods/local/seamless-clipboard-manager): everything you copy in a list you open with Win+V.
+- [Impeccable Notifier](mods/local/seamless-crash-watch): a notice when a program crashes, and an AI agent to find out why.
+- [Parrot](mods/local/seamless-dictate): hold a shortcut and speak to type in any app.
+- [Sluice](https://github.com/DavidHiFi/seamless-download-manager): our split download app that resumes, from the tray. It is a standalone app, not a Windhawk mod.
+- [Launchpad](mods/local/seamless-launchpad): a fullscreen grid of all your apps in place of Start.
+- [Snipper](mods/local/seamless-snipper): snip a region, a window or the whole screen.
+- [Chime](mods/local/seamless-sound-manager): change every Windows sound with one of 161 schemes.
+- [Fader](mods/local/better-volume-mixer-plus): per-app volume up to 1000% and per-app devices.
+- [Bouncer](mods/local/seamless-windows-firewall): turn Windows Defender off or on without a restart, and block or allow any app's internet in one click.
 - [Startup Control](mods/local/startup-control): manage startup apps and scheduled tasks.
 - [Windfall](mods/local/windfall): speak a request and an AI agent of your choice works on your PC.
 - [Windhawk Enhanced Styler](mods/local/windhawk-enhanced-styler): your own colours, font and blur for Windhawk itself.
@@ -184,7 +184,7 @@ Retired mods and what replaced them are in [mods/retired](mods/retired).
 
 - `mods/local/`: my mods, each with its source and readme. A `Build.ps1` in a folder builds it offline.
 - `mods/catalog/`: the Windhawk library mods in this setup, as installed, with their authors and licenses.
-- `mods/retired/`: the last source of mods that now live somewhere else, Seamless Workshop included.
+- `mods/retired/`: the last source of mods that now live somewhere else, the old workshop included.
 - `presets/` and `feed.json`: my settings and the update feed, written by the publisher.
 - `windhawk-config.json`: the settings for my whole setup, written by a script that takes personal data out.
 - `tools\Make-ImportFile.ps1`: joins those settings with the mod sources into one file Windhawk can import.
@@ -237,21 +237,21 @@ Most of my mods build on someone else's mod. Each mod's source names its sources
 | Who | What |
 | --- | --- |
 | **Michael Maltsev** and **Ramen Software** ([Windhawk](https://github.com/ramensoftware/windhawk)) | The mod platform and its tool-mod support. `Update-Windhawk.ps1` only downloads, checks and runs their official installer. |
-| **m417z** ([GitHub](https://github.com/m417z)) | AltDrag, the base of Seamless Window Manager. His [Multirow taskbar](https://windhawk.net/mods/taskbar-multirow) and [Taskbar Clock Customization](https://windhawk.net/mods/taskbar-clock-customization) code lives on in Taskbar System Info Plus. Windows 11 Notification Center Styler, Windows 11 File Explorer Styler, Windows 11 Settings Styler and [Keyboard Shortcut Actions](https://windhawk.net/mods/keyboard-shortcut-actions) are the bases of their Plus versions. |
-| **RamonUnch** ([AltSnap](https://github.com/RamonUnch/AltSnap)) | The shortcuts and gestures in Seamless Window Manager. |
-| **Stefan Sundin** ([AltDrag](https://stefansundin.github.io/altdrag/)) | The original AltDrag that Seamless Window Manager traces back to. |
+| **m417z** ([GitHub](https://github.com/m417z)) | AltDrag, the base of Sash. His [Multirow taskbar](https://windhawk.net/mods/taskbar-multirow) and [Taskbar Clock Customization](https://windhawk.net/mods/taskbar-clock-customization) code lives on in Taskbar System Info Plus. Windows 11 Notification Center Styler, Windows 11 File Explorer Styler, Windows 11 Settings Styler and [Keyboard Shortcut Actions](https://windhawk.net/mods/keyboard-shortcut-actions) are the bases of their Plus versions. |
+| **RamonUnch** ([AltSnap](https://github.com/RamonUnch/AltSnap)) | The shortcuts and gestures in Sash. |
+| **Stefan Sundin** ([AltDrag](https://stefansundin.github.io/altdrag/)) | The original AltDrag that Sash traces back to. |
 | **Asteski** ([Snap Commander](https://windhawk.net/mods/snap-commander)) | Keyboard snapping in Window Manager. |
 | **TomberWolf** ([Move Window to Monitor](https://windhawk.net/mods/move-window-to-monitor)) | Moving windows between monitors in Window Manager. |
 | **Lone** ([Simple Window Switcher](https://windhawk.net/mods/simple-window-switcher)) | Simple Window Switcher 2.1, the base of Simple Window Switcher Plus. |
 | **bropines** ([GitHub](https://github.com/bropines)) | Improvements to Simple Window Switcher. |
 | **valinet** ([Simple Window Switcher](https://github.com/valinet/sws)) | The original Simple Window Switcher. |
 | **caliberda** ([Alt+Tab Flip 3D](https://windhawk.net/mods/alt-tab-flip-3d)) | The Vista rendering in Simple Window Switcher Plus (MIT). |
-| **caliberda** ([AI Voice Typing](https://windhawk.net/mods/ai-voice-typing)) | The base of Seamless Dictate (MIT). |
-| **crazyboyybs** ([AutoScroll Win32](https://windhawk.net/mods/autoscroll-win32)) | The scrolling engine in Seamless Autoscroll. |
-| **0Allu** ([Better Volume Mixer](https://windhawk.net/mods/better-volume-mixer)) | The base of Seamless Volume Mixer. |
-| **shubho** ([App Volume Booster](https://windhawk.net/mods/app-volume-booster)) | The per-app boost and compressor in Seamless Volume Mixer. |
+| **caliberda** ([AI Voice Typing](https://windhawk.net/mods/ai-voice-typing)) | The base of Parrot (MIT). |
+| **crazyboyybs** ([AutoScroll Win32](https://windhawk.net/mods/autoscroll-win32)) | The scrolling engine in Coast. |
+| **0Allu** ([Better Volume Mixer](https://windhawk.net/mods/better-volume-mixer)) | The base of Fader. |
+| **shubho** ([App Volume Booster](https://windhawk.net/mods/app-volume-booster)) | The per-app boost and compressor in Fader. |
 | **Gabriela Cristei** ([Explorer Font Changer](https://windhawk.net/mods/explorer-font-changer)) | The base of Shell Font Changer Plus. |
-| **Rafael Mendes** ([Fullscreen Start](https://windhawk.net/mods/fullscreen-start)) | The base of Seamless Launchpad, and its preview image. |
+| **Rafael Mendes** ([Fullscreen Start](https://windhawk.net/mods/fullscreen-start)) | The base of Launchpad, and its preview image. |
 | **AhmedAwad7** ([Always On Top Windows](https://windhawk.net/mods/always-on-top)) | The base of Always On Top Windows Plus. |
 | **buedgik** ([Explorer Tags](https://github.com/buedgik/explorer-tags)) | The base of Explorer Tags Plus. |
 | **digART** ([File Operation Styler](https://windhawk.net/mods/file-operation-styler)) | The base of File Operation Styler Plus. |
@@ -259,42 +259,42 @@ Most of my mods build on someone else's mod. Each mod's source names its sources
 | **SAM2WOW** ([Micrographics Taskbar Clock](https://windhawk.net/mods/micrographics-taskbar-clock)) | The base of Micrographics Taskbar Clock Plus (MIT). |
 | **Sof2245** ([Taskbar AI Usage](https://windhawk.net/mods/taskbar-ai-usage)) | The base of Taskbar AI Usage Plus. |
 | **Wildstyle23** ([Recycle Bin Tray](https://windhawk.net/mods/recycle-bin-tray)) | The base of Recycle Bin Tray Plus. |
-| **Marco Petrucci** ([Taskbar System Utilities](https://windhawk.net/mods/taskbar-system-utilities)) | The base of Seamless Taskbar Utilities, which adapts the menu hooks from his Taskbar Restart Explorer. |
-| **meteoni** ([Taskbar Icon Separators](https://windhawk.net/mods/taskbar-icon-separators)) | The icon separators in Seamless Taskbar Utilities (GPL-3.0), with custom icon support by phntsm. |
-| **oyrslyng** ([Taskbar Auto-Hide in Context](https://windhawk.net/mods/taskbar-autohide-in-context)) | The idea for the auto-hide switch in Seamless Taskbar Utilities. |
-| **Scott Brogden and the Ditto contributors** ([Ditto](https://github.com/sabrogden/Ditto)) | The clipboard engine Seamless Clipboard Manager is based on (GPL-3.0). |
-| **ShareX** ([ShareX](https://github.com/ShareX/ShareX)) | The color picker in Seamless Color Picker is based on theirs. |
-| **Microsoft PowerToys** ([PowerRename](https://github.com/microsoft/PowerToys)) | The search and replace renaming Seamless Bulk Rename builds on. |
-| **TGRMN Software** ([Bulk Rename Utility](https://www.bulkrenameutility.co.uk)) | The full set of renaming rules Seamless Bulk Rename covers. |
-| **Crystal Rich** ([LockHunter](https://lockhunter.com)) | The idea for Seamless File Unlocker. No code from it is used. |
+| **Marco Petrucci** ([Taskbar System Utilities](https://windhawk.net/mods/taskbar-system-utilities)) | The base of Wharf, which adapts the menu hooks from his Taskbar Restart Explorer. |
+| **meteoni** ([Taskbar Icon Separators](https://windhawk.net/mods/taskbar-icon-separators)) | The icon separators in Wharf (GPL-3.0), with custom icon support by phntsm. |
+| **oyrslyng** ([Taskbar Auto-Hide in Context](https://windhawk.net/mods/taskbar-autohide-in-context)) | The idea for the auto-hide switch in Wharf. |
+| **Scott Brogden and the Ditto contributors** ([Ditto](https://github.com/sabrogden/Ditto)) | The clipboard engine Stash is based on (GPL-3.0). |
+| **ShareX** ([ShareX](https://github.com/ShareX/ShareX)) | The color picker in Kit is based on theirs. |
+| **Microsoft PowerToys** ([PowerRename](https://github.com/microsoft/PowerToys)) | The search and replace renaming Recast builds on. |
+| **TGRMN Software** ([Bulk Rename Utility](https://www.bulkrenameutility.co.uk)) | The full set of renaming rules Recast covers. |
+| **Crystal Rich** ([LockHunter](https://lockhunter.com)) | The idea for Pry. No code from it is used. |
 | **Mark Russinovich** ([ZoomIt](https://learn.microsoft.com/sysinternals/downloads/zoomit)) | The zoom and draw behavior the ZoomIt mod recreates. |
 | **Math Shamenson** ([Hover Text Magnifier](https://windhawk.net/mods/hover-text-magnifier)) | The base of the hover magnifier in ZoomIt (MIT). |
 | **sidlikesgrapess** ([Pointer Afterimage Motion Blur](https://windhawk.net/mods/pointer-afterimage-motion-blur)) | The base of Pointer Afterimage Plus. |
-| **Salyts** ([Taskbar Fluent Media Player](https://windhawk.net/mods/taskbar-fluent-media-player)) | The base of Seamless Media Player (MIT), and the second-taskbar support in Taskbar System Info Plus. |
-| **uMk0** ([Taskbar Media Widget](https://windhawk.net/mods/taskbar-media-widget)) | The behind-widget bars, progress bar and time display in Seamless Media Player (MIT). |
+| **Salyts** ([Taskbar Fluent Media Player](https://windhawk.net/mods/taskbar-fluent-media-player)) | The base of Wharf (MIT), and the second-taskbar support in Taskbar System Info Plus. |
+| **uMk0** ([Taskbar Media Widget](https://windhawk.net/mods/taskbar-media-widget)) | The behind-widget bars, progress bar and time display in Wharf (MIT). |
 | **Yevhenii Starychenko** ([Taskbar System Info](https://windhawk.net/mods/taskbar-system-info)) | The base of Taskbar System Info Plus. |
 | **Narayan** ([Taskbar Network Speed Indicator](https://windhawk.net/mods/net-speed-taskbar)) | The idea behind the network readouts in Taskbar System Info Plus. |
-| **MEI** ([Nested Tray Drawer](https://windhawk.net/mods/nested-tray-drawer)) | The base of Seamless Tray Drawer. |
+| **MEI** ([Nested Tray Drawer](https://windhawk.net/mods/nested-tray-drawer)) | The base of Wharf. |
 | **rounk-ctrl** ([UXTheme hook](https://windhawk.net/mods/uxtheme-hook)) | The base of Theme Tool Plus. |
 | **namazso** ([SecureUxTheme](https://github.com/namazso/SecureUxTheme), [ThemeToolSharp](https://github.com/namazso/ThemeToolSharp)) | The theme engine research in Theme Tool Plus. |
 | **niivu** ([DeviantArt](https://www.deviantart.com/niivu)) | The Catppuccin Windows themes and cursors that come with Theme Tool Plus. |
-| **Ingan121** ([Titlebar For Everyone](https://windhawk.net/mods/titlebar-for-everyone)) | The window frame code in Windhawk Enhanced Styler (MIT), and the native frames and Spotify parts of Seamless Title Bars, with [CEF/Spotify Tweaks](https://windhawk.net/mods/cef-titlebar-enabler-universal). |
-| **Th3Fanbus** ([Windows 11 Custom Title Bar Colours](https://windhawk.net/mods/win11-custom-title-bar-colours)) | The colours part of Seamless Title Bars. |
-| **grn15RenS** ([Caption Buttons Customizer](https://windhawk.net/mods/caption-buttons-customizer)) | The caption buttons part of Seamless Title Bars (MIT). |
-| **aubymori** ([Fix Basic Caption Text](https://windhawk.net/mods/fix-basic-caption-text)) | The basic frames part of Seamless Title Bars. |
-| **Anixx** ([Remove UWP titlebars](https://windhawk.net/mods/native-titlebars-uwp-lite)) | The base of the Store apps part of Seamless Title Bars. |
+| **Ingan121** ([Titlebar For Everyone](https://windhawk.net/mods/titlebar-for-everyone)) | The window frame code in Windhawk Enhanced Styler (MIT), and the native frames and Spotify parts of Masthead, with [CEF/Spotify Tweaks](https://windhawk.net/mods/cef-titlebar-enabler-universal). |
+| **Th3Fanbus** ([Windows 11 Custom Title Bar Colours](https://windhawk.net/mods/win11-custom-title-bar-colours)) | The colours part of Masthead. |
+| **grn15RenS** ([Caption Buttons Customizer](https://windhawk.net/mods/caption-buttons-customizer)) | The caption buttons part of Masthead (MIT). |
+| **aubymori** ([Fix Basic Caption Text](https://windhawk.net/mods/fix-basic-caption-text)) | The basic frames part of Masthead. |
+| **Anixx** ([Remove UWP titlebars](https://windhawk.net/mods/native-titlebars-uwp-lite)) | The base of the Store apps part of Masthead. |
 | **Ramen Software** ([Start menu styling guide](https://github.com/ramensoftware/windows-11-start-menu-styling-guide)) | The OnlySearch and RosePine themes merged into OnlySearch Mocha. |
 | **Catppuccin** ([catppuccin](https://github.com/catppuccin/catppuccin)) | The Mocha palette in OnlySearch Mocha and the mod defaults. |
 | **Catppuccin** ([cursors](https://github.com/catppuccin/cursors)) | The cursor art in Chromium Cursors Mocha (GPL-2.0). |
 | **David Ravelo** ([Spotlight Launcher](https://windhawk.net/mods/spotlight-launcher)) | The window Halo Launcher started from (MIT). |
 | **Flow Launcher contributors** ([Flow Launcher](https://github.com/Flow-Launcher/Flow.Launcher), [Wox](https://github.com/Wox-launcher/Wox)) | The plugin code Halo Launcher's search runs on (MIT). |
-| **Tu2525** ([OpenCrosshair](https://github.com/Tu2525/OpenCrosshair)) and **Lacy Morrow** ([CrossOver](https://github.com/lacymorrow/crossover)) | The ideas behind Seamless Game Crosshair. No code is used. |
-| **voidtools** ([Everything](https://www.voidtools.com)) | The search engine Seamless Explorer Search runs on. Listary inspired the idea. |
-| **Anixx** ([Key Click](https://windhawk.net/mods/key-click)) | The base of Seamless Key Click, whose tick is kept as the Classic pack. |
-| **Nathan Fiscaletti** ([Keyboard Sounds](https://github.com/nathan-fiscaletti/keyboardsounds)) | The sound packs and profile format in Seamless Key Click (GPL-3.0). |
-| **m417z** ([Notification Center Styler](https://windhawk.net/mods/windows-11-notification-center-styler)) | The base of Seamless Share. |
-| **Jaex and the ShareX contributors** ([ShareX](https://github.com/ShareX/ShareX)) | The base of Seamless Snipper, written again in C++ (GPL-3.0). |
-| **digART** ([Taskbar Count Badges](https://windhawk.net/mods/taskbar-count-badges)) | The base of Seamless Taskbar Badge Counter (GPL-3.0). |
+| **Tu2525** ([OpenCrosshair](https://github.com/Tu2525/OpenCrosshair)) and **Lacy Morrow** ([CrossOver](https://github.com/lacymorrow/crossover)) | The ideas behind Sight. No code is used. |
+| **voidtools** ([Everything](https://www.voidtools.com)) | The search engine Sift runs on. Listary inspired the idea. |
+| **Anixx** ([Key Click](https://windhawk.net/mods/key-click)) | The base of Clack, whose tick is kept as the Classic pack. |
+| **Nathan Fiscaletti** ([Keyboard Sounds](https://github.com/nathan-fiscaletti/keyboardsounds)) | The sound packs and profile format in Clack (GPL-3.0). |
+| **m417z** ([Notification Center Styler](https://windhawk.net/mods/windows-11-notification-center-styler)) | The base of Tint. |
+| **Jaex and the ShareX contributors** ([ShareX](https://github.com/ShareX/ShareX)) | The base of Snipper, written again in C++ (GPL-3.0). |
+| **digART** ([Taskbar Count Badges](https://windhawk.net/mods/taskbar-count-badges)) | The base of Tally (GPL-3.0). |
 | **ferrys** ([UWP Assets Redirect](https://windhawk.net/mods/uwp-assets-redirect)) | The base of UWP Assets Redirect Plus. |
 | **Catalog mod authors** ([full list](mods/catalog/README.md)) | Every catalog mod in `mods/catalog/`, copied as installed. Each one is its author's work. |
 

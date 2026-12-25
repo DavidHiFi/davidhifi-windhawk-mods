@@ -1,6 +1,6 @@
-# Seamless Windows Optimizer engine
+# Tidy engine
 
-The small helper program behind the Seamless Windows Optimizer mod. The mod downloads
+The small helper program behind the old Windows optimiser mod. The mod downloads
 `swo.exe` from this repo's `swo-engine-v1.0.1` release, checks it against a fixed SHA-256
 and runs it hidden. It never shows a window and talks to the mod in JSON lines.
 

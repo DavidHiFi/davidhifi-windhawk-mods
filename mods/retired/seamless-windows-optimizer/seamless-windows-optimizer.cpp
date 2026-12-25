@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-windows-optimizer
-// @name            Seamless Windows Optimizer
+// @name            Tidy
 // @description     Free up space, turn off tracking and ads, remove apps you never use and speed Windows up, from one window
 // @version         1.2.5
 // @author          DavidHiFi
@@ -16,7 +16,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Windows Optimizer
+# Tidy
 
 One window to look after Windows. Free up space, turn off tracking and ads, remove the
 built-in apps you never use, speed up games and fix a Windows that misbehaves. It lives in

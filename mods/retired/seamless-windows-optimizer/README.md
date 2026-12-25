@@ -1,4 +1,4 @@
-# Seamless Windows Optimizer
+# Tidy
 
 One window for storage cleanup, privacy switches, Windows settings, app removal and repair tools. It opens from the system tray and uses the same settings window as the other Seamless mods.
 

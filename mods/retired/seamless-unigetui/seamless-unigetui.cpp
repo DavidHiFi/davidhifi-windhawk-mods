@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-unigetui
-// @name            Seamless UniGetUI
+// @name            Crate
 // @description     Dark Catppuccin Mocha look for UniGetUI: frosted glass, the native Windows title bar and a blue-to-mauve icon
 // @version         1.0.2
 // @author          DavidHiFi
@@ -13,7 +13,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless UniGetUI
+# Crate
 
 Gives UniGetUI the Seamless look:
 

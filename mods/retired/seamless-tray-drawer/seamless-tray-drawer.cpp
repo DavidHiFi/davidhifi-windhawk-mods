@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-tray-drawer
-// @name            Seamless Tray Drawer
+// @name            Drawer
 // @description     A themed second drawer for rarely used tray icons, with your own colors, border and material
 // @version         1.0.2
 // @author          DavidHiFi, MEI
@@ -15,7 +15,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Tray Drawer
+# Drawer
 
 Adds a second drawer to the hidden tray icons panel and lets you restyle both.
 The defaults follow Catppuccin Mocha: a dark acrylic blur with a blue to mauve

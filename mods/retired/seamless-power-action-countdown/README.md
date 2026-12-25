@@ -1,4 +1,4 @@
-# Seamless Power Action Countdown
+# Countdown
 
 [☕ Support on Ko-fi](https://ko-fi.com/DavidHiFi)
 

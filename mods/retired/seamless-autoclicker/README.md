@@ -1,4 +1,4 @@
-# Seamless AutoClicker
+# Tap
 
 Hold a side mouse button and the left button together, and the left button
 keeps clicking until you let go. It runs in the background on its own, so it

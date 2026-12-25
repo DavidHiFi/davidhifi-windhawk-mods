@@ -1,6 +1,6 @@
 // ==WindhawkMod==
 // @id              seamless-flyouts
-// @name            Seamless Flyouts
+// @name            Sheet
 // @description     Blurred, rounded Catppuccin menus and flyouts that match the taskbar, plus acrylic and Mica for Windows 11 apps
 // @version         2.3.2
 // @author          DavidHiFi, Undisputed00x

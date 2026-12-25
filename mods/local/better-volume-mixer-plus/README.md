@@ -1,11 +1,11 @@
-# Seamless Volume Mixer
+# Fader
 
 [☕ Support on Ko-fi](https://ko-fi.com/DavidHiFi)
 
 A compact volume mixer in the system tray, with per-app volume up to 1000%, a
 per-app compressor, and per-app audio devices.
 
-![Seamless Volume Mixer preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/better-volume-mixer-plus.png)
+![Fader preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/better-volume-mixer-plus.png)
 
 ## Features
 
