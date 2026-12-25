@@ -2,7 +2,7 @@
 // @id              seamless-gaming
 // @name            Arena
 // @description     Five tools for your games in one mod: borderless windows, an FPS cap, an FPS overlay and two flip model upgrades
-// @version         1.0.5
+// @version         1.0.8
 // @author          DavidHiFi, TomberWolf, tria
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -1403,7 +1403,7 @@ static BOOL Wh_DeleteValue(PCWSTR name) {
 // No extra code for this part.
 #line 889 "local@seamless-fps-overlay.wh.cpp"
 
-// ---- Sensor core (shared with Wharf), rev from sensor-core.inc ----
+// ---- Sensor core (shared with Seamless Taskbar), rev from sensor-core.inc ----
 // Seamless sensor core. One self-contained block, no dependency on the mod
 // that embeds it. Reads CPU, RAM, GPU, network and disk numbers without
 // HWiNFO, and shares them between processes through one named block.
@@ -4107,7 +4107,7 @@ static void RegisterHotkeys(HWND hwnd, bool quiet) {
 }
 
 // Open and close motion. The mod's own switch, the switch every DavidHiFi mod follows
-// (HKCU\Software\DavidHiFi\Motion, written by Bench) and Windows "Animation effects"
+// (HKCU\Software\DavidHiFi\Motion, written by Seamless Workshop) and Windows "Animation effects"
 // all have to allow it. scale stretches the time: 2 = twice as long.
 static bool FoMotion(double* scale) {
     static constexpr double kLevels[] = {1.0, 0.5, 0.75, 1.0, 1.5, 2.0};
@@ -4829,7 +4829,7 @@ static double Value() {
 
 // ============================================================================
 // Glass behind the overlay: Windows' own blur, in a click-through window just under it.
-// The same recipe as Sight's pop-up.
+// The same recipe as Seamless Crosshair's pop-up.
 // ============================================================================
 
 struct SfoCompositorDesktopInterop : ::IUnknown {
@@ -8151,7 +8151,7 @@ static DWORD WINAPI UiThreadProc(LPVOID) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Menu room: shared by Sheet and the tool mods' menu look.
+// Menu room: shared by Seamless Flyouts and the tool mods' menu look.
 // - Every popup menu window in this process is caught as it is created, title bar (system)
 //   menus included, which never pass through TrackPopupMenu.
 // - Menus that Windows draws get 2 px more frame on every side, so the hover has the same room
@@ -8516,7 +8516,7 @@ static VOID Uninit()
 
 // ---------------------------------------------------------------------------------------------
 // Seamless menu look for this mod's own menus.
-// Windhawk runs tool mods in their own process, where Sheet cannot reach, so the
+// Windhawk runs tool mods in their own process, where Seamless Flyouts cannot reach, so the
 // menus this mod shows get the same look here: blurred Catppuccin Mocha body, rounded corners,
 // roomy rows, separators that run to the border, the blue to mauve hover pill, and
 // submenus that open beside their parent with a small gap. Only this process is touched.
@@ -8528,7 +8528,7 @@ static VOID Uninit()
 
 
 // ---------------------------------------------------------------------------------------------
-// Menu pill: the one hover look for every menu row, the same pill Stash
+// Menu pill: the one hover look for every menu row, the same pill Seamless Clipboard Manager
 // draws: a soft blue to mauve fill (16 %) and a 1 px blue to mauve ring (80 %), radius 8.
 // Drawn at the row's real size each time, because a stretched nine-grid can't hold a gradient.
 // ---------------------------------------------------------------------------------------------
@@ -8593,7 +8593,7 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
 
 namespace SeamlessMenuSkin {
 
-constexpr COLORREF kMenuTint = 0xA01B1111;        // Sheet "MenuBlur" A011111B
+constexpr COLORREF kMenuTint = 0xA01B1111;        // Seamless Flyouts "MenuBlur" A011111B
 constexpr UINT_PTR kSubclassId = 0x6D54;
 constexpr UINT kAccentAcrylic = 4, kWcaAccentPolicy = 19;
 
@@ -8787,7 +8787,7 @@ static VOID PlaceSubmenu(HWND hWnd, WINDOWPOS* wp)
         wp->x = (toLeft >= mi.rcWork.left) ? toLeft : (toRight + w <= mi.rcWork.right ? toRight : wp->x);
 }
 
-// Open and close motion, ported from Sheet (which covers explorer's menus). Follows
+// Open and close motion, ported from Seamless Flyouts (which covers explorer's menus). Follows
 // HKCU\Software\DavidHiFi\Motion (Enabled, Style, Speed) and Windows' animation switch. Open fades
 // and slides the live menu in; close copies the menu's pixels into a click-through ghost that
 // fades out on its own thread, so the click that closed the menu is never held up.
@@ -9454,7 +9454,7 @@ void ToolUninit() {
 
 
 // ===========================================================================
-// Settings window: the Launchpad settings GUI, the standard for every
+// Settings window: the Seamless Launchpad settings GUI, the standard for every
 // DavidHiFi mod. Generated by work\2026-11-26-fps-suite\overlay\gen.py.
 // ===========================================================================
 extern "C" IMAGE_DOS_HEADER __ImageBase;
@@ -9521,7 +9521,7 @@ COLORREF ParseColorRef(const std::wstring& text, COLORREF fallback) {
 // ---------------------------------------------------------------------------
 // 50-settings.cpp : the mod's own settings window. A sidebar of pages, grouped
 // cards, toggles, dropdowns, sliders, key boxes and colour chips, all drawn
-// with Direct2D in the style of Parrot's settings. It shows the same
+// with Direct2D in the style of Seamless Dictate's settings. It shows the same
 // settings as Windhawk's page for this mod and saves them with one elevated
 // windhawk-cli call, so the two stay in step. Windhawk then calls
 // WhTool_ModSettingsChanged by itself.
@@ -9866,7 +9866,7 @@ static const SetPageInfo kSetPages[] = {
 {L"About", L"Version, credits, support and links.", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
-// About sits apart at the end of the sidebar, as in Parrot.
+// About sits apart at the end of the sidebar, as in Seamless Dictate.
 constexpr int kSetAboutPage = kSetPageCount - 1;
 constexpr float kSetAboutGap = 17;
 constexpr int kSetDropMax = 9;  // A dropdown with more options than this scrolls.
@@ -9893,14 +9893,14 @@ constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, moc
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
 constexpr UINT_PTR kSetTimerId = 1;
 constexpr float kSetAutoDead = 10, kSetAutoR = 18, kSetAutoGain = 0.14f, kSetAutoMax = 56;
-constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Coast skips this window.
+constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Seamless Autoscroll skips this window.
 constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetDittoUrl = L"https://pawnio.eu";
 constexpr PCWSTR kSetKsUrl = L"https://github.com/namazso/PawnIO.Modules";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BArena%5D%20";
+    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20FPS%20Overlay%5D%20";
 constexpr PCWSTR kSetTitle = L"Pace";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
@@ -9946,7 +9946,7 @@ struct SetWindow {
     bool nativeButtons = false;  // Own title bar, but Windows draws minimize, maximize and close.
     bool glass = false;        // Acrylic behind the window; the page is drawn see-through.
     ULONGLONG lastTick = 0;
-    int page = 0, recording = -1, editing = -1, focus = -1, openSel = -1;
+    int page = 0, recording = -1, editing = -1, focus = -1000, openSel = -1;
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first option shown when the dropdown scrolls.
@@ -10313,7 +10313,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(a, b), coll.get(), g.put());
         return g;
     };
-    // Blue to mauve at 45 degrees across a rect, like Rim.
+    // Blue to mauve at 45 degrees across a rect, like Seamless Borders.
     auto accent = [&](const D2D1_RECT_F& r, float a) {
         float d = ((r.right - r.left) + (r.bottom - r.top)) / 2;
         return gradient({r.left, r.top}, {r.left + d, r.top + d}, D2DColor(mocha::blue, a), D2DColor(mocha::mauve, a));
@@ -10543,10 +10543,15 @@ static void Set_Streamer(HWND hwnd) {
     if (hwnd) SetWindowDisplayAffinity(hwnd, Wh_GetIntSetting(L"streamerMode") ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
 }
 
+static void ApplyStreamerMode(HWND hwnd) {
+    Set_Streamer(hwnd);
+}
+
 static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, const RECT* parent, int rowTopPx) {
     // Layered so the fade covers the glass too; it starts unseen and the first paint sets its alpha.
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
+    ApplyStreamerMode(hwnd);
     if (!hwnd) return false;
     Set_Streamer(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
@@ -14625,7 +14630,7 @@ static void Set_ApplyFrame(SetWindow& w) {
     auto setComposition =
         (SetComposition_t)(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
     if (glass) {
-        // Acrylic as one sheet over the whole window, the same material Sheet
+        // Acrylic as one sheet over the whole window, the same material Seamless Flyouts
         // gives the Launchpad settings window in Explorer: the accent acrylic with an 85%
         // Mocha base tint, under the page's own crust tint. The system backdrop
         // (DWMSBT_TRANSIENTWINDOW) went light grey over bright windows and turned to a flat
@@ -15227,6 +15232,7 @@ static bool Set_Create(bool render) {
         // An owned window gets no taskbar button.
         w->owner = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                                    GetModuleHandleW(nullptr), nullptr);
+                                   ApplyStreamerMode(w->owner);
     }
     const int offX = GetSystemMetrics(SM_XVIRTUALSCREEN) - 6000, offY = GetSystemMetrics(SM_YVIRTUALSCREEN);
     // The built-in title bar until Set_ApplyFrame reads the switches.
@@ -15241,7 +15247,7 @@ static bool Set_Create(bool render) {
     }
     w->hwnd = hwnd;
     Set_Streamer(hwnd);
-    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Coast leaves this window to Set_AutoScroll*.
+    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
     COLORREF caption = RefFromRgb(mocha::crust), captionText = RefFromRgb(mocha::text);
@@ -16433,8 +16439,10 @@ void HookDxgiChain(IUnknown* sc) {
 
 HWND MakeDummyWindow() {
     // A plain static control never shown; good enough for a swap chain.
-    return CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC", L"SeamlessFpsCapperProbe", WS_POPUP, 0, 0, 64,
+    HWND streamerWnd16436 = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC", L"SeamlessFpsCapperProbe", WS_POPUP, 0, 0, 64,
                            64, nullptr, nullptr, nullptr, nullptr);
+    Mod_Streamer(streamerWnd16436);
+    return streamerWnd16436;
 }
 
 using D3D11CreateDeviceAndSwapChain_t = HRESULT(WINAPI*)(IDXGIAdapter*, D3D_DRIVER_TYPE, HMODULE, UINT,
@@ -17089,15 +17097,26 @@ struct Drs {
 
     std::wstring OwnProfileName(const std::wstring& exeLower) { return L"Pace - " + exeLower; }
 
+    // The profile this mod made for a game. Profiles from before the mod was renamed keep the old name.
+    NvDRSProfileHandle FindOwnProfile(const std::wstring& exeLower) {
+        for (const std::wstring& name : {OwnProfileName(exeLower), L"Seamless FPS Capper - " + exeLower}) {
+            NvU16 pname[2048]{};
+            wcsncpy((wchar_t*)pname, name.c_str(), 2047);
+            NvDRSProfileHandle h = nullptr;
+            if (findProfile(s, pname, &h) == 0 && h) return h;
+        }
+        return nullptr;
+    }
+
     NvDRSProfileHandle Profile(const std::wstring& target, bool create, bool* created) {
         if (created) *created = false;
         if (target == L"*base*") return base;
         if (NvDRSProfileHandle h = FindExe(target)) return h;
+        NvDRSProfileHandle h = FindOwnProfile(target);
+        if (h) return h;
+        if (!create) return nullptr;
         NvU16 pname[2048]{};
         wcsncpy((wchar_t*)pname, OwnProfileName(target).c_str(), 2047);
-        NvDRSProfileHandle h = nullptr;
-        if (findProfile(s, pname, &h) == 0 && h) return h;
-        if (!create) return nullptr;
         auto info = std::make_unique<NVDRS_PROFILE>();
         info->version = CAP_NV_VER(NVDRS_PROFILE, 1);
         memcpy(info->profileName, pname, sizeof(pname));
@@ -17316,12 +17335,15 @@ void ApplyDriver(const std::vector<Want>& wants) {
         for (auto& [k, e] : undo)
             if (k.first == target) still = true;
         if (still) continue;
-        NvU16 pname[2048]{};
-        wcsncpy((wchar_t*)pname, d.OwnProfileName(target).c_str(), 2047);
-        NvDRSProfileHandle h = nullptr;
-        if (d.findProfile(d.s, pname, &h) == 0 && h && d.deleteProfile(d.s, h) == 0) {
-            changed = true;
-            Wh_Log(L"Driver: removed the profile made for %s", target.c_str());
+        // Both names: a game capped before the rename and again after has two profiles.
+        for (const std::wstring& name : {d.OwnProfileName(target), L"Seamless FPS Capper - " + target}) {
+            NvU16 pname[2048]{};
+            wcsncpy((wchar_t*)pname, name.c_str(), 2047);
+            NvDRSProfileHandle h = nullptr;
+            if (d.findProfile(d.s, pname, &h) == 0 && h && d.deleteProfile(d.s, h) == 0) {
+                changed = true;
+                Wh_Log(L"Driver: removed the profile made for %s", target.c_str());
+            }
         }
     }
     if (changed) {
@@ -17889,7 +17911,7 @@ bool StopThread(HANDLE& t, DWORD tid) {
 }  // namespace
 
 // ===========================================================================
-// Settings window: the Launchpad settings GUI, the standard for every
+// Settings window: the Seamless Launchpad settings GUI, the standard for every
 // DavidHiFi mod. Generated by work\2026-11-12-seamless-autoclicker\gen.py.
 // ===========================================================================
 extern "C" IMAGE_DOS_HEADER __ImageBase;
@@ -17956,7 +17978,7 @@ COLORREF ParseColorRef(const std::wstring& text, COLORREF fallback) {
 // ---------------------------------------------------------------------------
 // 50-settings.cpp : the mod's own settings window. A sidebar of pages, grouped
 // cards, toggles, dropdowns, sliders, key boxes and colour chips, all drawn
-// with Direct2D in the style of Parrot's settings. It shows the same
+// with Direct2D in the style of Seamless Dictate's settings. It shows the same
 // settings as Windhawk's page for this mod and saves them with one elevated
 // windhawk-cli call, so the two stay in step. Windhawk then calls
 // WhTool_ModSettingsChanged by itself.
@@ -18143,7 +18165,7 @@ static const SetPageInfo kSetPages[] = {
 {L"About", L"Version, credits, support and links.", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
-// About sits apart at the end of the sidebar, as in Parrot.
+// About sits apart at the end of the sidebar, as in Seamless Dictate.
 constexpr int kSetAboutPage = kSetPageCount - 1;
 constexpr float kSetAboutGap = 17;
 constexpr int kSetDropMax = 9;  // A dropdown with more options than this scrolls.
@@ -18170,13 +18192,13 @@ constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, moc
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
 constexpr UINT_PTR kSetTimerId = 1;
 constexpr float kSetAutoDead = 10, kSetAutoR = 18, kSetAutoGain = 0.14f, kSetAutoMax = 56;
-constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Coast skips this window.
+constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Seamless Autoscroll skips this window.
 constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetPaletteUrl = L"https://github.com/catppuccin/catppuccin";
 constexpr PCWSTR kSetRepoUrl = L"https://github.com/DavidHiFi/davids-windhawk-mods";
 constexpr PCWSTR kSetBugUrl =
-    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BArena%5D%20";
+    L"https://github.com/DavidHiFi/davids-windhawk-mods/issues/new?title=%5BSeamless%20FPS%20Capper%5D%20";
 constexpr PCWSTR kSetTitle = L"Pace";
 // The self-drawn title bar. Everything below it is laid out as before, in "content" DIPs.
 static float kSetCapH = 40;
@@ -18223,7 +18245,7 @@ struct SetWindow {
     bool nativeButtons = false;  // Own title bar, but Windows draws minimize, maximize and close.
     bool glass = false;        // Acrylic behind the window; the page is drawn see-through.
     ULONGLONG lastTick = 0;
-    int page = 0, recording = -1, editing = -1, focus = -1, openSel = -1;
+    int page = 0, recording = -1, editing = -1, focus = -1000, openSel = -1;
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first option shown when the dropdown scrolls.
@@ -18595,7 +18617,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(a, b), coll.get(), g.put());
         return g;
     };
-    // Blue to mauve at 45 degrees across a rect, like Rim.
+    // Blue to mauve at 45 degrees across a rect, like Seamless Borders.
     auto accent = [&](const D2D1_RECT_F& r, float a) {
         float d = ((r.right - r.left) + (r.bottom - r.top)) / 2;
         return gradient({r.left, r.top}, {r.left + d, r.top + d}, D2DColor(mocha::blue, a), D2DColor(mocha::mauve, a));
@@ -18825,10 +18847,15 @@ static void Set_Streamer(HWND hwnd) {
     if (hwnd) SetWindowDisplayAffinity(hwnd, Wh_GetIntSetting(L"streamerMode") ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
 }
 
+static void ApplyStreamerMode(HWND hwnd) {
+    Set_Streamer(hwnd);
+}
+
 static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, const RECT* parent, int rowTopPx) {
     // Layered so the fade covers the glass too; it starts unseen and the first paint sets its alpha.
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
+    ApplyStreamerMode(hwnd);
     if (!hwnd) return false;
     Set_Streamer(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
@@ -23055,7 +23082,7 @@ static void Set_ApplyFrame(SetWindow& w) {
     auto setComposition =
         (SetComposition_t)(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
     if (glass) {
-        // Acrylic as one sheet over the whole window, the same material Sheet
+        // Acrylic as one sheet over the whole window, the same material Seamless Flyouts
         // gives the Launchpad settings window in Explorer: the accent acrylic with an 85%
         // Mocha base tint, under the page's own crust tint. The system backdrop
         // (DWMSBT_TRANSIENTWINDOW) went light grey over bright windows and turned to a flat
@@ -23638,6 +23665,7 @@ static bool Set_Create(bool render) {
         // An owned window gets no taskbar button.
         w->owner = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                                    GetModuleHandleW(nullptr), nullptr);
+                                   ApplyStreamerMode(w->owner);
     }
     const int offX = GetSystemMetrics(SM_XVIRTUALSCREEN) - 6000, offY = GetSystemMetrics(SM_YVIRTUALSCREEN);
     // The built-in title bar until Set_ApplyFrame reads the switches.
@@ -23652,7 +23680,7 @@ static bool Set_Create(bool render) {
     }
     w->hwnd = hwnd;
     Set_Streamer(hwnd);
-    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Coast leaves this window to Set_AutoScroll*.
+    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
     COLORREF caption = RefFromRgb(mocha::crust), captionText = RefFromRgb(mocha::text);
@@ -29326,7 +29354,7 @@ void GameSettings() {
 #line 26666 "local@seamless-gaming.wh.cpp"
 
 // ===========================================================================
-// Arena: the part that ties the five parts together. Each part has
+// Seamless Gaming: the part that ties the five parts together. Each part has
 // its own switch. A part that is off is never started, so it costs nothing.
 // ===========================================================================
 
