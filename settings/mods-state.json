@@ -886,7 +886,7 @@
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.0.11"
+    "version": "1.0.15"
   },
   "local@seamless-explorer": {
     "disabled": false,

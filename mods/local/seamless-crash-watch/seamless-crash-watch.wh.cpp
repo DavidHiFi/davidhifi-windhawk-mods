@@ -108,7 +108,7 @@ thread, or in a terminal.
 - A notice counts down the seconds it has left (3.0, 2.9, 2.8) beside its X,
   then fades away. Set the time, the countdown and the fade in settings.
 - The timer pauses while you hover. Notices stack, oldest nearest the corner,
-  and keep clear of pop-ups from the other mods.
+  and keep clear of pop-ups from other Seamless mods.
 - Tray icon: click it for settings; right-click it to pause notices, see
   recent crashes, show a test notice, a test disk warning or a test temp
   notice, clean temp files now, unmute a program or open the reports.
@@ -166,7 +166,7 @@ thread, or in a terminal.
 
 ## What's new in 1.4.0
 
-- New name: Impeccable Notifier (it was Impeccable Notifier). Your settings
+- New name: Impeccable Notifier (it was Seamless Crash Watch). Your settings
   carry over.
 - Replaces Windows notification pop-ups with its own notices, on the corner
   and screen you choose.
@@ -182,7 +182,7 @@ thread, or in a terminal.
 
 ## What's new in 1.3.9
 
-- Uses far less processor time: it looks for newly opened programs every 3 seconds instead of twice a second, and Windows tells it the moment one closes. Its notices now keep clear of pop-ups from the other mods.
+- Uses far less processor time: it looks for newly opened programs every 3 seconds instead of twice a second, and Windows tells it the moment one closes. Its notices now keep clear of pop-ups from other Seamless mods.
 
 ## What's new in 1.3.7
 
@@ -1983,7 +1983,7 @@ constexpr WCHAR kNoticeClass[] = L"SeamlessCrashWatchNotice", kMsgClass[] = L"Se
 constexpr UINT WM_CW_CRASH = WM_APP + 10, WM_CW_SETTINGS = WM_APP + 11, WM_CW_TRAY = WM_APP + 12,
                WM_CW_EXIT = WM_APP + 13, WM_CW_PROCS = WM_APP + 14;
 constexpr UINT_PTR kTimerAnim = 1, kTimerTick = 2, kTimerPending = 3;
-// Each mod's own tray icon id: FNV-1a of the mod id, high bit set (as Parrot).
+// Each mod's own tray icon id: FNV-1a of the mod id, high bit set (as Seamless Dictate).
 // Every tool mod runs as windhawk-mod.exe and Windows keeps an icon's place per program
 // and id, so a shared id 1 made all the mods' icons move together.
 constexpr UINT TrayIconId() {
@@ -2012,7 +2012,7 @@ struct Notice {
     float stackFrom = 0;                 // Where the shared stack move started.
     float hoverFrom = 0, hoverTo = 0;
     ULONGLONG hoverStart = 0;
-    toast_slots::Ticket ticket;  // Its place in the pop-up table every mod shares.
+    toast_slots::Ticket ticket;  // Its place in the pop-up table every Seamless mod shares.
     Com<ID2D1Bitmap> iconBmp;    // The app icon, made for this notice's render target.
     float bodyH = 0;             // App messages: the wrapped body's height.
     int tenths = -1;             // The countdown on screen, in tenths of a second.
@@ -2691,7 +2691,7 @@ static void NoticeAt(Notice* n, const RECT& at) {
     n->ty = g_cfg.position.rfind(L"top", 0) == 0 ? at.top : at.bottom - n->ph;
 }
 
-// Places every notice. Each holds a slot in the pop-up table every mod shares, so the
+// Places every notice. Each holds a slot in the pop-up table every Seamless mod shares, so the
 // notices stack oldest nearest the corner and never sit on another mod's pop-up.
 static void Layout() {
     const Config& c = g_cfg;
@@ -3943,7 +3943,7 @@ static std::wstring BuildReport(const Crash& c, const Config& cfg, const std::ws
     if (c.sample)
         r += L"> This is a sample crash from the Impeccable Notifier test notice, not a real one. Say so, "
              L"and show what a diagnosis would look at.\n\n";
-    r += L"Written by Impeccable Notifier (formerly Impeccable Notifier), a Windhawk mod, when the user clicked its crash notice. "
+    r += L"Written by Impeccable Notifier (formerly Seamless Crash Watch), a Windhawk mod, when the user clicked its crash notice. "
          L"Read all of it before you start.\n\n";
     r += L"## What Windows recorded\n\n";
     r += L"- Program: " + c.name + L"\n";
@@ -6797,7 +6797,7 @@ static DWORD WINAPI UiThread(LPVOID) {
 static HANDLE g_singleInstance;
 
 // ---------------------------------------------------------------------------------------------
-// Menu room: shared by Sheet and the tool mods' menu look.
+// Menu room: shared by Seamless Flyouts and the tool mods' menu look.
 // - Every popup menu window in this process is caught as it is created, title bar (system)
 //   menus included, which never pass through TrackPopupMenu.
 // - Menus that Windows draws get 2 px more frame on every side, so the hover has the same room
@@ -7162,7 +7162,7 @@ static VOID Uninit()
 
 // ---------------------------------------------------------------------------------------------
 // Seamless menu look for this mod's own menus.
-// Windhawk runs tool mods in their own process, where Sheet cannot reach, so the
+// Windhawk runs tool mods in their own process, where Seamless Flyouts cannot reach, so the
 // menus this mod shows get the same look here: blurred Catppuccin Mocha body, rounded corners,
 // roomy rows, separators that run to the border, the blue to mauve hover pill, and
 // submenus that open beside their parent with a small gap. Only this process is touched.
@@ -7174,7 +7174,7 @@ static VOID Uninit()
 #include <commctrl.h>
 
 // ---------------------------------------------------------------------------------------------
-// Menu pill: the one hover look for every menu row, the same pill Stash
+// Menu pill: the one hover look for every menu row, the same pill Seamless Clipboard Manager
 // draws: a soft blue to mauve fill (16 %) and a 1 px blue to mauve ring (80 %), radius 8.
 // Drawn at the row's real size each time, because a stretched nine-grid can't hold a gradient.
 // ---------------------------------------------------------------------------------------------
@@ -7239,7 +7239,7 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi)
 
 namespace SeamlessMenuSkin {
 
-constexpr COLORREF kMenuTint = 0xA01B1111;        // Sheet "MenuBlur" A011111B
+constexpr COLORREF kMenuTint = 0xA01B1111;        // Seamless Flyouts "MenuBlur" A011111B
 constexpr UINT_PTR kSubclassId = 0x6D54;
 constexpr UINT kAccentAcrylic = 4, kWcaAccentPolicy = 19;
 
@@ -7433,7 +7433,7 @@ static VOID PlaceSubmenu(HWND hWnd, WINDOWPOS* wp)
         wp->x = (toLeft >= mi.rcWork.left) ? toLeft : (toRight + w <= mi.rcWork.right ? toRight : wp->x);
 }
 
-// Open and close motion, ported from Sheet (which covers explorer's menus). Follows
+// Open and close motion, ported from Seamless Flyouts (which covers explorer's menus). Follows
 // HKCU\Software\DavidHiFi\Motion (Enabled, Style, Speed) and Windows' animation switch. Open fades
 // and slides the live menu in; close copies the menu's pixels into a click-through ghost that
 // fades out on its own thread, so the click that closed the menu is never held up.
@@ -8050,7 +8050,7 @@ void WhTool_ModUninit() {
 }
 
 // ===========================================================================
-// Settings window: the Launchpad settings GUI, the standard for every
+// Settings window: the Seamless Launchpad settings GUI, the standard for every
 // DavidHiFi mod. Generated by work\2026-11-11-crash-toast\gen.py.
 // ===========================================================================
 extern "C" IMAGE_DOS_HEADER __ImageBase;
@@ -8117,7 +8117,7 @@ COLORREF ParseColorRef(const std::wstring& text, COLORREF fallback) {
 // ---------------------------------------------------------------------------
 // 50-settings.cpp : the mod's own settings window. A sidebar of pages, grouped
 // cards, toggles, dropdowns, sliders, key boxes and colour chips, all drawn
-// with Direct2D in the style of Parrot's settings. It shows the same
+// with Direct2D in the style of Seamless Dictate's settings. It shows the same
 // settings as Windhawk's page for this mod and saves them with one elevated
 // windhawk-cli call, so the two stay in step. Windhawk then calls
 // WhTool_ModSettingsChanged by itself.
@@ -8380,7 +8380,7 @@ static const SetPageInfo kSetPages[] = {
 {L"About", L"Version, credits, support and links.", 0xE946},
 };
 constexpr int kSetPageCount = (int)(sizeof(kSetPages) / sizeof(kSetPages[0]));
-// About sits apart at the end of the sidebar, as in Parrot.
+// About sits apart at the end of the sidebar, as in Seamless Dictate.
 constexpr int kSetAboutPage = kSetPageCount - 1;
 constexpr float kSetAboutGap = 17;
 constexpr int kSetDropMax = 9;  // A dropdown with more options than this scrolls.
@@ -8408,7 +8408,7 @@ constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, moc
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
 constexpr UINT_PTR kSetTimerId = 1;
 constexpr float kSetAutoDead = 10, kSetAutoR = 18, kSetAutoGain = 0.14f, kSetAutoMax = 56;
-constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Coast skips this window.
+constexpr PCWSTR kSetAutoProp = L"SeamlessOwnAutoscroll";  // Seamless Autoscroll skips this window.
 constexpr PCWSTR kSetKofiUrl = L"https://ko-fi.com/DavidHiFi";
 constexpr PCWSTR kSetAuthorUrl = L"https://github.com/DavidHiFi";
 constexpr PCWSTR kSetDittoUrl = L"https://github.com/basecamp/omarchy";
@@ -8832,7 +8832,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(a, b), coll.get(), g.put());
         return g;
     };
-    // Blue to mauve at 45 degrees across a rect, like Rim.
+    // Blue to mauve at 45 degrees across a rect, like Seamless Borders.
     auto accent = [&](const D2D1_RECT_F& r, float a) {
         float d = ((r.right - r.left) + (r.bottom - r.top)) / 2;
         return gradient({r.left, r.top}, {r.left + d, r.top + d}, D2DColor(mocha::blue, a), D2DColor(mocha::mauve, a));
@@ -10681,7 +10681,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every mod you have.";
+    f.desc = L"Looks for new versions of every Seamless mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -10695,7 +10695,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"Bench installs a new version of this mod as soon as it finds one.";
+        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -13368,7 +13368,7 @@ static void Set_ApplyFrame(SetWindow& w) {
     auto setComposition =
         (SetComposition_t)(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
     if (glass) {
-        // Acrylic as one sheet over the whole window, the same material Sheet
+        // Acrylic as one sheet over the whole window, the same material Seamless Flyouts
         // gives the Launchpad settings window in Explorer: the accent acrylic with an 85%
         // Mocha base tint, under the page's own crust tint. The system backdrop
         // (DWMSBT_TRANSIENTWINDOW) went light grey over bright windows and turned to a flat
@@ -13982,7 +13982,7 @@ static bool Set_Create(bool render) {
     }
     w->hwnd = hwnd;
     Set_Streamer(hwnd);
-    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Coast leaves this window to Set_AutoScroll*.
+    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
     COLORREF caption = RefFromRgb(mocha::crust), captionText = RefFromRgb(mocha::text);

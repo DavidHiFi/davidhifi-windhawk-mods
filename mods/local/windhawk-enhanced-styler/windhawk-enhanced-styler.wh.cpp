@@ -50,7 +50,7 @@ Choose Windhawk's colors, gradients, font, transparency and background blur.
 
 - If a check fails, Extra keeps your last list and tells you when it was saved.
 - You can open Seamless Converter from Apps if it's already installed.
-- Existing FreeDictate users can still open it. For new installations, use Parrot.
+- Existing FreeDictate users can still open it. For new installations, use Seamless Dictate.
 
 ## What's new in 2.3.5
 
@@ -185,8 +185,8 @@ Choose Windhawk's colors, gradients, font, transparency and background blur.
 
 ## What's new in 2.2.5
 
-- The Windhawk window's title gets the same rounded dock as every other title bar when Masthead is on: its fill, edge, glass shine, blue to mauve hover edge, title font and right-click menu, read from that mod's settings so the two always match.
-- The same uptime Masthead adds after every other window's title is added after this one's: how long the Windhawk window has been open, in that mod's units, style, separator and colour. It hides when that mod or its uptime is off.
+- The Windhawk window's title gets the same rounded dock as every other title bar when Seamless Title Bars is on: its fill, edge, glass shine, blue to mauve hover edge, title font and right-click menu, read from that mod's settings so the two always match.
+- The same uptime Seamless Title Bars adds after every other window's title is added after this one's: how long the Windhawk window has been open, in that mod's units, style, separator and colour. It hides when that mod or its uptime is off.
 
 ## What's new in 2.2.4
 
@@ -3141,7 +3141,7 @@ static void CropCaptionChild(HWND child) {
     InvalidateRect(owner, nullptr, FALSE);
 }
 
-// ---- Title dock: the same dock Masthead draws around every native title. ----
+// ---- Title dock: the same dock Seamless Title Bars draws around every native title. ----
 // This window paints its own caption (DWM never draws its title), so the dock is drawn here
 // from that mod's own dock and title font settings, and the two always match.
 struct TitleDockLook {
@@ -3150,7 +3150,7 @@ struct TitleDockLook {
     std::uint32_t fill = 0x313244, edgeC = 0x45475A, h1 = 0x89B4FA, h2 = 0xCBA6F7;
     wchar_t family[64] = L"";
     int weight = 0;
-    // Uptime after the title, as Masthead writes it.
+    // Uptime after the title, as Seamless Title Bars writes it.
     bool upOn = false, upClock = false;
     bool upUnit[4] = {true, true, true, true};
     wchar_t upSep[8] = L"\x2022";
@@ -3259,7 +3259,7 @@ static bool DockFontExists(HDC dc, const wchar_t* face) {
     return found;
 }
 
-// The title font Masthead uses. GDI lists FiraCode's weights as their own
+// The title font Seamless Title Bars uses. GDI lists FiraCode's weights as their own
 // families ("FiraCode Nerd Font Med"), so a matching style family is preferred.
 static HFONT DockTitleFont(HDC dc, const LOGFONTW& base, const TitleDockLook& d) {
     LOGFONTW lf = base;
@@ -3342,7 +3342,7 @@ static void DrawDockPixels(RGBQUAD* px, int stride, int w, int h, const RECT& rc
     }
 }
 
-// Masthead' tool opens its dock menu on a right-click inside the dock its DWM
+// Seamless Title Bars' tool opens its dock menu on a right-click inside the dock its DWM
 // part last reported. Reporting this dock the same way gives this window the same menu.
 struct DockHotBlock {
     volatile LONG seq;
@@ -3444,7 +3444,7 @@ static void DockMouseMove(HWND hwnd, LPARAM lparam) {
     DockHoverTo(hwnd, on ? 1 : 0);
 }
 
-// "2d 03h 05m 12s" or "2d 3:05:12", exactly as Masthead writes it. A unit
+// "2d 03h 05m 12s" or "2d 3:05:12", exactly as Seamless Title Bars writes it. A unit
 // that is off rolls into the next smaller one.
 static void FormatUptime(const TitleDockLook& d, ULONGLONG secs, wchar_t* out, size_t cap) {
     static const ULONGLONG kUnit[4] = {86400, 3600, 60, 1};
