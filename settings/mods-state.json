@@ -935,7 +935,7 @@
     "include": "windhawk.exe|windhawk-mod.exe|windhawk-mod-elevated.exe",
     "exclude": "",
     "architecture": "",
-    "version": "2.0.11"
+    "version": "2.0.14"
   },
   "local@explorer-details-better-file-sizes-plus": {
     "disabled": false,
