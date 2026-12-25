@@ -138,6 +138,7 @@
         "stepSize": 100,
         "stepStart": 1,
         "stepStyle": "numbers",
+        "streamerMode": 0,
         "subfolder": "day",
         "takeOverSnippingKey": 1,
         "textBackground": "none",
