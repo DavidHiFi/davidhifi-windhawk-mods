@@ -2,7 +2,7 @@
 // @id              seamless-crash-watch
 // @name            Impeccable Notifier
 // @description     Replaces Windows notification pop-ups with Mocha glass notices in any corner of any screen, warns when a disk runs low, cleans old temp files, and catches crashes and freezes. Click a notice and an AI agent in T3 Code or a terminal takes a look, like Omarchy
-// @version         1.5.9
+// @version         1.5.10
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -117,6 +117,10 @@ thread, or in a terminal.
 - Everything is a setting: corner and screen, size, timing, the text, font,
   sizes and weights, every colour, glass, corners, border, the agent, its
   model and extra instructions, and where it opens.
+
+## What's new in 1.5.10
+
+- A temp clean reports how much is actually left. The hover edge only repaints while it is moving.
 
 ## What's new in 1.5.9
 
@@ -2878,9 +2882,15 @@ static void AnimTick() {
         }
         ULONGLONG age = now - n->shown;
         if (g_cfg.animations && age <= (ULONGLONG)kSlideMs) ApplyGeometry(*n, now);
-        bool hovering = g_cfg.animations && now - n->hoverStart < (ULONGLONG)g_cfg.hoverMs + 20;
-        if (hovering) DrawNotice(*n);
-        busy = busy || (g_cfg.animations && age < (ULONGLONG)kSlideMs) || hovering;
+        // hoverStart is set when a notice appears, with both ends already equal, so a
+        // time check alone repainted the glass for the whole hover length after every arrival.
+        bool hoverMoving = n->hoverFrom != n->hoverTo &&
+                           now - n->hoverStart < (ULONGLONG)std::max(g_cfg.hoverMs, 0) + 20;
+        if (hoverMoving) {
+            DrawNotice(*n);
+            if (g_cfg.hoverMs <= 0 || now - n->hoverStart >= (ULONGLONG)g_cfg.hoverMs) n->hoverFrom = n->hoverTo;
+        }
+        busy = busy || (g_cfg.animations && age < (ULONGLONG)kSlideMs) || hoverMoving;
     }
     if (!busy && g_animTimer) {
         KillTimer(g_msgWnd, kTimerAnim);
@@ -6430,23 +6440,24 @@ static DWORD WINAPI TempCleanThread(LPVOID param) {
         std::wstring w = Env(L"%SystemRoot%") + L"\\Temp";
         if (std::find(dirs.begin(), dirs.end(), w) == dirs.end()) dirs.push_back(w);
     }
-    TempSum sum, freed;
+    TempSum measured, left, freed;
     ULONGLONG cutoff = NowFileTime() - (ULONGLONG)job->ageHours * 36000000000ULL;
-    for (auto& d : dirs) WalkTemp(d, cutoff, false, job->exclude, sum, freed);
-    Trace(L"temp: %llu bytes in %d files (clean over %d MB)", sum.bytes, sum.files, job->mb);
-    if (!job->force && sum.bytes < (ULONGLONG)job->mb * 1048576ULL) {
+    for (auto& d : dirs) WalkTemp(d, cutoff, false, job->exclude, measured, freed);
+    Trace(L"temp: %llu bytes in %d files (clean over %d MB)", measured.bytes, measured.files, job->mb);
+    if (!job->force && measured.bytes < (ULONGLONG)job->mb * 1048576ULL) {
         g_tempBusy = false;
         g_workers--;
         return 0;
     }
-    for (auto& d : dirs) WalkTemp(d, cutoff, true, job->exclude, sum, freed);
+    // A second walk that keeps adding onto the first total reports about twice what is left.
+    for (auto& d : dirs) WalkTemp(d, cutoff, true, job->exclude, left, freed);
     if (job->force || (freed.bytes && job->notify)) {
         Crash k;
         k.kind = Crash::kTemp;
         k.name = L"Temp";
         k.tempPath = dirs.empty() ? std::wstring() : dirs[0];
         k.freedBytes = freed.bytes;
-        k.leftBytes = sum.bytes;
+        k.leftBytes = left.bytes;
         k.freedFiles = freed.files;
         GetSystemTime(&k.utc);
         GetLocalTime(&k.local);
