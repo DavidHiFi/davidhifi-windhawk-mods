@@ -1,7 +1,7 @@
 {
   "name": "davids-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-25T07:57:23+08:00",
+  "generatedAt": "2026-12-25T08:43:47+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 51,
@@ -421,7 +421,7 @@
     },
     {
       "id": "local@seamless-winver-configurator",
-      "name": "Winver",
+      "name": "Seamless Winver Configurator",
       "author": "DavidHiFi, ItsTauTvyDas, aubymori, Thomas Shrader, winui64, m417z",
       "github": "https://github.com/DavidHiFi",
       "version": "1.2.0",
@@ -571,7 +571,7 @@
     },
     {
       "id": "local@seamless-scrawling",
-      "name": "Drift",
+      "name": "Seamless Scrawling",
       "author": "DavidHiFi, Asteski, rockinggreninja-bot",
       "github": "https://github.com/DavidHiFi",
       "version": "1.0.1",
