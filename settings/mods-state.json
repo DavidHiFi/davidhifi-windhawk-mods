@@ -298,7 +298,7 @@
     "include": "*|dwm.exe|windhawk.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.5.2"
+    "version": "1.5.3"
   },
   "local@seamless-tray-drawer": {
     "disabled": false,

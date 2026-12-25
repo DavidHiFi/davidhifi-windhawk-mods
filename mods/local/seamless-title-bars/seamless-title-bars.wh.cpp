@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              seamless-title-bars
-// @name            Seamless Title Bars
+// @name            Masthead
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.5.2
+// @version         1.5.3
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -16,7 +16,7 @@
 
 // ==WindhawkModReadme==
 /*
-# Seamless Title Bars
+# Masthead
 
 Every title bar mod you need, in one place. Pick a title bar colour, move and
 restyle the caption buttons, and give Store apps, browsers, Office, Discord,
@@ -77,6 +77,12 @@ switch, so you only turn on what you want.
   restarts (sign out and back in).
 - Spotify options marked with * need a Spotify restart.
 - Changing the native frames app list needs those apps restarted.
+
+## What's new in 1.5.3
+- A centred title stays in the middle of the window. A long title is cut off at the buttons instead of being pushed to the left or the right, and a window whose title can't be read yet no longer jumps to the left.
+- The title dock stays on short title bars, including a window with only a close button, and it no longer blinks off when the width is right on the edge.
+- The title dock no longer squashes the title into a thin band, or flips between that band and the full pill.
+- The title menu is shorter. The extra rows live under More, and the menu opens where it will sit, with no slide or pop.
 
 ## What's new in 1.5.2
 - The title dock always shows an icon. Windows leaves it out on some windows (dialog-style frames, for one); the dock now draws the window's own icon there, or its program's icon when the window has none.
@@ -2103,6 +2109,7 @@ struct TitleInfo {
     bool fbRelayout;     // the icon has arrived: lay out again
     bool tooLong;        // title too long for a suffix: the timer leaves it alone
     int ovrUp = -1;      // per-app uptime rule: -1 inherit, 0 off, 1 on
+    int textPx = -1;     // last measured title width, kept when a later read fails
     bool hitInside;      // the last hit test that matched the pointer landed on the dock
     POINT hitCur;        // pointer (screen) at that hit test
     RECT hitRect;        // window rect at that hit test
@@ -2141,6 +2148,11 @@ static int MeasureTitleWidth(HWND hwnd, int dpi, const wchar_t* suffix, const wc
         n = (int)wcslen(text);
     }
     if (n < 0) return -1;   // nothing to measure: caller falls back to the safe left layout
+    if (n == 0 && fallback && *fallback) {
+        // The window reads empty right now but DWM still draws its last title.
+        wcsncpy_s(text, 300, fallback, _TRUNCATE);
+        n = (int)wcslen(text);
+    }
     if (n == 0) return 0;
     if (suffix && *suffix) {
         int sl = (int)wcslen(suffix);
@@ -2561,8 +2573,18 @@ static bool RepositionTitle(VisEntry* title) {
     int paDock = -1, paAlign = -1, paUp = -1;
     if (t_seq.hwnd) ResolvePerApp(t_seq.hwnd, paDock, paAlign, paUp);
 
+    // Was the dock on at the last layout of this window? A span that jitters
+    // around one threshold must not blink the pill (or the title) on and off.
+    bool prevDock = false;
+    if (t_seq.win) {
+        AcquireSRWLockShared(&g_titleLock);
+        auto prev = g_titles.find(t_seq.win);
+        if (prev != g_titles.end()) prevDock = prev->second.dock;
+        ReleaseSRWLockShared(&g_titleLock);
+    }
+
     // Very narrow window: no room next to the buttons -> hide icon and title
-    bool noRoom = (aR - aL) < 24;
+    bool noRoom = (aR - aL) < (prevDock ? 16 : 24);
     bool showTitle = !g_settings.hideTitle && !noRoom;
 
     // Title dock: keep its padding inside the free area. A per-app rule can turn it off.
@@ -2576,7 +2598,25 @@ static bool RepositionTitle(VisEntry* title) {
                      (int)ceilf(g_settings.dockEdge * dpi / 96.0f);
         if (padX < corner) padX = corner;
     }
-    if (dock && (aR - aL) - 2 * padX < 48) { dock = false; padX = 0; }
+    if (dock) {
+        // A short caption used to lose the pill, and a width that jittered
+        // around that test blinked it. Shrink the padding first, down to 1px
+        // so the rounded corner is not cut off by the window edge. The inner
+        // width must still fit the icon and a readable title, or the title
+        // check below turns the dock off anyway.
+        int needInner = 12 + (origHasIcon ? iconW + gap : 0);
+        int span = aR - aL;
+        int inner = span - 2 * padX;
+        int offBelow = needInner + 2 + (prevDock ? 0 : 4);
+        if (span < offBelow) {
+            dock = false;
+            padX = 0;
+        } else if (inner < needInner) {
+            int fit = (span - needInner) / 2;
+            if (fit < 1) fit = 1;
+            if (padX > fit) padX = fit;
+        }
+    }
     aL += padX;
     aR -= padX;
 
@@ -2635,9 +2675,11 @@ static bool RepositionTitle(VisEntry* title) {
     // seconds never move it; it only shifts when the first number gains a digit (10s, 10m, 10h)
     // or a new unit appears (1m, 1h, 1d).
     int nameW = -1;
+    int measuredPx = -1;
     if (showTitle && (align != 0 || side == 1)) {
         int m = MeasureTitleWidth(t_seq.hwnd, dpi, suffix, lastText);
         if (m >= 0) {
+            measuredPx = m;
             textW = m + 4;
             if (textW > availText) textW = availText;
             measured = true;
@@ -2662,9 +2704,22 @@ static bool RepositionTitle(VisEntry* title) {
                 if (mn >= 0) nameW = mn + 4 < availText ? mn + 4 : availText;
             }
         } else {
-            // Text width unknown: use the safe layout instead of guessing.
-            align = 0;
-            side = 0;
+            // A failed read used to force the title to the left, so some
+            // windows opened off to one side. Keep the chosen side and reuse
+            // the last width that was actually measured.
+            int cached = -1;
+            if (t_seq.win) {
+                AcquireSRWLockShared(&g_titleLock);
+                auto prev = g_titles.find(t_seq.win);
+                if (prev != g_titles.end()) cached = prev->second.textPx;
+                ReleaseSRWLockShared(&g_titleLock);
+            }
+            if (cached >= 0) {
+                textW = cached + 4;
+                if (textW > availText) textW = availText;
+                measured = true;
+                nameW = textW;
+            }
         }
     }
 
@@ -2673,6 +2728,10 @@ static bool RepositionTitle(VisEntry* title) {
                + (showTitle ? textW : 0);
 
     if (nameW < 0) nameW = textW;   // no clock: the text as it is
+    if (nameW > textW) {            // the centred box is the wider one: use it for the pill too
+        textW = nameW;
+        groupW = (iconInGroup ? iconW : 0) + ((iconInGroup && showTitle) ? gap : 0) + (showTitle ? textW : 0);
+    }
     // The part that stays centred: the icon beside the title, and the title with its clock.
     int lockW = (iconInGroup ? iconW : 0)
               + ((iconInGroup && showTitle) ? gap : 0)
@@ -2682,13 +2741,32 @@ static bool RepositionTitle(VisEntry* title) {
     int gx = tL;
     if (align == 1) {
         // With the icon inside the pill the whole pill is centred, so it sits in the middle.
-        if (g_settings.centerOnText && showTitle && !(dock && iconInGroup)) {
-            // Center the title itself; the icon (if attached) sits beside it
-            int textX = cx - nameW / 2;
-            gx = textX - ((iconInGroup && side == 0) ? iconW + gap : 0);
-        } else {
-            gx = cx - lockW / 2;
+        auto place = [&]() {
+            if (g_settings.centerOnText && showTitle && !(dock && iconInGroup)) {
+                int textX = cx - nameW / 2;
+                gx = textX - ((iconInGroup && side == 0) ? iconW + gap : 0);
+            } else {
+                gx = cx - lockW / 2;
+            }
+        };
+        place();
+        // A title wider than the free gap used to be pushed to one side. Cut the
+        // text by however far the placed group really sticks out, so the middle
+        // of the window stays the middle of the title. Cutting below a readable
+        // width is worse than pinning, so very narrow windows keep the full
+        // title in the gap (the clamp below).
+        int over = 0;
+        if (gx < tL) over += tL - gx;
+        if (gx + groupW > tR) over += gx + groupW - tR;
+        int minRead = MulDiv(40, dpi, 96);
+        if (over > 0 && showTitle && textW - over >= minRead) {
+            textW -= over;
+            nameW = textW;
+            groupW = (iconInGroup ? iconW : 0) + ((iconInGroup && showTitle) ? gap : 0) + textW;
+            lockW = (iconInGroup ? iconW : 0) + ((iconInGroup && showTitle) ? gap : 0) + nameW;
+            place();
         }
+        // Only a window narrower than its buttons still gets pinned to the gap.
         if (gx + groupW > tR) gx = tR - groupW;
         if (gx < tL) gx = tL;
     } else if (align == 2) {
@@ -2709,7 +2787,8 @@ static bool RepositionTitle(VisEntry* title) {
         titleX = gx;
         iconX = (iconPos == 2) ? aR - iconW : aL;
     }
-    int titleRightEdge = (side == 0) ? tR : titleX + textW;
+    // A centred title is cut at its own box. A left-aligned one still runs to the buttons.
+    int titleRightEdge = (side == 0 && align != 1) ? tR : titleX + textW;
 
     if (icon) {
         if (g_settings.hideIcon || noRoom) SetInsetLeft_Orig(icon->v, t_seq.winW + 200);
@@ -2738,6 +2817,12 @@ static bool RepositionTitle(VisEntry* title) {
     }
     StoreTitleInfo(title->v, dock, (iconInGroup && side == 1), E, R, titleRightEdge - titleX,
                    visL, visR - visL, dpi, iconX, fbIcon && dock ? iconW : 0, fbWait);
+    if (measuredPx >= 0 && t_seq.win) {
+        AcquireSRWLockExclusive(&g_titleLock);
+        auto it = g_titles.find(t_seq.win);
+        if (it != g_titles.end() && it->second.textPx != measuredPx) it->second.textPx = measuredPx;
+        ReleaseSRWLockExclusive(&g_titleLock);
+    }
     if (fbWait) InterlockedExchange(&g_fbWaiting, 1);
 
     DebugLog(L"[Title] vis=%p W=%d buttonEnd=%d aL=%d aR=%d iconW=%d textW=%d nameW=%d measured=%d hwnd=%p align=%d side=%d noRoom=%d cx=%d origIconLeft=%d origTitleLeft=%d -> iconX=%d titleX=%d titleRightEdge=%d showIcon=%d showTitle=%d dock=%d E=%d R=%d fb=%d",
@@ -3042,9 +3127,10 @@ static void OnTitleUpdated_Hook(void* pThis) {
 // Dock: CDWriteText::CreateTextBrush draws the title into its own surface:
 // GetMetrics, GetOverhangMetrics (sets the surface size and the text origin),
 // then ID2D1DeviceContext::DrawTextLayout. While it runs for a title of ours:
-//  - the overhang is widened by E on the left, so the text moves right by E
-//    inside a visual that RepositionTitle moved left by E (net: no move),
-//    and widened up/down/right so the dock fits in the surface;
+//  - the overhang is widened by E on the left and on the right, so the text
+//    moves right by E inside a visual that RepositionTitle moved left by E
+//    (net: no move). It is not widened up or down: that scaled the letters
+//    into a band;
 //  - the dock is drawn just before the text. The text visual sits below the
 //    icon visual, so the dock sits behind the icon too.
 typedef long (*UpdateTitle_t)(void*);
@@ -3087,6 +3173,7 @@ struct DockCtx {
     int fbIconL, fbIconW;   // fallback icon slot in window x (fbIconW 0 = none)
     DockGeo cache;      // last good render of this window's title
     bool usedCache;     // this render drew from the cache
+    bool trimmed;       // the layout was cut to fit: its width is not the title's width
 };
 static thread_local DockCtx t_dock;
 
@@ -3248,12 +3335,17 @@ static long CreateTextBrush_Hook(void* text, void** out) {
         if (good) {
             InterlockedIncrement(&g_dockOkCount);
             InterlockedExchange(&g_dockMissCount, 0);
-        } else if (hasText && InterlockedIncrement(&g_dockMissCount) >= 3) {
-            // The text was not moved back by E, or the dock was not drawn: stop docking, lay out again.
-            if (InterlockedExchange(&g_dockBroken, 1) == 0) {
-                DockLog(L"[Dock] self-check failed 3x (metrics=%d overhang=%d drew=%d ok=%ld): dock off",
-                       (int)done.gotMetrics, (int)done.gotOverhang, (int)done.drew, (long)g_dockOkCount);
-                RequestDwmRefresh();
+        } else if (hasText) {
+            // One window's bad frames used to hide every dock until the next reload.
+            // Give up only when a dock has never been drawn at all.
+            if (InterlockedCompareExchange(&g_dockOkCount, 0, 0) != 0) {
+                InterlockedExchange(&g_dockMissCount, 0);
+            } else if (InterlockedIncrement(&g_dockMissCount) >= 12) {
+                if (InterlockedExchange(&g_dockBroken, 1) == 0) {
+                    DockLog(L"[Dock] self-check failed 12x with no dock drawn (metrics=%d overhang=%d drew=%d): dock off",
+                           (int)done.gotMetrics, (int)done.gotOverhang, (int)done.drew);
+                    RequestDwmRefresh();
+                }
             }
         }
         if (primary && done.drew && done.dockR > done.dockL) {
@@ -3262,6 +3354,8 @@ static long CreateTextBrush_Hook(void* text, void** out) {
             if (it != g_titles.end()) {
                 it->second.dockL = done.dockL;
                 it->second.dockR = done.dockR;
+                if (it->second.textPx < 0 && done.mw > 0.5f)
+                    it->second.textPx = (int)(done.mw + 0.5f);
                 if (good && !done.usedCache)
                     it->second.geo = DockGeo{done.layout, done.E,  done.visW, done.mleft, done.mtop, done.mw,
                                              done.mh,     done.layoutW, done.layoutH, done.ox, done.padYeff};
@@ -3278,8 +3372,10 @@ static long CreateTextBrush_Hook(void* text, void** out) {
 static HRESULT STDMETHODCALLTYPE LayoutGetMetrics_Hook(IDWriteTextLayout* self, DWRITE_TEXT_METRICS* m) {
     if (t_dock.on && !t_dock.gotMetrics && (!t_dock.layout || t_dock.layout == self)) {
         t_dock.layout = self;
-        if (t_dock.dock && t_dock.textMax > 1.0f && self->GetMaxWidth() > t_dock.textMax + 0.5f)
+        if (t_dock.dock && t_dock.textMax > 1.0f && self->GetMaxWidth() > t_dock.textMax + 0.5f) {
             self->SetMaxWidth(t_dock.textMax);   // the visual is wider now; trim the text where it was
+            t_dock.trimmed = true;
+        }
     }
     HRESULT hr = LayoutGetMetrics_Orig(self, m);
     if (t_dock.on && self == t_dock.layout && SUCCEEDED(hr) && m) {
@@ -3300,14 +3396,14 @@ static HRESULT STDMETHODCALLTYPE LayoutGetOverhang_Hook(IDWriteTextLayout* self,
         t_dock.gotOverhang)
         return hr;
     DockCtx& c = t_dock;
-    // The dock never touches the window edge: keep a small margin all round, and
-    // take it out of the vertical padding (the caption is often only icon-high).
+    // Padding that still fits in the text's own box. Do not grow the surface up
+    // or down: a taller surface is scaled into the caption, which squashes the
+    // letters into a band and jumps back when the next frame is not grown.
     float margin = fmaxf(2.0f, c.edge);
-    // Vertical padding that still fits inside the visual
     float pad = c.padY;
-    float H = c.H > 0 ? (float)c.H : ((c.layoutH >= 8 && c.layoutH <= 400) ? c.layoutH : 0.0f);
-    if (H > 0) {
-        float room = floorf((H - c.mh) * 0.5f) - fabsf(c.mtop) - margin;
+    float box = (c.layoutH >= 8 && c.layoutH <= 400) ? c.layoutH : 0.0f;
+    if (box > 0) {
+        float room = floorf((box - c.mh) * 0.5f) - fabsf(c.mtop) - margin;
         if (pad > room) pad = room;
     } else if (pad > 2) {
         pad = 2;
@@ -3320,10 +3416,6 @@ static HRESULT STDMETHODCALLTYPE LayoutGetOverhang_Hook(IDWriteTextLayout* self,
     float origInset = ox - c.E;
     c.ox = ox;
     float need;
-    need = pad - c.mtop + margin;
-    if (o->top < need) o->top = need;
-    need = c.mtop + c.mh + pad + margin - c.layoutH;
-    if (o->bottom < need) o->bottom = need;
     float right = c.rightFromVisual ? (c.visW - ox) : (c.mleft + c.mw + c.R + origInset);
     need = right + 1.0f - c.layoutW;
     if (o->right < need) o->right = need;
@@ -3340,24 +3432,37 @@ static void DrawDock(ID2D1RenderTarget* rt, D2D1_POINT_2F o) {
     float w = c.edge;
     // The slot starts c.ox left of the text origin; RepositionTitle put the visual's (and so the slot's)
     // left edge at the dock's left edge.
+    float textT = o.y + c.mtop;
+    float textB = textT + c.mh;
     float oL = roundf(o.x - c.ox);
-    float oT = roundf(o.y + c.mtop - c.padYeff);
-    float oB = roundf(o.y + c.mtop + c.mh + c.padYeff);
+    float oT = roundf(textT - c.padYeff);
+    float oB = roundf(textB + c.padYeff);
     float oR = c.rightFromVisual ? oL + c.visW : roundf(o.x + c.mleft + c.mw + c.R);
     if (oR > oL + c.visW) oR = oL + c.visW;
-    // Never sit on the window edge: the rounded corners would be cut off there.
-    float margin = fmaxf(2.0f, w);
+    // The layout box is not the surface. Clamping the pill to it cut through the
+    // letters. Stay inside the surface, and never let that inset cross the glyphs.
+    D2D1_SIZE_F sz = rt->GetSize();
+    float margin = fmaxf(1.0f, w * 0.5f);
     if (oT < margin) oT = margin;
-    float visH = (c.layoutH >= 8 && c.layoutH <= 400) ? (float)c.layoutH : 0.0f;
-    if (visH > 0 && oB > visH - margin) oB = visH - margin;
+    if (sz.height > 1.0f && oB > sz.height - margin) oB = sz.height - margin;
+    if (oT > textT) oT = textT;
+    if (oB < textB) oB = textB;
     if (g_settings.debugLog) {
-        D2D1_SIZE_F sz = rt->GetSize();
         DebugLog(L"[DockGeo] ox=%.1f o=(%.1f,%.1f) m=(%.1f,%.1f %.1fx%.1f) layout=%.1fx%.1f visW=%.1f visL=%d E=%.1f R=%.1f "
                  L"padY=%.1f rt=%.1fx%.1f -> L=%.0f T=%.0f R=%.0f B=%.0f fromVis=%d",
                  c.ox, o.x, o.y, c.mleft, c.mtop, c.mw, c.mh, c.layoutW, c.layoutH, c.visW, c.visL, c.E, c.R, c.padYeff,
                  sz.width, sz.height, oL, oT, oR, oB, (int)c.rightFromVisual);
     }
-    if (oR - oL < 2 * w + 8 || oB - oT < 2 * w + 4) return;
+    // A short caption used to skip the pill entirely, which also hid its icon.
+    // Shrink the edge to fit. Only a sliver draws nothing.
+    if (oR - oL < 4.0f || oB - oT < 2.0f) return;
+    if (oR - oL < 2 * w + 8 || oB - oT < 2 * w + 4) {
+        float fitW = (oR - oL - 8) / 2;
+        float fitH = (oB - oT - 4) / 2;
+        float fit = fitW < fitH ? fitW : fitH;
+        if (fit < 1.0f) fit = 1.0f;
+        if (w > fit) w = fit;
+    }
     float rad = c.radius;
     if (rad > (oB - oT) / 2) rad = (oB - oT) / 2;
     float ri = rad - w / 2;
@@ -14404,6 +14509,7 @@ static int Set_TrayMenu(HWND owner, const std::vector<SetMenuItem>& items, const
         return 0;
     }
     Set_MotionRead(session.motionOn, session.motionStyle, session.motionScale);
+    session.motionOn = false;  // this mod's menus open where they will sit
     session.progress = session.motionOn ? 0.0f : 1.0f;
     session.alpha = (session.motionOn && session.motionStyle != 3) ? 0.0f : 1.0f;
     session.fadeStart = 0;  // The open clock starts on the first fade tick, after the first paint.
@@ -19936,6 +20042,24 @@ static void ReAddTrayIcons() {
     }
 }
 
+// Windows draws these menus with a slide or a fade. Both stay off only while
+// one of this mod's menus is up, then go back.
+struct MenuAnimHold {
+    BOOL anim = FALSE, fade = FALSE;
+    MenuAnimHold() {
+        if (!SystemParametersInfoW(SPI_GETMENUANIMATION, 0, &anim, 0)) anim = FALSE;
+        if (!SystemParametersInfoW(SPI_GETMENUFADE, 0, &fade, 0)) fade = FALSE;
+        if (anim) SystemParametersInfoW(SPI_SETMENUANIMATION, FALSE, nullptr, 0);
+        if (fade) SystemParametersInfoW(SPI_SETMENUFADE, FALSE, nullptr, 0);
+    }
+    ~MenuAnimHold() {
+        if (fade) SystemParametersInfoW(SPI_SETMENUFADE, TRUE, nullptr, 0);
+        if (anim) SystemParametersInfoW(SPI_SETMENUANIMATION, TRUE, nullptr, 0);
+    }
+    MenuAnimHold(const MenuAnimHold&) = delete;
+    MenuAnimHold& operator=(const MenuAnimHold&) = delete;
+};
+
 static void ShowTrayWinMenu(TrayWin& t, POINT pt) {
     HWND h = t.hwnd;
     HMENU m = CreatePopupMenu();
@@ -19949,7 +20073,11 @@ static void ShowTrayWinMenu(TrayWin& t, POINT pt) {
     AppendMenuW(m, MF_STRING, 3, L"Never keep this app in the tray");
     InterlockedExchange(&g_menuOpen, 1);
     SetForegroundWindow(g_wnd);
-    UINT cmd = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, pt.x, pt.y, g_wnd, nullptr);
+    UINT cmd;
+    {
+        MenuAnimHold hold;
+        cmd = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, pt.x, pt.y, g_wnd, nullptr);
+    }
     PostMessageW(g_wnd, WM_NULL, 0, 0);
     InterlockedExchange(&g_menuOpen, 0);
     DestroyMenu(m);
@@ -20070,7 +20198,11 @@ static UINT ConfirmMenu(POINT pt, PCWSTR text, PCWSTR yes) {
     AppendMenuW(m, MF_STRING, 2, L"Cancel");
     stbset::ForceForeground(g_wnd);
     InterlockedExchange(&g_menuOpen, 1);
-    UINT c = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, pt.x, pt.y, g_wnd, nullptr);
+    UINT c;
+    {
+        MenuAnimHold hold;
+        c = TrackPopupMenuEx(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, pt.x, pt.y, g_wnd, nullptr);
+    }
     InterlockedExchange(&g_menuOpen, 0);
     PostMessageW(g_wnd, WM_NULL, 0, 0);
     DestroyMenu(m);
@@ -20132,13 +20264,7 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
     AppendMenuW(menu, MF_STRING | ((iconic || zoomed) ? 0 : MF_GRAYED), IDM_RESTORE, L"Restore");
     AppendMenuW(menu, MF_STRING | (canMin ? 0 : MF_GRAYED), IDM_MINIMIZE, L"Minimize");
     AppendMenuW(menu, MF_STRING | (canMax ? 0 : MF_GRAYED), IDM_MAXIMIZE, L"Maximize");
-    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (topmost ? MF_CHECKED : 0), IDM_TOPMOST, L"Always on top");
-    if (g_ts.menuBottom) AppendMenuW(menu, MF_STRING, IDM_SEND_BOTTOM, L"Send to bottom");
-    if (g_ts.menuRoll)
-        AppendMenuW(menu, MF_STRING, IDM_ROLLUP, rolled ? L"Unroll the window" : L"Roll up the window");
-    if (g_ts.menuHide) AppendMenuW(menu, MF_STRING, IDM_HIDE, L"Hide the window");
-    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 
     if (g_ts.menuSize && !iconic) {
         HMENU sz = CreatePopupMenu();
@@ -20157,46 +20283,56 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
                                         L"Middle",       L"Right",  L"Bottom left", L"Bottom",
                                         L"Bottom right"};
         for (int i = 0; i < 9; i++) AppendMenuW(al, MF_STRING, IDM_ALIGN_BASE + i, kSpots[i]);
-        AppendMenuW(menu, MF_POPUP, (UINT_PTR)al, L"Move on screen");
+        AppendMenuW(menu, MF_POPUP, (UINT_PTR)al, L"Move");
     }
+    AppendMenuW(menu, MF_STRING | (title[0] ? 0 : MF_GRAYED), IDM_COPYTITLE, L"Copy title");
+
+    // The long tail lives under More, so the menu that opens is short.
+    HMENU more = CreatePopupMenu();
+    auto moreSep = [&]() {
+        if (GetMenuItemCount(more) > 0) AppendMenuW(more, MF_SEPARATOR, 0, nullptr);
+    };
+    if (g_ts.menuBottom) AppendMenuW(more, MF_STRING, IDM_SEND_BOTTOM, L"Send to bottom");
+    if (g_ts.menuRoll) AppendMenuW(more, MF_STRING, IDM_ROLLUP, rolled ? L"Unroll" : L"Roll up");
+    if (g_ts.menuHide) AppendMenuW(more, MF_STRING, IDM_HIDE, L"Hide");
     if (g_ts.menuMonitor && g_menuMons.size() > 1) {
+        moreSep();
         HMENU mo = CreatePopupMenu();
         for (int i = 0; i < (int)g_menuMons.size(); i++)
             AppendMenuW(mo, MF_STRING, IDM_MON_BASE + i, g_menuMons[i].label.c_str());
-        AppendMenuW(menu, MF_POPUP, (UINT_PTR)mo, L"Move to screen");
+        AppendMenuW(more, MF_POPUP, (UINT_PTR)mo, L"Move to screen");
     }
-    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, MF_STRING | (title[0] ? 0 : MF_GRAYED), IDM_COPYTITLE, L"Copy title");
-    AppendMenuW(menu, MF_STRING | (canCopyAll ? 0 : MF_GRAYED), IDM_COPYALL, L"Copy all");
+    moreSep();
+    AppendMenuW(more, MF_STRING | (canCopyAll ? 0 : MF_GRAYED), IDM_COPYALL, L"Copy all");
     if (g_ts.menuCopy) {
-        AppendMenuW(menu, MF_STRING | (title[0] ? 0 : MF_GRAYED), IDM_COPY_TEXT, L"Copy window text");
-        AppendMenuW(menu, MF_STRING, IDM_COPY_PATH, L"Copy app path");
+        AppendMenuW(more, MF_STRING | (title[0] ? 0 : MF_GRAYED), IDM_COPY_TEXT, L"Copy text");
+        AppendMenuW(more, MF_STRING, IDM_COPY_PATH, L"Copy app path");
     }
     if (g_ts.menuDetails) {
         HMENU de = CreatePopupMenu();
         AddDetailsRows(de, target);
-        AppendMenuW(menu, MF_POPUP, (UINT_PTR)de, L"Window details");
+        AppendMenuW(more, MF_POPUP, (UINT_PTR)de, L"Details");
     }
-    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-
     if (g_ts.menuTray && g_ts.trayMin) {
-        AppendMenuW(menu, MF_STRING | (TrayWinFor(target) ? MF_GRAYED : 0), IDM_MIN_TRAY, L"Minimize to tray");
-        AppendMenuW(menu, MF_STRING | (trayAlways ? MF_CHECKED : 0), IDM_ALWAYS_TRAY,
-                    L"Always keep this app in the tray");
-        AppendMenuW(menu, MF_STRING | (openHidden ? MF_CHECKED : 0), IDM_OPEN_TRAY, L"Open this app in the tray");
+        moreSep();
+        AppendMenuW(more, MF_STRING | (TrayWinFor(target) ? MF_GRAYED : 0), IDM_MIN_TRAY, L"To the tray");
+        AppendMenuW(more, MF_STRING | (trayAlways ? MF_CHECKED : 0), IDM_ALWAYS_TRAY, L"Always in the tray");
+        AppendMenuW(more, MF_STRING | (openHidden ? MF_CHECKED : 0), IDM_OPEN_TRAY, L"Open in the tray");
     }
     if (g_ts.menuTray)
-        AppendMenuW(menu, MF_STRING | (dockHere ? MF_CHECKED : 0), IDM_DOCK_THIS, L"Title dock on this window");
-    if (swmTiling) AppendMenuW(menu, MF_STRING | (appTiles ? MF_CHECKED : 0), IDM_AUTOTILE, L"Auto-tile this app");
-    if (HasExactRule(target)) AppendMenuW(menu, MF_STRING, IDM_FORGET_RULES, L"Forget this window's rules");
-    if (g_ts.menuShot) AppendMenuW(menu, MF_STRING, IDM_SHOT, L"Save a screenshot");
+        AppendMenuW(more, MF_STRING | (dockHere ? MF_CHECKED : 0), IDM_DOCK_THIS, L"Title dock");
+    if (swmTiling) AppendMenuW(more, MF_STRING | (appTiles ? MF_CHECKED : 0), IDM_AUTOTILE, L"Auto-tile");
+    if (HasExactRule(target)) AppendMenuW(more, MF_STRING, IDM_FORGET_RULES, L"Forget rules");
+    if (g_ts.menuShot) AppendMenuW(more, MF_STRING, IDM_SHOT, L"Screenshot");
     if (g_ts.menuOther) {
+        moreSep();
         HMENU ow = CreatePopupMenu();
         AppendMenuW(ow, MF_STRING, IDM_MIN_OTHERS, L"Minimize other windows");
         AppendMenuW(ow, MF_STRING, IDM_CLOSE_OTHERS, L"Close other windows...");
-        AppendMenuW(menu, MF_POPUP, (UINT_PTR)ow, L"Other windows");
+        AppendMenuW(more, MF_POPUP, (UINT_PTR)ow, L"Other windows");
     }
-    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    if (GetMenuItemCount(more) > 0) AppendMenuW(menu, MF_POPUP, (UINT_PTR)more, L"More");
+    else DestroyMenu(more);
 
     // The window's own menu: every item it offers, app-specific ones included.
     std::vector<UINT> nativeIds;
@@ -20218,9 +20354,13 @@ static void ShowDockMenu(HWND target, POINT pt, bool test) {
     InterlockedExchange(&g_menuOpen, 1);
     stbset::ForceForeground(g_wnd);
     if (test) SetTimer(g_wnd, kTimerEndMenu, 6000, nullptr);
-    UINT cmd = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON |
+    UINT cmd;
+    {
+        MenuAnimHold hold;
+        cmd = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON |
                                           (GetSystemMetrics(SM_MENUDROPALIGNMENT) ? TPM_RIGHTALIGN : TPM_LEFTALIGN),
                                 pt.x, pt.y, g_wnd, nullptr);
+    }
     KillTimer(g_wnd, kTimerEndMenu);
     PostMessageW(g_wnd, WM_NULL, 0, 0);
     InterlockedExchange(&g_menuOpen, 0);

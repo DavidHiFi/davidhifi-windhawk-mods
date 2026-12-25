@@ -1,7 +1,7 @@
 {
   "name": "davids-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-25T08:43:47+08:00",
+  "generatedAt": "2026-12-25T12:00:11+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 51,
@@ -362,7 +362,7 @@
       "name": "Masthead",
       "author": "DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori",
       "github": null,
-      "version": "1.5.2",
+      "version": "1.5.3",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
