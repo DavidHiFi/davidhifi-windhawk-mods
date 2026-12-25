@@ -2,7 +2,7 @@
 // @id              seamless-windows-firewall
 // @name            Bouncer
 // @description     Turn Windows Defender off or back on without a restart, and block or allow any app's internet from the tray
-// @version 1.3.14
+// @version 1.3.17
 // @author          DavidHiFi, Ashix
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -23,7 +23,7 @@ block or allow any app's internet from the same tray icon. The firewall stays
 built in. It works next to Windows Firewall and leaves your own firewall rules
 alone.
 
-![Seamless Defender preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-windows-firewall.png)
+![Bouncer preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-windows-firewall.png)
 
 ## Features
 - **One click per app.** The panel lists your running apps. Click one to block
@@ -64,7 +64,7 @@ alone.
 
 | Shortcut | What it does |
 |---|---|
-| Ctrl+Alt+F | Block or allow the app in front |
+| Ctrl+Alt+F | Block or allow the front app |
 | Ctrl+Alt+Shift+F | Open or close the panel |
 | (none) | Allow every blocked app again |
 
@@ -84,7 +84,7 @@ Change or clear any of them in the settings.
 
 ## What's new in 1.3.12
 
-- The mod is now called Seamless Defender. Blocking and allowing apps is still
+- The mod is now called Bouncer. Blocking and allowing apps is still
   here.
 - The tray row turns Windows Defender off, or back on, even when Defender's
   service is already stopped. Coming back on starts the service again, so it
@@ -281,7 +281,7 @@ Based on [!Net](https://windhawk.net/mods/not-net) by Ashix.
   $name: "Keep Windows helpers safe"
   $description: "Windows itself, Windhawk and your antivirus are always safe from a block. On, Windows' smaller helpers are locked too."
 - warnOnVpnOrRemote: true
-  $name: "Warn before blocking a VPN or remote desktop"
+  $name: "Warn on VPN or remote block"
   $description: "Blocking one of these can cut off the connection you are using right now."
 - replaceFirewallPrompt: true
   $name: "Ask with our own box"
@@ -307,12 +307,13 @@ Based on [!Net](https://windhawk.net/mods/not-net) by Ashix.
   $description: "On, every screen goes dark and blurred while the connection box or a warning box waits for you. It never takes a click."
 - contextMenu: true
   $name: "Right-click menu for apps"
-  $description: "Adds Seamless Defender to the right-click menu of every program file, with Block, Allow again and Open the panel. A block made there stays after a restart, like a normal firewall rule."
+  $description: "Adds Bouncer to the right-click menu of every program file, with Block, Allow again and Open the panel. A block made there stays after a restart, like a normal firewall rule."
 - panelScale: 100
   $name: Panel scale
   $description: Resize the panel as a percentage of the selected size.
 - windowSizePreset: "default"
   $name: "Panel size"
+  $description: "How big the panel is."
   $options:
   - default: "Normal (436 by 480)"
   - large: "Large (680 by 680)"
@@ -344,26 +345,27 @@ Based on [!Net](https://windhawk.net/mods/not-net) by Ashix.
 - showCycleMs: false
   $name: "Milliseconds box"
   $description: "Show a box for milliseconds in the timer window."
-- caretGradient: true
+- caretGradient: false
   $name: Gradient caret
-  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone."
-- caretTop: "#89B4FA"
+  $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the ordinary Windows cursor."
+- caretTop: "#CDD6F4"
   $name: Caret top color
   $description: "In hexadecimal, like #89B4FA (Catppuccin blue)."
-- caretBottom: "#CBA6F7"
+- caretBottom: "#CDD6F4"
   $name: Caret bottom color
   $description: "In hexadecimal, like #CBA6F7 (Catppuccin mauve)."
-- caretWidth: 2
+- caretWidth: 1
   $name: Caret width
-  $description: "1 to 4 pixels (Suggested: 2)."
+  $description: "1 to 4 pixels (Suggested: 1)."
 - caretBlink: true
   $name: Blinking caret
   $description: "Off, the caret stays on."
 - toggleForegroundApp: "Ctrl+Alt+F"
-  $name: "Block or allow the app in front"
+  $name: "Block or allow the front app"
   $description: "Press the keys in the box. Backspace clears it."
 - expandCollapsePill: "Ctrl+Alt+Shift+F"
   $name: "Open or close the panel"
+  $description: "Press the keys in the box. Backspace clears it."
 - restoreAll: ""
   $name: "Allow every blocked app again"
   $description: "Off by default. Pick keys that no other app uses."
@@ -461,7 +463,7 @@ Based on [!Net](https://windhawk.net/mods/not-net) by Ashix.
   $name: "Controlled folder access"
   $description: "Only approved programs may change your Documents, Pictures and Desktop."
 - defenderApplyOnStart: false
-  $name: "Apply these every time the mod starts"
+  $name: "Apply again at Windows start"
   $description: "On, the switches above are set again whenever Windows starts, so anything turned back on by something else is turned off again."
 - defenderExclusions: ""
   $name: "Folders Defender leaves alone"
@@ -4041,8 +4043,8 @@ static void OpenWindhawkSettingsUI() {
 }
 
 // ==== RiceCaret: the owner's typing caret, GDI+ (gold standard 2026-12-11) ====
-// A rounded vertical bar, blue #89B4FA (top) to mauve #CBA6F7 (bottom), 2 px wide by default.
-// Solid top colour when the gradient is off or the gradient brush cannot be made.
+// A rounded vertical bar when the gradient is on.
+// Off, it is one square pixel in the words' colour, like the Windows cursor.
 // The mod keeps its own blink timer: it draws the caret only while its "on" phase is up
 // (or always when RiceCaret_BlinkOn() is false).
 // Needs <gdiplus.h>, <windows.h>, <wchar.h>. Settings keys: caretGradient, caretTop, caretBottom,
@@ -4079,6 +4081,7 @@ static void RiceCaret_Load() {
     c.grad = Wh_GetIntSetting(L"caretGradient") != 0;
     c.blink = Wh_GetIntSetting(L"caretBlink") != 0;
     c.width = Wh_GetIntSetting(L"caretWidth");
+    if (!c.grad) c.width = 1;  // The ordinary Windows cursor.
     if (c.width < 1) c.width = 1;
     if (c.width > 4) c.width = 4;
     PCWSTR t = Wh_GetStringSetting(L"caretTop");
@@ -4087,6 +4090,7 @@ static void RiceCaret_Load() {
     RiceCaret_ParseHex(b, c.bot);
     Wh_FreeStringSetting(t);
     Wh_FreeStringSetting(b);
+    if (!c.grad) c.top = c.bot = 0xCDD6F4;
     g_rcCfg = c;
 }
 
@@ -4107,6 +4111,14 @@ static void RiceCaret_Draw(Gdiplus::Graphics& g, float x, float top, float botto
     if (bottom <= top) return;
     float w = RiceCaret_W(scale);
     auto col = [](UINT32 rgb) { return Gdiplus::Color(255, (BYTE)(rgb >> 16), (BYTE)(rgb >> 8), (BYTE)rgb); };
+    if (!g_rcCfg.grad) {  // Square, like the Windows cursor, with no soft edge.
+        Gdiplus::SmoothingMode sm = g.GetSmoothingMode();
+        g.SetSmoothingMode(Gdiplus::SmoothingModeNone);
+        Gdiplus::SolidBrush plain(col(g_rcCfg.top));
+        g.FillRectangle(&plain, x, std::round(top), std::max(1.0f, std::round(w)), std::round(bottom - top));
+        g.SetSmoothingMode(sm);
+        return;
+    }
     float d = std::min(w, bottom - top);  // ends are half circles: radius = width / 2
     Gdiplus::GraphicsPath bar;  // straight sides between the two end caps
     bar.AddArc(x, top, d, d, 180.0f, 180.0f);
@@ -12214,7 +12226,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"defaultDirection", L"What a block stops", L"Fully offline stops traffic both ways. The other two stop only one way. You can change it per app in the panel.", L"fully_offline", {{L"fully_offline", L"Fully offline (in and out)"}, {L"cant_reach_internet", L"Can't reach the internet (out only)"}, {L"cant_be_reached", L"Can't be reached (in only)"}}, 0, 100, 0, L"Blocking"},
 {K::Check, L"includeChildProcesses", L"Block helper programs too", L"Also blocks the other programs in the app's own folder, such as its updater or web helper.", L"1", {}, 0, 100, 0, L"Blocking"},
 {K::Check, L"lockSystemProcesses", L"Keep Windows helpers safe", L"Windows itself, Windhawk and your antivirus are always safe from a block. On, Windows' smaller helpers are locked too.", L"1", {}, 0, 100, 0, L"Safety"},
-{K::Check, L"warnOnVpnOrRemote", L"Warn before blocking a VPN or remote desktop", L"Blocking one of these can cut off the connection you are using right now.", L"1", {}, 0, 100, 0, L"Safety"},
+{K::Check, L"warnOnVpnOrRemote", L"Warn on VPN or remote block", L"Blocking one of these can cut off the connection you are using right now.", L"1", {}, 0, 100, 0, L"Safety"},
 {K::Check, L"replaceFirewallPrompt", L"Ask with our own box", L"When an app wants other devices to connect to it, such as a game hosting a match, this box asks instead of the Windows Firewall pop-up. Windows Firewall keeps guarding, and your answer is saved as a normal firewall rule.", L"1", {}, 0, 100, 0, L"Connection requests"},
 {K::Check, L"allowOnPublicNetworks", L"Allow on public networks too", L"Off, Allow lets the app in on home and work networks only. On a public network you are using right now, Allow always covers it.", L"0", {}, 0, 100, 0, L"Connection requests"},
 {K::Check, L"autoAllowConnections", L"Allow every app by itself", L"On, an app that wants other devices to connect to it is allowed straight away, on every network, with no box. Each one is written to the log. Off, the box asks you first.", L"0", {}, 0, 100, 0, L"Connection requests"},
@@ -12222,7 +12234,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"confirmBoxGlass", L"Blurred box", L"On, the connection box and the warning boxes are frosted glass. Off, they are solid.", L"1", {}, 0, 100, 0, L"Connection requests"},
 {K::Check, L"confirmBoxBackdrop", L"Darken the screens behind the box", L"On, every screen goes dark and blurred while the connection box or a warning box waits for you. It never takes a click.", L"1", {}, 0, 100, 0, L"Connection requests"},
 {K::Check, L"contextMenu", L"Right-click menu for apps", L"Adds Bouncer to the right-click menu of every program file, with Block, Allow again and Open the panel. A block made there stays after a restart, like a normal firewall rule.", L"1", {}, 0, 100, 0, L"Right-click menu"},
-{K::Choice, L"windowSizePreset", L"Panel size", L"", L"default", {{L"default", L"Normal (480 by 528)"}, {L"large", L"Large (680 by 680)"}, {L"extralarge", L"Extra large (840 by 840)"}}, 0, 100, 1, L"Panel"},
+{K::Choice, L"windowSizePreset", L"Panel size", L"How big the panel is.", L"default", {{L"default", L"Normal (480 by 528)"}, {L"large", L"Large (680 by 680)"}, {L"extralarge", L"Extra large (840 by 840)"}}, 0, 100, 1, L"Panel"},
 {K::Number, L"panelScale", L"Panel scale", L"Resize the panel as a percentage of the selected size.", L"100", {}, 90, 150, 1, L"Panel"},
 {K::Choice, L"defaultFilter", L"List shown first", L"The tab the panel opens on.", L"user", {{L"user", L"Running apps"}, {L"allowed", L"Allowed"}, {L"blocked", L"Blocked"}, {L"system", L"System apps"}, {L"excluded", L"Hidden apps"}}, 0, 100, 1, L"Panel"},
 {K::Check, L"showNonActionableInRunning", L"Show locked apps in Running", L"Also list Windows helpers and apps that Windows Firewall already blocks, even though you cannot change them here.", L"0", {}, 0, 100, 1, L"Panel"},
@@ -12231,13 +12243,13 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"enableCycleScheduler", L"Cycle Mode", L"Block and allow an app on a timer. Double-click or right-click an app in the panel to set it up.", L"1", {}, 0, 100, 2, L"Cycle Mode"},
 {K::Check, L"rememberCycleTemplates", L"Remember each app's timer", L"The last timer you used for an app fills in next time. It never starts by itself.", L"1", {}, 0, 100, 2, L"Cycle Mode"},
 {K::Check, L"showCycleMs", L"Milliseconds box", L"Show a box for milliseconds in the timer window.", L"0", {}, 0, 100, 2, L"Cycle Mode"},
-{K::Check, L"caretGradient", L"Gradient caret", L"The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone.", L"1", {}, 0, 100, 2, L"Typing caret"},
-{K::Color, L"caretTop", L"Caret top color", L"In hexadecimal, like #89B4FA (Catppuccin blue).", L"#89B4FA", {}, 0, 100, 2, L"Typing caret"},
-{K::Color, L"caretBottom", L"Caret bottom color", L"In hexadecimal, like #CBA6F7 (Catppuccin mauve).", L"#CBA6F7", {}, 0, 100, 2, L"Typing caret"},
-{K::Number, L"caretWidth", L"Caret width", L"1 to 4 pixels (Suggested: 2).", L"2", {}, 1, 4, 2, L"Typing caret"},
+{K::Check, L"caretGradient", L"Gradient caret", L"The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the ordinary Windows cursor.", L"0", {}, 0, 100, 2, L"Typing caret"},
+{K::Color, L"caretTop", L"Caret top color", L"In hexadecimal, like #89B4FA (Catppuccin blue).", L"#CDD6F4", {}, 0, 100, 2, L"Typing caret"},
+{K::Color, L"caretBottom", L"Caret bottom color", L"In hexadecimal, like #CBA6F7 (Catppuccin mauve).", L"#CDD6F4", {}, 0, 100, 2, L"Typing caret"},
+{K::Number, L"caretWidth", L"Caret width", L"1 to 4 pixels (Suggested: 1).", L"1", {}, 1, 4, 2, L"Typing caret"},
 {K::Check, L"caretBlink", L"Blinking caret", L"Off, the caret stays on.", L"1", {}, 0, 100, 2, L"Typing caret"},
-{K::Hotkey, L"toggleForegroundApp", L"Block or allow the app in front", L"Press the keys in the box. Backspace clears it.", L"Ctrl+Alt+F", {}, 0, 100, 3, L"Shortcuts"},
-{K::Hotkey, L"expandCollapsePill", L"Open or close the panel", L"", L"Ctrl+Alt+Shift+F", {}, 0, 100, 3, L"Shortcuts"},
+{K::Hotkey, L"toggleForegroundApp", L"Block or allow the front app", L"Press the keys in the box. Backspace clears it.", L"Ctrl+Alt+F", {}, 0, 100, 3, L"Shortcuts"},
+{K::Hotkey, L"expandCollapsePill", L"Open or close the panel", L"Press the keys in the box. Backspace clears it.", L"Ctrl+Alt+Shift+F", {}, 0, 100, 3, L"Shortcuts"},
 {K::Hotkey, L"restoreAll", L"Allow every blocked app again", L"Off by default. Pick keys that no other app uses.", L"", {}, 0, 100, 3, L"Shortcuts"},
 {K::Check, L"settingsTrayIcon", L"Tray icon", L"Click it to open the panel. Right-click it for settings and more. When off, use the shortcut.", L"1", {}, 0, 100, 4, L"Tray icon"},
 {K::Check, L"settingsGlass", L"Blurred settings window", L"Off gives this window a solid background.", L"1", {}, 0, 100, 4, L"Settings window"},
@@ -12253,7 +12265,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"defenderPua", L"Block unwanted apps", L"Blocks bundleware and ad tools, not only viruses.", L"1", {}, 0, 100, 5, L"Windows Defender"},
 {K::Check, L"defenderNetwork", L"Network protection", L"Blocks known bad web addresses in every browser.", L"1", {}, 0, 100, 5, L"Windows Defender"},
 {K::Check, L"defenderFolderGuard", L"Controlled folder access", L"Only approved programs may change your Documents, Pictures and Desktop.", L"0", {}, 0, 100, 5, L"Windows Defender"},
-{K::Check, L"defenderApplyOnStart", L"Apply these every time the mod starts", L"On, the switches above are set again whenever Windows starts, so anything turned back on by something else is turned off again.", L"0", {}, 0, 100, 5, L"Keep it that way"},
+{K::Check, L"defenderApplyOnStart", L"Apply again at Windows start", L"On, the switches above are set again whenever Windows starts, so anything turned back on by something else is turned off again.", L"0", {}, 0, 100, 5, L"Keep it that way"},
 {K::Text, L"defenderExclusions", L"Folders Defender leaves alone", L"Full folder paths, separated by a semicolon. These go into Defender's own exclusion list.", L"", {}, 0, 100, 5, L"Keep it that way"},
 {K::Check, L"defenderTrayRow", L"Defender in the tray menu", L"Adds a row to the tray menu that turns Windows Defender off or back on in one click, with no restart.", L"1", {}, 0, 100, 5, L"Panel"}
     };
@@ -12356,7 +12368,7 @@ struct SetWindow {
     bool nativeButtons = false;  // Own title bar, but Windows draws minimize, maximize and close.
     bool glass = false;        // Acrylic behind the window; the page is drawn see-through.
     ULONGLONG lastTick = 0;
-    int page = 0, recording = -1, editing = -1, focus = -1, openSel = -1;
+    int page = 0, recording = -1, editing = -1, focus = -1000, openSel = -1;
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first option shown when the dropdown scrolls.
@@ -12954,10 +12966,15 @@ static void Set_Streamer(HWND hwnd) {
     if (hwnd) SetWindowDisplayAffinity(hwnd, Wh_GetIntSetting(L"streamerMode") ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
 }
 
+static void ApplyStreamerMode(HWND hwnd) {
+    Set_Streamer(hwnd);
+}
+
 static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, const RECT* parent, int rowTopPx) {
     // Layered so the fade covers the glass too; it starts unseen and the first paint sets its alpha.
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
+    ApplyStreamerMode(hwnd);
     if (!hwnd) return false;
     Set_Streamer(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
@@ -17714,6 +17731,7 @@ static bool Set_Create(bool render) {
         // An owned window gets no taskbar button.
         w->owner = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                                    GetModuleHandleW(nullptr), nullptr);
+                                   Mod_Streamer(w->owner);
     }
     const int offX = GetSystemMetrics(SM_XVIRTUALSCREEN) - 6000, offY = GetSystemMetrics(SM_YVIRTUALSCREEN);
     // The built-in title bar until Set_ApplyFrame reads the switches.
