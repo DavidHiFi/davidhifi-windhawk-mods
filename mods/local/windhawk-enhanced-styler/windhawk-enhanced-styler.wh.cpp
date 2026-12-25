@@ -2,7 +2,7 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.3.12
+// @version         2.3.13
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -21,6 +21,10 @@
 Choose Windhawk's colors, gradients, font, transparency and background blur.
 
 ![Windhawk Enhanced Styler preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/windhawk-enhanced-styler.png)
+
+## What's new in 2.3.13
+
+- Explore and Home menus: the scrollbar sits on the straight side, clear of the rounded corners and the top arrow, and the last author name sits fully above Clear filters.
 
 ## What's new in 2.3.12
 
@@ -1632,17 +1636,20 @@ body:has(.ant-popconfirm:not(.ant-popover-hidden))>#root{filter:blur(14px) satur
 /* 2.2.12: header nav buttons rest on Mocha base instead of mantle, so they stop reading
    as black chips against the glass page (owner, 2026-11-20: like base, about rgb 30,30,46). */
 :root :is([data-testid="nav-home"],[data-testid="nav-explore"],[data-testid="nav-settings"],[data-testid="nav-about"],#wh-header-create):not(.ant-btn-primary){--whb-f:#1e1e2e !important;}
-/* 2.3.12: drop-down menus (Explore filter, Home filter, Sort). One 2px gradient border,
-   including the arrow. Do not set scrollbar-width: Chromium then ignores the webkit
-   bar rules and draws the Windows pill over the top corner. 10px of padding keeps a
-   hovered row's own 2px edge inside the 16px curve (6px still let that edge get cut).
-   The filter list keeps bottom padding too, so the last author is not clipped. */
+/* 2.3.13: the bar follows whichever box actually scrolls. Padding on the menu
+   does not move it (measured: the bar stayed 11px from the top). An inner box
+   inside the 22px pad does: the bar then starts on that box, below the 16px
+   corner and clear of the arrow. The footer stays under the list. */
 :root .ant-dropdown{filter:none !important;}
 :root .ant-dropdown .ant-dropdown-menu{
  background:linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,#89b4fa,#cba6f7) border-box !important;
  color:#cdd6f4 !important;border:2px solid transparent !important;border-radius:16px !important;
- box-shadow:0 10px 26px rgba(0,0,0,0.48) !important;padding:10px 14px 12px 10px !important;
- overflow-x:hidden !important;overflow-y:auto !important;
+ box-shadow:0 10px 26px rgba(0,0,0,0.48) !important;padding:22px 18px 22px 14px !important;
+ overflow:hidden !important;display:flex !important;flex-direction:column !important;
+ max-height:min(540px,calc(100vh - 180px)) !important;
+}
+:root .ant-dropdown .wh-menu-scroll{
+ overflow-x:hidden !important;overflow-y:auto !important;min-height:0 !important;flex:1 1 auto !important;
 }
 :root .ant-dropdown .ant-dropdown-menu::after{display:none !important;}
 :root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar{width:10px !important;height:10px !important;}
@@ -1662,8 +1669,7 @@ body:has(.ant-popconfirm:not(.ant-popover-hidden))>#root{filter:blur(14px) satur
 :root .ant-dropdown.ant-dropdown-placement-bottomLeft .ant-dropdown-arrow::before{border-top-color:#93b2fa !important;border-left-color:#93b2fa !important;}
 :root .ant-dropdown.ant-dropdown-placement-topRight .ant-dropdown-arrow::before{border-top-color:#c4a8f7 !important;border-left-color:#c4a8f7 !important;}
 :root .ant-dropdown.ant-dropdown-placement-topLeft .ant-dropdown-arrow::before{border-top-color:#a8aef9 !important;border-left-color:#a8aef9 !important;}
-:root .ant-dropdown [class*="FilterMenu"]>.ant-dropdown-menu{max-height:min(540px,calc(100vh - 180px)) !important;padding:10px 14px 12px 10px !important;}
-:root .ant-dropdown .filter-menu-footer{position:sticky !important;bottom:0 !important;z-index:2 !important;background-color:#181825 !important;margin:0 !important;padding:4px 0 2px 0 !important;}
+:root .ant-dropdown .filter-menu-footer{position:static !important;flex:none !important;z-index:2 !important;background-color:#181825 !important;margin:0 !important;padding:8px 0 2px 0 !important;}
 :root .ant-dropdown .ant-dropdown-menu-item-group-list{margin:0 !important;padding:0 !important;}
 :root .ant-dropdown .ant-dropdown-menu-item{
  color:#cdd6f4 !important;border:2px solid transparent !important;border-radius:10px !important;
@@ -1905,6 +1911,17 @@ window.addEventListener('blur',hide);
     // whole page scroller, so opening the filter or sort menu hid every mod card and the
     // window read as one big blur (owner, 2026-11-22). Menus are solid and sit above the
     // scrollbar, so nothing needs clipping.
+    // 2.3.13: scroll the items in an inner box so the bar sits inside the padding.
+    // Checked on the live menu: the bar moved onto that box and the rows stayed.
+    // The observer puts later redraws back into the same box.
+    js += "(()=>{if(window.whMenuInset)return;window.whMenuInset=true;"
+          "const fit=()=>{document.querySelectorAll('.ant-dropdown .ant-dropdown-menu').forEach(menu=>{"
+          "if(menu.closest('.wh-menu-scroll'))return;"
+          "let sc=menu.querySelector(':scope>.wh-menu-scroll');"
+          "const foot=menu.querySelector(':scope>.filter-menu-footer');"
+          "if(!sc){sc=document.createElement('div');sc.className='wh-menu-scroll';menu.insertBefore(sc,foot);}"
+          "[...menu.childNodes].forEach(n=>{if(n!==sc&&n!==foot)sc.appendChild(n);});});};"
+          "new MutationObserver(fit).observe(document.body,{childList:true,subtree:true});fit();})();";
     js += "};";
     js += "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',rest,{once:true});else rest();";
     js += "return 'ok len='+css.length;";
