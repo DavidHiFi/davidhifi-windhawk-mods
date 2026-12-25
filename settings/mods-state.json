@@ -984,7 +984,7 @@
     "include": "windhawk.exe",
     "exclude": "",
     "architecture": "",
-    "version": "1.0.5"
+    "version": "1.0.6"
   },
   "local@windfall": {
     "disabled": false,

@@ -2,7 +2,7 @@
 // @id              reaper
 // @name            Reaper
 // @description     Press Ctrl+Alt+F4 to open a live list of busy apps and pick one to end
-// @version         1.0.5
+// @version         1.0.6
 // @author          DavidHiFi, Math Shamenson
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davidhifi-windhawk-mods
@@ -16,8 +16,8 @@
 /*
 # Reaper
 
-Press **Ctrl+Alt+F4** to open the live list of busy apps. Pick the app you want
-to end, then check your choice before you confirm.
+Press **Ctrl+Alt+F4** to open the live list of busy apps. Press it again to close
+the window. Pick the app you want to end, then check your choice before you confirm.
 
 ![Reaper preview](https://raw.githubusercontent.com/DavidHiFi/davidhifi-windhawk-mods/main/media/previews/reaper.png)
 
@@ -35,7 +35,7 @@ to end, then check your choice before you confirm.
 
 | Key | What it does |
 |---|---|
-| Ctrl+Alt+F4 | Open the live list by default |
+| Ctrl+Alt+F4 | Open the live list, or close it if it is already open |
 | Up, Down | Pick a row |
 | Enter | End the picked app |
 | F5 | Measure again |
@@ -4405,9 +4405,9 @@ static LRESULT CALLBACK HiddenWindowProc(HWND window, UINT message, WPARAM wPara
             g_openQuiet.store(false);
             g_openList.store(false);
             if (g_killInProgress.exchange(true)) {
-                // Already open: bring it forward instead of doing nothing.
+                // Same shortcut again closes it, with the close animation.
                 HWND active = g_activeSession.load();
-                if (active) PostMessageW(active, WM_REAPER_ACTIVATE, 0, 0);
+                if (active) PostMessageW(active, WM_CLOSE, 0, 0);
                 return 0;
             }
             StartKillWorker();
