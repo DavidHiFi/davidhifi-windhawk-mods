@@ -2,7 +2,7 @@
 // @id              seamless-window-manager
 // @name            Seamless Windows
 // @description     Move, snap, pin, switch and arrange windows, with desktop cube and window animations
-// @version         3.4.12
+// @version         3.4.13
 // @author          DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -141,6 +141,14 @@ the keys above, the key above wins.
   tiling is on, Windows doesn't swap in its pale stand-in window, so a busy
   app no longer flickers. Apps started before tiling was turned on keep the
   stand-in until they restart.
+
+## What's new in 3.4.13
+
+- Windows that tile together slide into their new places instead of jumping.
+  The picture moves, and the app draws the new size once, so a browser stays
+  smooth and doesn't work hard on every step.
+- The glide is a little longer, about a quarter of a second, so the move reads
+  as a slide. Animation length set to 0 still turns it off.
 
 ## What's new in 3.4.12
 
@@ -801,26 +809,16 @@ inline std::atomic<HWND> g_handMovedWnd{nullptr};
 inline std::atomic<ULONGLONG> g_handMovedTick{0};
 inline std::atomic<int> g_resizeStepPct{2};
 // Glide length for snaps and tiles; 0 is off. g_animOff > 0 skips it on a thread.
-inline std::atomic<int> g_animMs{140};
+inline std::atomic<int> g_animMs{240};
 inline thread_local int g_animOff = 0;
 
-// Glide speed curve: cubic-bezier(0.2, 0.9, 0.3, 1). Quick off the mark with a
-// soft landing. Every step lands on a screen refresh, so the quick start reads
-// as snappy rather than as a jump.
+// Ease-out cubic. The old curve did most of the move in the first moments, so a
+// tile looked like it snapped and then crept the rest of the way.
 inline double GlideEase(double t) {
     if (t <= 0.0) return 0.0;
     if (t >= 1.0) return 1.0;
-    auto curve = [](double a, double b, double s) {
-        double v = 1.0 - s;
-        return 3.0 * v * v * s * a + 3.0 * v * s * s * b + s * s * s;
-    };
-    double lo = 0.0, hi = 1.0, s = t;
-    for (int i = 0; i < 24; i++) {
-        s = (lo + hi) * 0.5;
-        if (curve(0.2, 0.3, s) < t) lo = s;
-        else hi = s;
-    }
-    return curve(0.9, 1.0, s);
+    double u = 1.0 - t;
+    return 1.0 - u * u * u;
 }
 
 // A millisecond clock every process reads the same (the performance counter),
@@ -2766,6 +2764,45 @@ struct PictureGlide {
 std::mutex g_pictureGlideMutex;
 std::vector<PictureGlide*> g_pictureGlides;
 
+// Browser-built apps stop drawing a window they find cloaked, which would leave
+// the picture stale. While a glide hides one, their own check hears "not
+// cloaked". Hooked at the first glide of such a window, so other apps never
+// carry the hook.
+constexpr PCWSTR kGlideCloakProp = L"SeamlessWM.GlideCloakV1";
+using DwmGetWindowAttribute_t = decltype(&DwmGetWindowAttribute);
+DwmGetWindowAttribute_t DwmGetWindowAttribute_Original;
+
+HRESULT WINAPI DwmGetWindowAttribute_Hook(HWND hWnd, DWORD attribute, PVOID value, DWORD size) {
+    HRESULT hr = DwmGetWindowAttribute_Original(hWnd, attribute, value, size);
+    if (attribute == DWMWA_CLOAKED && SUCCEEDED(hr) && value && size >= sizeof(DWORD) &&
+        GetPropW(hWnd, kGlideCloakProp)) {
+        *(DWORD*)value &= ~DWORD(DWM_CLOAKED_APP);
+    }
+    return hr;
+}
+
+bool StopsDrawingWhenCloaked(HWND hWnd) {
+    WCHAR cls[64]{};
+    GetClassNameW(hWnd, cls, 64);
+    return wcsncmp(cls, L"Chrome_WidgetWin_", 17) == 0 ||
+           wcscmp(cls, L"MozillaWindowClass") == 0;
+}
+
+// Called with g_pictureGlideMutex held. False: the app would stop drawing, so
+// the glide is refused and the helper steps the window instead.
+bool KeepDrawingWhileCloaked() {
+    static int state = 0;  // 1 hooked, -1 failed
+    if (!state) {
+        state = Wh_SetFunctionHook((void*)DwmGetWindowAttribute,
+                                   (void*)DwmGetWindowAttribute_Hook,
+                                   (void**)&DwmGetWindowAttribute_Original) &&
+                        Wh_ApplyHookOperations()
+                    ? 1
+                    : -1;
+    }
+    return state > 0;
+}
+
 DWORD WINAPI PictureGlideThread(LPVOID param) {
     PictureGlide* job = (PictureGlide*)param;
     HWND hWnd = job->wnd;
@@ -2792,6 +2829,7 @@ DWORD WINAPI PictureGlideThread(LPVOID param) {
         if (cloak && IsWindow(hWnd)) {
             BOOL off = FALSE;
             DwmSetWindowAttribute(hWnd, DWMWA_CLOAK, &off, sizeof(off));
+            RemovePropW(hWnd, kGlideCloakProp);
             RefreshBackdropAfterUncloak(hWnd);
             DwmFlush();
         }
@@ -2872,6 +2910,7 @@ DWORD WINAPI PictureGlideThread(LPVOID param) {
     // The picture is on screen before the window goes, so no frame is empty.
     DwmFlush();
     cloak = TRUE;
+    SetPropW(hWnd, kGlideCloakProp, (HANDLE)1);
     DwmSetWindowAttribute(hWnd, DWMWA_CLOAK, &cloak, sizeof(cloak));
     place();
 
@@ -2992,6 +3031,7 @@ void StartPictureGlide(HWND hWnd, WPARAM packed, LPARAM info) {
         return true;
     });
     if (g_pictureGlides.size() >= 16) return;
+    if (StopsDrawingWhenCloaked(hWnd) && !KeepDrawingWhileCloaked()) return;
     auto* job = new PictureGlide{hWnd, to, ms, seq};
     // The answer the helper waits for, given before the thread starts.
     SetPropW(hWnd, swm::kGlideProp, (HANDLE)(ULONG_PTR)seq);
@@ -6190,14 +6230,11 @@ static void AskForPictureGlides(std::vector<GlideItem>& items, int ms,
             w > 65535 || h > 65535) {
             continue;
         }
-        // Browser-built apps (Chrome, Edge, Electron, Firefox) and Store app
-        // frames treat a hidden window as covered and stop drawing it, so
-        // their picture would go stale. They glide step by step.
+        // A Store app's frame belongs to another process than its content,
+        // which stops drawing when hidden. It glides step by step.
         WCHAR cls[64]{};
         GetClassNameW(it.wnd, cls, 64);
-        if (wcsncmp(cls, L"Chrome_WidgetWin_", 17) == 0 ||
-            wcscmp(cls, L"MozillaWindowClass") == 0 ||
-            wcscmp(cls, L"ApplicationFrameWindow") == 0) {
+        if (wcscmp(cls, L"ApplicationFrameWindow") == 0) {
             continue;
         }
         DWORD pid = 0;
@@ -8669,11 +8706,11 @@ void ToolModUninit() {
   $name: Agent windows
   $description: Windows your coding agents open stay out of your way.
 - effects:
-    - animation: 140
+    - animation: 240
       $name: Animation length (ms)
       $description: >-
         How long windows take to glide into place when they tile, float, fill,
-        snap or go borderless. 0 turns it off. 0 to 400 (Suggested: 140).
+        snap or go borderless. 0 turns it off. 0 to 400 (Suggested: 240).
     - focusAnimation: ring
       $name: Focus animation
       $description: >-
@@ -16847,7 +16884,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"agentWindows.enabled", L"Keep agent windows out of the way", L"Windows that coding agents open, and everything they start, never take the keyboard, the mouse or the window in front. They open on a monitor you are not using. Clicking one still makes it active as normal.", L"1", {}, 0, 100, 4, L"Agent windows"},
 {K::Choice, L"agentWindows.screen", L"Where agent windows open", L"Never the monitor with the window you are using or the mouse pointer.", L"side", {{L"side", L"The biggest other monitor"}, {L"left", L"The leftmost other monitor"}, {L"right", L"The rightmost other monitor"}, {L"top", L"The highest other monitor"}, {L"none", L"Where the app puts them"}}, 0, 100, 4, L"Agent windows"},
 {K::Text, L"agentWindows.apps", L"Agent programs", L"Everything these programs start counts as an agent window. Separate names with commas. Agents T3 Code runs through node also count.", L"claude.exe, codex.exe, opencode.exe, gemini.exe, grok.exe", {}, 0, 100, 4, L"Agent windows"},
-{K::Number, L"effects.animation", L"Animation length (ms)", L"How long windows take to glide into place when they tile, float, fill, snap or go borderless. 0 turns it off. 0 to 400 (Suggested: 140).", L"140", {}, 0, 400, 5, L"Animation and fade"},
+{K::Number, L"effects.animation", L"Animation length (ms)", L"How long windows take to glide into place when they tile, float, fill, snap or go borderless. 0 turns it off. 0 to 400 (Suggested: 240).", L"240", {}, 0, 400, 5, L"Animation and fade"},
 {K::Choice, L"effects.focusAnimation", L"Focus animation", L"What the window you jump to with the focus keys (Alt+arrows, Alt+1 to 4) does. Ring: a blue to mauve outline closes in on its edge and fades, and the window itself stays still. Zoom in: the window grows in from slightly smaller, like Alt+Tab. Off does neither. Stacked windows (Alt+Space, Alt+Page Up or Down) use Animate stacked windows.", L"ring", {{L"ring", L"Ring"}, {L"zoom", L"Zoom in"}, {L"off", L"Off"}}, 0, 100, 5, L"Animation and fade"},
 {K::Check, L"effects.stackAnimation", L"Animate stacked windows", L"The window you bring up with Alt+Space, Alt+Page Up or Alt+Page Down fades and grows in over the one in front. Off switches straight away. Focus animation set to off turns this off too.", L"1", {}, 0, 100, 5, L"Animation and fade"},
 {K::Number, L"effects.inactiveOpacity", L"Fade windows you are not using (%)", L"Makes every window except the active one see-through. 100 turns this off. 30 to 100 (Suggested: 92).", L"100", {}, 30, 100, 5, L"Animation and fade"},
