@@ -6146,6 +6146,13 @@
     "typingCaretWidth": 1
   },
   "local@seamless-controls": {
+    "ClassicDialogs.Animation": 0,
+    "ClassicDialogs.CornerRadius": 8,
+    "ClassicDialogs.Enabled": 1,
+    "ClassicDialogs.FollowSystemTheme": 1,
+    "ClassicDialogs.MessageBoxes": 1,
+    "ClassicDialogs.PlaySounds": 1,
+    "ClassicDialogs.TaskDialogs": 1,
     "DarkModeExcludeList[0].target": "",
     "DeleteBoxSection.Enabled": 1,
     "DeleteBoxSection.Font": 1,

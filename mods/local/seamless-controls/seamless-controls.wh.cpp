@@ -2,8 +2,8 @@
 // @id              seamless-controls
 // @name            Mocha
 // @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
-// @version         2.1.5
-// @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le, rounk-ctrl, namazso
+// @version         2.1.9
+// @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le, rounk-ctrl, namazso, DanIsOnGit
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -89,6 +89,8 @@ when the one before passes the call on.
 - Modern controls hook is [Common Controls Hook](https://windhawk.net/mods/common-controls-hook) by
   [m417z](https://github.com/m417z), MIT licence, a port of
   [comctl32v6hook](https://github.com/LuicdLabs/comctl32v6hook) by LuicdLabs.
+- Classic dialogs takes the idea of [Dialog Modernizer](https://windhawk.net/mods/dialog-modernizer) by
+  [DanIsOnGit](https://github.com/DanIsOnGit). The boxes are drawn here. His code is not included.
 - Accent highlight is [Accent Highlight Color](https://windhawk.net/mods/accent-hl-color) by
   [FireBlade211](https://github.com/FireBlade211).
 - Better file sizes is [Better file sizes in Explorer details](https://windhawk.net/mods/explorer-details-better-file-sizes)
@@ -101,6 +103,25 @@ when the one before passes the call on.
   by rounk-ctrl. The theme engine research is from [SecureUxTheme](https://github.com/namazso/SecureUxTheme)
   and [ThemeToolSharp](https://github.com/namazso/ThemeToolSharp) by namazso, LGPL-2.1. Catppuccin Windows
   themes and cursors are by [niivu](https://www.deviantart.com/niivu).
+
+## What's new in 2.1.9
+
+- Streamer mode, off until you turn it on, keeps Mocha's own menus and settings window out of clips and screen shares. You still see them.
+- After you save in Settings, Undo changes (or Ctrl+Z) puts the old values back.
+
+## What's new in 2.1.8
+
+- System Configuration and the other classic tabbed windows pick up the Mocha page colour. The system-colour switch was already on, but the mod was reading the wrong name, so those pages stayed white.
+
+## What's new in 2.1.7
+
+- Classic dialogs: the small OK / Yes / No boxes use the Mocha look. Bigger questions keep the Mocha panels they already have. Each part has a switch. If a box cannot be drawn, Windows shows its own and the answer is the same. The fade-in starts off.
+
+## What's new in 2.1.6
+
+- Task Scheduler, Device Manager, Event Viewer, Services and the other management consoles use the same buttons, lists and FiraCode text as the rest of the shell.
+- System Configuration and the other classic setup windows (Resource Monitor, Disk Cleanup, Optional Features, Remote Desktop) use that font too.
+- Registry Editor stays with Keystone.
 
 ## What's new in 2.1.5
 
@@ -348,6 +369,9 @@ when the one before passes the call on.
 - settingsGlass: true
   $name: "Blurred settings window"
   $description: "Off gives this window a solid background."
+- streamerMode: false
+  $name: "Streamer mode"
+  $description: "Hides Mocha's own menus and settings from clips, recordings and screen shares. You still see and use them."
 - typingCaret: true
   $name: Gradient typing cursor
   $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
@@ -857,6 +881,29 @@ when the one before passes the call on.
     $name: "Advanced: hidden start-up option 2"
     $description: Another start-up option for the theme engine. It seems to affect accent colors. Leave it off unless you know you need it.
   $name: Theme Tool Plus
+- ClassicDialogs:
+  - Enabled: true
+    $name: Classic dialogs
+    $description: Message boxes use the Mocha look. The bigger questions keep the Mocha panels they already have. Off, Windows draws them its own way.
+  - MessageBoxes: true
+    $name: Message boxes
+    $description: The small questions with OK, Yes and No.
+  - TaskDialogs: true
+    $name: Task dialogs
+    $description: The bigger questions with a few choices. They already use the Mocha panels. Off, those panels go back to Windows.
+  - CornerRadius: 8
+    $name: Corner radius
+    $description: How round the message box corners are, from 0 to 24.
+  - FollowSystemTheme: true
+    $name: Follow Windows light or dark
+    $description: On, a light Windows theme gets a light box. Off, the box stays dark.
+  - Animation: false
+    $name: Fade in
+    $description: The box fades in. Off, it appears at once.
+  - PlaySounds: true
+    $name: Play the usual sound
+    $description: The same ding Windows would have played.
+  $name: Classic dialogs
 */
 // ==/WindhawkModSettings==
 // Seamless Look is generated by gen.py from the live sources of Seamless Controls 1.0.22, Seamless Flyouts 2.3.2, Shell Font Changer Plus 2.0.0, Rounded Selection Rectangle 1.0, Common Controls Hook 1.0.2, Accent Highlight Color 1.0, Better file sizes in Explorer details 1.6, Never Auto-Expand Explorer Tree Items 1.1.1 and Open With - Remove Microsoft Store Menu Item 1.0.0.
@@ -4918,6 +4965,28 @@ static const wchar_t* const kShellHosts[] = {
     L"shellexperiencehost.exe", L"shellhost.exe", L"textinputhost.exe",
     L"systemsettings.exe"};
 
+// Classic setup windows that are not the shell. They still draw with Segoe UI
+// unless the font hooks go in here. Names are already lower case.
+static const wchar_t* const kClassicHosts[] = {
+    L"mmc.exe",
+    L"msconfig.exe",
+    L"resmon.exe",
+    L"perfmon.exe",
+    L"dxdiag.exe",
+    L"cleanmgr.exe",
+    L"optionalfeatures.exe",
+    L"charmap.exe",
+    L"mstsc.exe",
+    L"dfrgui.exe",
+    L"control.exe",
+    L"rundll32.exe",
+    L"systempropertiescomputername.exe",
+    L"systempropertiesadvanced.exe",
+    L"systempropertieshardware.exe",
+    L"systempropertiesperformance.exe",
+    L"systempropertiesprotection.exe",
+    L"systempropertiesremote.exe"};
+
 // First Open or Save window in an app: build the font and put the hooks in.
 void DialogOpened() {
     if (!g_dialogOnly || g_dialogStarted.exchange(true)) {
@@ -4940,6 +5009,11 @@ BOOL ModInit() {
     g_isExplorer = processName == L"explorer.exe";
     g_dialogOnly = true;
     for (auto host : kShellHosts) {
+        if (processName == host) {
+            g_dialogOnly = false;
+        }
+    }
+    for (auto host : kClassicHosts) {
         if (processName == host) {
             g_dialogOnly = false;
         }
@@ -4991,6 +5065,26 @@ void ModUninit() {
 #pragma push_macro("RECTHEIGHT")
 #pragma push_macro("RECTWIDTH")
 #pragma push_macro("STDCALL")
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011
+#endif
+
+static std::vector<HWND> g_streamerWindows;
+
+static void ApplyStreamerMode(HWND hwnd) {
+    if (!hwnd || !IsWindow(hwnd)) return;
+    SetWindowDisplayAffinity(hwnd, Wh_GetIntSetting(L"streamerMode") ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
+    for (HWND held : g_streamerWindows)
+        if (held == hwnd) return;
+    g_streamerWindows.push_back(hwnd);
+}
+
+static void ReapplyStreamerWindows() {
+    std::vector<HWND> live;
+    live.swap(g_streamerWindows);
+    for (HWND hwnd : live) ApplyStreamerMode(hwnd);
+}
+
 #pragma push_macro("THISCALL")
 #pragma push_macro("_STDCALL")
 #pragma push_macro("_THISCALL")
@@ -8140,6 +8234,7 @@ static VOID SyncTips(HWND root, const BarLayout& L)
                               (HINSTANCE)GetWindowLongPtrW(root, GWLP_HINSTANCE), nullptr);
         if (!tip)
             return;
+        ApplyStreamerMode(tip);
         SetPropW(root, kCmdTipProp, tip);
         for (INT i = 0; i < kHitCount; i++) {
             TOOLINFOW ti = {sizeof(ti)};
@@ -14858,6 +14953,7 @@ namespace MenuAnim {
             kCls, L"", WS_POPUP, job->x, job->y, job->w, job->h,
             nullptr, nullptr, hMod, nullptr);
         if (ghost) {
+            ApplyStreamerMode(ghost);
             HDC screenDc = GetDC(nullptr);
             HDC srcDc = CreateCompatibleDC(screenDc);
             HGDIOBJ oldSrc = SelectObject(srcDc, job->dib);
@@ -20488,6 +20584,7 @@ static bool RunWheel(HMENU hMenu, UINT flags, int x, int y, HWND owner,
         WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
         kWheelClass, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, g_inst,
         nullptr);
+    ApplyStreamerMode(g.hwnd);
     HookThread hookThread;
     if (!g.hwnd || !StartHookThread(&hookThread)) {
         // Without the hook the wheel could not be clicked: use the real menu.
@@ -21114,7 +21211,7 @@ VOID LoadWindowProcessRules()
             if (g_settings.AccentColorize)
                 g_settings.AccentColor = GetAccentColor();
             
-            BOOL globalSetting_SetSysColorAPI = Wh_GetIntSetting(L"flyouts.RenderingMod.Syscolors");
+            BOOL globalSetting_SetSysColorAPI = Wh_GetIntSetting(L"flyouts.RenderingMod.SysColors");
 
             // Reset system colors to default values if the system color setting is disabled for the specific ruled process
             if (!g_settings.FillBg && globalSetting_SetSysColorAPI)
@@ -21157,7 +21254,7 @@ VOID LoadSettings()
     if (g_settings.FillBg)
         GenerateTextAlphaGammaLUT();
     
-    g_settings.SetSystemColors = Wh_GetIntSetting(L"flyouts.RenderingMod.Syscolors");
+    g_settings.SetSystemColors = Wh_GetIntSetting(L"flyouts.RenderingMod.SysColors");
     // SetSysColors API available only in theme customization
     if (g_settings.SetSystemColors && g_settings.FillBg)
         ColorizeSysColors();
@@ -24888,24 +24985,79 @@ DEFINE_HOOK(HWND, CreateDialogIndirectParamA,
     (HINSTANCE hInstance, LPCDLGTEMPLATEA hDialogTemplate, HWND hWndParent, DLGPROC lpDialogFunc, LPARAM dwInitParam),
     (hInstance, hDialogTemplate, hWndParent, lpDialogFunc, dwInitParam))
 
-DEFINE_HOOK(int, MessageBoxW, 
-    (HWND hWnd, LPCWSTR lpText, LPCWSTR lpCaption, UINT uType),
-    (hWnd, lpText, lpCaption, uType))
-DEFINE_HOOK(int, MessageBoxA, 
-    (HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType),
-    (hWnd, lpText, lpCaption, uType))
+// Windhawk compiles this file from stdin, so a sibling include is not found.
+#include "H:/Windhawk Configuration/davids-windhawk-mods/mods/local/seamless-controls/seamless-controls-dialogs.inl"
 
-DEFINE_HOOK(int, MessageBoxExW, 
-    (HWND hWnd, LPCWSTR lpText, LPCWSTR lpCaption, UINT uType, WORD wLanguageId),
-    (hWnd, lpText, lpCaption, uType, wLanguageId))
-DEFINE_HOOK(int, MessageBoxExA, 
-    (HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType, WORD wLanguageId),
-    (hWnd, lpText, lpCaption, uType, wLanguageId))
+typedef int(WINAPI* MessageBoxW_t)(HWND, LPCWSTR, LPCWSTR, UINT);
+MessageBoxW_t MessageBoxW_orig;
+int WINAPI MessageBoxW_hook(HWND hWnd, LPCWSTR lpText, LPCWSTR lpCaption, UINT uType) {
+    int rice = RiceMessageBoxW(hWnd, lpText, lpCaption, uType);
+    if (rice >= 0) return rice;
+    ActCtxGuard guard;
+    return MessageBoxW_orig(hWnd, lpText, lpCaption, uType);
+}
 
-DEFINE_HOOK(int, MessageBoxIndirectW, 
-    (const MSGBOXPARAMSW* lpmbp), (lpmbp))
-DEFINE_HOOK(int, MessageBoxIndirectA, 
-    (const MSGBOXPARAMSA* lpmbp), (lpmbp))
+typedef int(WINAPI* MessageBoxA_t)(HWND, LPCSTR, LPCSTR, UINT);
+MessageBoxA_t MessageBoxA_orig;
+int WINAPI MessageBoxA_hook(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType) {
+    WCHAR text[4000], cap[512];
+    text[0] = cap[0] = 0;
+    if (lpText) MultiByteToWideChar(CP_ACP, 0, lpText, -1, text, 4000);
+    if (lpCaption) MultiByteToWideChar(CP_ACP, 0, lpCaption, -1, cap, 512);
+    int rice = RiceMessageBoxW(hWnd, text, cap, uType);
+    if (rice >= 0) return rice;
+    ActCtxGuard guard;
+    return MessageBoxA_orig(hWnd, lpText, lpCaption, uType);
+}
+
+typedef int(WINAPI* MessageBoxExW_t)(HWND, LPCWSTR, LPCWSTR, UINT, WORD);
+MessageBoxExW_t MessageBoxExW_orig;
+int WINAPI MessageBoxExW_hook(HWND hWnd, LPCWSTR lpText, LPCWSTR lpCaption, UINT uType, WORD wLanguageId) {
+    int rice = RiceMessageBoxW(hWnd, lpText, lpCaption, uType);
+    if (rice >= 0) return rice;
+    ActCtxGuard guard;
+    return MessageBoxExW_orig(hWnd, lpText, lpCaption, uType, wLanguageId);
+}
+
+typedef int(WINAPI* MessageBoxExA_t)(HWND, LPCSTR, LPCSTR, UINT, WORD);
+MessageBoxExA_t MessageBoxExA_orig;
+int WINAPI MessageBoxExA_hook(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType, WORD wLanguageId) {
+    WCHAR text[4000], cap[512];
+    text[0] = cap[0] = 0;
+    if (lpText) MultiByteToWideChar(CP_ACP, 0, lpText, -1, text, 4000);
+    if (lpCaption) MultiByteToWideChar(CP_ACP, 0, lpCaption, -1, cap, 512);
+    int rice = RiceMessageBoxW(hWnd, text, cap, uType);
+    if (rice >= 0) return rice;
+    ActCtxGuard guard;
+    return MessageBoxExA_orig(hWnd, lpText, lpCaption, uType, wLanguageId);
+}
+
+typedef int(WINAPI* MessageBoxIndirectW_t)(const MSGBOXPARAMSW*);
+MessageBoxIndirectW_t MessageBoxIndirectW_orig;
+int WINAPI MessageBoxIndirectW_hook(const MSGBOXPARAMSW* p) {
+    int rice = -1;
+    if (p && !(p->dwStyle & MB_USERICON))
+        rice = RiceMessageBoxW(p->hwndOwner, p->lpszText, p->lpszCaption, p->dwStyle);
+    if (rice >= 0) return rice;
+    ActCtxGuard guard;
+    return MessageBoxIndirectW_orig(p);
+}
+
+typedef int(WINAPI* MessageBoxIndirectA_t)(const MSGBOXPARAMSA*);
+MessageBoxIndirectA_t MessageBoxIndirectA_orig;
+int WINAPI MessageBoxIndirectA_hook(const MSGBOXPARAMSA* p) {
+    int rice = -1;
+    if (p && !(p->dwStyle & MB_USERICON)) {
+        WCHAR text[4000], cap[512];
+        text[0] = cap[0] = 0;
+        if (p->lpszText) MultiByteToWideChar(CP_ACP, 0, p->lpszText, -1, text, 4000);
+        if (p->lpszCaption) MultiByteToWideChar(CP_ACP, 0, p->lpszCaption, -1, cap, 512);
+        rice = RiceMessageBoxW(p->hwndOwner, text, cap, p->dwStyle);
+    }
+    if (rice >= 0) return rice;
+    ActCtxGuard guard;
+    return MessageBoxIndirectA_orig(p);
+}
 
 DEFINE_HOOK(int, MessageBoxTimeoutW, 
     (HWND hWnd, LPCWSTR lpText, LPCWSTR lpCaption, UINT uType, WORD wLanguageId, DWORD dwMilliseconds),
@@ -46327,6 +46479,7 @@ static DWORD WINAPI MsgWindowThreadProc(LPVOID)
         hwnd = CreateWindowExW(0, MSG_WND_CLS, nullptr, WS_POPUP,
             0, 0, 0, 0, nullptr, nullptr,
             (HINSTANCE)GetModuleHandleW(nullptr), nullptr);
+        ApplyStreamerMode(hwnd);
         if (hwnd && !WindhawkUtils::SetWindowSubclassFromAnyThread(
                 hwnd, ThemeMsgWndProc, 0)) {
             DestroyWindow(hwnd);
@@ -62765,6 +62918,9 @@ static void DrawRebarBandLine(HDC hdc, LPCRECT pRect)
 // leaves the content to the theme, which is already white.
 static bool PaintTaskDialogPanel(HDC hdc, int partId, LPCRECT rc, bool dark)
 {
+    if (Wh_GetIntSetting(L"ClassicDialogs.Enabled") == 0 ||
+        Wh_GetIntSetting(L"ClassicDialogs.TaskDialogs") == 0)
+        return false;
     const COLORREF base = WinUI::SolidBackgroundFillColorBase(dark);
     COLORREF fill;
     switch (partId) {
@@ -70513,6 +70669,7 @@ static void SetPropertyDialogClassBrush(bool dark, HWND sample)
         if (!hwnd) {
             hwnd = CreateWindowExW(0, L"#32770", nullptr, WS_POPUP,
                 0, 0, 0, 0, nullptr, nullptr, nullptr, nullptr);
+            ApplyStreamerMode(hwnd);
             destroySample = hwnd != nullptr;
         }
     }
@@ -91975,14 +92132,12 @@ BOOL ScHook_ModInit()
     // Wh_ModInit never runs in that process, so an in-code re-check would be
     // unreachable dead code.
     //
-    // mmc.exe was excluded the same way for a while (MMC-based programs
-    // crashed with the DrawThemeBackground/DrawEdge hooks); that no longer
-    // reproduces in testing, so it's back to being injected, experimentally.
-    // If an MMC-hosted program (Task Scheduler, Computer Management, Device
-    // Manager, gpedit, ...) misbehaves or crashes, add mmc.exe to this mod's
-    // own "Excluded programs" list in Windhawk's advanced settings -- that
-    // blocks injection entirely, unlike this mod's internal dark-mode
-    // process exclusion list, which only turns off dark coloring.
+    // mmc.exe is styled on purpose (Task Scheduler and the other consoles).
+    // Group-box borders stay off in that process. regedit.exe is left out of
+    // the controls part so Keystone keeps Registry Editor.
+    // If an MMC-hosted program misbehaves, add mmc.exe to this mod's
+    // "Excluded programs" list in Windhawk's advanced settings. That blocks
+    // injection entirely.
 
     // UWP/WinUI apps: their Win32 controls don't use standard theming so
     // our dark mode / button / border hooks would cause artifacts. BUT their
@@ -92886,6 +93041,7 @@ static BOOL CALLBACK NavMetricsRestoreEnumProc(HWND hwnd, LPARAM)
 
 BOOL ScHook_ModSettingsChanged(BOOL* bReload)
 {
+    ReapplyStreamerWindows();
     const bool wasDarkModeActive =
         g_darkModeActive.load(std::memory_order_acquire);
     const bool tooltipTextWasEnabled = TooltipTextIsEnabled();
@@ -93763,6 +93919,13 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Choice, L"GeneralSection.ModernFocusRect", L"Keyboard focus outline", L"The outline on the control the keyboard is on. Lists always keep Windows' own, so a drag box never leaves trails.", L"modern", {{L"modern", L"Rounded outline on buttons, Windows' own on lists"}, {L"hidden", L"Hidden on buttons, Windows' own on lists"}, {L"native", L"Windows' own everywhere"}}, 0, 100, 0, L"Focus and drag"},
 {K::Check, L"GeneralSection.ModernInsertMark", L"Modern drop line", L"The line that shows where a dragged item will land in a list.", L"1", {}, 0, 100, 0, L"Focus and drag"},
 {K::Text, L"GeneralSection.InsertMarkColor", L"Drop line colour", L"accent for the blue to mauve gradient, or a six-digit colour such as CBA6F7.", L"accent", {}, 0, 100, 0, L"Focus and drag"},
+{K::Check, L"ClassicDialogs.Enabled", L"Classic dialogs", L"Message boxes use the Mocha look. The bigger questions keep the Mocha panels they already have. Off, Windows draws them its own way.", L"1", {}, 0, 100, 0, L"Classic dialogs"},
+{K::Check, L"ClassicDialogs.MessageBoxes", L"Message boxes", L"The small questions with OK, Yes and No.", L"1", {}, 0, 100, 0, L"Classic dialogs"},
+{K::Check, L"ClassicDialogs.TaskDialogs", L"Task dialogs", L"The bigger questions with a few choices. They already use the Mocha panels. Off, those panels go back to Windows.", L"1", {}, 0, 100, 0, L"Classic dialogs"},
+{K::Number, L"ClassicDialogs.CornerRadius", L"Corner radius", L"How round the message box corners are, from 0 to 24.", L"8", {}, 0, 24, 0, L"Classic dialogs"},
+{K::Check, L"ClassicDialogs.FollowSystemTheme", L"Follow Windows light or dark", L"On, a light Windows theme gets a light box. Off, the box stays dark.", L"1", {}, 0, 100, 0, L"Classic dialogs"},
+{K::Check, L"ClassicDialogs.Animation", L"Fade in", L"The box fades in. Off, it appears at once.", L"0", {}, 0, 100, 0, L"Classic dialogs"},
+{K::Check, L"ClassicDialogs.PlaySounds", L"Play the usual sound", L"The same ding Windows would have played.", L"1", {}, 0, 100, 0, L"Classic dialogs"},
 {K::Check, L"ExplorerSection.Enabled", L"Explorer extras", L"Turns on the extras below. Menus, glass, icons and text in File Explorer stay with our other mods.", L"1", {}, 0, 100, 1, L"Explorer extras"},
 {K::Check, L"ExplorerSection.DiskChartAccentColor", L"Drive chart in the blue to mauve look", L"The used and free space chart in a drive's Properties window.", L"1", {}, 0, 100, 1, L"Explorer extras"},
 {K::Choice, L"ExplorerSection.LegacyRebarControls", L"Modern old toolbars", L"The address and search bar in Control Panel and other old Explorer windows.", L"on", {{L"on", L"On"}, {L"tinted", L"On, with a soft tint"}, {L"off", L"Off"}}, 0, 100, 1, L"Explorer extras"},
@@ -93928,6 +94091,8 @@ struct SetWindow {
     void* linkIconsRt = nullptr;  // The render target linkIcons belong to.
     std::vector<int> histBack, histFwd;  // Pages visited, for back and forward (2026-12-04).
     bool histNav = false;                // Set_GoPage called by back or forward: keep the lists.
+    bool undoing = false;                // The save in progress is Undo changes.
+    std::vector<std::pair<std::wstring, std::wstring>> undoValues;  // What the last Save replaced.
 };
 
 static std::shared_ptr<SetWindow> g_setWin;
@@ -94477,6 +94642,7 @@ static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, 
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
     if (!hwnd) return false;
+    ApplyStreamerMode(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
@@ -94985,6 +95151,35 @@ static void Set_AddStandardFields(SetWindow& w) {
     else w.fields.insert(w.fields.begin() + at, f);
 }
 
+// Undo changes: what the last Save replaced is kept in the mod's storage, so it can
+// still be put back after the window is closed and opened again.
+static void Set_StoreUndo(const SetWindow& w) {
+#ifndef SCM_HARNESS
+    std::wstring s;
+    for (auto& u : w.undoValues) s += u.first + L'\x1F' + u.second + L'\x1E';
+    if (s.size() >= 16000) s.clear();
+    Wh_SetStringValue(L"Settings_Undo", s.c_str());
+#endif
+}
+
+static void Set_LoadUndo(SetWindow& w) {
+#ifndef SCM_HARNESS
+    if (w.render) return;
+    std::vector<wchar_t> buf(16000);
+    Wh_GetStringValue(L"Settings_Undo", buf.data(), buf.size());
+    std::wstring s = buf.data();
+    w.undoValues.clear();
+    for (size_t at = 0; at < s.size();) {
+        size_t mid = s.find(L'\x1F', at), end = s.find(L'\x1E', at);
+        if (mid == std::wstring::npos || end == std::wstring::npos || mid > end) break;
+        std::wstring key = s.substr(at, mid - at), old = s.substr(mid + 1, end - mid - 1);
+        for (auto& f : w.fields)
+            if (key == f.key && f.value != old) w.undoValues.push_back({key, old});
+        at = end + 1;
+    }
+#endif
+}
+
 static void Set_LoadFields(SetWindow& w) {
     Set_AddStandardFields(w);
     for (auto& f : w.fields) {
@@ -94992,6 +95187,7 @@ static void Set_LoadFields(SetWindow& w) {
         Set_PutValue(f, isInt ? std::to_wstring(Wh_GetIntSetting(f.key)) : GetStringSetting(f.key));
         f.value = Set_FieldValue(f);  // What the window shows, so an untouched field never saves.
     }
+    Set_LoadUndo(w);
 }
 
 static int Set_ChangedCount(const SetWindow& w) {
@@ -95542,24 +95738,32 @@ static std::wstring Set_FooterStatus(const SetWindow& w, UINT32* color) {
     return status;
 }
 
-constexpr float kSetFootW[3] = {172, 96, 100};  // Reset to suggested, Cancel, Save.
+// Footer buttons: 0 Reset to suggested, 1 Cancel, 2 Save, 3 Undo changes.
+static float Set_FootW(int which) {
+    static const float widths[4] = {172, 96, 100, 132};
+    return widths[which];
+}
 
-static float Set_FooterButtonsW() { return kSetFootW[0] + kSetFootW[1] + kSetFootW[2] + 2 * 8; }
+static float Set_FooterButtonsW() { return Set_FootW(0) + Set_FootW(1) + Set_FootW(2) + 2 * 8; }
 
-// Width the status text gets inside the footer dock (0 when there is none).
+static bool Set_CanUndo(const SetWindow& w) {
+    return !w.undoValues.empty() && !w.saving && Set_ChangedCount(w) == 0;
+}
+
+// With nothing to cancel, Undo changes takes Cancel's place.
 static bool Set_FootShown(const SetWindow& w, int which) {
-    if (!Set_AutoApplyOn(w)) return true;
-    if (which == 1) return false;
-    if (which == 2) return Set_ConfirmPending(w) > 0;
+    if (which == 3) return Set_CanUndo(w);
+    if (which == 1) return !Set_AutoApplyOn(w) && !Set_CanUndo(w);
+    if (which == 2 && Set_AutoApplyOn(w)) return Set_ConfirmPending(w) > 0;
     return true;
 }
 
 static float Set_FootButtonsW(const SetWindow& w) {
     float x = 0;
     int n = 0;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         if (!Set_FootShown(w, i)) continue;
-        x += kSetFootW[i];
+        x += Set_FootW(i);
         n++;
     }
     return x + std::max(0, n - 1) * 8;
@@ -95580,16 +95784,16 @@ static D2D1_RECT_F Set_FooterDock(const SetWindow& w) {
     return {right - width, bottom - kSetFootH, right, bottom};
 }
 
-static D2D1_RECT_F Set_FooterButton(const SetWindow& w, int which) {  // 0 reset, 1 cancel, 2 save
+static D2D1_RECT_F Set_FooterButton(const SetWindow& w, int which) {  // 0 reset, 1 cancel, 2 save, 3 undo
     if (!Set_FootShown(w, which)) return {};
     D2D1_RECT_F d = Set_FooterDock(w);
     float x = d.right - kSetFootPad, top = d.top + kSetFootPad;
     D2D1_RECT_F out{};
-    for (int i = 2; i >= 0; i--) {
+    for (int i = 3; i >= 0; i--) {
         if (!Set_FootShown(w, i)) continue;
-        out = {x - kSetFootW[i], top, x, top + kSetFootBtnH};
+        out = {x - Set_FootW(i), top, x, top + kSetFootBtnH};
         if (i == which) return out;
-        x -= kSetFootW[i] + 8;
+        x -= Set_FootW(i) + 8;
     }
     return out;
 }
@@ -96827,8 +97031,8 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     std::wstring status = Set_FooterStatus(w, &sc);
     float sw = Set_FooterStatusW(w);
     if (sw > 0) p.Text(w.fStatusLine.get(), status, {d.left + 18, d.top, d.left + 18 + sw, d.bottom}, sc);
-    static const PCWSTR names[3] = {L"Reset to suggested", L"Cancel", L"Save"};
-    for (int i = 0; i < 3; i++) {
+    static const PCWSTR names[4] = {L"Reset to suggested", L"Cancel", L"Save", L"Undo changes"};
+    for (int i = 0; i < 4; i++) {
         if (!Set_FootShown(w, i)) continue;
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
@@ -97228,7 +97432,7 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
     }
     D2D1_RECT_F foot = Set_FooterDock(w);
     if (Set_In(foot, x, y)) {
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             if (Set_In(Set_FooterButton(w, i), x, y)) {
                 h.kind = SetHit::Footer;
                 h.a = i;
@@ -97974,8 +98178,22 @@ static void Set_ActivateField(SetWindow& w, int k, const SetHit* hit) {
     }
 }
 
+static void Set_Undo(SetWindow& w) {
+    Set_CommitEdit(w, true);
+    Set_StopRecording(w);
+    Set_ClosePopup(w);
+    if (!Set_CanUndo(w) || !g_setWin || g_setWin->hwnd != w.hwnd) return;
+    for (auto& u : w.undoValues)
+        for (auto& f : w.fields)
+            if (u.first == f.key) Set_PutValue(f, u.second);
+    w.undoing = true;
+    Set_Save(g_setWin);
+}
+
 static void Set_FooterAction(SetWindow& w, int which) {
-    if (which == 0) {
+    if (which == 3) {
+        Set_Undo(w);
+    } else if (which == 0) {
         Set_ResetToSuggested(w);
     } else if (which == 1) {
         if (!w.render) DestroyWindow(w.hwnd);  // w is gone after this.
@@ -98006,12 +98224,17 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     SetWindow& w = *keep;
     if (w.saving) return;
     Set_StopRecording(w);
+    const bool undoing = w.undoing;
+    w.undoing = false;
     int changed = 0;
     std::wstring params = Set_ChangedParams(w, changed);
     if (!changed) {
         Set_SetStatus(w, L"Nothing changed");
         return;
     }
+    std::vector<std::pair<std::wstring, std::wstring>> before;
+    for (auto& f : w.fields)
+        if (Set_FieldValue(f) != f.value && !(w.applyAuto && f.confirm)) before.push_back({f.key, f.value});
     std::wstring cli = Set_CliPath();
 #ifdef SCM_HARNESS
     // Tests check the command instead of running it.
@@ -98027,7 +98250,8 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     }
     for (auto& f : w.fields)
         if (!(w.applyAuto && f.confirm)) f.value = Set_FieldValue(f);
-    Set_SetStatus(w, w.applyAuto ? L"Applied" : L"Saved");
+    w.undoValues = undoing ? decltype(before){} : before;
+    Set_SetStatus(w, undoing ? L"Changes undone" : (w.applyAuto ? L"Applied" : L"Saved"));
     return;
 #else
     if (cli.empty()) {
@@ -98105,7 +98329,9 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
         for (size_t i = 0; i < w.fields.size() && i < sent.size() && i < shown.size(); i++)
             if (shown[i] != sent[i]) w.fields[i].cur = cur[i];
         Set_ApplyFrame(w);  // The title bar and glass switches take effect now, no reopen.
-        Set_SetStatus(w, w.applyAuto ? L"Applied" : L"Saved");
+        w.undoValues = undoing ? decltype(before){} : before;
+        Set_StoreUndo(w);
+        Set_SetStatus(w, undoing ? L"Changes undone" : (w.applyAuto ? L"Applied" : L"Saved"));
     } else {
         Wh_Log(L"windhawk-cli exit code %lu", code);
         WCHAR text[96];
@@ -98280,12 +98506,12 @@ static bool Set_Tick(SetWindow& w) {
 
 // ---- Keyboard focus ----------------------------------------------------------------
 
-// Focus order: the page's rows, then Reset, Cancel, Save (-1, -2, -3).
+// Focus order: the page's rows, then Reset, Cancel, Save, Undo changes (-1 to -4).
 static std::vector<int> Set_FocusOrder(const SetWindow& w) {
     std::vector<int> order;
     for (auto& it : w.items)
         if (it.type == SetItem::Row) order.push_back(it.field);
-    for (int i = 0; i < 3; i++)
+    for (int i = 0; i < 4; i++)
         if (Set_FootShown(w, i)) order.push_back(-1 - i);
     return order;
 }
@@ -98365,6 +98591,10 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
         return true;
     }
     bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0, shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+    if (ctrl && vk == 'Z' && w.editing < 0) {  // Undo changes. A typing box keeps its own Ctrl+Z.
+        Set_Undo(w);
+        return true;
+    }
     if (ctrl && vk == 'B') {  // Same shortcut as T3's sidebar.
         Set_ToggleRail(w);
         return true;
@@ -98379,7 +98609,7 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
         case VK_RETURN:
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (w.focus <= -1 && w.focus >= -4) Set_FooterAction(w, -1 - w.focus);
             return true;
         case VK_LEFT:
         case VK_RIGHT:
@@ -99063,6 +99293,7 @@ static bool Set_Create(bool render) {
         // An owned window gets no taskbar button.
         w->owner = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                                    GetModuleHandleW(nullptr), nullptr);
+        ApplyStreamerMode(w->owner);
     }
     const int offX = GetSystemMetrics(SM_XVIRTUALSCREEN) - 6000, offY = GetSystemMetrics(SM_YVIRTUALSCREEN);
     // The built-in title bar until Set_ApplyFrame reads the switches.
@@ -99075,6 +99306,7 @@ static bool Set_Create(bool render) {
         g_setWin.reset();
         return false;
     }
+    ApplyStreamerMode(hwnd);
     w->hwnd = hwnd;
     SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
@@ -99403,6 +99635,7 @@ static DWORD WINAPI UiThread(LPVOID) {
     g_msgWnd = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Mocha", WS_POPUP, 0, 0, 0, 0,
                                nullptr, nullptr, wc.hInstance, nullptr);
     if (g_msgWnd) {
+        ApplyStreamerMode(g_msgWnd);
         g_taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
         ChangeWindowMessageFilterEx(g_msgWnd, g_taskbarCreated, MSGFLT_ALLOW, nullptr);
         UpdateTray(true);
@@ -100362,6 +100595,7 @@ static void ShowPicker() {
     g_creating = false;
     TtpLog(L"ShowPicker: hwnd=%p gle=%lu", g_popup, GetLastError());
     if (!g_popup) return;
+    ApplyStreamerMode(g_popup);
     ShowWindow(g_popup, SW_SHOW);
     SetFocus(g_list);
 }
@@ -100630,7 +100864,7 @@ static const wchar_t* const controls_inc[] = {
 static const size_t controls_inc_n = 2;
 static const wchar_t* const controls_exc[] = {
     L"dwm.exe",
-    L"mmc.exe",
+    L"regedit.exe",
     L"conhost.exe",
     L"OpenConsole.exe",
     L"csrss.exe",

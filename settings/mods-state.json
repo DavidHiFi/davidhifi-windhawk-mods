@@ -819,11 +819,11 @@
     "version": "0.2.8"
   },
   "local@seamless-controls": {
-    "disabled": true,
+    "disabled": false,
     "include": "*|windhawk.exe|winlogon.exe|logonui.exe",
     "exclude": "dwm.exe|cloudflared.exe|ollama.exe|ollama app.exe|tailscale-ipn.exe|esbuild.exe",
     "architecture": "x86-64",
-    "version": "2.1.5"
+    "version": "2.1.9"
   },
   "local@seamless-windows-firewall": {
     "disabled": false,

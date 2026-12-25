@@ -1,11 +1,11 @@
 {
   "name": "davids-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-25T19:59:49+08:00",
+  "generatedAt": "2026-12-25T20:43:39+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 51,
-    "enabled": 49,
+    "enabled": 50,
     "local": 45
   },
   "mods": [
@@ -184,14 +184,14 @@
     {
       "id": "local@seamless-controls",
       "name": "Mocha",
-      "author": "DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le, rounk-ctrl, namazso",
+      "author": "DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le, rounk-ctrl, namazso, DanIsOnGit",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.1.5",
+      "version": "2.1.9",
       "license": "GPL-3.0",
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-controls/seamless-controls.wh.cpp",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "local@seamless-crash-watch",
