@@ -2,7 +2,7 @@
 // @id              seamless-title-bars
 // @name            Masthead
 // @description     One title bar look everywhere: colours, caption buttons, a glass title dock and native frames in every kind of app
-// @version         1.5.3
+// @version         1.5.4
 // @author          DavidHiFi, Th3Fanbus, grn15RenS, Ingan121, Anixx, aubymori
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
 // @donateUrl       https://ko-fi.com/DavidHiFi
@@ -77,6 +77,9 @@ switch, so you only turn on what you want.
   restarts (sign out and back in).
 - Spotify options marked with * need a Spotify restart.
 - Changing the native frames app list needs those apps restarted.
+
+## What's new in 1.5.4
+- The icon in the title dock stays the size of the title text, so the rounded end of the dock stays visible around it instead of looking cut off.
 
 ## What's new in 1.5.3
 - A centred title stays in the middle of the window. A long title is cut off at the buttons instead of being pushed to the left or the right, and a window whose title can't be read yet no longer jumps to the left.
@@ -3525,12 +3528,22 @@ static void DrawDock(ID2D1RenderTarget* rt, D2D1_POINT_2F o) {
     rt->SetAntialiasMode(oldAa);
     if (c.fbIconW > 0) {
         // The dock's left edge is oL here and c.visL in the window; the icon slot is c.fbIconL there.
+        // A square the full pill height is drawn after the rounded rect and covers the left cap.
+        float inner = (oB - oT) - 2.0f * w;
+        float gutter = fminf(fmaxf(2.0f, w), inner * 0.25f);
+        float room = inner - 2.0f * gutter;
+        if (room < 4.0f) room = inner - 2.0f;
+        if (room < 4.0f || inner < 4.0f) room = 0.0f;
+        float band = (c.mh >= 8.0f) ? c.mh : room;
         float s = (float)c.fbIconW;
-        float room = oB - oT - 2 * w;
+        if (s > band) s = band;
         if (s > room) s = room;
-        float ix = oL + (c.fbIconL - c.visL) + roundf((c.fbIconW - s) / 2);
-        float iy = roundf((oT + oB - s) / 2);
-        if (s >= 4)
+        if (s > inner) s = inner;
+        float ix = oL + (c.fbIconL - c.visL) + roundf(((float)c.fbIconW - s) / 2.0f);
+        float iy = roundf((textT + textB - s) / 2.0f);
+        if (iy < oT + w) iy = oT + w;
+        if (iy + s > oB - w) iy = oB - w - s;
+        if (s >= 4.0f && iy >= oT && ix < oR)
             FbDrawIcon(rt, c.hwnd, c.fbIconW < stbicon::kMaxPx ? c.fbIconW : stbicon::kMaxPx,
                        D2D1::RectF(ix, iy, ix + s, iy + s));
     }
