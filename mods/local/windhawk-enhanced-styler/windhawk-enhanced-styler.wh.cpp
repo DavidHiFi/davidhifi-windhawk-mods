@@ -2,7 +2,7 @@
 // @id              windhawk-enhanced-styler
 // @name            Windhawk Enhanced Styler
 // @description     Theme Windhawk itself with your own colors, gradients, font, transparency and blur
-// @version         2.3.11
+// @version         2.3.12
 // @author          DavidHiFi, Ingan121
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -21,6 +21,10 @@
 Choose Windhawk's colors, gradients, font, transparency and background blur.
 
 ![Windhawk Enhanced Styler preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/windhawk-enhanced-styler.png)
+
+## What's new in 2.3.12
+
+- Explore and Home menus: the scrollbar stays on the straight edge instead of cutting the top corner, the last author name sits fully above the bottom curve, and a hovered row keeps its whole outline inside the menu.
 
 ## What's new in 2.3.11
 
@@ -1628,23 +1632,23 @@ body:has(.ant-popconfirm:not(.ant-popover-hidden))>#root{filter:blur(14px) satur
 /* 2.2.12: header nav buttons rest on Mocha base instead of mantle, so they stop reading
    as black chips against the glass page (owner, 2026-11-20: like base, about rgb 30,30,46). */
 :root :is([data-testid="nav-home"],[data-testid="nav-explore"],[data-testid="nav-settings"],[data-testid="nav-about"],#wh-header-create):not(.ant-btn-primary){--whb-f:#1e1e2e !important;}
-/* 2.3.10: drop-down menus (Explore filter, Home filter, Sort): one crisp 2px gradient border
-   via border-box (no stacked ::after + drop-shadow), seamless 2px border around the arrow,
-   scrolling kept on tall filter menus so the last author is never cut off, and 6px inner
-   padding so hovered rows stay clear of the rounded border. */
+/* 2.3.12: drop-down menus (Explore filter, Home filter, Sort). One 2px gradient border,
+   including the arrow. Do not set scrollbar-width: Chromium then ignores the webkit
+   bar rules and draws the Windows pill over the top corner. 10px of padding keeps a
+   hovered row's own 2px edge inside the 16px curve (6px still let that edge get cut).
+   The filter list keeps bottom padding too, so the last author is not clipped. */
 :root .ant-dropdown{filter:none !important;}
 :root .ant-dropdown .ant-dropdown-menu{
  background:linear-gradient(#181825,#181825) padding-box,linear-gradient(125deg,#89b4fa,#cba6f7) border-box !important;
  color:#cdd6f4 !important;border:2px solid transparent !important;border-radius:16px !important;
- box-shadow:0 10px 26px rgba(0,0,0,0.48) !important;padding:6px !important;
+ box-shadow:0 10px 26px rgba(0,0,0,0.48) !important;padding:10px 14px 12px 10px !important;
  overflow-x:hidden !important;overflow-y:auto !important;
- scrollbar-width:auto !important;
 }
 :root .ant-dropdown .ant-dropdown-menu::after{display:none !important;}
-:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar{width:8px !important;}
-:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar-button{display:none !important;width:0 !important;height:0 !important;}
-:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar-track{background:transparent !important;margin:14px 0 !important;}
-:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#89b4fa,#cba6f7) !important;border:2px solid transparent !important;background-clip:content-box !important;border-radius:999px !important;}
+:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar{width:10px !important;height:10px !important;}
+:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar-button{display:none !important;width:0 !important;height:0 !important;background:transparent !important;}
+:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar-track{background:transparent !important;margin-block:22px !important;}
+:root .ant-dropdown .ant-dropdown-menu::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#89b4fa,#cba6f7) !important;border:3px solid transparent !important;background-clip:content-box !important;border-radius:999px !important;}
 :root .ant-dropdown .ant-dropdown-arrow{overflow:visible !important;z-index:2 !important;}
 :root .ant-dropdown .ant-dropdown-arrow::after{display:none !important;}
 :root .ant-dropdown .ant-dropdown-arrow::before{
@@ -1654,11 +1658,12 @@ body:has(.ant-popconfirm:not(.ant-popover-hidden))>#root{filter:blur(14px) satur
  background:#181825 !important;border-top:2px solid #a8aef9 !important;border-left:2px solid #a8aef9 !important;
  border-right:0 !important;border-bottom:0 !important;box-sizing:border-box !important;box-shadow:none !important;
 }
+:root .ant-dropdown.ant-dropdown-placement-bottomRight .ant-dropdown-arrow::before{border-top-color:#b7a6f8 !important;border-left-color:#b7a6f8 !important;}
 :root .ant-dropdown.ant-dropdown-placement-bottomLeft .ant-dropdown-arrow::before{border-top-color:#93b2fa !important;border-left-color:#93b2fa !important;}
 :root .ant-dropdown.ant-dropdown-placement-topRight .ant-dropdown-arrow::before{border-top-color:#c4a8f7 !important;border-left-color:#c4a8f7 !important;}
 :root .ant-dropdown.ant-dropdown-placement-topLeft .ant-dropdown-arrow::before{border-top-color:#a8aef9 !important;border-left-color:#a8aef9 !important;}
-:root .ant-dropdown [class*="FilterMenu"]>.ant-dropdown-menu{max-height:min(540px,calc(100vh - 180px)) !important;padding:6px 6px 0 6px !important;}
-:root .ant-dropdown .filter-menu-footer{position:sticky !important;bottom:0 !important;z-index:2 !important;background-color:#181825 !important;margin:0 -6px !important;padding:0 6px 6px 6px !important;}
+:root .ant-dropdown [class*="FilterMenu"]>.ant-dropdown-menu{max-height:min(540px,calc(100vh - 180px)) !important;padding:10px 14px 12px 10px !important;}
+:root .ant-dropdown .filter-menu-footer{position:sticky !important;bottom:0 !important;z-index:2 !important;background-color:#181825 !important;margin:0 !important;padding:4px 0 2px 0 !important;}
 :root .ant-dropdown .ant-dropdown-menu-item-group-list{margin:0 !important;padding:0 !important;}
 :root .ant-dropdown .ant-dropdown-menu-item{
  color:#cdd6f4 !important;border:2px solid transparent !important;border-radius:10px !important;
