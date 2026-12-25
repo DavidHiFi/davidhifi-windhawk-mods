@@ -1,7 +1,7 @@
 {
   "name": "davids-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-25T13:39:54+08:00",
+  "generatedAt": "2026-12-25T14:37:26+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 51,
@@ -246,10 +246,10 @@
     },
     {
       "id": "local@seamless-explorer-view",
-      "name": "Glide",
+      "name": "Seamless Explorer View",
       "author": "DavidHiFi, DarkionAvey, crazyboyybs, Languster, valinet",
       "github": "https://github.com/DavidHiFi",
-      "version": "2.0.26",
+      "version": "2.0.29",
       "license": "GPL-2.0",
       "origin": "local",
       "upstream": "https://windhawk.net/mods/gpu-accelerated-explorer-view",

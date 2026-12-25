@@ -2217,6 +2217,7 @@
         "settingsAutoApply": 0,
         "settingsGlass": 1,
         "settingsTrayIcon": 0,
+        "streamerMode": 0,
         "typingCaret": 0,
         "typingCaretBlink": 1,
         "typingCaretBlinkMs": 1060,
