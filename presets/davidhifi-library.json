@@ -63,7 +63,7 @@
     {
       "id": "darter-fast-copy",
       "name": "Darter Fast Copy",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "enabled": true,
       "settings": {
         "largeEngine": "darter",
@@ -402,7 +402,7 @@
         "controlStyles[57].styles[3]": "Padding=0",
         "controlStyles[57].styles[4]": "VerticalAlignment=Center",
         "controlStyles[57].target": "StackPanel#LogitechBatteryTray > Button",
-        "controlStyles[58].styles[0]": "CornerRadius=10",
+        "controlStyles[58].styles[0]": "CornerRadius=0",
         "controlStyles[58].styles[1]": "BorderThickness=2",
         "controlStyles[58].styles[2]": "Background@Normal:=<SolidColorBrush Color=\"#00000000\"/>",
         "controlStyles[58].styles[3]": "Background@PointerOver:=<SolidColorBrush Color=\"#00000000\"/>",

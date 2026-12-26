@@ -553,7 +553,7 @@
     },
     {
       "id": "local@seamless-chromium-browsers",
-      "enabled": false,
+      "enabled": true,
       "settings": {
         "accentEnd": "#CBA6F7",
         "accentStart": "#89B4FA",
@@ -596,6 +596,7 @@
         "helium.colorToolbarIconHover": "#CDD6F4",
         "helium.colorsEnabled": 1,
         "helium.edgeWidth": 2,
+        "helium.extraFrameTint": 0,
         "helium.frameStrength": 40,
         "helium.glassTint": 82,
         "helium.hoverEdgeInset": 0,
@@ -608,7 +609,7 @@
         "helium.stockHover": 0,
         "helium.stockMenus": 0,
         "helium.stockTooltips": 0,
-        "helium.systemBackdrop": 1,
+        "helium.systemBackdrop": 0,
         "helium.tabActiveOpacity": 85,
         "helium.tabInactiveHoverOpacity": 60,
         "helium.tabSelectedOpacity": 69,

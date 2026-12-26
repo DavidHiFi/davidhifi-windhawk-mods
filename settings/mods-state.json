@@ -861,11 +861,11 @@
     "version": "1.1.6"
   },
   "local@seamless-chromium-browsers": {
-    "disabled": true,
+    "disabled": false,
     "include": "chrome.exe|brave.exe|msedge.exe|vivaldi.exe|thorium.exe",
     "exclude": "",
     "architecture": "x86-64",
-    "version": "1.4.22"
+    "version": "1.4.29"
   },
   "local@seamless-winver-configurator": {
     "disabled": false,

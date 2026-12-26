@@ -1,11 +1,11 @@
 {
   "name": "davids-windhawk-mods",
   "description": "A full Windhawk setup: every mod source and every setting.",
-  "generatedAt": "2026-12-25T20:43:39+08:00",
+  "generatedAt": "2026-12-26T18:43:42+08:00",
   "windhawkVersion": "2.0.0-beta.1",
   "counts": {
     "mods": 51,
-    "enabled": 50,
+    "enabled": 51,
     "local": 45
   },
   "mods": [
@@ -23,7 +23,7 @@
     },
     {
       "id": "local@better-volume-mixer-plus",
-      "name": "Seamless Volume Mixer",
+      "name": "Fader",
       "author": "DavidHiFi, 0Allu, shubho",
       "github": "https://github.com/DavidHiFi",
       "version": "1.4.50",
@@ -149,12 +149,12 @@
       "name": "Glaze",
       "author": "DavidHiFi, bardelyne",
       "github": "https://github.com/DavidHiFi/davids-windhawk-mods",
-      "version": "1.4.22",
+      "version": "1.4.29",
       "license": "MIT",
       "origin": "local",
       "upstream": "",
       "source": "mods/local/seamless-chromium-browsers/seamless-chromium-browsers.wh.cpp",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "local@seamless-clipboard-manager",
@@ -221,7 +221,7 @@
     },
     {
       "id": "local@seamless-explorer",
-      "name": "Seamless Explorer",
+      "name": "Folio",
       "author": "DavidHiFi, m417z, digART, crazyboyybs, NoMorePlz, Languster, Momo, Anixx, buedgik, RobotsNeverDie, CTravkin, Nerdworld, gilnett, Armaninyow, wrldspawn, VitalS, Deepak, akiyorm, Lockframe, metanoid18, iMAboud, Ender, Marnes, Arimodu, Mark Jansen, DanRotaru, Peter2oo1, NDruce, Sanekx Arcs, javierpetrucci, AristideBH, Ivan Holik, HeyOkay",
       "github": "https://github.com/DavidHiFi",
       "version": "1.2.13",
@@ -246,7 +246,7 @@
     },
     {
       "id": "local@seamless-explorer-view",
-      "name": "Seamless Explorer View",
+      "name": "Sweep",
       "author": "DavidHiFi, DarkionAvey, crazyboyybs, Languster, valinet",
       "github": "https://github.com/DavidHiFi",
       "version": "2.0.29",
@@ -308,7 +308,7 @@
     },
     {
       "id": "local@seamless-settings-styler",
-      "name": "Seamless Settings Styler",
+      "name": "Cog",
       "author": "DavidHiFi, m417z",
       "github": "https://github.com/DavidHiFi",
       "version": "2.2.19",
@@ -346,7 +346,7 @@
     },
     {
       "id": "local@seamless-taskbar",
-      "name": "Harbour",
+      "name": "Wharf",
       "author": "DavidHiFi, Alessandro-Vecchio, uMk0, m417z, digART, SilverAmd, Wildstyle23, HaVeN80, buedgik, Eron Greco Melo, Alchemy, therealgorgan, Solo_mag, DahaSakinOlamazdim, ptrkhh, ereinaimer, mario0318, yelloxygene, bardelyne, DpakB, takattowo, Faci Labs, Fernweh2026",
       "github": "https://github.com/DavidHiFi",
       "version": "0.5.92",
@@ -396,7 +396,7 @@
     },
     {
       "id": "local@seamless-window-manager",
-      "name": "Seamless Windows",
+      "name": "Sash",
       "author": "DavidHiFi, m417z, Asteski, TomberWolf, RamonUnch, Stefan Sundin, metanoid18, 0Allu, vfxturjo, easyatm, Soham, ReDrag",
       "github": "https://github.com/DavidHiFi",
       "version": "3.4.12",
@@ -421,7 +421,7 @@
     },
     {
       "id": "local@seamless-winver-configurator",
-      "name": "Seamless Winver Configurator",
+      "name": "Plaque",
       "author": "DavidHiFi, ItsTauTvyDas, aubymori, Thomas Shrader, winui64, m417z",
       "github": "https://github.com/DavidHiFi",
       "version": "1.2.0",
@@ -571,7 +571,7 @@
     },
     {
       "id": "local@seamless-scrawling",
-      "name": "Seamless Scrawling",
+      "name": "Glide",
       "author": "DavidHiFi, Asteski, rockinggreninja-bot",
       "github": "https://github.com/DavidHiFi",
       "version": "1.0.1",
@@ -631,7 +631,7 @@
     },
     {
       "id": "local@seamless-system-informer",
-      "name": "Seamless System Informer",
+      "name": "Frost",
       "author": "DavidHiFi",
       "github": "https://github.com/DavidHiFi",
       "version": "0.3.4",
