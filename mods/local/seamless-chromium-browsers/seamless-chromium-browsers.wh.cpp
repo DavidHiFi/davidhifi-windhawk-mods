@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              seamless-chromium-browsers
-// @name            Seamless Chromium Browsers
+// @name            Glaze
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.22
+// @version         1.4.28
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,39 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.4.28
+
+- Only the selected tab and the tab under the pointer get a gradient edge.
+- The toolbar and side panel show the same glass as the title bar. Turn on
+  Extra frame tint if you want a darker strip behind the controls.
+
+## What's new in 1.4.27
+
+- The side column was a solid slab because the tint was painted on at 82%,
+  which hid the blur. It now uses Frame strength, so the same blur that shows
+  in the title bar shows in the column.
+
+## What's new in 1.4.26
+
+- The side column stayed one flat colour because the old accent fill no longer
+  blurs. The window now keeps the real blur, and the Mocha tint is painted on
+  top of it. The dark sheet that sat under the window is gone, because the
+  blur was sampling that sheet and the frost disappeared. A browser build that
+  does not match the fill is left as it is.
+
+## What's new in 1.4.25
+
+- The side column and the toolbar are the same glass as the title bar. The
+  last build turned off a blur Helium does not use while the column is docked,
+  so the flat colour stayed. This build finds the fill Helium actually paints
+  there and leaves it off. A browser build that does not match is left as it is.
+
+## What's new in 1.4.24
+
+- Looked for the side-column fill without a symbol file. The first guess was a
+  blur Helium switches off while the column is docked, so the column stayed a
+  solid slab. 1.4.25 finds the fill that is actually painted.
 
 ## What's new in 1.4.22
 
@@ -407,15 +440,18 @@ and pop-up settings.
   - colorBase: "#1E1E2E"
     $name: Base color
     $description: "Window frame and toolbar background (Mocha Base)."
+  - extraFrameTint: false
+    $name: Extra frame tint
+    $description: "Add a separate tint behind the controls. Leave this off to match the title bar glass."
   - frameStrength: 40
     $name: Frame strength (%)
-    $description: "1 to 100. How solid the frame, toolbar and tab sidebar are over the window blur. 100 is solid. 0 uses the suggested 40."
+    $description: "How strong the extra tint is, from 1 to 100. Also sets the frame colour strength with glass off. 0 uses 40."
   - systemBackdrop: false
     $name: Newer glass method
-    $description: "Off keeps the original rice: one even sheet of dark frosted Mocha over the whole window, tinted by Frame strength. On uses the Windows blur with one dark sheet under the whole window, title bar included. Applies to windows opened after the change."
+    $description: "Kept so older settings still load. The window always uses the real blur. A sheet under the window hid that blur, so it is not used."
   - glassTint: 82
     $name: Glass tint (%)
-    $description: "Only with the newer glass method. 1 to 100. How dark the frosted glass is over the title bar, toolbar and side panel. Lower shows more blur, 100 is solid Mocha. 0 uses the suggested 82."
+    $description: "Kept for older settings. Use Extra frame tint and Frame strength to darken the controls."
   - colorPageEdge: "#45475A"
     $name: Page edge color
     $description: "The thin line round the web page (Mocha Surface1)."
@@ -647,10 +683,62 @@ and pop-up settings.
     $name: Middle click or Ctrl+click closes the window
   $name: Picture in picture
   $description: "Tidy Chrome's floating video window: let other windows cover it, size it freely, click to play or pause, double-click for full screen, close it with a middle click. The first use after each Chrome update downloads Chrome's symbols in the background."
+- streamerMode: false
+  $name: Streamer mode
+  $description: Hides this mod from clips, recordings and screen shares. You still see and use it.
 */
 // ==/WindhawkModSettings==
 
 #include <windows.h>
+
+// Streamer mode: keeps the mod's own windows out of clips and screen shares.
+// The window stays on screen; capture APIs skip it. docs\recipe\streamer-mode.md
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011
+#endif
+static HWND g_streamerHwnds[128];
+static int g_streamerCount = 0;
+static CRITICAL_SECTION g_streamerCs;
+static LONG g_streamerCsState = 0;
+static void StreamerLock() {
+    if (InterlockedCompareExchange(&g_streamerCsState, 1, 0) == 0) {
+        InitializeCriticalSection(&g_streamerCs);
+        InterlockedExchange(&g_streamerCsState, 2);
+    } else {
+        while (g_streamerCsState != 2) Sleep(0);
+    }
+    EnterCriticalSection(&g_streamerCs);
+}
+static void ApplyStreamerMode(HWND hwnd) {
+    if (!hwnd) return;
+    StreamerLock();
+    int i = 0;
+    for (; i < g_streamerCount; i++) if (g_streamerHwnds[i] == hwnd) break;
+    if (i == g_streamerCount && g_streamerCount < 128) g_streamerHwnds[g_streamerCount++] = hwnd;
+    LeaveCriticalSection(&g_streamerCs);
+    // An older switch for the same thing still counts, so turning this off cannot
+    // uncover a window that switch is still hiding.
+    BOOL on = Wh_GetIntSetting(L"streamerMode") || Wh_GetIntSetting(L"streamProof");
+    if (!SetWindowDisplayAffinity(hwnd, on ? WDA_EXCLUDEFROMCAPTURE : 0)) {
+        static BOOL logged = FALSE;
+        if (!logged) {
+            logged = TRUE;
+            Wh_Log(L"Streamer mode is not available on this Windows");
+        }
+    }
+}
+static void ApplyStreamerModeAll() {
+    StreamerLock();
+    int n = 0;
+    for (int i = 0; i < g_streamerCount; i++) {
+        if (IsWindow(g_streamerHwnds[i])) g_streamerHwnds[n++] = g_streamerHwnds[i];
+    }
+    g_streamerCount = n;
+    HWND copy[128];
+    for (int i = 0; i < n; i++) copy[i] = g_streamerHwnds[i];
+    LeaveCriticalSection(&g_streamerCs);
+    for (int i = 0; i < n; i++) ApplyStreamerMode(copy[i]);
+}
 #include <commctrl.h>
 #include <dwmapi.h>
 #include <memory>
@@ -1368,6 +1456,25 @@ static std::atomic<BYTE> g_sheetAlpha{209};
 static std::atomic<DWORD> g_sheetThreadId{0};
 static constexpr UINT kSheetSync = WM_APP + 0x151;
 static void ModTrace(const char* s, size_t n);
+// The caption exposes the native backdrop. Helium can paint its frame colour
+// again over just the toolbar. One alpha step keeps the Chromium surface
+// nonempty without adding another visible coat to the window.
+static constexpr unsigned kGlassPassThrough = 0x01000000u;
+// A tab can have zero configured fill and still be selected. Keep its state
+// distinguishable from Helium's transparent idle fill by one alpha step.
+static constexpr unsigned TabStateColor(unsigned rgb, unsigned opacity) {
+    return (rgb & 0x00FFFFFFu) | ((opacity ? opacity : 1u) << 24);
+}
+static constexpr unsigned FramePaint(unsigned base, bool acrylic, bool extraTint) {
+    if (!acrylic) return base;
+    if (!extraTint) return kGlassPassThrough;
+    const unsigned a = base >> 24;
+    const unsigned r = ((base >> 16) & 255) * a / 255;
+    const unsigned g = ((base >> 8) & 255) * a / 255;
+    const unsigned b = (base & 255) * a / 255;
+    return (a << 24) | (r << 16) | (g << 8) | b;
+}
+
 static void LoadSettings() {
     Settings s;
     s.acrylic = Wh_GetIntSetting(L"acrylicEnabled") != 0;
@@ -1430,27 +1537,13 @@ static void LoadSettings() {
                                  ((rgb >> 16) & 0xFF),
                              std::memory_order_relaxed);
     }
-    // 1.4.9: the frame is extended over the whole window, so these fills sit
-    // on the frosted glass. The surface is read as premultiplied, so give it
-    // Mocha times the tint with the tint as alpha: dark frosted Mocha instead
-    // of the old clear fill, which showed as flat Mocha or a light wash.
     int glassTintPct = Wh_GetIntSetting(L"glassTint");
     BYTE aGlass = OpacityByte(glassTintPct > 0 ? glassTintPct : 82);
     g_sheetAlpha.store(aGlass, std::memory_order_relaxed);
-    auto premul = [](unsigned rgb, BYTE a) -> unsigned int {
-        unsigned r = ((rgb >> 16) & 0xFF) * a / 255, g = ((rgb >> 8) & 0xFF) * a / 255,
-                 b = (rgb & 0xFF) * a / 255;
-        return ((unsigned)a << 24) | (r << 16) | (g << 8) | b;
-    };
-    // 1.4.11: the original rice keeps these fills clear and lets the accent
-    // tint (g_mainTint) colour the whole window as one sheet.
-    // 1.4.22: the newer method is tinted by a sheet under the window
-    // (GlassSheetThread), because a fill here never reaches the title strip.
-    unsigned int clearBase = !s.acrylic ? base
-        : s.systemBackdrop ? premul(base & 0x00FFFFFFu, 1)
-                           : (base & 0x00FFFFFFu);
-    unsigned int tabSel = colorOf(L"colorTabSelected", 0xFF313244u, aTabS);
-    unsigned int tabHov = colorOf(L"colorTabHover", 0xFF313244u, aTabH);
+    const unsigned clearBase = FramePaint(base, s.acrylic, Wh_GetIntSetting(L"extraFrameTint") != 0);
+    const unsigned tabActive = TabStateColor(colorOf(L"colorTabActive", 0xFF313244u, aTabA), aTabA);
+    unsigned int tabSel = TabStateColor(colorOf(L"colorTabSelected", 0xFF313244u, aTabS), aTabS);
+    unsigned int tabHov = TabStateColor(colorOf(L"colorTabHover", 0xFF313244u, aTabH), aTabH);
     unsigned int tabTxtA = colorOf(L"colorTabTextActive", 0xFFCDD6F4u, 0xFF);
     unsigned int tabTxtI = colorOf(L"colorTabTextInactive", 0xFFA6ADC8u, 0xFF);
     unsigned int tabStrk = colorOf(L"colorTabStroke", 0xFF585B70u, 0xFF);
@@ -1460,7 +1553,7 @@ static void LoadSettings() {
     // 1.4.0: a fully clear toolbar paints black; the faintest alpha keeps it glass.
     // 1.4.10: the toolbar sits on the frame fill, so a second tint stacked to
     // flat dark. Keep it the faintest alpha so the frame's frosted tint shows.
-    c.push_back({1597, s.acrylic ? (0x01000000u | (base & 0x00FFFFFFu)) : base});
+    c.push_back({1597, s.acrylic ? kGlassPassThrough : base});
     c.push_back({1602, colorOf(L"colorToolbarIcon", 0xFFA6ADC8u, 0xFF)});
     c.push_back({1605, colorOf(L"colorToolbarIconHover", 0xFFCDD6F4u, 0xFF)});
     c.push_back({801,  colorOf(L"colorLocationBar", 0xFF313244u, aLoc)});
@@ -1470,8 +1563,8 @@ static void LoadSettings() {
     c.push_back({1021, colorOf(L"colorOmniboxResultsHover", 0xFF313244u, 0xFF)});
     c.push_back({1062, colorOf(L"colorOmniboxText", 0xFFCDD6F4u, 0xFF)});
     c.push_back({1063, colorOf(L"colorOmniboxTextDim", 0xFF7F849Cu, 0xFF)});
-    c.push_back({1466, colorOf(L"colorTabActive", 0xFF313244u, aTabA)});
-    c.push_back({1468, colorOf(L"colorTabActive", 0xFF313244u, aTabA)});
+    c.push_back({1466, tabActive});
+    c.push_back({1468, tabActive});
     c.push_back({1473, tabSel});
     c.push_back({1474, tabSel});
     c.push_back({1471, tabHov});
@@ -2376,6 +2469,29 @@ static int FillPairIds() {
     return filled;
 }
 
+// A partial or corrupt cache must not prevent discovery on the next start.
+static constexpr bool CompleteColorList(const int* ids, int count) {
+    for (int i = 0; i < count; ++i) {
+        if (ids[i] <= 0 || ids[i] >= 0x10000) return false;
+        for (int j = 0; j < i; ++j) if (ids[i] == ids[j]) return false;
+    }
+    return count > 0;
+}
+
+static constexpr bool ReadColorList(const wchar_t* text, int* ids, int count) {
+    for (int i = 0; i < count; ++i) {
+        if (i && *text++ != L',') return false;
+        if (*text < L'0' || *text > L'9') return false;
+        int value = 0;
+        do {
+            value = value * 10 + (*text++ - L'0');
+            if (value >= 0x10000) return false;
+        } while (*text >= L'0' && *text <= L'9');
+        ids[i] = value;
+    }
+    return !*text && CompleteColorList(ids, count);
+}
+
 static void ResolveColorIds(HMODULE chrome) {
     if (g_liveIdsFound >= 0) return;
     for (int i = 0; i < kColorNameCount; i++) g_liveIds[i] = -1;
@@ -2386,17 +2502,9 @@ static void ResolveColorIds(HMODULE chrome) {
     {
         std::vector<wchar_t> buf(kColorNameCount * 8 + 16);
         if (Wh_GetStringValue(idKey, buf.data(), buf.size()) && buf[0]) {
-            const wchar_t* q = buf.data();
-            int i = 0;
-            while (*q && i < kColorNameCount) {
-                g_liveIds[i++] = (int)wcstol(q, (wchar_t**)&q, 10);
-                if (*q == L',') q++;
-            }
-            if (i == kColorNameCount && !*q) {
-                for (int k = 0; k < kColorNameCount; k++) if (g_liveIds[k] >= 0) found++;
-                if (found > 0) found += FillPairIds();
-                g_liveIdsFound = found;
-                Wh_Log(L"colors: %d remembered colour ids", found);
+            if (ReadColorList(buf.data(), g_liveIds, kColorNameCount)) {
+                g_liveIdsFound = kColorNameCount;
+                Wh_Log(L"colors: %d remembered colour ids", kColorNameCount);
                 return;
             }
             for (int k = 0; k < kColorNameCount; k++) g_liveIds[k] = -1;
@@ -2470,7 +2578,7 @@ static void ResolveColorIds(HMODULE chrome) {
                           kColorNameCount, source, (unsigned)mixer);
         ModTrace(msg, l);
     }
-    if (found > 0) {
+    if (found == kColorNameCount && CompleteColorList(g_liveIds, kColorNameCount)) {
         std::wstring v;
         for (int i = 0; i < kColorNameCount; i++) {
             if (i) v += L',';
@@ -2756,7 +2864,7 @@ static LRESULT CALLBACK HeliumNativeFrameSubclassProc(
     // already seen the real message, so its own state stays right.
     if (uMsg == WM_NCACTIVATE || uMsg == KeepGlassMessage()) {
         LRESULT r = uMsg == WM_NCACTIVATE ? DefSubclassProc(hWnd, uMsg, wParam, lParam) : 0;
-        if (g_set.acrylic && g_set.systemBackdrop && !g_stop &&
+        if (g_set.acrylic && !g_stop &&
             (GetWindowLongW(hWnd, GWL_STYLE) & WS_CAPTION) &&
             (uMsg == WM_NCACTIVATE ? !wParam : GetForegroundWindow() != hWnd))
             DefWindowProcW(hWnd, WM_NCACTIVATE, TRUE, -1);
@@ -3014,6 +3122,7 @@ static void GlassApply(HWND hwnd, int kind, const RECT& wr) {
                                      WS_EX_NOACTIVATE | WS_EX_TOPMOST,
                                  kRingClass, L"", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr,
                                  g_ringInst, nullptr);
+                                 ApplyStreamerMode(g.ring);
     }
     if (g.ring && (resized || moved)) {
         DrawRing(g.ring, wr.left + b.left, wr.top + b.top, b.right - b.left, b.bottom - b.top, r,
@@ -3100,11 +3209,11 @@ static DWORD WINAPI GlassPopupThread(LPVOID) {
 // 1.4.9: Chromium extends the glass only over the title strip, so the
 // toolbar and side panel painted flat. Keep the frame extended over the whole
 // main window; Chromium re-sets it on activation and frame changes, so the
-// call is caught and widened as well as set on each pass.
+// call is caught and widened after the initial extension.
 using DwmExtendFrame_t = HRESULT(WINAPI*)(HWND, const MARGINS*);
 static DwmExtendFrame_t g_dwmExtendOrig = nullptr;
 static bool IsHeliumMainGlassWindow(HWND hwnd) {
-    if (!g_set.acrylic || !IsWindow(hwnd) || GetAncestor(hwnd, GA_ROOT) != hwnd) return false;
+    if (g_stop || !g_set.acrylic || !IsWindow(hwnd) || GetAncestor(hwnd, GA_ROOT) != hwnd) return false;
     LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
     LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
     if (!(style & WS_CAPTION) || (ex & WS_EX_TOOLWINDOW)) return false;
@@ -3135,8 +3244,10 @@ static LRESULT CALLBACK SheetProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     }
     return DefWindowProcW(h, m, w, l);
 }
-static bool SheetWanted(HWND frame) {
-    return !g_stop && g_set.systemBackdrop && IsHeliumMainGlassWindow(frame);
+static bool SheetWanted(HWND) {
+    // 1.4.26: never. The blur samples whatever sits under the window, so a
+    // solid sheet there removes the frost.
+    return false;
 }
 static void SheetSync(HWND frame) {
     auto it = g_sheets.find(frame);
@@ -3162,6 +3273,7 @@ static void SheetSync(HWND frame) {
                                      WS_EX_NOACTIVATE,
                                  kSheetClass, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                                  g_sheetInst, nullptr);
+                                 ApplyStreamerMode(s);
         if (!s) return;
         BOOL on = TRUE;
         DwmSetWindowAttribute(s, 3 /* DWMWA_TRANSITIONS_FORCEDISABLED */, &on, sizeof(on));
@@ -3305,15 +3417,14 @@ static HeliumDwmSetAttr_t g_heliumDwmSetAttrOrig = nullptr;
 static HRESULT WINAPI HeliumDwmSetAttr_Hook(HWND hwnd, DWORD attr, LPCVOID value, DWORD size) {
     if (attr == 35 /* DWMWA_CAPTION_COLOR */ && value && size == sizeof(COLORREF) &&
         g_set.acrylic && IsHeliumMainGlassWindow(hwnd)) {
-        // 1.4.22: "none" with the newer method, so the strip is the same glass.
-        COLORREF match = g_set.systemBackdrop
-            ? 0xFFFFFFFEu : (COLORREF)g_captionColor.load(std::memory_order_relaxed);
+        // 1.4.26: an opaque caption colour paints a solid band over the blur.
+        COLORREF match = 0xFFFFFFFEu;
         if (*(const COLORREF*)value != match) MTRACE_EARLY("glass: title colour matched the window");
         return g_heliumDwmSetAttrOrig(hwnd, attr, &match, sizeof(match));
     }
     if (attr == 38 /* DWMWA_SYSTEMBACKDROP_TYPE */ && size == sizeof(int) &&
         g_set.acrylic && IsHeliumMainGlassWindow(hwnd)) {
-        int bd = g_set.systemBackdrop ? 3 : 1;
+        int bd = 3;
         static std::atomic<bool> said{false};
         if (!said.exchange(true)) {
             char msg[80];
@@ -3341,11 +3452,22 @@ static void InstallDwmExtendHook() {
         MTRACE_EARLY("glass: whole-window frame hook refused");
     }
 }
-static void ExtendWholeFrame(HWND hwnd) {
-    if (!IsHeliumMainGlassWindow(hwnd)) return;
+// Release only a frame this mod extended. Reset the DWM defaults first.
+// LiveRefresh then asks Helium to reapply its own native frame preferences.
+static void ReleaseWholeFrame(HWND hwnd) {
+    if (!RemovePropW(hwnd, L"HeliumWholeFrame")) return;
+    const MARGINS none = {};
+    DwmExtendFrameIntoClientArea(hwnd, &none);
+    const int automatic = 0;  // DWMSBT_AUTO
+    DwmSetWindowAttribute(hwnd, 38, &automatic, sizeof(automatic));
+    const COLORREF normal = 0xFFFFFFFFu;  // DWMWA_COLOR_DEFAULT
+    DwmSetWindowAttribute(hwnd, 35, &normal, sizeof(normal));
+}
+
+static bool ExtendWholeFrame(HWND hwnd) {
     MARGINS all = {-1, -1, -1, -1};
-    if (g_dwmExtendOrig) g_dwmExtendOrig(hwnd, &all);
-    else DwmExtendFrameIntoClientArea(hwnd, &all);
+    return SUCCEEDED(g_dwmExtendOrig ? g_dwmExtendOrig(hwnd, &all)
+                                     : DwmExtendFrameIntoClientArea(hwnd, &all));
 }
 
 static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
@@ -3405,66 +3527,35 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
     }
     // 1.4.1: backstop for the page offset fix on main windows.
     if (!g_set.keepPageOffset && (style & WS_CAPTION)) FixD3DChild(hwnd);
-    // 1.4.7: set the backdrop again on every pass. The once-per-window set below
-    // can be undone afterwards, by the accent clear or by the browser's own frame
-    // work after a move, and was then never repeated.
-    if (g_set.acrylic && g_set.systemBackdrop && !bubble && !(exStyle & WS_EX_TOOLWINDOW) &&
-        GetAncestor(hwnd, GA_ROOT) == hwnd && (style & WS_CAPTION)) {
-        if (PFN_DwmSetWindowAttribute dwm2 = GetDwmSetWindowAttribute()) {
-            int bd = 3;
-            dwm2(hwnd, 38 /*DWMWA_SYSTEMBACKDROP_TYPE*/, &bd, sizeof(bd));
+    const UINT_PTR gen = g_backdropGen.load(std::memory_order_relaxed);
+    if (GetPropW(hwnd, L"HeliumBackdropGen") == (HANDLE)gen) return TRUE;
+
+    const bool mainFrame = !bubble && !(exStyle & WS_EX_TOOLWINDOW) &&
+        GetAncestor(hwnd, GA_ROOT) == hwnd && (style & WS_CAPTION);
+    if (mainFrame) {
+        if (!GetPropW(hwnd, L"HeliumWholeFrame") && IsHeliumMainGlassWindow(hwnd)) {
+            if (!ExtendWholeFrame(hwnd)) return TRUE;
+            SetPropW(hwnd, L"HeliumWholeFrame", (HANDLE)1);
+            MTRACE_EARLY("glass: frame extended over the whole window");
+        }
+        if (g_set.acrylic) {
+            const COLORREF caption = 0xFFFFFFFEu;
+            DwmSetWindowAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof(caption));
+        } else {
+            ReleaseWholeFrame(hwnd);
         }
     }
-    UINT_PTR gen = g_backdropGen.load(std::memory_order_relaxed);
-    if (!GetPropW(hwnd, L"HeliumWholeFrame") && IsHeliumMainGlassWindow(hwnd)) {
-        ExtendWholeFrame(hwnd);
-        SetPropW(hwnd, L"HeliumWholeFrame", (HANDLE)1);
-        MTRACE_EARLY("glass: frame extended over the whole window");
-    }
-    // 1.4.15: put the title colour back on every pass. Helium can paint over
-    // the once-per-window set, and "none" comes back as a darker band.
-    // 1.4.19: not with the newer glass method, where the strip stays glass.
-    // 1.4.22: "none" there, held on every pass, so it never turns solid.
-    if (!bubble && !(exStyle & WS_EX_TOOLWINDOW) &&
-        GetAncestor(hwnd, GA_ROOT) == hwnd && (style & WS_CAPTION)) {
-        COLORREF caption = g_set.acrylic && g_set.systemBackdrop ? 0xFFFFFFFEu
-            : g_set.acrylic
-            ? (COLORREF)g_captionColor.load(std::memory_order_relaxed)
-            : 0xFFFFFFFFu;
-        DwmSetWindowAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof(caption));
-    }
-    if (GetPropW(hwnd, L"HeliumBackdropGen") == (HANDLE)gen) {
-        return TRUE;
-    }
-    // 1.4.5: accent acrylic no longer blurs on current Windows. Proved on a
-    // checkerboard behind a test window (2026-12-13): the accent tint lays
-    // flat with no blur bleeding through the clear strip colours, while
-    // DWMWA_SYSTEMBACKDROP_TYPE=3 (Mica) blurs the board through them. The
-    // two fight and accent wins flat, so main windows get accent off plus
-    // backdrop 3 below; popups keep the accent path.
+    // Chromium's later DWM writes already go through the frame hooks.
+    // Do not clear the accent or rebuild acrylic on each enumeration.
     PFN_SetWindowCompositionAttribute wca = GetSetWindowCompositionAttribute();
     if (wca) {
-        bool mainWin = !bubble && !(exStyle & WS_EX_TOOLWINDOW) &&
-                       GetAncestor(hwnd, GA_ROOT) == hwnd && (style & WS_CAPTION);
-        if (mainWin && !g_set.systemBackdrop) {
-            // 1.4.11: the original rice. Dark Mocha acrylic accent over the
-            // whole window, title strip included, so it reads as one sheet.
-            ACCENTPOLICY policy = g_set.acrylic
-                ? ACCENTPOLICY{ 4, 2, g_mainTint.load(std::memory_order_relaxed), 0 }
-                : ACCENTPOLICY{ 0, 0, 0, 0 };
-            WINDOWCOMPOSITIONATTRDATA data = { 19, &policy, sizeof(policy) };
-            wca(hwnd, &data);
-            // 1.4.15: the title strip uses the window's base colour. "None"
-            // left a darker band on current Windows.
-            COLORREF caption = g_set.acrylic
-                ? (COLORREF)g_captionColor.load(std::memory_order_relaxed)
-                : 0xFFFFFFFFu;
-            DwmSetWindowAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, &caption, sizeof(caption));
-            MTRACE_EARLY("glass: original accent sheet set");
-        } else if (mainWin) {
-            ACCENTPOLICY off = { 0, 0, 0, 0 };  // ACCENT_DISABLED
+        if (mainFrame) {
+            // 1.4.26: accent acrylic lays flat on this Windows (proved
+            // 2026-12-13). Main windows keep accent off so backdrop 3 can blur.
+            ACCENTPOLICY off = { 0, 0, 0, 0 };
             WINDOWCOMPOSITIONATTRDATA d0 = { 19, &off, sizeof(off) };
             wca(hwnd, &d0);
+            MTRACE_EARLY("glass: accent off, real blur kept");
         } else {
             DWORD tint = 0x992E1E1Eu;  // 60% Mocha #1E1E2E
             ACCENTPOLICY policy = g_set.acrylic
@@ -3474,8 +3565,7 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
             wca(hwnd, &data);
         }
     }
-    if (!bubble && !(exStyle & WS_EX_TOOLWINDOW) && GetAncestor(hwnd, GA_ROOT) == hwnd &&
-        (style & WS_CAPTION)) {
+    if (mainFrame) {
         EnsureHeliumNativeFrameSubclass(hwnd, g_set.nativeFrame);
         PostMessageW(hwnd, KeepGlassMessage(), 0, 0);
     }
@@ -3483,12 +3573,9 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
     if (dwm) {
         BOOL dark = g_dark ? TRUE : FALSE;
         dwm(hwnd, 20 /*DWMWA_USE_IMMERSIVE_DARK_MODE*/, &dark, sizeof(dark));
-        // 1.4.5: system backdrop (Mica, value 3) on main windows when the
-        // acrylic look is on. Set after the accent clear so nothing fights it.
-        if (g_set.acrylic && !bubble && !(exStyle & WS_EX_TOOLWINDOW) &&
-            GetAncestor(hwnd, GA_ROOT) == hwnd && (style & WS_CAPTION)) {
-            int bd = g_set.systemBackdrop ? 3 : 1;  // 1.4.11: 1 = none, accent draws the glass
-            dwm(hwnd, 38 /*DWMWA_SYSTEMBACKDROP_TYPE*/, &bd, sizeof(bd));
+        if (mainFrame && g_set.acrylic) {
+            int bd = 3;  // DWMSBT_TRANSIENTWINDOW
+            if (FAILED(dwm(hwnd, 38 /*DWMWA_SYSTEMBACKDROP_TYPE*/, &bd, sizeof(bd)))) return TRUE;
         }
     }
     SetPropW(hwnd, L"HeliumBackdropGen", (HANDLE)gen);
@@ -4392,6 +4479,14 @@ static void OmniPaintLav(void* self, void* canvas, void* size) {
     OmniPaint(self, canvas, size, true);
 }
 
+// Helium still calls the fill painter for a resting vertical tab. The
+// inactive colour is transparent. Its hover animation supplies nonzero
+// coverage, as do the active and selected colours. Test the final paint
+// alpha, independently of the strength of the gradient we draw.
+static constexpr bool TabHasPaint(float alpha) {
+    return alpha >= (0.5f / 255.0f) && alpha <= 1.0f;
+}
+
 // PillStrokeC: replaces the stock solid stroke on the vertical-tab pill with
 // the riced gradient edge. Runs at the stock stroke DrawPath site inside
 // PaintTabBackgroundFill; xmm6 holds the UndoDeviceScaleFactor return and
@@ -4412,10 +4507,8 @@ static void PillStrokeC(void* canvas, void* path, void* fillFlags,
     const float fa = *(const float*)((const BYTE*)fillFlags + 0x0C);
     // Helium's own tab stroke colour is fully transparent, so only the
     // pill's fill decides how strong the edge is (1.3.3).
-    float a = fa;
-    if (a > 1.0f) a = 1.0f;
-    if (!(a > 0.0f)) return;
-    const unsigned bgA = (unsigned)(a * 255.0f + 0.5f);
+    if (!TabHasPaint(fa)) return;
+    const unsigned bgA = (unsigned)(fa * 255.0f + 0.5f);
     *(float*)((BYTE*)strokeFlags + 0x10) = 2.0f * (float)g_set.edgeW * scale;
     alignas(16) float colors[8];
     Color4f(colors, (bgA << 24) | g_accentA.load());
@@ -4971,14 +5064,13 @@ static const TabFillShape kTabFillShapes[] = {
 
 static void TabEdgeC(void* canvas, void* path, void* fillFlags, float scale) {
     if (!canvas || !path || !fillFlags) return;
+    if (!TabHasPaint(static_cast<const float*>(fillFlags)[3])) return;
     if (!(scale > 0.1f && scale < 16.0f)) scale = 1.0f;
     void* pc = *(void**)((BYTE*)canvas + g_pcOff);
     if (!pc) return;
     void* ref = *(void**)path;
     if (!ref) return;
-    // Full strength, like the address bar ring (1.3.5): the pill fill is
-    // see-through on 0.22.7.1 and borrowing its alpha made the edge faint.
-    const float a = 1.0f;
+    // Keep a visible edge at full strength even for a translucent tab.
     const float* bounds = (const float*)((const BYTE*)ref + 0x60);
     float x0 = bounds[0], x1 = bounds[2];
     if (!(x1 > x0) || x1 - x0 > 20000.0f) return;
@@ -5579,6 +5671,7 @@ static BOOL CALLBACK ClearAccentEnumProc(HWND hwnd, LPARAM lp) {
     }
     RemovePropW(hwnd, L"HeliumAcrylicPopupClear");
     RemovePropW(hwnd, L"HeliumBackdropGen");
+    ReleaseWholeFrame(hwnd);
     RemovePropW(hwnd, L"HeliumColorNudgeN");
     RemovePropW(hwnd, L"HeliumColorNudgeT");
     return TRUE;
@@ -5611,6 +5704,520 @@ static void RestoreFrame() {
     g_frameApplied = false;
 }
 
+// Helium's docked column does not use this blur: the blur returns at once while
+// the column is docked, so skipping it changes nothing on screen. It stays
+// hooked because its place in the code is the only stable name the frame fill
+// below can be found from. The paint is the one function near the class name
+// that scales an alpha by 255 and strokes at 8. Any other result is left alone.
+using SidePaintFn = void (*)(void*, void*);
+static SidePaintFn g_sidePaintOrig = nullptr;
+static void* g_sidePaintTarget = nullptr;
+static int g_sideMisses = 0;
+static SRWLOCK g_sideLock = SRWLOCK_INIT;
+
+static void SideColumnPaint_Hook(void* self, void* canvas) {
+    if (!g_set.acrylic || g_stop) {
+        if (g_sidePaintOrig) g_sidePaintOrig(self, canvas);
+        return;
+    }
+    static std::atomic<int> noted{0};
+    if (noted.fetch_add(1, std::memory_order_relaxed) == 0)
+        Wh_Log(L"glass: side column uses the window glass");
+}
+
+static const BYTE* RipTarget(const BYTE* insn, int len, const BYTE* base, SIZE_T imageSize) {
+    INT32 disp;
+    memcpy(&disp, insn + (len - 4), 4);
+    uintptr_t addr = (uintptr_t)insn + (uintptr_t)len;
+    if (disp < 0) {
+        uintptr_t back = (uintptr_t)(-(int64_t)disp);
+        if (back > addr) return nullptr;
+        addr -= back;
+    } else {
+        addr += (uintptr_t)disp;
+    }
+    if (addr < (uintptr_t)base || addr - (uintptr_t)base >= imageSize) return nullptr;
+    return (const BYTE*)addr;
+}
+
+static void* FindSideColumnPaint(HMODULE chrome) {
+    auto* base = (BYTE*)chrome;
+    auto* dos = (IMAGE_DOS_HEADER*)base;
+    if (dos->e_magic != IMAGE_DOS_SIGNATURE) return nullptr;
+    auto* nt = (IMAGE_NT_HEADERS*)(base + dos->e_lfanew);
+    if (nt->Signature != IMAGE_NT_SIGNATURE) return nullptr;
+    SIZE_T imageSize = nt->OptionalHeader.SizeOfImage;
+    auto* sec = IMAGE_FIRST_SECTION(nt);
+    static const char needle[] = "VerticalTabStripBackgroundBlurBackdrop";
+    const size_t nlen = sizeof(needle) - 1;
+    const BYTE* str = nullptr;
+    int strHits = 0;
+    const BYTE* pdata = nullptr;
+    DWORD pdataBytes = 0;
+    for (WORD s = 0; s < nt->FileHeader.NumberOfSections; s++) {
+        DWORD va = sec[s].VirtualAddress;
+        DWORD vsz = sec[s].Misc.VirtualSize;
+        DWORD rawSz = sec[s].SizeOfRawData;
+        if (va >= imageSize) continue;
+        DWORD size = vsz < rawSz ? vsz : rawSz;
+        if ((SIZE_T)va + size > imageSize) size = (DWORD)(imageSize - va);
+        BYTE* start = base + va;
+        if (!memcmp(sec[s].Name, ".pdata\0\0", 8)) {
+            pdata = start;
+            pdataBytes = size;
+        }
+        if (size < nlen + 1) continue;
+        for (DWORD o = 0; o + nlen + 1 <= size; o++) {
+            if (start[o] != (BYTE)needle[0]) continue;
+            if (memcmp(start + o, needle, nlen) == 0 && start[o + nlen] == 0) {
+                strHits++;
+                str = start + o;
+                if (strHits > 1) return nullptr;
+            }
+        }
+    }
+    if (strHits != 1 || !pdata || pdataBytes < 12) return nullptr;
+    const BYTE* lea = nullptr;
+    int leaHits = 0;
+    for (WORD s = 0; s < nt->FileHeader.NumberOfSections; s++) {
+        if (!(sec[s].Characteristics & IMAGE_SCN_MEM_EXECUTE)) continue;
+        DWORD va = sec[s].VirtualAddress;
+        DWORD vsz = sec[s].Misc.VirtualSize;
+        DWORD rawSz = sec[s].SizeOfRawData;
+        if (va >= imageSize) continue;
+        DWORD size = vsz < rawSz ? vsz : rawSz;
+        if ((SIZE_T)va + size > imageSize) size = (DWORD)(imageSize - va);
+        if (size < 7) continue;
+        BYTE* start = base + va;
+        for (DWORD o = 0; o + 7 <= size; o++) {
+            BYTE* p = start + o;
+            if (!((p[0] == 0x48 || p[0] == 0x4C) && p[1] == 0x8D && (p[2] & 0xC7) == 0x05))
+                continue;
+            if (RipTarget(p, 7, base, imageSize) == str) {
+                leaHits++;
+                lea = p;
+                if (leaHits > 1) return nullptr;
+            }
+        }
+    }
+    if (leaHits != 1) return nullptr;
+    struct RtFn {
+        DWORD begin, end, unwind;
+    };
+    DWORD count = pdataBytes / sizeof(RtFn);
+    auto* table = (const RtFn*)pdata;
+    DWORD leaRva = (DWORD)(lea - base);
+    const DWORD window = 0x8000;
+    DWORD loRva = leaRva > window ? leaRva - window : 0;
+    DWORD hiRva = leaRva + window;
+    DWORD lo = 0, hi = count;
+    while (lo < hi) {
+        DWORD mid = lo + (hi - lo) / 2;
+        if (table[mid].begin < loRva) lo = mid + 1;
+        else hi = mid;
+    }
+    void* found = nullptr;
+    int hits = 0;
+    static const BYTE k255[4] = {0x00, 0x00, 0x7F, 0x43};
+    static const BYTE k8[4] = {0x00, 0x00, 0x00, 0x41};
+    for (DWORD i = lo; i < count; i++) {
+        DWORD b = table[i].begin, e = table[i].end;
+        if (b > hiRva) break;
+        if (e <= b || e - b > 0x4000 || (SIZE_T)e > imageSize) continue;
+        BYTE* code = base + b;
+        DWORD len = e - b;
+        bool has255 = false, has8 = false;
+        for (DWORD j = 0; j + 4 <= len; j++) {
+            if (memcmp(code + j, k8, 4) == 0) {
+                has8 = true;
+                break;
+            }
+        }
+        for (DWORD j = 0; j + 8 <= len; j++) {
+            if (code[j] != 0xF3 || code[j + 1] != 0x0F) continue;
+            bool mul = code[j + 2] == 0x59;
+            bool mov = code[j + 2] == 0x10;
+            if (!(mul || mov) || (code[j + 3] & 0xC7) != 0x05) continue;
+            const BYTE* t = RipTarget(code + j, 8, base, imageSize);
+            if (!t || (SIZE_T)(t - base) + 4 > imageSize) continue;
+            if (mul && memcmp(t, k255, 4) == 0) has255 = true;
+            if (memcmp(t, k8, 4) == 0) has8 = true;
+            if (has255 && has8) break;
+        }
+        if (has255 && has8) {
+            hits++;
+            found = code;
+            if (hits > 1) return nullptr;
+        }
+    }
+    return hits == 1 ? found : nullptr;
+}
+
+static void InstallSideColumnPaint() {
+    HMODULE chrome = GetModuleHandleW(L"chrome.dll");
+    if (!chrome) return;
+    AcquireSRWLockExclusive(&g_sideLock);
+    if (g_sidePaintTarget || g_sideMisses >= 2) {
+        ReleaseSRWLockExclusive(&g_sideLock);
+        return;
+    }
+    void* fn = FindSideColumnPaint(chrome);
+    if (!fn) {
+        g_sideMisses++;
+        Wh_Log(L"glass: side column paint not found, Helium still paints it");
+        ReleaseSRWLockExclusive(&g_sideLock);
+        return;
+    }
+    if (!Wh_SetFunctionHook(fn, (void*)SideColumnPaint_Hook, (void**)&g_sidePaintOrig)) {
+        g_sideMisses++;
+        Wh_Log(L"glass: side column paint hook was refused");
+        ReleaseSRWLockExclusive(&g_sideLock);
+        return;
+    }
+    g_sidePaintTarget = fn;
+    size_t rva = (size_t)((BYTE*)fn - (BYTE*)chrome);
+    ReleaseSRWLockExclusive(&g_sideLock);
+    if (!g_heliumInInit && !Wh_ApplyHookOperations()) {
+        Wh_Log(L"glass: side column paint hook did not apply");
+        return;
+    }
+    Wh_Log(L"glass: side column paint hooked at RVA 0x%zX", rva);
+}
+
+// The docked column and the toolbar are one rounded fill. There is no symbol
+// file, so the fill is found from the blur above: the next slot in that
+// vtable paints a view's background, that function names the field a
+// background is stored in, and the one function that stores a new object
+// there is where this fill is built. A build that does not match once is
+// left alone, so an update cannot hook the wrong paint.
+using FrameFillFn = void (*)(void*, void*, void*);
+static FrameFillFn g_frameFillOrig = nullptr;
+static void* g_frameFillTarget = nullptr;
+static int g_frameFillMisses = 0;
+static SRWLOCK g_frameFillLock = SRWLOCK_INIT;
+
+struct PdataFn { DWORD begin, end, unwind; };
+
+static void FrameFill_Hook(void* self, void* canvas, void* view) {
+    if (!g_set.acrylic || g_stop) {
+        if (g_frameFillOrig) g_frameFillOrig(self, canvas, view);
+        return;
+    }
+    static std::atomic_flag noted = ATOMIC_FLAG_INIT;
+    if (!noted.test_and_set(std::memory_order_relaxed)) {
+        Wh_Log(L"glass: frame fill left off, column and toolbar use the window glass");
+    }
+}
+
+static bool PdataBounds(const PdataFn* table, DWORD count, DWORD rva, DWORD* begin, DWORD* end) {
+    DWORD lo = 0, hi = count;
+    while (lo < hi) {
+        DWORD mid = lo + (hi - lo) / 2;
+        if (table[mid].begin <= rva) {
+            if (rva < table[mid].end) {
+                *begin = table[mid].begin;
+                *end = table[mid].end;
+                return table[mid].begin < table[mid].end;
+            }
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    return false;
+}
+
+static void* FindFrameFill(HMODULE chrome, int* stage) {
+    *stage = 1;
+    void* backdrop = FindSideColumnPaint(chrome);
+    if (!backdrop) return nullptr;
+
+    auto* base = (BYTE*)chrome;
+    auto* dos = (IMAGE_DOS_HEADER*)base;
+    if (dos->e_magic != IMAGE_DOS_SIGNATURE) return nullptr;
+    auto* nt = (IMAGE_NT_HEADERS*)(base + dos->e_lfanew);
+    if (nt->Signature != IMAGE_NT_SIGNATURE) return nullptr;
+    SIZE_T imageSize = nt->OptionalHeader.SizeOfImage;
+    auto* sec = IMAGE_FIRST_SECTION(nt);
+    const PdataFn* pdata = nullptr;
+    DWORD pdataCount = 0;
+    for (WORD s = 0; s < nt->FileHeader.NumberOfSections; s++) {
+        if (memcmp(sec[s].Name, ".pdata\0\0", 8) != 0) continue;
+        DWORD va = sec[s].VirtualAddress;
+        DWORD vsz = sec[s].Misc.VirtualSize;
+        DWORD rawSz = sec[s].SizeOfRawData;
+        if (va >= imageSize) break;
+        DWORD size = vsz < rawSz ? vsz : rawSz;
+        if ((SIZE_T)va + size > imageSize) size = (DWORD)(imageSize - va);
+        pdata = (const PdataFn*)(base + va);
+        pdataCount = size / sizeof(PdataFn);
+        break;
+    }
+    if (!pdata || pdataCount < 2) return nullptr;
+
+    *stage = 2;
+    const BYTE* vtSlot = nullptr;
+    int vtHits = 0;
+    for (WORD s = 0; s < nt->FileHeader.NumberOfSections; s++) {
+        if (sec[s].Characteristics & IMAGE_SCN_MEM_EXECUTE) continue;
+        DWORD va = sec[s].VirtualAddress;
+        DWORD vsz = sec[s].Misc.VirtualSize;
+        DWORD rawSz = sec[s].SizeOfRawData;
+        if (va >= imageSize) continue;
+        DWORD size = vsz < rawSz ? vsz : rawSz;
+        if ((SIZE_T)va + size > imageSize) size = (DWORD)(imageSize - va);
+        const BYTE* start = base + va;
+        for (DWORD o = 0; o + 8 <= size; o += 8) {
+            if (memcmp(start + o, &backdrop, sizeof(void*)) != 0) continue;
+            vtHits++;
+            vtSlot = start + o;
+            if (vtHits > 1) return nullptr;
+        }
+    }
+    if (vtHits != 1 || !vtSlot) return nullptr;
+
+    *stage = 3;
+    void* nextFn = nullptr;
+    memcpy(&nextFn, vtSlot + 8, sizeof(void*));
+    if ((BYTE*)nextFn < base || (SIZE_T)((BYTE*)nextFn - base) >= imageSize) return nullptr;
+    DWORD bgRva = (DWORD)((BYTE*)nextFn - base);
+    DWORD bgEnd = 0;
+    if (!PdataBounds(pdata, pdataCount, bgRva, &bgRva, &bgEnd) || bgRva != (DWORD)((BYTE*)nextFn - base))
+        return nullptr;
+    DWORD bgLen = bgEnd - bgRva;
+    if (bgLen < 0x40 || bgLen > 0x400) return nullptr;
+
+    *stage = 4;
+    const BYTE* bg = base + bgRva;
+    struct DispCount { DWORD disp; int n; };
+    DispCount disps[16] = {};
+    int nd = 0;
+    for (DWORD i = 0; i + 7 <= bgLen; i++) {
+        BYTE rex = bg[i];
+        if (rex != 0x48 && rex != 0x49 && rex != 0x4C && rex != 0x4D) continue;
+        if (bg[i + 1] != 0x8B) continue;
+        BYTE modrm = bg[i + 2];
+        if ((modrm >> 6) != 2 || (modrm & 7) == 4) continue;
+        DWORD disp = 0;
+        memcpy(&disp, bg + i + 3, 4);
+        if (disp < 0x100 || disp > 0x400) continue;
+        int slot = -1;
+        for (int k = 0; k < nd; k++) if (disps[k].disp == disp) slot = k;
+        if (slot < 0) {
+            if (nd >= 16) return nullptr;
+            disps[nd].disp = disp;
+            disps[nd].n = 1;
+            nd++;
+        } else {
+            disps[slot].n++;
+        }
+        i += 6;
+    }
+    DWORD bgDisp = 0;
+    int repeated = 0;
+    for (int k = 0; k < nd; k++) {
+        if (disps[k].n >= 2) { repeated++; bgDisp = disps[k].disp; }
+    }
+    if (repeated != 1) return nullptr;
+    DWORD paintSlot = 0;
+    bool slotSet = false;
+    for (DWORD i = 0; i + 7 <= bgLen; i++) {
+        if (bg[i] != 0x48 || bg[i + 1] != 0x8B) continue;
+        BYTE modrm = bg[i + 2];
+        if (modrm != 0x00 && modrm != 0x01 && modrm != 0x02 && modrm != 0x03 &&
+            modrm != 0x06 && modrm != 0x07) continue;
+        DWORD got = 0;
+        bool hit = false;
+        if (bg[i + 3] == 0x48 && bg[i + 4] == 0x8B && bg[i + 5] == 0x40) {
+            got = bg[i + 6];
+            hit = true;
+        } else if (i + 10 <= bgLen && bg[i + 3] == 0x48 && bg[i + 4] == 0x8B &&
+                   (bg[i + 5] & 0xC0) == 0x80) {
+            memcpy(&got, bg + i + 6, 4);
+            hit = got <= 0x80;
+        }
+        if (!hit) continue;
+        if (!slotSet) { paintSlot = got; slotSet = true; }
+        else if (got != paintSlot) return nullptr;
+    }
+    if (!slotSet || (paintSlot & 7) || paintSlot > 0x80) return nullptr;
+
+    *stage = 5;
+    static const BYTE kTake[10] = {0x48, 0x8B, 0x02, 0x48, 0xC7, 0x02, 0x00, 0x00, 0x00, 0x00};
+    static const BYTE kDtor[8] = {0x48, 0x8B, 0x00, 0xBA, 0x01, 0x00, 0x00, 0x00};
+    BYTE dispB[4];
+    memcpy(dispB, &bgDisp, 4);
+    void* setter = nullptr;
+    int setterHits = 0;
+    for (WORD s = 0; s < nt->FileHeader.NumberOfSections && setterHits < 2; s++) {
+        if (!(sec[s].Characteristics & IMAGE_SCN_MEM_EXECUTE)) continue;
+        DWORD va = sec[s].VirtualAddress;
+        DWORD vsz = sec[s].Misc.VirtualSize;
+        DWORD rawSz = sec[s].SizeOfRawData;
+        if (va >= imageSize) continue;
+        DWORD size = vsz < rawSz ? vsz : rawSz;
+        if ((SIZE_T)va + size > imageSize) size = (DWORD)(imageSize - va);
+        const BYTE* start = base + va;
+        if (size < 48) continue;
+        for (DWORD o = 0; o + 48 <= size; o++) {
+            if (memcmp(start + o, kTake, 10) != 0) continue;
+            bool load = false, store = false, dtor = false;
+            for (DWORD k = 0; k + 7 <= 36; k++) {
+                if (memcmp(start + o + k + 3, dispB, 4) != 0) continue;
+                BYTE modrm = start[o + k + 2];
+                if ((modrm & 0xC0) != 0x80) continue;
+                if (start[o + k] == 0x48 && start[o + k + 1] == 0x8B) load = true;
+                if (start[o + k] == 0x48 && start[o + k + 1] == 0x89) store = true;
+            }
+            for (DWORD k = 0; k + 8 <= 48; k++) {
+                if (memcmp(start + o + k, kDtor, 8) == 0) { dtor = true; break; }
+            }
+            if (!load || !store || !dtor) continue;
+            DWORD rva = (DWORD)((start + o) - base);
+            DWORD b = 0, e = 0;
+            if (!PdataBounds(pdata, pdataCount, rva, &b, &e)) continue;
+            void* fn = base + b;
+            if (fn != setter) { setterHits++; setter = fn; }
+            if (setterHits > 1) return nullptr;
+        }
+    }
+    if (setterHits != 1) return nullptr;
+
+    *stage = 6;
+    struct CtorGroup { const BYTE* fn; int n; };
+    CtorGroup groups[128] = {};
+    int ng = 0;
+    for (WORD s = 0; s < nt->FileHeader.NumberOfSections; s++) {
+        if (!(sec[s].Characteristics & IMAGE_SCN_MEM_EXECUTE)) continue;
+        DWORD va = sec[s].VirtualAddress;
+        DWORD vsz = sec[s].Misc.VirtualSize;
+        DWORD rawSz = sec[s].SizeOfRawData;
+        if (va >= imageSize) continue;
+        DWORD size = vsz < rawSz ? vsz : rawSz;
+        if ((SIZE_T)va + size > imageSize) size = (DWORD)(imageSize - va);
+        const BYTE* start = base + va;
+        if (size < 5) continue;
+        for (DWORD o = 0; o + 5 <= size; o++) {
+            if (start[o] != 0xE8) continue;
+            INT32 rel = 0;
+            memcpy(&rel, start + o + 1, 4);
+            const BYTE* tgt = start + o + 5 + rel;
+            if (tgt != setter) continue;
+            const BYTE* prev = nullptr;
+            for (int back = 5; back < 0x40; back++) {
+                if ((int)o - back < 0) break;
+                const BYTE* q = start + o - back;
+                if (*q != 0xE8 || (SIZE_T)(q - base) + 5 > imageSize) continue;
+                INT32 rel2 = 0;
+                memcpy(&rel2, q + 1, 4);
+                const BYTE* tgt2 = q + 5 + rel2;
+                if (tgt2 < base || (SIZE_T)(tgt2 - base) >= imageSize) continue;
+                DWORD b2 = 0, e2 = 0;
+                DWORD r2 = (DWORD)(tgt2 - base);
+                if (!PdataBounds(pdata, pdataCount, r2, &b2, &e2) || b2 != r2) continue;
+                prev = tgt2;
+                break;
+            }
+            if (!prev) continue;
+            int g = -1;
+            for (int k = 0; k < ng; k++) if (groups[k].fn == prev) g = k;
+            if (g < 0) {
+                // A truncated set cannot establish a unique match on a new build.
+                if (ng >= (int)(sizeof(groups) / sizeof(groups[0]))) return nullptr;
+                groups[ng].fn = prev;
+                groups[ng].n = 1;
+                ng++;
+            } else if (groups[g].n < 9) {
+                groups[g].n++;
+            }
+        }
+    }
+    const BYTE* chosenVt = nullptr;
+    int chosen = 0;
+    static const BYTE kSent[4] = {0x00, 0x00, 0xFF, 0xFF};
+    for (int g = 0; g < ng; g++) {
+        if (groups[g].n < 2 || groups[g].n > 8) continue;
+        DWORD b = 0, e = 0;
+        DWORD rva = (DWORD)(groups[g].fn - base);
+        if (!PdataBounds(pdata, pdataCount, rva, &b, &e) || b != rva) continue;
+        DWORD size = e - b;
+        if (size < 0x60 || size > 0x300) continue;
+        const BYTE* blob = base + b;
+        const BYTE* vts[4] = {};
+        int nv = 0;
+        bool sent = false;
+        for (DWORD k = 0; k + 7 <= size; k++) {
+            if (blob[k] == 0xC7 && blob[k + 2] == 0x08 &&
+                memcmp(blob + k + 3, kSent, 4) == 0) sent = true;
+            if (blob[k] != 0x48 || blob[k + 1] != 0x8D || blob[k + 2] != 0x05) continue;
+            INT32 rel = 0;
+            memcpy(&rel, blob + k + 3, 4);
+            const BYTE* dest = blob + k + 7 + rel;
+            DWORD avail = size - (k + 7);
+            if (avail > 6) avail = 6;
+            bool stored = false;
+            for (DWORD n = 0; n + 3 <= avail; n++) {
+                if (blob[k + 7 + n] != 0x48 || blob[k + 7 + n + 1] != 0x89) continue;
+                BYTE modrm = blob[k + 7 + n + 2];
+                if ((modrm >> 6) == 0 && (modrm & 7) != 4 && (modrm & 7) != 5 &&
+                    ((modrm >> 3) & 7) == 0) stored = true;
+            }
+            if (stored && nv < 4) vts[nv++] = dest;
+        }
+        if (!sent || nv != 2) continue;
+        chosen++;
+        chosenVt = vts[1];
+    }
+    if (chosen != 1 || !chosenVt) return nullptr;
+
+    *stage = 7;
+    if (chosenVt < base || (SIZE_T)(chosenVt - base) + paintSlot + 8 > imageSize) return nullptr;
+    void* paint = nullptr;
+    memcpy(&paint, chosenVt + paintSlot, sizeof(void*));
+    if ((BYTE*)paint < base || (SIZE_T)((BYTE*)paint - base) >= imageSize) return nullptr;
+    DWORD pRva = (DWORD)((BYTE*)paint - base);
+    DWORD pEnd = 0;
+    if (!PdataBounds(pdata, pdataCount, pRva, &pRva, &pEnd) || pRva != (DWORD)((BYTE*)paint - base))
+        return nullptr;
+    DWORD pLen = pEnd - pRva;
+    if (pLen < 0x80 || pLen > 0x6000) return nullptr;
+    *stage = 0;
+    return paint;
+}
+
+static void InstallFrameFill() {
+    if (!g_set.acrylic) return;
+    HMODULE chrome = GetModuleHandleW(L"chrome.dll");
+    if (!chrome) return;
+    AcquireSRWLockExclusive(&g_frameFillLock);
+    if (g_frameFillTarget || g_frameFillMisses >= 2) {
+        ReleaseSRWLockExclusive(&g_frameFillLock);
+        return;
+    }
+    int stage = 0;
+    void* fn = FindFrameFill(chrome, &stage);
+    if (!fn) {
+        g_frameFillMisses++;
+        ReleaseSRWLockExclusive(&g_frameFillLock);
+        Wh_Log(L"glass: frame fill not found, stage %d; Helium still paints it", stage);
+        return;
+    }
+    if (!Wh_SetFunctionHook(fn, (void*)FrameFill_Hook, (void**)&g_frameFillOrig)) {
+        g_frameFillMisses++;
+        ReleaseSRWLockExclusive(&g_frameFillLock);
+        Wh_Log(L"glass: frame fill hook was refused");
+        return;
+    }
+    g_frameFillTarget = fn;
+    unsigned rva = (unsigned)((BYTE*)fn - (BYTE*)chrome);
+    ReleaseSRWLockExclusive(&g_frameFillLock);
+    if (!g_heliumInInit && !Wh_ApplyHookOperations()) {
+        Wh_Log(L"glass: frame fill hook did not apply");
+        return;
+    }
+    Wh_Log(L"glass: frame fill hooked at RVA 0x%X", rva);
+}
+
 static void ApplyOnePass() {
     // 1.2.3: colours first. The first window takes its colours once, early.
     if (g_set.colors) {
@@ -5629,6 +6236,8 @@ static void ApplyOnePass() {
     }
     ApplyArrowsAndSeam(false);
     MTRACE("pass: arrows returned");
+    InstallSideColumnPaint();
+    InstallFrameFill();
 }
 
 // v3.1.0: a browser that starts while Windhawk is still delivering the mod
@@ -5638,6 +6247,8 @@ static void ApplyOnePass() {
 // riced install's processes never rescan.
 static DWORD WINAPI RetryOnceThread(LPVOID) {
     if (WaitOrStop(10000)) return 0;
+    InstallSideColumnPaint();
+    InstallFrameFill();
     if (g_acrylicApplied && g_colorsApplied && g_frameApplied &&
         g_gradApplied) return 0;
     if (!GetModuleHandleW(L"chrome.dll")) return 0;
@@ -6293,6 +6904,7 @@ BOOL ModInit() {
 }
 
 void ModSettingsChanged() {
+    ApplyStreamerModeAll();
     LoadSettings();
     // 1.4.1: the hover strength follows the stock-hover switch at once.
     AcquireSRWLockExclusive(&g_v320Lock);
@@ -7687,6 +8299,7 @@ static DWORD WINAPI Run(void *) {
         // message-only window does not. It never shows or handles browser input.
         settingsWindow = CreateWindowExW(0, kSettingsClass, L"", WS_POPUP, 0, 0, 0, 0, nullptr,
                                          nullptr, instance, nullptr);
+                                         ApplyStreamerMode(settingsWindow);
         if (!settingsWindow)
             throw winrt::hresult_error(HRESULT_FROM_WIN32(GetLastError()));
         RefreshTransparencyAllowed();
@@ -8594,10 +9207,10 @@ static void ShowSymbolNotification(NOTIFYICONDATAW &icon, PCWSTR status, PCWSTR 
     icon.uFlags = NIF_TIP | NIF_SHOWTIP | NIF_INFO;
     icon.dwInfoFlags = kind | NIIF_NOSOUND | NIIF_RESPECT_QUIET_TIME;
     lstrcpynW(icon.szTip, status, ARRAYSIZE(icon.szTip));
-    lstrcpynW(icon.szInfoTitle, L"Seamless Chromium Browsers", ARRAYSIZE(icon.szInfoTitle));
+    lstrcpynW(icon.szInfoTitle, L"Glaze", ARRAYSIZE(icon.szInfoTitle));
     lstrcpynW(icon.szInfo, message, ARRAYSIZE(icon.szInfo));
     if (!Shell_NotifyIconW(NIM_MODIFY, &icon))
-        Wh_Log(L"Could not show the Seamless Chromium Browsers symbol notification");
+        Wh_Log(L"Could not show the Glaze symbol notification");
 }
 
 // The shared tray icon: the glyph in the accent gradient on a clear background.
@@ -8673,6 +9286,7 @@ static DWORD WINAPI RunSymbolNotifications(void *parameter) {
         return 0;
     HWND window = CreateWindowExW(0, L"STATIC", L"", WS_OVERLAPPED, 0, 0, 0, 0, nullptr,
                                   nullptr, nullptr, nullptr);
+                                  ApplyStreamerMode(window);
     if (!window)
         return 0;
 
@@ -8683,13 +9297,13 @@ static DWORD WINAPI RunSymbolNotifications(void *parameter) {
     icon.uFlags = NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     HICON trayIcon = MakeTrayIcon(false);
     icon.hIcon = trayIcon ? trayIcon : LoadIcon(nullptr, IDI_INFORMATION);
-    lstrcpynW(icon.szTip, L"Seamless Chromium Browsers: preparing symbols", ARRAYSIZE(icon.szTip));
+    lstrcpynW(icon.szTip, L"Glaze: preparing symbols", ARRAYSIZE(icon.szTip));
     if (Shell_NotifyIconW(NIM_ADD, &icon)) {
         icon.uVersion = NOTIFYICON_VERSION_4;
         Shell_NotifyIconW(NIM_SETVERSION, &icon);
         if (WaitForSingleObject(handles[1], 0) == WAIT_TIMEOUT &&
             WaitForSingleObject(handles[0], 0) == WAIT_TIMEOUT) {
-            ShowSymbolNotification(icon, L"Seamless Chromium Browsers: preparing symbols",
+            ShowSymbolNotification(icon, L"Glaze: preparing symbols",
                                    L"Windhawk is preparing Brave symbols in the background. "
                                    L"You can keep using Brave.", NIIF_INFO);
         }
@@ -8701,11 +9315,11 @@ static DWORD WINAPI RunSymbolNotifications(void *parameter) {
             ReleaseSRWLockShared(&s_initLock);
             if (!stopping) {
                 if (ready) {
-                    ShowSymbolNotification(icon, L"Seamless Chromium Browsers: restart Brave",
+                    ShowSymbolNotification(icon, L"Glaze: restart Brave",
                                            L"Brave symbols are ready. Restart Brave to apply "
                                            L"the available acrylic effects.", NIIF_INFO);
                 } else {
-                    ShowSymbolNotification(icon, L"Seamless Chromium Browsers: symbols unavailable",
+                    ShowSymbolNotification(icon, L"Glaze: symbols unavailable",
                                            L"Windhawk could not prepare compatible Brave symbols. "
                                            L"See the mod log for details.", NIIF_WARNING);
                 }
@@ -8715,7 +9329,7 @@ static DWORD WINAPI RunSymbolNotifications(void *parameter) {
         }
         Shell_NotifyIconW(NIM_DELETE, &icon);
     } else {
-        Wh_Log(L"Could not add the Seamless Chromium Browsers symbol status icon");
+        Wh_Log(L"Could not add the Glaze symbol status icon");
     }
     DestroyWindow(window);
     if (trayIcon) DestroyIcon(trayIcon);
@@ -8908,6 +9522,7 @@ void ModAfterInit() {
 }
 
 void ModSettingsChanged() {
+    ApplyStreamerModeAll();
     if (!s_isBrowserProcess)
         return;
     LoadModSettings();
@@ -11246,6 +11861,7 @@ void Wh_ModAfterInit() {
 }
 
 void Wh_ModSettingsChanged() {
+    ApplyStreamerModeAll();
     if (g_heliumOn) HeliumEngine::ModSettingsChanged();
     if (g_braveOn) BraveEngine::ModSettingsChanged();
     if (g_commonOn) Common::SettingsChanged();
