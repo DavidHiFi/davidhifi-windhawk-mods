@@ -135,7 +135,7 @@ Each part keeps its original licence notice in a comment above its code.
 - Folder tree crash guard is Explorer Tree Guard by [DavidHiFi](https://github.com/DavidHiFi).
 - Start folder is [Explorer Default Folder](https://windhawk.net/mods/explorer-default-folder) by [DanRotaru](https://github.com/DanRotaru), MIT.
 - Keep open tabs is [Explorer Tabs Session Saver Revamped](https://windhawk.net/mods/explorer-tabs-session-saver-revamped) by [Peter2oo1](https://github.com/Peter2oo1), MIT.
-- Tidy folder tree is [File Explorer navigation pane: thin divider, even padding](https://windhawk.net/mods/explorer-navigation-pane-spacing-fixes) by [NDruce](https://github.com/NDruce), MIT.
+- Tidy folder tree is [File Explorer navigation pane: thin divider, even padding](https://windhawk.net/mods/explorer-navigation-pane-spacing-fixes) by [NDruce](https://github.com/NDruce), MIT. Tips: https://ko-fi.com/and_b/tip
 - Project folder icons is [Automatic Folder Icons](https://windhawk.net/mods/auto-folder-icons) by [Sanekx Arcs](https://github.com/SanekxArcs), MIT.
 - Preview downloaded files is [Enable Preview Pane for Downloaded Files](https://windhawk.net/mods/enable-preview-pane-for-downloads) by [javierpetrucci](https://github.com/javierpetrucci), MIT.
 - Explorer Extras is [Explorer Extras](https://windhawk.net/mods/explorer-extras) by [AristideBH](https://github.com/AristideBH), MIT.
@@ -66004,7 +66004,8 @@ void ModUninit() {
 // ===== END module tabsSession =====
 
 // ===== BEGIN module navPaneSpacing =====
-// File Explorer navigation pane: thin divider, even padding 1.0 by NDruce, licence MIT.
+// File Explorer navigation pane: thin divider, even padding 1.1 by NDruce, licence MIT.
+// Tips: https://ko-fi.com/and_b/tip
 #pragma push_macro("Wh_GetIntSetting")
 #pragma push_macro("Wh_GetStringSetting")
 #define Wh_GetIntSetting(...) suitefp::GetInt(-1, L"navPaneSpacing.", __VA_ARGS__)
