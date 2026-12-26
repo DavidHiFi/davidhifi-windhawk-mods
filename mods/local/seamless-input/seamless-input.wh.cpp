@@ -2,7 +2,7 @@
 // @id              seamless-input
 // @name            Nudge
 // @description     Keyboard, mouse and text tweaks in one mod, each with its own switch.
-// @version         1.2.2
+// @version         1.2.3
 // @author          "DavidHiFi, crazyboyybs, sidlikesgrapess, Anixx, m417z, Nuzza, Enrique Bos, Lukvbp, Kitsune, aubymori, mazany, d0gkiller87, ItsProfessional, clemmyn23, Ar4ujo_009, Artistro08, Sanekx Arcs, rockinggreninja-bot"
 // @github          https://github.com/DavidHiFi
 // @license         GPL-3.0
@@ -48,8 +48,12 @@ settings, so you only run what you want. Turn a part off and it does nothing.
 - **Smooth scrolling**: Scrolls smoothly in old Windows programs like Registry Editor.
 - **Middle-click title bar**: Middle-click a window title bar to hide it. Ctrl and Shift can do other things.
 - **Volume key step**: Sets how much each volume key press changes the volume, from 1 to 100.
-- **Language badge**: Shows the keyboard language, and Caps Lock, in a small badge by the mouse pointer.
+- **Language badge**: Shows the keyboard language, and Caps Lock, in a small badge by the mouse pointer. One language can be hidden.
 - **Keyboard scrolling**: Hold Alt and an arrow key to scroll any window, with a smooth glide when you let go.
+
+## What's new in 1.2.3
+
+- Language badge can hide itself for one language you choose. A custom pointer for that language still applies. The part starts off.
 
 ## What's new in 1.2.2
 
@@ -877,6 +881,8 @@ Each part keeps the license of the mod it came from. The whole mod is shared und
         $name: Badge image path (PNG/JPG/BMP/GIF)
       - cursorPath: ""
         $name: Custom pointer path (CUR/ANI)
+      - hideBadge: false
+        $name: Hide the badge for this language
     - - layout: "0000000004090409"
         $name: HKL or locale
       - culture: "en-US"
@@ -889,6 +895,8 @@ Each part keeps the license of the mod it came from. The whole mod is shared und
         $name: Badge image path (PNG/JPG/BMP/GIF)
       - cursorPath: ""
         $name: Custom pointer path (CUR/ANI)
+      - hideBadge: false
+        $name: Hide the badge for this language
     - - layout: "0000000008090809"
         $name: HKL or locale
       - culture: "en-GB"
@@ -901,6 +909,8 @@ Each part keeps the license of the mod it came from. The whole mod is shared und
         $name: Badge image path (PNG/JPG/BMP/GIF)
       - cursorPath: ""
         $name: Custom pointer path (CUR/ANI)
+      - hideBadge: false
+        $name: Hide the badge for this language
     $name: Languages (add one entry per layout)
   $name: 'Language badge'
   $description: 'Shows the keyboard language in a small badge by the mouse pointer.'
@@ -6981,7 +6991,7 @@ static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
             using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
             if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
                 WCHAR url[200];
-                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/feed.json?t=%llu",
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/feed.json?t=%llu",
                            Set_UpdNowSec());
                 std::wstring part = file + L".part";
                 std::vector<std::pair<std::wstring, std::wstring>> probe;
@@ -17041,7 +17051,7 @@ static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
             using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
             if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
                 WCHAR url[200];
-                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/feed.json?t=%llu",
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/feed.json?t=%llu",
                            Set_UpdNowSec());
                 std::wstring part = file + L".part";
                 std::vector<std::pair<std::wstring, std::wstring>> probe;
@@ -28981,7 +28991,7 @@ void ModSettingsChanged() {
 //   @name:uk         Мова біля курсора
 //   @description     Shows the current keyboard layout as a small badge next to the mouse pointer, with a color, image or custom pointer for each language.
 //   @description:uk  Показує поточну розкладку клавіатури маленькою позначкою біля курсора миші, з кольором, зображенням або власним курсором для кожної мови.
-//   @version         1.0.0
+//   @version         1.1.0
 //   @author          Sanekx Arcs
 //   @github          https://github.com/SanekxArcs
 //   @include         windhawk.exe
@@ -28999,6 +29009,7 @@ enum class Visibility { Always, OverText, AfterSwitch };
 
 struct Mapping {
     std::wstring layout, culture, label, color, imagePath, cursorPath;
+    bool hideBadge = false;
 };
 
 struct Settings {
@@ -29105,6 +29116,7 @@ Settings LoadSettings() {
         mapping.color = ReadString((prefix + L"color").c_str());
         mapping.imagePath = ExpandPath(ReadString((prefix + L"imagePath").c_str()));
         mapping.cursorPath = ExpandPath(ReadString((prefix + L"cursorPath").c_str()));
+        mapping.hideBadge = Wh_GetIntSetting((prefix + L"hideBadge").c_str()) != 0;
         settings.mappings.push_back(std::move(mapping));
     }
     return settings;
@@ -29738,7 +29750,10 @@ public:
         }
         if (dirty) {
             style_ = BuildStyle(settings_, language_, hasMapping_ ? &mapping_ : nullptr, locks_);
-            badge_ = settings_.mode == Mode::FollowPointer ? RenderBadge(style_, dpiScale_) : Badge{};
+            // A hidden badge hides the lock key marks too. Without pixels the
+            // window is hidden right away.
+            badge_ = settings_.mode == Mode::FollowPointer && !mapping_.hideBadge
+                ? RenderBadge(style_, dpiScale_) : Badge{};
             if (!badge_.pixels.empty() && !surface_.Set(badge_)) { badge_ = {}; }
             cursorPending_ = true;
             retryAt_ = 0;
@@ -29746,7 +29761,8 @@ public:
         if (cursorPending_ && now >= retryAt_) {
             int factor = std::clamp(static_cast<int>(std::lround(std::max(
                 dpiScale_, GetSystemMetrics(SM_CYCURSOR) / 32.))), 1, 8);
-            const Style* text = language_.layout && settings_.mode == Mode::TextCursor ? &style_ : nullptr;
+            const Style* text = language_.layout && settings_.mode == Mode::TextCursor &&
+                !mapping_.hideBadge ? &style_ : nullptr;
             std::wstring arrow = hasMapping_ ? mapping_.cursorPath : L"";
             std::wstring key = language_.id + L"/" + std::to_wstring(revision_) + L"/" + std::to_wstring(factor) +
                 L"/" + std::to_wstring(locks_);
