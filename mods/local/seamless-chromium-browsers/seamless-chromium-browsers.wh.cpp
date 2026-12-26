@@ -2,7 +2,7 @@
 // @id              seamless-chromium-browsers
 // @name            Glaze
 // @description     See-through Helium and Brave with Catppuccin colors, your own accent, font and pop-up edges
-// @version         1.4.28
+// @version         1.4.29
 // @author          DavidHiFi, bardelyne
 // @github          https://github.com/DavidHiFi/davids-windhawk-mods
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -25,6 +25,11 @@ Brave each get their full look. Chrome, Edge, Vivaldi and Thorium get the font
 and pop-up settings.
 
 ![Seamless Chromium Browsers preview](https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/media/previews/seamless-chromium-browsers.png)
+
+## What's new in 1.4.29
+
+- The whole window uses the house glass: the same dark Mocha accent blur as
+  Explorer and the other Seamless windows, steady when focused or not.
 
 ## What's new in 1.4.28
 
@@ -3424,7 +3429,7 @@ static HRESULT WINAPI HeliumDwmSetAttr_Hook(HWND hwnd, DWORD attr, LPCVOID value
     }
     if (attr == 38 /* DWMWA_SYSTEMBACKDROP_TYPE */ && size == sizeof(int) &&
         g_set.acrylic && IsHeliumMainGlassWindow(hwnd)) {
-        int bd = 3;
+        int bd = 1;  // 1.4.29: no system backdrop, house accent acrylic instead
         static std::atomic<bool> said{false};
         if (!said.exchange(true)) {
             char msg[80];
@@ -3550,12 +3555,13 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
     PFN_SetWindowCompositionAttribute wca = GetSetWindowCompositionAttribute();
     if (wca) {
         if (mainFrame) {
-            // 1.4.26: accent acrylic lays flat on this Windows (proved
-            // 2026-12-13). Main windows keep accent off so backdrop 3 can blur.
-            ACCENTPOLICY off = { 0, 0, 0, 0 };
-            WINDOWCOMPOSITIONATTRDATA d0 = { 19, &off, sizeof(off) };
+            // 1.4.29: the house glass on the main frame: accent acrylic with
+            // the same Mocha tint as Explorer (D81E1E2E, 85 percent base).
+            // DWM backdrop 3 read as flat pale grey instead.
+            ACCENTPOLICY house = { 4, 2, 0xD81E1E2Eu, 0 };
+            WINDOWCOMPOSITIONATTRDATA d0 = { 19, &house, sizeof(house) };
             wca(hwnd, &d0);
-            MTRACE_EARLY("glass: accent off, real blur kept");
+            MTRACE_EARLY("glass: house accent tint applied");
         } else {
             DWORD tint = 0x992E1E1Eu;  // 60% Mocha #1E1E2E
             ACCENTPOLICY policy = g_set.acrylic
@@ -3574,7 +3580,7 @@ static BOOL CALLBACK BackdropEnumProc(HWND hwnd, LPARAM lp) {
         BOOL dark = g_dark ? TRUE : FALSE;
         dwm(hwnd, 20 /*DWMWA_USE_IMMERSIVE_DARK_MODE*/, &dark, sizeof(dark));
         if (mainFrame && g_set.acrylic) {
-            int bd = 3;  // DWMSBT_TRANSIENTWINDOW
+            int bd = 1;  // DWMSBT_NONE: the house accent acrylic is the material
             if (FAILED(dwm(hwnd, 38 /*DWMWA_SYSTEMBACKDROP_TYPE*/, &bd, sizeof(bd)))) return TRUE;
         }
     }
