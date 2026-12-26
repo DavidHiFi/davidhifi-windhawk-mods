@@ -2,7 +2,7 @@
 // @id              seamless-explorer-search
 // @name            Sift
 // @description     File Explorer's search box searches the Ledger, plus a quick search pop-up for any folder or Open and Save window
-// @version         2.3.12
+// @version         2.3.14
 // @author          DavidHiFi
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -94,7 +94,7 @@ on your drives.
 - The search box in an app's Open and Save window now uses the Ledger
   too. Clicking it, or typing in it, opens the search pop-up for that window, so it
   never shows "No items match" again now Windows' own indexing is off. Turn it off
-  with "Open and Save search box uses the pop-up".
+  with "Search in Open and Save".
 
 ## What's new in 2.3.6
 
@@ -151,7 +151,7 @@ behind Everything by voidtools (https://www.voidtools.com).
   $name: "Take over Ctrl+F, Ctrl+E and F3"
   $description: "These keys open the pop-up straight away. Off, they go to File Explorer's search box, which uses the engine above."
 - dialogSearchBox: true
-  $name: "Open and Save search box uses the pop-up"
+  $name: "Search in Open and Save"
   $description: "Clicking or typing in the search box of an app's Open or Save window opens the search pop-up, which uses the Ledger. Off, the box is left to Windows."
 - sameWindow: true
   $name: "Open folders in the same window"
@@ -172,7 +172,7 @@ behind Everything by voidtools (https://www.voidtools.com).
   $name: "Result limit"
   $description: "10 to 200 results kept (Suggested: 60)."
 - queryTimeoutMs: 750
-  $name: "Query timeout (ms)"
+  $name: "Search timeout in milliseconds"
   $description: "100 to 3000 (Suggested: 750). How long to wait for the index. Explorer never waits on it, and a new keystroke drops the old search."
 - matchPath: false
   $name: "Search in paths too"
@@ -201,7 +201,7 @@ behind Everything by voidtools (https://www.voidtools.com).
 - popupOpacity: 85
   $name: "Search box opacity"
   $description: "How solid the glass is, 50 to 100 percent. 85 matches File Explorer (Suggested: 85)."
-- caretGradient: true
+- caretGradient: false
   $name: Gradient caret
   $description: "The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone."
 - caretTop: "#89B4FA"
@@ -235,24 +235,24 @@ behind Everything by voidtools (https://www.voidtools.com).
 - settingsGlass: true
   $name: "Blurred settings window"
   $description: "Off gives this window a solid background."
-- typingCaret: true
+- typingCaret: false
   $name: Gradient typing cursor
   $description: On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.
-- typingCaretGradient: true
+- typingCaretGradient: false
   $name: Typing cursor gradient
   $description: On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).
 - typingCaretTop: "#89B4FA"
-  $name: Typing cursor top color
-  $description: In hexadecimal, like #89B4FA.
+  $name: "Typing cursor top colour"
+  $description: "Use a colour code such as #89B4FA for blue."
 - typingCaretBottom: "#CBA6F7"
-  $name: Typing cursor bottom color
-  $description: In hexadecimal, like #CBA6F7.
+  $name: "Typing cursor bottom colour"
+  $description: "Use a colour code such as #CBA6F7 for mauve."
 - typingCaretWidth: 2
   $name: Typing cursor width
-  $description: "1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling."
+  $description: "1 to 4 pixels at 100% display scale (Suggested: 2). Sets the width of the typing cursor."
 - typingCaretGap: 3
   $name: Typing cursor gap
-  $description: "2 to 4 (Suggested: 3). The space between the typing cursor and the text, in DIP at 100% scaling. Centered boxes ignore it."
+  $description: "2 to 4 pixels at 100% display scale (Suggested: 3). Sets the gap between the cursor and the text. Centred boxes ignore this."
 - typingCaretBlink: true
   $name: Typing cursor blink
   $description: On, the typing cursor fades in and out calmly. Off, it stays solid. It stays solid when Windows animation effects are off.
@@ -265,6 +265,9 @@ behind Everything by voidtools (https://www.voidtools.com).
 - settingsTrayIcon: true
   $name: "Tray icon"
   $description: "Click it for settings, right-click it for the menu."
+- streamerMode: false
+  $name: Streamer mode
+  $description: Hides this mod from clips, recordings and screen shares. You still see and use it.
 */
 // ==/WindhawkModSettings==
 
@@ -275,6 +278,55 @@ behind Everything by voidtools (https://www.voidtools.com).
 // which left the search box unhooked from 2026-11-29 until 2.3.9.
 #define WH_TOOL_MOD_HYBRID
 #include <windhawk_tool_mod.h>
+
+// Streamer mode: keeps the mod's own windows out of clips and screen shares.
+// The window stays on screen; capture APIs skip it. docs\recipe\streamer-mode.md
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011
+#endif
+static HWND g_streamerHwnds[128];
+static int g_streamerCount = 0;
+static CRITICAL_SECTION g_streamerCs;
+static LONG g_streamerCsState = 0;
+static void StreamerLock() {
+    if (InterlockedCompareExchange(&g_streamerCsState, 1, 0) == 0) {
+        InitializeCriticalSection(&g_streamerCs);
+        InterlockedExchange(&g_streamerCsState, 2);
+    } else {
+        while (g_streamerCsState != 2) Sleep(0);
+    }
+    EnterCriticalSection(&g_streamerCs);
+}
+static void ApplyStreamerMode(HWND hwnd) {
+    if (!hwnd) return;
+    StreamerLock();
+    int i = 0;
+    for (; i < g_streamerCount; i++) if (g_streamerHwnds[i] == hwnd) break;
+    if (i == g_streamerCount && g_streamerCount < 128) g_streamerHwnds[g_streamerCount++] = hwnd;
+    LeaveCriticalSection(&g_streamerCs);
+    // An older switch for the same thing still counts, so turning this off cannot
+    // uncover a window that switch is still hiding.
+    BOOL on = Wh_GetIntSetting(L"streamerMode") || Wh_GetIntSetting(L"streamProof");
+    if (!SetWindowDisplayAffinity(hwnd, on ? WDA_EXCLUDEFROMCAPTURE : 0)) {
+        static BOOL logged = FALSE;
+        if (!logged) {
+            logged = TRUE;
+            Wh_Log(L"Streamer mode is not available on this Windows");
+        }
+    }
+}
+static void ApplyStreamerModeAll() {
+    StreamerLock();
+    int n = 0;
+    for (int i = 0; i < g_streamerCount; i++) {
+        if (IsWindow(g_streamerHwnds[i])) g_streamerHwnds[n++] = g_streamerHwnds[i];
+    }
+    g_streamerCount = n;
+    HWND copy[128];
+    for (int i = 0; i < n; i++) copy[i] = g_streamerHwnds[i];
+    LeaveCriticalSection(&g_streamerCs);
+    for (int i = 0; i < n; i++) ApplyStreamerMode(copy[i]);
+}
 
 // Sift core: a Windhawk tool mod (its own windhawk-mod.exe process; in
 // Explorer only the search-box hooks of namespace inapp run). Start typing in a File Explorer window and a search box drops into
@@ -587,9 +639,28 @@ static bool InDialogSearchBox(HWND h, HWND top) {
     return SelfOrAncestor(h, L"SearchEditBoxWrapperClass", top) || SelfOrAncestor(h, L"UniversalSearchBand", top);
 }
 
-// Open windows keep the file name box as control 1148; Save windows host it in the view.
-static bool DialogIsSave(HWND top) {
-    return !GetDlgItem(top, 1148);
+// The shell can report the rebar itself in the padding around the text.
+static HWND DialogSearchAt(HWND top, HWND hit, POINT pt) {
+    if (InDialogSearchBox(hit, top)) return IsWindowEnabled(hit) ? hit : nullptr;
+    HWND worker = FindWindowExW(top, nullptr, L"WorkerW", nullptr);
+    HWND bar = worker ? FindWindowExW(worker, nullptr, L"ReBarWindow32", nullptr) : nullptr;
+    if (!bar || (hit != top && hit != worker && hit != bar)) return nullptr;
+    HWND box = FindWindowExW(bar, nullptr, L"UniversalSearchBand", nullptr);
+    RECT bounds{};
+    return box && IsWindowVisible(box) && IsWindowEnabled(box) && GetWindowRect(box, &bounds) &&
+           PtInRect(&bounds, pt) ? box : nullptr;
+}
+
+// Both Open and Save can expose control 1148. Only automatically accept
+// an unambiguous Open button. Localised and custom labels need confirmation.
+static bool DialogCanOpen(HWND top) {
+    HWND ok = GetDlgItem(top, IDOK);
+    wchar_t text[64]{};
+    if (!ok || !GetDlgItem(top, 1148) || !ClassIs(ok, L"Button") ||
+        !InternalGetWindowText(ok, text, ARRAYSIZE(text))) return false;
+    std::wstring label(text);
+    label.erase(std::remove(label.begin(), label.end(), L'&'), label.end());
+    return _wcsicmp(Trim(label).c_str(), L"Open") == 0;
 }
 
 // The folder the dialog shows, from its address bar ("Address: H:\x"). Read with
@@ -683,7 +754,7 @@ static Settings g_settings;
 // Needs <d2d1.h>, <windows.h>, <wchar.h>. Settings keys: caretGradient, caretTop, caretBottom,
 // caretWidth, caretGap, caretBlink (see RiceCaret_Load).
 struct RiceCaretCfg {
-    bool grad = true, blink = true;
+    bool grad = false, blink = true;
     UINT32 top = 0x89B4FA, bot = 0xCBA6F7;  // 0xRRGGBB
     int width = 2, gap = 3;
 };
@@ -920,11 +991,6 @@ static std::atomic<HWND> g_evWnd{nullptr};
 static std::atomic<bool> g_evStop{false};
 static std::atomic<EvRequest*> g_evPending{nullptr};
 
-// True when the indexer's pipe exists. Cheap: it neither connects nor waits.
-static bool IndexerRunning() {
-    return WaitNamedPipeW(kSfiPipe, 1) || GetLastError() != ERROR_FILE_NOT_FOUND;
-}
-
 // Reply: status, files, folders, count, then per item flags, attrs, size, mtime, path length,
 // name start and the path in UTF-16.
 static bool ParseReply(const BYTE* data, size_t size, DWORD maxItems, bool local, std::vector<EvItem>& out) {
@@ -1042,10 +1108,6 @@ static void EvPost(HWND to, DWORD gen, int status, std::vector<EvItem> items) {
 }
 
 static void EvRun(const EvRequest& req) {
-    if (!IndexerRunning()) {
-        EvPost(req.replyWnd, req.gen, kEvNoEverything, {});
-        return;
-    }
     // One budget for both queries of a keystroke.
     ULONGLONG deadline = GetTickCount64() + (ULONGLONG)req.timeoutMs * 2;
     DWORD flags = req.matchPath ? kSfiPathFlag : 0;
@@ -1354,32 +1416,60 @@ static void FocusFileList(const ExplorerJob* job) {
 // Dialog jobs talk to the app's window with timeouts only: a hung app holds this thread, nothing else.
 static bool DialogSetText(HWND edit, const std::wstring& text) {
     DWORD_PTR r;
-    return edit && SendMessageTimeoutW(edit, WM_SETTEXT, 0, (LPARAM)text.c_str(), SMTO_ABORTIFHUNG, 1000, &r);
+    return edit && SendMessageTimeoutW(edit, WM_SETTEXT, 0, (LPARAM)text.c_str(), SMTO_ABORTIFHUNG, 1000, &r) && r;
 }
 
-static std::wstring DialogGetText(HWND edit) {
-    wchar_t buf[1024] = L"";
-    DWORD_PTR r;
-    if (edit) SendMessageTimeoutW(edit, WM_GETTEXT, 1024, (LPARAM)buf, SMTO_ABORTIFHUNG, 1000, &r);
-    return buf;
+static bool DialogGetText(HWND edit, std::wstring& text) {
+    wchar_t buf[32768]{};
+    DWORD_PTR n = 0;
+    if (!edit || !SendMessageTimeoutW(edit, WM_GETTEXT, ARRAYSIZE(buf), (LPARAM)buf,
+                                     SMTO_ABORTIFHUNG, 1000, &n) || n >= ARRAYSIZE(buf) - 1)
+        return false;
+    text.assign(buf, n);
+    return true;
 }
 
-// The same as clicking Open or Save: the dialog reads the name box, then picks the file or,
-// for a folder path, goes to that folder.
-static void DialogPressOk(HWND top) {
-    PostMessageW(top, WM_COMMAND, MAKEWPARAM(IDOK, BN_CLICKED), (LPARAM)GetDlgItem(top, IDOK));
+static bool DialogMatches(HWND top, HWND edit) {
+    return !g_stopping && IsFileDialog(top) && IsWindowEnabled(top) &&
+           IsChild(top, edit) && DialogNameEdit(top) == edit;
 }
 
-// Shows `dir` in the dialog. True once the address bar says so (3 s at most).
-static bool DialogGo(HWND top, HWND edit, const std::wstring& dir) {
+// The app can close, change folder, or replace its edit while a job is running.
+static bool DialogPressOk(HWND top, HWND edit, const std::wstring& expected, bool folder) {
+    std::wstring now;
+    if (!DialogGetText(edit, now) || now != expected || !DialogMatches(top, edit) ||
+        (!folder && !DialogCanOpen(top))) return false;
+    HWND ok = GetDlgItem(top, IDOK);
+    return ok && IsWindowEnabled(ok) &&
+           PostMessageW(top, WM_COMMAND, MAKEWPARAM(IDOK, BN_CLICKED), (LPARAM)ok);
+}
+
+// A folder path is temporary. Never overwrite a new name typed while browsing.
+static bool DialogGo(HWND top, HWND edit, const std::wstring& dir, const std::wstring& kept) {
     if (SamePath(DialogFolder(top), dir)) return true;
-    if (!DialogSetText(edit, dir)) return false;
-    DialogPressOk(top);
-    for (ULONGLONG until = GetTickCount64() + 3000; GetTickCount64() < until && !g_stopping; Sleep(60)) {
-        if (!IsWindow(top)) return false;  // A folder picker took the folder and closed.
-        if (SamePath(DialogFolder(top), dir)) return true;
+    const std::wstring folder = NoTrailingSlash(dir) + L"\\";
+    if (!IsFileSystemPath(folder)) return false;
+    DWORD attr = GetFileAttributesW(folder.c_str());
+    std::wstring now;
+    if (attr == INVALID_FILE_ATTRIBUTES || !(attr & FILE_ATTRIBUTE_DIRECTORY) ||
+        !DialogMatches(top, edit) || !DialogGetText(edit, now) || now != kept ||
+        !DialogSetText(edit, folder)) return false;
+    bool arrived = false;
+    if (DialogPressOk(top, edit, folder, true)) {
+        for (ULONGLONG end = GetTickCount64() + 3000; GetTickCount64() < end && !g_stopping; Sleep(60)) {
+            if (!IsWindow(top)) return false;
+            if (SamePath(DialogFolder(top), dir)) {
+                arrived = true;
+                break;
+            }
+        }
     }
-    return false;
+    if (!DialogMatches(top, edit) || !DialogGetText(edit, now)) return false;
+    if (now != kept) {
+        if (!now.empty() && !SamePath(now, folder)) return false;
+        if (!DialogSetText(edit, kept)) return false;
+    }
+    return arrived;
 }
 
 // Puts the keyboard in the name box with the name selected, once the dialog is in front.
@@ -1399,31 +1489,25 @@ static void DialogFocusName(HWND top, HWND edit) {
 
 static bool RunDialogJob(const ExplorerJob* job) {
     HWND top = job->top;
-    if (!IsWindow(top)) return false;
+    if (g_stopping || !IsFileDialog(top) || (job->view && !IsChild(top, job->view))) return false;
     HWND edit = DialogNameEdit(top);
-    if (!edit) return false;
-    switch (job->kind) {
-        case kJobDialogFile:  // Open window, a file: pick it.
-            if (!DialogSetText(edit, job->path)) return false;
-            DialogPressOk(top);
-            return true;
-        case kJobDialogFolder: {  // A folder: go there, keep what was in the name box.
-            std::wstring kept = DialogIsSave(top) ? DialogGetText(edit) : L"";
-            bool ok = DialogGo(top, edit, job->path);
-            if (IsWindow(top)) DialogSetText(edit, kept);
-            return ok;
-        }
-        case kJobDialogPick: {  // Show the file in its folder with its name in the box, to confirm.
-            size_t slash = job->path.find_last_of(L'\\');
-            std::wstring name = slash == std::wstring::npos ? job->path : job->path.substr(slash + 1);
-            bool ok = job->dir.empty() || DialogGo(top, edit, job->dir);
-            if (!IsWindow(top)) return ok;
-            DialogSetText(edit, name);
-            DialogFocusName(top, edit);
-            return ok;
-        }
+    std::wstring kept;
+    if (!edit || !DialogMatches(top, edit) || !DialogGetText(edit, kept)) return false;
+    if (job->kind == kJobDialogFolder) return DialogGo(top, edit, job->path, kept);
+    if (job->kind == kJobDialogFile) {
+        if (!DialogCanOpen(top) || !DialogSetText(edit, job->path)) return false;
+        return DialogPressOk(top, edit, job->path, false);
     }
-    return false;
+    if (job->kind != kJobDialogPick) return false;
+    if (!job->dir.empty() && !DialogGo(top, edit, job->dir, kept)) return false;
+    std::wstring now;
+    if (!DialogMatches(top, edit) || !DialogGetText(edit, now) || now != kept ||
+        (!job->dir.empty() && !SamePath(DialogFolder(top), job->dir))) return false;
+    size_t slash = job->path.find_last_of(L'\\');
+    std::wstring name = slash == std::wstring::npos ? job->path : job->path.substr(slash + 1);
+    if (name.empty() || !DialogSetText(edit, name)) return false;
+    DialogFocusName(top, edit);
+    return true;
 }
 
 static std::atomic<int> g_jobs{0};
@@ -1646,6 +1730,7 @@ static float WindowCornerRadiusDip() {
 
 constexpr WCHAR kPopupClass[] = L"SeamlessExplorerSearchPopup", kMsgClass[] = L"SeamlessExplorerSearchMsg";
 constexpr UINT WM_LS_TRAY = WM_APP + 30, WM_LS_SETTINGS = WM_APP + 32;
+constexpr UINT WM_ES_PASTE_DIALOG = WM_APP + 47;
 constexpr UINT WM_ES_TYPE = WM_APP + 40;  // To the msg window. wParam = character (0: none), lParam = focused HWND.
 constexpr UINT WM_ES_KEY = WM_APP + 41;   // To the msg window. wParam = virtual key for the popup.
 constexpr UINT_PTR kTimerCaret = 1, kTimerFolder = 2, kTimerWatch = 3, kTimerBeat = 4, kTimerLost = 5;
@@ -1695,6 +1780,7 @@ struct Popup {
     DWORD gen = 0;      // Search number.
     DWORD openGen = 0;  // Open number, for the folder lookup.
     bool folderPending = false;
+    bool pasteOnActivate = false;
     bool waiting = false;
     bool dirty = false;  // Query changed and not searched yet (search as you type off).
     int status = kEvOk;
@@ -1712,6 +1798,11 @@ static Popup g_pop;
 static HWND g_msgWnd;
 static HINSTANCE g_inst;
 static bool g_paused;
+// Hook thread issues one number per picker request. The popup thread acknowledges
+// each message, even if the edit or the whole dialog has already gone away.
+static HWND g_requestDialog;
+static UINT_PTR g_issued;
+static std::atomic<UINT_PTR> g_handled{0}, g_cancelled{0};
 
 // Read by the keyboard hook thread.
 static std::atomic<HWND> g_hookMsg{nullptr};
@@ -2171,7 +2262,9 @@ static void InvalidatePopup() {
 static void PlacePopup() {
     Popup& p = g_pop;
     RECT anchor{};
-    bool anchored = p.target.view && IsWindow(p.target.view) && GetWindowRect(p.target.view, &anchor) &&
+    HWND area = p.target.view;
+    if (p.target.dialog && (!area || !IsChild(p.target.top, area))) area = p.target.top;
+    bool anchored = area && IsWindow(area) && GetWindowRect(area, &anchor) &&
                     anchor.right - anchor.left > 50 && anchor.bottom - anchor.top > 50;
     HMONITOR mon = anchored ? MonitorFromRect(&anchor, MONITOR_DEFAULTTONEAREST)
                             : (p.freeMon ? p.freeMon : MonitorFromWindow(p.hwnd, MONITOR_DEFAULTTONEAREST));
@@ -2366,6 +2459,7 @@ static void HidePopup(bool restoreFocus, bool animate = true) {
     Popup& p = g_pop;
     if (!p.hwnd || !p.visible) return;
     Trace(L"tool: hide, restore=%d, %llu ms after show", restoreFocus ? 1 : 0, GetTickCount64() - p.shownAt);
+    p.pasteOnActivate = false;
     p.visible = false;  // First: hiding deactivates, and WM_ACTIVATE comes back here.
     g_popupFor = nullptr;
     p.gen++;
@@ -2409,6 +2503,7 @@ static void ShowFor(const Target& t, wchar_t ch) {
     Popup& p = g_pop;
     if (!p.hwnd) return;
     p.target = t;
+    p.pasteOnActivate = false;
     p.query = ch ? std::wstring(1, ch) : std::wstring();
     p.rows.clear();
     p.status = kEvOk;
@@ -2461,12 +2556,16 @@ static void ShowFor(const Target& t, wchar_t ch) {
 }
 
 // The hook saw a key in an Explorer file view (or Ctrl+F there): `focus` is the focused window.
-static void OnExplorerType(HWND focus, wchar_t ch) {
+static void OnExplorerType(HWND focus, wchar_t ch, UINT_PTR request) {
     if (!focus || !IsWindow(focus)) return;
     HWND top = GetAncestor(focus, GA_ROOT);
     bool dialog = !ClassIs(top, L"CabinetWClass");
-    if (dialog && !IsFileDialog(top)) return;
     Popup& p = g_pop;
+    if (dialog) {
+        HWND front = GetForegroundWindow();
+        if (!request || request <= g_cancelled.load() || !IsFileDialog(top) || !IsWindowEnabled(top) ||
+            (front != top && !(front == p.hwnd && p.visible && p.target.top == top))) return;
+    } else if (request) return;
     if (p.visible && p.target.top == top) {
         if (ch && p.query.size() < 512) {
             p.query += ch;
@@ -2492,7 +2591,9 @@ static void OnExplorerType(HWND focus, wchar_t ch) {
     t.tab = dialog ? nullptr : SelfOrAncestor(focus, L"ShellTabWindowClass", top);
     t.view = SelfOrAncestor(focus, L"SHELLDLL_DefView", top);
     if (!t.view) t.view = FindShownView(t.tab ? t.tab : top);
-    if (!t.view) return;
+    // There can be a short gap between folder views during navigation.
+    if (!t.view && !dialog) return;
+    if (dialog && (GetForegroundWindow() != top || request <= g_cancelled.load())) return;
     ShowFor(t, ch);
 }
 
@@ -2512,12 +2613,14 @@ static void OpenRow(int i, int how) {
     Target t = p.target;
     HidePopup(true);
     // In an Open or Save window Enter always acts there: that window is waiting for a pick.
-    if (t.dialog && how != kOpenNewWindow && IsWindow(t.top)) {
-        bool save = DialogIsSave(t.top);
+    // A stale result from a closed picker must never launch a file.
+    if (t.dialog && (!IsFileDialog(t.top) || (t.view && !IsChild(t.top, t.view)))) return;
+    if (t.dialog && how != kOpenNewWindow) {
+        bool confirm = !DialogCanOpen(t.top);
         if (r.item.folder && how != kOpenReveal)
             StartJob(kJobDialogFolder, t, r.full, L"");
-        else if (how == kOpenReveal || save)
-            StartJob(kJobDialogPick, t, r.full, r.item.folder ? L"" : r.item.dir);
+        else if (how == kOpenReveal || confirm)
+            StartJob(kJobDialogPick, t, r.full, r.item.dir);
         else
             StartJob(kJobDialogFile, t, r.full, L"");
         return;
@@ -2722,6 +2825,11 @@ static LRESULT CALLBACK PopupProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 }
             } else {
                 KillTimer(hwnd, kTimerLost);
+                if (p.pasteOnActivate) {
+                    p.pasteOnActivate = false;
+                    if (p.visible && p.target.dialog && IsFileDialog(p.target.top) && !g_paused)
+                        PasteQuery();
+                }
             }
             return 0;
         case WM_TIMER:
@@ -2759,7 +2867,13 @@ static LRESULT CALLBACK PopupProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 if (p.target.top) {
                     HWND top = p.target.top, view = p.target.view;
                     // Closed, minimised, or another tab or folder showing: the popup goes.
-                    if (!IsWindow(top) || IsIconic(top) || !IsWindowVisible(top) || !ViewShown(view, p.target.tab)) {
+                    // An early click may have arrived before the dialog built its first view.
+                    if (p.target.dialog && !view && IsFileDialog(top) && GetTickCount64() - p.shownAt < 3000)
+                        p.target.view = view = FindShownView(top);
+                    const bool waitingForView = p.target.dialog && !view && IsFileDialog(top) &&
+                                                GetTickCount64() - p.shownAt < 3000;
+                    if (!IsWindow(top) || IsIconic(top) || !IsWindowVisible(top) ||
+                        (!waitingForView && !ViewShown(view, p.target.tab))) {
                         Diag(!IsWindow(top)            ? L"closed, window gone"
                              : IsIconic(top)           ? L"closed, window minimised"
                              : !IsWindowVisible(top)   ? L"closed, window hidden"
@@ -2914,6 +3028,18 @@ static bool IsModifierKey(DWORD vk) {
     return false;
 }
 
+// The hook thread owns the queue counters. WPARAM carries the UTF-16 character
+// in its low word and a request number above it. Explorer has no picker request.
+static bool QueueSearch(HWND msg, HWND top, HWND focus, wchar_t ch, bool paste = false) {
+    if (!IsFileDialog(top)) return PostMessageW(msg, WM_ES_TYPE, ch, (LPARAM)focus);
+    UINT_PTR request = g_issued + 1;
+    if (!PostMessageW(msg, paste ? WM_ES_PASTE_DIALOG : WM_ES_TYPE,
+                      (request << 16) | ch, (LPARAM)focus)) return false;
+    g_issued = request;
+    g_requestDialog = top;
+    return true;
+}
+
 static LRESULT CALLBACK ExplorerKeyProc(int code, WPARAM wp, LPARAM lp) {
     if (code != HC_ACTION) return CallNextHookEx(nullptr, code, wp, lp);
     auto* k = (KBDLLHOOKSTRUCT*)lp;
@@ -2931,6 +3057,23 @@ static LRESULT CALLBACK ExplorerKeyProc(int code, WPARAM wp, LPARAM lp) {
     if (!msgWnd || g_listaryUp || GetTickCount64() - g_uiBeat.load() > 6000) {
         if (msgWnd && GetTickCount64() - g_shownAt.load() < 3000) PostMessageW(msgWnd, WM_ES_DIAG, g_listaryUp ? 1 : 2, 0);
         return CallNextHookEx(nullptr, code, wp, lp);
+    }
+    // A click leaves focus on the filename or the tree until the popup is ready.
+    // Escape belongs to that request, never to Save As underneath it.
+    if (vk == VK_ESCAPE && GetAsyncKeyState(VK_CONTROL) >= 0 && GetAsyncKeyState(VK_SHIFT) >= 0) {
+        if (g_eaten[vk]) return 1;
+        HWND front = GetForegroundWindow();
+        HWND showing = g_popupFor.load();
+        HWND top = front == g_pop.hwnd ? showing : front;
+        bool pending = top && top == g_requestDialog && g_issued > g_handled.load() &&
+                       g_issued > g_cancelled.load();
+        if (top && (pending || (front == top && showing == top)) && IsFileDialog(top)) {
+            if (pending) g_cancelled = g_issued;
+            if (PostMessageW(msgWnd, WM_ES_KEY, VK_ESCAPE, (LPARAM)top) || pending) {
+                g_eaten[vk] = true;
+                return 1;
+            }
+        }
     }
     // The pop-up shortcut: for the folder or Open and Save window in front. Pressed while the
     // pop-up is in front, it closes it. Anywhere else the key passes through untouched, so
@@ -2952,7 +3095,7 @@ static LRESULT CALLBACK ExplorerKeyProc(int code, WPARAM wp, LPARAM lp) {
                 HWND focus = GetGUIThreadInfo(GetWindowThreadProcessId(front, nullptr), &gi) && gi.hwndFocus
                                  ? gi.hwndFocus
                                  : front;
-                PostMessageW(msgWnd, WM_ES_TYPE, 0, (LPARAM)focus);
+                if (!QueueSearch(msgWnd, front, focus, 0)) return CallNextHookEx(nullptr, code, wp, lp);
                 g_eaten[vk] = true;
                 return 1;
             }
@@ -2981,14 +3124,31 @@ static LRESULT CALLBACK ExplorerKeyProc(int code, WPARAM wp, LPARAM lp) {
         bool inTree = ClassIs(focus, L"SysTreeView32") &&
                       SelfOrAncestor(focus, dialog ? L"NamespaceTreeControl" : L"ShellTabWindowClass", fg);
         if (inView || inTree) {
+            if (!QueueSearch(msgWnd, fg, focus, 0)) return CallNextHookEx(nullptr, code, wp, lp);
             g_eaten[vk] = true;
-            PostMessageW(msgWnd, WM_ES_TYPE, 0, (LPARAM)focus);
             return 1;
         }
     }
     // Typing in an Open or Save window's own search box: Windows Search is off, so that box
     // can only say "No items match". The character opens our pop-up for the window instead.
-    if (dialog && !ctrl && g_hookDialogBox.load() && InDialogSearchBox(focus, fg) && IndexerRunning()) {
+    bool inSearchBox = dialog && g_hookDialogBox.load() && InDialogSearchBox(focus, fg);
+    // The popup is open for this window but didn't get the keyboard: its keys go to it.
+    if ((inView || inSearchBox) && !ctrl && !shift && g_popupFor.load() == fg && (inSearchBox || g_hookForward) &&
+        (vk == VK_UP || vk == VK_DOWN || vk == VK_PRIOR || vk == VK_NEXT || vk == VK_RETURN || vk == VK_ESCAPE ||
+         vk == VK_BACK || vk == VK_TAB) && PostMessageW(msgWnd, WM_ES_KEY, vk, (LPARAM)fg)) {
+        g_eaten[vk] = true;
+        return 1;
+    }
+
+    if (inSearchBox) {
+        const bool paste = (ctrl && !shift && vk == 'V') || (!ctrl && shift && vk == VK_INSERT);
+        if (paste) {
+            if (!QueueSearch(msgWnd, fg, focus, 0, true))
+                return CallNextHookEx(nullptr, code, wp, lp);
+            g_eaten[vk] = true;
+            return 1;
+        }
+        if (ctrl) return CallNextHookEx(nullptr, code, wp, lp);
         BYTE dks[256] = {};
         if (shift) dks[VK_SHIFT] = 0x80;
         GetKeyState(0);
@@ -2996,28 +3156,19 @@ static LRESULT CALLBACK ExplorerKeyProc(int code, WPARAM wp, LPARAM lp) {
         WCHAR dbuf[8] = {};
         int dn = ToUnicodeEx(vk, k->scanCode, dks, dbuf, 8, 0x4, GetKeyboardLayout(tid));
         if (dn == 1 && dbuf[0] >= 0x20 && dbuf[0] != 0x7F) {
-            g_eaten[vk] = true;
-            PostMessageW(msgWnd, WM_ES_TYPE, dbuf[0] == 0x20 ? 0 : dbuf[0], (LPARAM)focus);
-            return 1;
+            if (QueueSearch(msgWnd, fg, focus, dbuf[0])) {
+                g_eaten[vk] = true;
+                return 1;
+            }
         }
-        if (vk == VK_RETURN || vk == VK_DOWN) {
+        if ((vk == VK_RETURN || vk == VK_DOWN) && QueueSearch(msgWnd, fg, focus, 0)) {
             g_eaten[vk] = true;
-            PostMessageW(msgWnd, WM_ES_TYPE, 0, (LPARAM)focus);
             return 1;
         }
     }
     if (!inView || ctrl) {
         if (!inView && !ctrl && GetTickCount64() - g_shownAt.load() < 3000) PostMessageW(msgWnd, WM_ES_DIAG, 3, (LPARAM)focus);
         return CallNextHookEx(nullptr, code, wp, lp);
-    }
-
-    // The popup is open for this window but didn't get the keyboard: its keys go to it.
-    if (g_hookForward && g_popupFor.load() == fg && !shift &&
-        (vk == VK_UP || vk == VK_DOWN || vk == VK_PRIOR || vk == VK_NEXT || vk == VK_RETURN || vk == VK_ESCAPE ||
-         vk == VK_BACK || vk == VK_TAB)) {
-        g_eaten[vk] = true;
-        PostMessageW(msgWnd, WM_ES_KEY, vk, 0);
-        return 1;
     }
 
     // Pop-up when you type is off: the key goes to the folder, which jumps to the first file
@@ -3033,8 +3184,8 @@ static LRESULT CALLBACK ExplorerKeyProc(int code, WPARAM wp, LPARAM lp) {
     WCHAR buf[8] = {};
     int n = ToUnicodeEx(vk, k->scanCode, ks, buf, 8, 0x4, GetKeyboardLayout(tid));
     if (n != 1 || buf[0] < 0x21 || buf[0] == 0x7F) return CallNextHookEx(nullptr, code, wp, lp);
+    if (!QueueSearch(msgWnd, fg, focus, buf[0])) return CallNextHookEx(nullptr, code, wp, lp);
     g_eaten[vk] = true;
-    PostMessageW(msgWnd, WM_ES_TYPE, buf[0], (LPARAM)focus);
     return 1;
 }
 
@@ -3053,11 +3204,15 @@ static LRESULT CALLBACK ExplorerMouseProc(int code, WPARAM wp, LPARAM lp) {
             HWND top = w ? GetAncestor(w, GA_ROOT) : nullptr;
             // A click on an Open or Save window's search box opens the pop-up for that window.
             // The click itself is kept from the box, so Windows Search never starts there.
-            if (top && g_hookDialogBox.load() && !g_listaryUp && IsFileDialog(top) && InDialogSearchBox(w, top) &&
-                GetTickCount64() - g_uiBeat.load() < 6000 && IndexerRunning()) {
-                g_eatLeftUp = true;
-                PostMessageW(msgWnd, WM_ES_TYPE, 0, (LPARAM)w);
-                return 1;
+            // The query worker handles an offline index. Never wait on
+            // the index pipe from an input hook or silently switch engines.
+            if (top && g_hookDialogBox.load() && !g_listaryUp && IsFileDialog(top) &&
+                IsWindowEnabled(top) && GetTickCount64() - g_uiBeat.load() < 6000) {
+                HWND box = DialogSearchAt(top, w, ms->pt);
+                if (box && GetForegroundWindow() == top && QueueSearch(msgWnd, top, box, 0)) {
+                    g_eatLeftUp = true;
+                    return 1;
+                }
             }
             if (top && ClassIs(top, L"CabinetWClass")) {
                 RECT wr{};
@@ -3074,6 +3229,8 @@ static DWORD WINAPI HookThread(LPVOID ready) {
     MSG m;
     PeekMessageW(&m, nullptr, WM_USER, WM_USER, PM_NOREMOVE);
     memset(g_eaten, 0, sizeof(g_eaten));
+    g_requestDialog = nullptr;
+    g_cancelled = g_issued;
     HINSTANCE inst = (HINSTANCE)(HINSTANCE)&__ImageBase;
     g_hook = SetWindowsHookExW(WH_KEYBOARD_LL, ExplorerKeyProc, inst, 0);
     g_mouseHook = SetWindowsHookExW(WH_MOUSE_LL, ExplorerMouseProc, inst, 0);
@@ -3365,7 +3522,7 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }
         case WM_ES_CLICK: {
-            if (!g_paused && g_settings.searchEngine == 0 && IndexerRunning()) {
+            if (!g_paused && g_settings.searchEngine == 0) {
                 HWND top = (HWND)wp;
                 POINT pt = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
                 Trace(L"tool: click check %p at %d,%d", top, pt.x, pt.y);
@@ -3385,9 +3542,33 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             return 0;
         }
-        case WM_ES_TYPE:
-            if (!g_paused) OnExplorerType((HWND)lp, (wchar_t)wp);
+        case WM_ES_PASTE_DIALOG:
+        case WM_ES_TYPE: {
+            UINT_PTR request = wp >> 16;
+            struct Acknowledge {
+                UINT_PTR number;
+                ~Acknowledge() { if (number) g_handled = number; }
+            } ack{request};
+            if (g_paused || (request && request <= g_cancelled.load())) return 0;
+            HWND edit = (HWND)lp;
+            if (msg == WM_ES_TYPE) {
+                OnExplorerType(edit, LOWORD(wp), request);
+                return 0;
+            }
+            HWND top = GetAncestor(edit, GA_ROOT);
+            if (!request || !g_hookDialogBox.load() || !IsFileDialog(top) ||
+                GetForegroundWindow() != top || !IsChild(top, edit) || !InDialogSearchBox(edit, top))
+                return 0;
+            GUITHREADINFO info{sizeof(info)};
+            if (!GetGUIThreadInfo(GetWindowThreadProcessId(top, nullptr), &info) || info.hwndFocus != edit)
+                return 0;
+            OnExplorerType(edit, 0, request);
+            if (request > g_cancelled.load() && g_pop.visible && g_pop.target.dialog && g_pop.target.top == top) {
+                if (GetForegroundWindow() == g_pop.hwnd) PasteQuery();
+                else if (GetForegroundWindow() == top) g_pop.pasteOnActivate = true;
+            }
             return 0;
+        }
         case WM_ES_DIAG:
             Diag(wp == 1   ? L"key passed, Listary running"
                  : wp == 2 ? L"key passed, UI thread slow"
@@ -3395,7 +3576,14 @@ static LRESULT CALLBACK MsgWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                  IsWindow((HWND)lp) ? (HWND)lp : nullptr);
             return 0;
         case WM_ES_KEY:
-            if (g_pop.visible) {
+            if (g_pop.visible && (lp ? g_pop.target.top == (HWND)lp :
+                                  wp == VK_ESCAPE && GetForegroundWindow() == g_pop.hwnd)) {
+                HWND front = GetForegroundWindow();
+                if (wp == VK_ESCAPE) {
+                    HidePopup(front == g_pop.hwnd);
+                    return 0;
+                }
+                if (front != g_pop.hwnd && front != g_pop.target.top) return 0;
                 BringPopupForward();
                 if (wp == VK_BACK) SendMessageW(g_pop.hwnd, WM_CHAR, 0x08, 0);
                 else SendMessageW(g_pop.hwnd, WM_KEYDOWN, wp, 0);
@@ -3471,6 +3659,8 @@ static DWORD WINAPI UiThread(LPVOID) {
                                    nullptr, g_inst, nullptr);
         g_pop.hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, kPopupClass, L"Sift",
                                      WS_POPUP | WS_THICKFRAME, -32000, -32000, 10, 10, nullptr, nullptr, g_inst, nullptr);
+        ApplyStreamerMode(g_msgWnd);
+        ApplyStreamerMode(g_pop.hwnd);
     }
     if (g_msgWnd && g_pop.hwnd) {
         // Probes and scripts run at a lower integrity than this service child; let their
@@ -4375,6 +4565,7 @@ static DWORD WINAPI GhostThread(LPVOID param)
     RegisterClassExW(&wc);
     HWND ghost = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
                                  cls, L"", WS_POPUP, job->x, job->y, job->w, job->h, nullptr, nullptr, mod, nullptr);
+    ApplyStreamerMode(ghost);
     if (ghost) {
         HDC screen = GetDC(nullptr);
         HDC src = CreateCompatibleDC(screen);
@@ -4774,6 +4965,7 @@ BOOL WhTool_ModInit() {
 }
 
 void WhTool_ModSettingsChanged() {
+    ApplyStreamerModeAll();
     if (HWND w = g_msgWnd) PostMessageW(w, WM_LS_SETTINGS, 0, 0);
 }
 
@@ -4829,9 +5021,9 @@ static bool IsExplorerProcess() {
 
 static void ReadEngine() { g_everything = _wcsicmp(ReadStr(L"searchEngine").c_str(), L"windows") != 0; }
 
-// The tool's message window, only while Everything is the engine and Everything runs.
+// Leave the pipe check on the query worker. It owns the offline message.
 static HWND ToolWindow() {
-    if (!g_everything || !IndexerRunning()) return nullptr;
+    if (!g_everything) return nullptr;
     return FindWindowW(kMsgClass, nullptr);
 }
 
@@ -5135,6 +5327,7 @@ void Wh_ModBeforeUninit() {
 }
 
 BOOL Wh_ModSettingsChanged(BOOL* bReload) {
+    ApplyStreamerModeAll();
     if (bReload) *bReload = FALSE;
     if (inapp::g_inExplorer) inapp::ReadEngine();
     return TRUE;
@@ -5365,13 +5558,13 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Check, L"typeToSearch", L"Pop-up when you type", L"Off, typing in a folder jumps to the first file with that letter, like Windows does. On, typing opens the search pop-up.", L"0", {}, 0, 100, 0, L"Pop-up"},
 {K::Hotkey, L"popupHotkey", L"Pop-up shortcut", L"Opens the search pop-up in a folder or an Open and Save window. Elsewhere the shortcut passes through to other apps. Clear it to turn the shortcut off.", L"Ctrl+Shift+F", {}, 0, 0, 0, L"Pop-up"},
 {K::Check, L"searchKeys", L"Take over Ctrl+F, Ctrl+E and F3", L"These keys open the pop-up straight away. Off, they go to File Explorer's search box, which uses the engine above.", L"0", {}, 0, 100, 0, L"Pop-up"},
-{K::Check, L"dialogSearchBox", L"Open and Save search box uses the pop-up", L"Clicking or typing in the search box of an app's Open or Save window opens the search pop-up, which uses the Ledger. Off, the box is left to Windows.", L"1", {}, 0, 100, 0, L"Search box"},
+{K::Check, L"dialogSearchBox", L"Search in Open and Save", L"Clicking or typing in the search box of an app's Open or Save window opens the search pop-up, which uses the Ledger. Off, the box is left to Windows.", L"1", {}, 0, 100, 0, L"Search box"},
 {K::Check, L"sameWindow", L"Open folders in the same window", L"Enter on a folder goes there in the window you searched from. Off, it opens a new window.", L"1", {}, 0, 100, 0, L"In Explorer windows"},
 {K::Choice, L"position", L"Search box position", L"Where the box sits inside the folder window.", L"top", {{L"top", L"Top of the folder"}, {L"bottom", L"Bottom of the folder"}}, 0, 100, 0, L"In Explorer windows"},
 {K::Check, L"hideOnFocusLost", L"Hide when focus is lost", L"The search box closes when you click somewhere else.", L"1", {}, 0, 100, 0, L"Behaviour"},
 {K::Check, L"searchAsYouType", L"Search as you type", L"Results update on every keystroke. Off, press Enter to search.", L"1", {}, 0, 100, 0, L"Behaviour"},
 {K::Number, L"resultLimit", L"Result limit", L"10 to 200 results kept (Suggested: 60).", L"60", {}, 10, 200, 1, L"Results"},
-{K::Number, L"queryTimeoutMs", L"Query timeout (ms)", L"100 to 3000 (Suggested: 750). How long to wait for the index. Explorer never waits on it, and a new keystroke drops the old search.", L"750", {}, 100, 3000, 1, L"Results"},
+{K::Number, L"queryTimeoutMs", L"Search timeout in milliseconds", L"100 to 3000 (Suggested: 750). How long to wait for the index. Explorer never waits on it, and a new keystroke drops the old search.", L"750", {}, 100, 3000, 1, L"Results"},
 {K::Check, L"matchPath", L"Search in paths too", L"Match folder names in the full path, not just the file name.", L"0", {}, 0, 100, 1, L"Results"},
 {K::Check, L"thisFolderFirst", L"This folder first", L"Matches inside the folder you are in, and the folders below it, sit above the rest.", L"1", {}, 0, 100, 1, L"Ranking"},
 {K::Check, L"fuzzyRanking", L"Smart ranking", L"Start-of-name and word matches beat matches in the middle.", L"1", {}, 0, 100, 1, L"Ranking"},
@@ -5379,7 +5572,7 @@ static std::vector<SetField> Set_MakeFields() {
 {K::Text, L"searchFontFamily", L"Search font family", L"Font for search text, results and key hints. Missing fonts use the suggested font.", kSearchFontFamily, {}, 0, 0, 2, L"Search box"},
 {K::Choice, L"searchFontWeight", L"Search font weight", L"Weight for search text, results and key hints.", L"500", {{L"300", L"Light"}, {L"400", L"Regular"}, {L"500", L"Medium"}, {L"600", L"Semibold"}, {L"700", L"Bold"}}, 0, 0, 2, L"Search box"},
 {K::Number, L"popupOpacity", L"Search box opacity", L"How solid the glass is, 50 to 100 percent. 85 matches File Explorer (Suggested: 85).", L"85", {}, 50, 100, 2, L"Search box"},
-{K::Check, L"caretGradient", L"Gradient caret", L"The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone.", L"1", {}, 0, 100, 2, L"Typing caret"},
+{K::Check, L"caretGradient", L"Gradient caret", L"The typing caret is a rounded bar that fades from the top color to the bottom color. Off, it is the top color alone.", L"0", {}, 0, 100, 2, L"Typing caret"},
 {K::Color, L"caretTop", L"Caret top color", L"In hexadecimal, like #89B4FA (Catppuccin blue).", L"#89B4FA", {}, 0, 100, 2, L"Typing caret"},
 {K::Color, L"caretBottom", L"Caret bottom color", L"In hexadecimal, like #CBA6F7 (Catppuccin mauve).", L"#CBA6F7", {}, 0, 100, 2, L"Typing caret"},
 {K::Number, L"caretWidth", L"Caret width", L"1 to 4 pixels (Suggested: 2).", L"2", {}, 1, 4, 2, L"Typing caret"},
@@ -5398,7 +5591,7 @@ struct SetPageInfo {
     WCHAR glyph;
 };
 static const SetPageInfo kSetPages[] = {
-{L"General", L"How File Explorer's search box and the search pop-up work.", 0xE713},
+{L"Search", L"How File Explorer's search box and the search pop-up work.", 0xE713},
 {L"Search", L"Ledger does the indexing. These shape the results.", 0xE721},
 {L"Appearance", L"Choose how the search box looks.", 0xE790},
 {L"Look", L"Choose how this settings window looks and whether its tray icon is shown.", 0xE790},
@@ -5414,14 +5607,9 @@ constexpr int kSetDropMax = 9;  // A dropdown with more options than this scroll
 constexpr float kSetPadX = 40, kSetMaxW = 720, kSetRowMin = 56, kSetRowGap = 8, kSetBoxH = 32, kSetRowPad = 16,
                 kSetDropItem = 32, kSetRailTop = 76, kSetRailItem = 36, kSetRailPitch = 40;
 // The sidebar is a floating dock: dragged between min and max, or collapsed to an icon rail.
-constexpr float kSetDockGap = 10, kSetRailDef = 232, kSetRailMin = 200, kSetRailMax = 380, kSetRailMini = 60,
+// Leave the full name Explorer Search room for 15 characters at 18 DIP.
+constexpr float kSetDockGap = 10, kSetRailDef = 264, kSetRailMin = 264, kSetRailMax = 380, kSetRailMini = 60,
                 kSetRailSnap = 130, kSetEdgeGrab = 5;
-// "Explorer Search" is longer than the template's name: the open sidebar never gets narrower than
-// the name needs at full size (15 cells of Fira Code at 18 DIP is 162, plus the 100 beside it).
-constexpr float kSearchRailMin = 264;
-// A row whose control leaves the label less than this stacks: label on top, control below it.
-constexpr float kSearchStackText = 150;
-static bool SearchRowStacked(float rowW, float controlW) { return rowW - 2 * kSetRowPad - controlW - 24 < kSearchStackText; }
 // The footer is a floating pill dock at the bottom right of the page.
 constexpr float kSetFootBtnH = 36, kSetFootPad = 8, kSetFootH = kSetFootBtnH + 2 * kSetFootPad, kSetFootGap = 14;
 // The glass tint is one layer over the whole window, title bar included, so the two always match.
@@ -5432,6 +5620,7 @@ constexpr float kSetCaretW = 2, kSetCaretGap = 3, kSetCaretBlink = 1150;
 constexpr float kSetColorBoxW = 120;  // The hex box with its swatch: room for #RRGGBBAA and the caret.
 constexpr ULONGLONG kSetApplyDelayMs = 600, kSetResetArmMs = 4000;
 constexpr UINT_PTR kSetApplyTimerId = 0x5E80;
+constexpr UINT32 kSetAccent = mocha::blue, kSetAccentTo = mocha::mauve;
 constexpr int kSetChipCount = 10;
 constexpr UINT32 kSetChips[kSetChipCount] = {mocha::blue,   mocha::sapphire, mocha::teal, mocha::green, mocha::yellow,
                                              mocha::peach,  mocha::red,      mocha::pink, mocha::mauve, mocha::lavender};
@@ -5450,6 +5639,8 @@ static float kSetCapH = 40;
 constexpr float kSetCapBtnW = 46, kSetHoverMs = 120;
 constexpr float kSetMenuPad = 6, kSetMenuIconW = 22, kSetMenuSepH = 9, kSetMenuOverlap = 3, kSetMenuMinW = 190, kSetMenuMaxW = 640, kSetMenuBorderW = 2;
 constexpr UINT kSetMenuSubDelayMs = 200, kSetMenuFadeMs = 90, kSetMenuTimerSub = 0x5E71, kSetMenuTimerFade = 0x5E72, kSetMenuTimerPoll = 0x5E73;
+constexpr float kSetStackH = kSetBoxH + 10;
+constexpr float kSetRailFoot = 62, kSetRailPitchMin = 28;
 constexpr UINT kSetMenuTimerLevel = 0x5E74;
 
 struct SetItem {
@@ -5487,7 +5678,7 @@ struct SetWindow {
     bool nativeButtons = false;  // Own title bar, but Windows draws minimize, maximize and close.
     bool glass = false;        // Acrylic behind the window; the page is drawn see-through.
     ULONGLONG lastTick = 0;
-    int page = 0, recording = -1, editing = -1, focus = -1, openSel = -1;
+    int page = 0, recording = -1, editing = -1, focus = -1000, openSel = -1;
     bool kbd = false;  // Show the focus ring (after a Tab).
     D2D1_RECT_F dropRect{};
     int dropHover = -1, dropTop = 0;  // dropTop: first option shown when the dropdown scrolls.
@@ -5535,6 +5726,8 @@ struct SetWindow {
     void* linkIconsRt = nullptr;  // The render target linkIcons belong to.
     std::vector<int> histBack, histFwd;  // Pages visited, for back and forward (2026-12-04).
     bool histNav = false;                // Set_GoPage called by back or forward: keep the lists.
+    std::vector<std::pair<std::wstring, std::wstring>> undoValues;  // What the last Save replaced: key, old value.
+    bool undoing = false;  // The save in progress is Undo changes.
 };
 
 static std::shared_ptr<SetWindow> g_setWin;
@@ -5852,7 +6045,7 @@ static void Set_MenuPaint(SetMenuSession& s, SetMenuLevel& lv) {
             rt->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(a, b), coll.get(), g.put());
         return g;
     };
-    // Blue to mauve at 45 degrees across a rect, like Rim.
+    // Blue to mauve at 45 degrees across a rect, like Seamless Borders.
     auto accent = [&](const D2D1_RECT_F& r, float a) {
         float d = ((r.right - r.left) + (r.bottom - r.top)) / 2;
         return gradient({r.left, r.top}, {r.left + d, r.top + d}, D2DColor(mocha::blue, a), D2DColor(mocha::mauve, a));
@@ -6079,11 +6272,17 @@ static RECT Set_MenuWorkArea(POINT pt) {
     return mi.rcWork;
 }
 
+static void Set_Streamer(HWND hwnd) {
+    if (hwnd) SetWindowDisplayAffinity(hwnd, Wh_GetIntSetting(L"streamerMode") ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE);
+}
+
 static bool Set_MenuCreateWindow(SetMenuSession& s, SetMenuLevel& lv, POINT at, const RECT* parent, int rowTopPx) {
     // Layered so the fade covers the glass too; it starts unseen and the first paint sets its alpha.
     DWORD ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED | (parent ? WS_EX_NOACTIVATE : 0);
     HWND hwnd = CreateWindowExW(ex, s.cls.c_str(), L"", WS_POPUP, at.x, at.y, 1, 1, nullptr, nullptr, s.inst, nullptr);
+    ApplyStreamerMode(hwnd);
     if (!hwnd) return false;
+    Set_Streamer(hwnd);
     SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
     lv.hwnd = hwnd;
     lv.scale = GetDpiForWindow(hwnd) / 96.0f;
@@ -6445,7 +6644,7 @@ static void Set_MakeFormats(SetWindow& w) {
     w.fHint = Set_Fmt(w.family, 12.5f, base, true);
     w.fTitle = Set_Fmt(w.family, 26, bold, false);
     w.fIntro = Set_Fmt(w.family, 13.5f, base, true);
-    w.fSection = Set_Fmt(w.family, 10.5f, bold, false);
+    w.fSection = Set_Fmt(w.family, 13, bold, false);
     w.fValue = Set_Fmt(w.family, 13, base, false, L_, true);
     w.fValueC = Set_Fmt(w.family, 13, base, false, C_, true);
     w.fButton = Set_Fmt(w.family, 13.5f, bold, false, C_, true);
@@ -6458,10 +6657,13 @@ static void Set_MakeFormats(SetWindow& w) {
     w.fCapGlyph = Set_Fmt(w.iconFamily, 10, 400, false, C_, true);
     w.fStatusLine = Set_Fmt(w.family, 12.5f, base, false, L_, true);
     // The sidebar name must never clip at the narrowest open width: 18 down to 15.5 (above 85%).
-    const float railW = kSearchRailMin - 90 - 10;
-    for (float size = 18; size >= 15.5f; size -= 0.5f) {
+    const float railW = kSetRailMin - 90 - 10;
+    // A long name goes on down to 13 until it fits the usual width.
+    for (float size = 18; size >= 13; size -= 0.5f) {
         w.fRailName = Set_Fmt(w.family, size, bold, false, L_, true);
-        if (w.fRailName && Set_TextW(w.fRailName.get(), L"Explorer Search") <= railW) break;
+        if (!w.fRailName) continue;
+        const float nameW = Set_TextW(w.fRailName.get(), L"Explorer Search");
+        if (nameW <= railW || (size <= 15.5f && nameW <= kSetRailDef - 102)) break;
     }
 }
 
@@ -6507,37 +6709,7 @@ static bool Set_KeyEnds(PCWSTR key, PCWSTR end) {
 }
 
 static void Set_AddCaretFields(SetWindow& w) {
-    int glass = -1;
-    for (size_t i = 0; i < w.fields.size(); i++) {
-        if (Set_KeyEnds(w.fields[i].key, L"typingCaret")) return;
-        if (Set_KeyEnds(w.fields[i].key, L"settingsGlass")) glass = (int)i;
-    }
-    if (glass < 0) return;
-    const int page = w.fields[glass].page;
-    size_t at = 0;
-    for (size_t i = 0; i < w.fields.size(); i++)
-        if (w.fields[i].page == page) at = i + 1;
-    struct Row { SetField::Kind kind; PCWSTR name, label, desc, def; int min, max; };
-    static const Row rows[] = {
-        {SetField::Check, L"typingCaret", L"Gradient typing cursor", L"On, text boxes draw the blue to mauve gradient bar as the typing cursor. Off, they keep the plain Windows cursor.", L"1", 0, 100},
-        {SetField::Check, L"typingCaretGradient", L"Typing cursor gradient", L"On, the typing cursor fades from the top color to the bottom color. Off, it is one solid color (the top color).", L"1", 0, 100},
-        {SetField::Color, L"typingCaretTop", L"Typing cursor top color", L"In hexadecimal, like #89B4FA.", L"#89B4FA", 0, 100},
-        {SetField::Color, L"typingCaretBottom", L"Typing cursor bottom color", L"In hexadecimal, like #CBA6F7.", L"#CBA6F7", 0, 100},
-        {SetField::Number, L"typingCaretWidth", L"Typing cursor width", L"1 to 4 (Suggested: 2). How wide the typing cursor is, in DIP at 100% scaling.", L"2", 1, 4},
-        {SetField::Number, L"typingCaretGap", L"Typing cursor gap", L"2 to 4 (Suggested: 3). The space between the typing cursor and the text, in DIP at 100% scaling. Centered boxes ignore it.", L"3", 2, 4},
-        {SetField::Check, L"typingCaretBlink", L"Typing cursor blink", L"On, the typing cursor fades in and out calmly. Off, it stays solid. It stays solid when Windows animation effects are off.", L"1", 0, 100},
-        {SetField::Number, L"typingCaretBlinkMs", L"Typing cursor blink time", L"400 to 3000 (Suggested: 1150). Milliseconds for one full fade in and out.", L"1150", 400, 3000},
-    };
-    static std::wstring keys[std::size(rows)];
-    std::wstring base = w.fields[glass].key;
-    base.resize(base.size() - 13);  // "...settingsGlass" -> "..."
-    std::vector<SetField> add;
-    for (size_t i = 0; i < std::size(rows); i++) {
-        keys[i] = base + rows[i].name;
-        add.push_back(SetField{rows[i].kind, keys[i].c_str(), rows[i].label, rows[i].desc, rows[i].def, {},
-                               rows[i].min, rows[i].max, page, L"Typing cursor"});
-    }
-    w.fields.insert(w.fields.begin() + at, add.begin(), add.end());
+    std::erase_if(w.fields, [](const SetField& f) { return f.key && wcsstr(f.key, L"typingCaret"); });
 }
 
 static void Set_AddUpdateFields(SetWindow& w);
@@ -6592,6 +6764,33 @@ static void Set_AddStandardFields(SetWindow& w) {
     else w.fields.insert(w.fields.begin() + at, f);
 }
 
+static void Set_StoreUndo(const SetWindow& w) {
+#ifndef SCM_HARNESS
+    std::wstring s;
+    for (auto& u : w.undoValues) s += u.first + L'\x1F' + u.second + L'\x1E';
+    if (s.size() >= 16000) s.clear();
+    Wh_SetStringValue(L"Settings_Undo", s.c_str());
+#endif
+}
+
+static void Set_LoadUndo(SetWindow& w) {
+#ifndef SCM_HARNESS
+    if (w.render) return;
+    std::vector<wchar_t> buf(16000);
+    Wh_GetStringValue(L"Settings_Undo", buf.data(), buf.size());
+    std::wstring s = buf.data();
+    w.undoValues.clear();
+    for (size_t at = 0; at < s.size();) {
+        size_t mid = s.find(L'\x1F', at), end = s.find(L'\x1E', at);
+        if (mid == std::wstring::npos || end == std::wstring::npos || mid > end) break;
+        std::wstring key = s.substr(at, mid - at), old = s.substr(mid + 1, end - mid - 1);
+        for (auto& f : w.fields)
+            if (key == f.key && f.value != old) w.undoValues.push_back({key, old});
+        at = end + 1;
+    }
+#endif
+}
+
 static void Set_LoadFields(SetWindow& w) {
     Set_AddStandardFields(w);
     for (auto& f : w.fields) {
@@ -6599,6 +6798,7 @@ static void Set_LoadFields(SetWindow& w) {
         Set_PutValue(f, isInt ? std::to_wstring(Wh_GetIntSetting(f.key)) : GetStringSetting(f.key));
         f.value = Set_FieldValue(f);  // What the window shows, so an untouched field never saves.
     }
+    Set_LoadUndo(w);
 }
 
 static int Set_ChangedCount(const SetWindow& w) {
@@ -6756,7 +6956,7 @@ static int Set_ChipsFit(float rowW) {
     return std::clamp((int)std::floor((room + 6) / 26), 0, kSetChipCount);
 }
 
-static float Set_ControlWFor(const SetField& f, float rowW) {
+static float Set_SideW(const SetField& f, float rowW) {
     float c = Set_ControlW(f);
     if (f.kind == SetField::Choice || f.kind == SetField::Text || f.kind == SetField::Hotkey) {
         c = std::min(c, std::max(130.0f, std::floor(rowW * 0.48f)));
@@ -6771,7 +6971,19 @@ static float Set_ControlWFor(const SetField& f, float rowW) {
     return c;
 }
 
+static bool Set_Stacked(const SetField& f, float rowW) {
+    const bool box = f.kind == SetField::Choice || f.kind == SetField::Text || f.kind == SetField::Hotkey;
+    if (!box && !(f.kind == SetField::Number && f.max - f.min <= 100)) return false;
+    const float lane = std::max(120.0f, rowW - 2 * kSetRowPad - Set_SideW(f, rowW) - 24);
+    return (f.desc ? wcslen(f.desc) : 0) * 6.4f > lane * 3 || (f.label ? wcslen(f.label) : 0) * 8.4f > lane * 2;
+}
+
+static float Set_ControlWFor(const SetField& f, float rowW) {
+    return Set_Stacked(f, rowW) ? rowW - 2 * kSetRowPad : Set_SideW(f, rowW);
+}
+
 static float Set_TextLaneW(const SetField& f, float rowW) {
+    if (Set_Stacked(f, rowW)) return std::max(120.0f, rowW - 2 * kSetRowPad);
     return std::max(120.0f, rowW - 2 * kSetRowPad - Set_ControlWFor(f, rowW) - 24);
 }
 
@@ -6807,34 +7019,38 @@ static D2D1_RECT_F Set_NavRect(const SetWindow& w, int i) {
 static SetParts Set_Parts(const SetField& f, const D2D1_RECT_F& row) {
     SetParts p;
     float r = row.right - kSetRowPad, mid = (row.top + row.bottom) / 2, h = kSetBoxH / 2;
-    if (SearchRowStacked(row.right - row.left, Set_ControlW(f))) mid = row.bottom - 14 - h;  // Below the label.
+    const float rowW = row.right - row.left;
+    if (Set_Stacked(f, rowW)) mid = row.bottom - 14 - h;  // On its own line under the words.
     switch (f.kind) {
         case SetField::Check:
             p.box = {r - 40, mid - 11, r, mid + 11};
             break;
         case SetField::Choice:
-            p.box = {r - Set_FitOr(f, 200), mid - h, r, mid + h};
+        case SetField::Text:
+            p.box = {r - Set_ControlWFor(f, rowW), mid - h, r, mid + h};
             break;
-        case SetField::Number:
-            if (f.max - f.min <= 100) {
+        case SetField::Number: {
+            float cw = Set_ControlWFor(f, rowW);
+            if (f.max - f.min <= 100 && cw >= 76) {
                 p.slider = true;
                 p.box = {r - 64, mid - h, r, mid + h};
-                p.track = {p.box.left - 12 - 150, mid - 2, p.box.left - 12, mid + 2};
+                p.track = {p.box.left - 12 - (cw - 76), mid - 2, p.box.left - 12, mid + 2};
             } else {
-                p.box = {r - 96, mid - h, r, mid + h};
+                p.box = {r - cw, mid - h, r, mid + h};
             }
             break;
-        case SetField::Text:
-            p.box = {r - Set_FitOr(f, 280), mid - h, r, mid + h};
-            break;
+        }
         case SetField::Hotkey:
-            p.box = {r - Set_FitOr(f, 220), mid - h, r, mid + h};
+            p.box = {r - Set_ControlWFor(f, rowW), mid - h, r, mid + h};
             p.clear = {p.box.right - 30, p.box.top, p.box.right, p.box.bottom};
             break;
         case SetField::Color: {
-            p.box = {r - 96, mid - h, r, mid + h};
-            float x = p.box.left - 12 - (kSetChipCount * 26 - 6);
-            for (int i = 0; i < kSetChipCount; i++) p.chip[i] = {x + i * 26, mid - 10, x + i * 26 + 20, mid + 10};
+            float cw = Set_ControlWFor(f, rowW);
+            float boxW = std::min(kSetColorBoxW, cw);
+            p.box = {r - boxW, mid - h, r, mid + h};
+            int n = boxW < kSetColorBoxW ? 0 : Set_ChipsFit(rowW);  // Chips that do not fit stay empty: never drawn, never hit.
+            float x = p.box.left - 12 - (n * 26 - 6);
+            for (int i = 0; i < n; i++) p.chip[i] = {x + i * 26, mid - 10, x + i * 26 + 20, mid + 10};
             break;
         }
     }
@@ -6882,6 +7098,8 @@ static SearchAboutGeo SearchAboutLayout(const SetWindow& w) {
 static float SearchSupportTextW(const SetWindow& w) { return w.contentW - kSetRowPad - 180; }
 
 // Lays out the current page's items for the current width.
+static float Set_RowTextH(const SetWindow& w, const SetField& f, float rowW);
+
 static void Set_BuildPage(SetWindow& w) {
     w.items.clear();
     const float space = Set_RailSpace(w), avail = w.cw - space;
@@ -6919,12 +7137,8 @@ static void Set_BuildPage(SetWindow& w) {
         SetItem it;
         it.type = SetItem::Row;
         it.field = (int)k;
-        bool stacked = SearchRowStacked(w.contentW, Set_ControlW(f));
-        float textW = w.contentW - 2 * kSetRowPad - (stacked ? 0 : Set_ControlW(f) + 24);
-        float lh = Set_TextH(w.fLabel.get(), f.label, textW);
-        float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
         it.y = y;
-        it.h = stacked ? 28 + lh + dh + 12 + kSetBoxH : std::max(kSetRowMin, 28 + lh + dh);
+        it.h = std::max(kSetRowMin, Set_RowTextH(w, f, w.contentW));
         y += it.h + kSetRowGap;
         w.items.push_back(it);
     }
@@ -6979,15 +7193,7 @@ static float Set_RowTextH(const SetWindow& w, const SetField& f, float rowW) {
     float textW = Set_TextLaneW(f, rowW);
     float lh = Set_TextH(w.fLabel.get(), f.label, textW);
     float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
-    // A page built with the old width rule (a mod's own Set_BuildPage before 2.7.15) measured
-    // against the raw control width. Where that lane is narrower the words wrap more, so keep
-    // the taller of the two: a stale page can never clip its rows.
-    float oldW = std::max(1.0f, rowW - 2 * kSetRowPad - Set_ControlW(f) - 24);
-    if (oldW < textW - 0.5f) {
-        lh = std::max(lh, Set_TextH(w.fLabel.get(), f.label, oldW));
-        if (f.desc && *f.desc) dh = std::max(dh, Set_TextH(w.fHint.get(), f.desc, oldW) + 3);
-    }
-    return 28 + lh + dh;
+    return 28 + lh + dh + (Set_Stacked(f, rowW) ? kSetStackH : 0);
 }
 
 static void Set_Reflow(SetWindow& w) {
@@ -7097,6 +7303,7 @@ static void Set_Reflow(SetWindow& w) {
             for (size_t i = sec.a; i < sec.b; i++) {
                 if (c < cols - 1 && colY[c] - start >= share && w.items[i].type != SetItem::Group) c++;
                 place(w.items[i], colX(c), colW, colY[c]);
+                if (w.items[i].type == SetItem::Group) std::fill(colY.begin(), colY.end(), colY[c]);  // All columns start level.
             }
         } else {
             int c = 0;
@@ -7175,7 +7382,8 @@ static std::wstring Set_FooterStatus(const SetWindow& w, UINT32* color) {
     std::wstring status = w.status;
     if (color)
         *color = w.statusError ? mocha::red
-                               : (status == L"Saved" || status == L"Applied" ? mocha::green : mocha::subtext0);
+                               : (status == L"Saved" || status == L"Applied" || status == L"Changes undone" ? mocha::green
+                                                                              : mocha::subtext0);
     if (Set_AutoApplyOn(w) && !w.statusError && !w.saving && !w.resetArm) {
         if (w.applyAt) status = L"Applying...";
         else if (Set_ConfirmPending(w)) status = L"Press Apply to confirm";
@@ -7188,26 +7396,31 @@ static std::wstring Set_FooterStatus(const SetWindow& w, UINT32* color) {
     return status;
 }
 
-constexpr float kSetFootW[3] = {172, 96, 100};  // Reset to suggested, Cancel, Save.
 constexpr UINT32 kSetBoxFill = 0x232434;
 constexpr float kSetViewW = 76, kSetViewH = 32;
 
-static float Set_FooterButtonsW() { return kSetFootW[0] + kSetFootW[1] + kSetFootW[2] + 2 * 8; }
+static float Set_FootW(int which) {
+    static const float widths[4] = {172, 96, 100, 132};
+    return widths[which];
+}
 
-// Width the status text gets inside the footer dock (0 when there is none).
+static bool Set_CanUndo(const SetWindow& w) {
+    return !w.undoValues.empty() && !w.saving && Set_ChangedCount(w) == 0;
+}
+
 static bool Set_FootShown(const SetWindow& w, int which) {
-    if (!Set_AutoApplyOn(w)) return true;
-    if (which == 1) return false;
-    if (which == 2) return Set_ConfirmPending(w) > 0;
+    if (which == 3) return Set_CanUndo(w);
+    if (which == 1) return !Set_AutoApplyOn(w) && !Set_CanUndo(w);
+    if (which == 2 && Set_AutoApplyOn(w)) return Set_ConfirmPending(w) > 0;
     return true;
 }
 
 static float Set_FootButtonsW(const SetWindow& w) {
     float x = 0;
     int n = 0;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         if (!Set_FootShown(w, i)) continue;
-        x += kSetFootW[i];
+        x += Set_FootW(i);
         n++;
     }
     return x + std::max(0, n - 1) * 8;
@@ -7228,24 +7441,32 @@ static D2D1_RECT_F Set_FooterDock(const SetWindow& w) {
     return {right - width, bottom - kSetFootH, right, bottom};
 }
 
-static D2D1_RECT_F Set_FooterButton(const SetWindow& w, int which) {  // 0 reset, 1 cancel, 2 save
+static D2D1_RECT_F Set_FooterButton(const SetWindow& w, int which) {  // 0 reset, 1 cancel, 2 save, 3 undo
     if (!Set_FootShown(w, which)) return {};
     D2D1_RECT_F d = Set_FooterDock(w);
     float x = d.right - kSetFootPad, top = d.top + kSetFootPad;
     D2D1_RECT_F out{};
-    for (int i = 2; i >= 0; i--) {
+    static const int order[4] = {0, 3, 1, 2};  // Left to right.
+    for (int k = 3; k >= 0; k--) {
+        int i = order[k];
         if (!Set_FootShown(w, i)) continue;
-        out = {x - kSetFootW[i], top, x, top + kSetFootBtnH};
+        out = {x - Set_FootW(i), top, x, top + kSetFootBtnH};
         if (i == which) return out;
-        x -= kSetFootW[i] + 8;
+        x -= Set_FootW(i) + 8;
     }
     return out;
 }
 
+static float Set_RailPitch(const SetWindow& w) {
+    D2D1_RECT_F d = Set_RailDock(w);
+    return std::clamp((d.bottom - d.top - kSetRailTop - kSetAboutGap - kSetRailFoot) / kSetPageCount, kSetRailPitchMin, kSetRailPitch);
+}
+
 static D2D1_RECT_F Set_RailRect(const SetWindow& w, int page) {
     D2D1_RECT_F d = Set_RailDock(w);
-    float y = d.top + kSetRailTop + kSetRailPitch * page + (page == kSetAboutPage ? kSetAboutGap : 0);
-    return {d.left + 8, y, d.right - 8, y + kSetRailItem};
+    const float pitch = Set_RailPitch(w);
+    float y = d.top + kSetRailTop + pitch * page + (page == kSetAboutPage ? kSetAboutGap : 0);
+    return {d.left + 8, y, d.right - 8, y + pitch - (kSetRailPitch - kSetRailItem)};
 }
 
 static D2D1_RECT_F Set_SupportButton(const SetWindow& w, const SetItem& it) {
@@ -7514,7 +7735,7 @@ static DWORD WINAPI Set_UpdWorker(LPVOID arg) {
             using Down_t = HRESULT(WINAPI*)(IUnknown*, LPCWSTR, LPCWSTR, DWORD, void*);
             if (auto down = (Down_t)(void*)GetProcAddress(um, "URLDownloadToFileW")) {
                 WCHAR url[200];
-                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/seamless-workshop/main/feed.json?t=%llu",
+                swprintf_s(url, L"https://raw.githubusercontent.com/DavidHiFi/davids-windhawk-mods/main/feed.json?t=%llu",
                            Set_UpdNowSec());
                 std::wstring part = file + L".part";
                 std::vector<std::pair<std::wstring, std::wstring>> probe;
@@ -7636,7 +7857,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
     f.kind = SetField::Check;
     f.key = L"settingsUpdateAuto";
     f.label = L"Check for updates by itself";
-    f.desc = L"Looks for new versions of every mod you have.";
+    f.desc = L"Looks for new versions of every Seamless mod you have.";
     f.def = L"1";
     w.fields.push_back(f);
     f.kind = SetField::Choice;
@@ -7650,7 +7871,7 @@ static void Set_AddUpdateFields(SetWindow& w) {
         f.kind = SetField::Check;
         f.key = L"settingsUpdateInstall";
         f.label = L"Install updates by itself";
-        f.desc = L"A new version is installed as soon as one is found.";
+        f.desc = L"Seamless Workshop installs a new version of this mod as soon as it finds one.";
         f.def = L"0";
         f.options.clear();
         w.fields.push_back(f);
@@ -7734,6 +7955,7 @@ static void Set_DrawUpdArrow(SetPaint& p, D2D1_POINT_2F c, float r, float turn, 
 
 static void Set_DrawUpdate(SetPaint& p, SetWindow& w, float textA) {
     D2D1_RECT_F d = Set_RailDock(w), b = Set_UpdRect(w);
+    if (b.right <= b.left) return;
     float hov = Set_GlowOf(w, 46);
     const float rad = Set_Rad(b);
     p.Round(b, rad, kSetBoxFill);
@@ -7748,11 +7970,12 @@ static void Set_DrawUpdate(SetPaint& p, SetWindow& w, float textA) {
 #ifdef WH_MOD_VERSION
     p.Text(w.fSmall.get(), std::wstring(L"Version ") + WH_MOD_VERSION, {tx, b.top - 1, right, b.top + 17}, mocha::subtext1, textA);
 #endif
-    p.Text(w.fSmall.get(), Set_UpdStatus(), {tx, b.top + 17, right, b.bottom + 1}, ready ? mocha::blue : mocha::overlay1, textA);
+    p.Text(w.fSmall.get(), Set_UpdStatus(), {tx, b.top + 17, right, b.bottom + 1}, ready ? mocha::blue : mocha::overlay2, textA);
 }
 
 static D2D1_RECT_F Set_UpdRect(const SetWindow& w) {
     D2D1_RECT_F d = Set_RailDock(w);
+    if (Set_RailRect(w, kSetAboutPage).bottom > d.bottom - 54) return {};  // No room: the page buttons win.
     return {d.left + 12, d.bottom - 50, d.left + 48, d.bottom - 14};
 }
 
@@ -7797,7 +8020,21 @@ static void Set_AddUpdateItems(SetWindow& w) {
     w.contentH += y - start;
 }
 
+static bool Set_PlainCaret(const SetWindow& w) {
+    bool custom = false, gradient = false;
+    for (const auto& f : w.fields) {
+        if (Set_KeyEnds(f.key, L"typingCaret")) custom = f.cur == L"1";
+        else if (Set_KeyEnds(f.key, L"typingCaretGradient")) gradient = f.cur == L"1";
+    }
+    return !custom || !gradient;
+}
+
 static float Set_CaretAlpha(const SetWindow& w) {
+    if (Set_PlainCaret(w)) {  // On, off, at the speed set in Windows; solid when blinking is off there.
+        UINT ms = GetCaretBlinkTime();
+        if (!ms) ms = 530;
+        return ms == INFINITE || (GetTickCount64() - w.editTick) / ms % 2 == 0 ? 1.0f : 0.0f;
+    }
     if (!Set_Anim(w)) return 1;
     float t = std::fmod((float)(GetTickCount64() - w.editTick), kSetCaretBlink) / kSetCaretBlink;
     auto ease = [](float x) { return x * x * (3 - 2 * x); };
@@ -7872,6 +8109,14 @@ static void Set_DrawEditText(SetPaint& p, SetWindow& w, const D2D1_RECT_F& area,
         if (w.editCaret == 0) x = x0 - kSetCaretGap - kSetCaretW;  // The gap before the first letter.
         else if (w.editCaret >= s.size()) x = x0 + cx + kSetCaretGap;  // And after the last.
         float mid = (area.top + area.bottom) / 2, ch = std::min(h - 4, 13 * 1.3f);
+        if (Set_PlainCaret(w)) {  // One whole pixel wide, square, in the colour of the words.
+            float dx = 96, dy = 96;
+            p.rt->GetDpi(&dx, &dy);
+            const float px = 96 / std::max(dx, 1.0f), left = std::round((x0 + cx) / px) * px;
+            p.Fill({left, mid - ch / 2, left + px, mid + ch / 2}, mocha::text, ca);
+            p.rt->PopAxisAlignedClip();
+            return;
+        }
         D2D1_RECT_F bar{x, mid - ch / 2, x + kSetCaretW, mid + ch / 2};
         SetCom<ID2D1GradientStopCollection> stops;
         D2D1_GRADIENT_STOP gs[2] = {{0, D2DColor(mocha::blue, ca * p.fade)}, {1, D2DColor(mocha::mauve, ca * p.fade)}};
@@ -7919,23 +8164,24 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
     p.Round(row, kSetRadius, mocha::base);
     p.Round(row, kSetRadius, mocha::surface0, 0.32f);
     float hov = Set_GlowOf(w, 1000 + k);
-    p.Edge(row, kSetRadius, mocha::surface2, 0.55f * (1 - hov));
-    p.GradFill(row, kSetRadius, 0.13f * hov);
+    p.Edge(row, kSetRadius, mocha::surface1, 1 - hov);
     p.GradRing(row, kSetRadius, hov);
     if (w.kbd && w.focus == k) p.GradRing(row, kSetRadius, 1.0f);
     if (!w.render && !Set_IsDefault(f)) {  // Changed from the suggested value.
         float mid = (row.top + row.bottom) / 2;
-        p.Round({row.left + 5, mid - 3, row.left + 11, mid + 3}, 3, mocha::blue, 0.9f);
+        p.Round({row.left + 5, mid - 3, row.left + 11, mid + 3}, 3, kSetAccent, 0.9f);
     }
 
-    bool stacked = SearchRowStacked(row.right - row.left, Set_ControlW(f));
-    float textW = (row.right - row.left) - 2 * kSetRowPad - (stacked ? 0 : Set_ControlW(f) + 24);
-    float lh = Set_TextH(w.fLabel.get(), f.label, textW);
-    float dh = (f.desc && *f.desc) ? Set_TextH(w.fHint.get(), f.desc, textW) + 3 : 0;
-    float top = stacked ? row.top + 14 : row.top + (it.h - lh - dh) / 2;
-    p.Text(w.fLabel.get(), f.label, {row.left + kSetRowPad, top, row.left + kSetRowPad + textW, top + lh + 2}, mocha::text);
-    if (f.desc && *f.desc)
-        p.Text(w.fHint.get(), f.desc, {row.left + kSetRowPad, top + lh + 3, row.left + kSetRowPad + textW, top + lh + dh + 3},
+    // The words keep their own lane left of the control and never leave the card (2.7.15).
+    float textW = Set_TextLaneW(f, row.right - row.left);
+    const float stack = Set_Stacked(f, row.right - row.left) ? kSetStackH : 0;
+    float lh = std::ceil(Set_TextH(w.fLabel.get(), f.label, textW));
+    float dh = (f.desc && *f.desc) ? std::ceil(Set_TextH(w.fHint.get(), f.desc, textW)) + 3 : 0;
+    float top = std::max(row.top + 8.0f, row.top + (it.h - stack - lh - dh) / 2), maxY = row.bottom - 6.0f - stack;
+    p.Text(w.fLabel.get(), f.label, {row.left + kSetRowPad, top, row.left + kSetRowPad + textW, std::min(maxY, top + lh + 2)},
+           mocha::text);
+    if (f.desc && *f.desc && top + lh + 3 < maxY)
+        p.Text(w.fHint.get(), f.desc, {row.left + kSetRowPad, top + lh + 3, row.left + kSetRowPad + textW, std::min(maxY, top + lh + dh + 3)},
                mocha::subtext0);
 
     SetParts pt = Set_Parts(f, row);
@@ -7960,7 +8206,8 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
         case SetField::Number: {
             bool ed = w.editing == k;
             Set_DrawBox(p, w, k, b, ed);
-            if (!ed) p.Text(w.fValueC.get(), Set_FieldValue(f), b, mocha::text);
+            if (ed) Set_DrawEditText(p, w, Set_EditArea(f, b), w.fValueC.get(), true);
+            else p.Text(w.fValueC.get(), Set_FieldValue(f), b, mocha::text);
             if (pt.slider) {
                 float v = (float)(_wtoi(Set_FieldValue(f).c_str()) - f.min) / (float)std::max(1, f.max - f.min);
                 D2D1_RECT_F tr = pt.track;
@@ -7977,7 +8224,9 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
         case SetField::Text: {
             bool ed = w.editing == k;
             Set_DrawBox(p, w, k, b, ed);
-            if (!ed) p.Text(w.fValue.get(), f.cur, {b.left + 12, b.top, b.right - 10, b.bottom}, mocha::text);
+            if (ed) Set_DrawEditText(p, w, Set_EditArea(f, b), w.fValue.get(), false);
+            else p.Text(w.fValue.get(), f.cur.empty() ? L"Not set" : f.cur, {b.left + 12, b.top, b.right - 10, b.bottom},
+                        f.cur.empty() ? mocha::overlay2 : mocha::text);
             break;
         }
         case SetField::Hotkey: {
@@ -7986,14 +8235,15 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
             if (rec) {
                 p.Text(w.fValue.get(), L"Press keys...", {b.left + 12, b.top, b.right - 10, b.bottom}, mocha::blue);
             } else if (f.cur.empty()) {
-                p.Text(w.fValue.get(), L"Not set", {b.left + 12, b.top, b.right - 10, b.bottom}, mocha::overlay0);
+                p.Text(w.fValue.get(), L"Not set", {b.left + 12, b.top, b.right - 10, b.bottom}, mocha::overlay2);
             } else {
                 float tw = std::min(Set_TextW(w.fValue.get(), f.cur) + 16, b.right - b.left - 40);
                 D2D1_RECT_F cap{b.left + 6, (b.top + b.bottom) / 2 - 12, b.left + 6 + tw, (b.top + b.bottom) / 2 + 12};
-                p.Round(cap, 6, mocha::surface0);
+                p.Round(cap, (cap.bottom - cap.top) / 2, mocha::mantle);
+                p.Edge(cap, (cap.bottom - cap.top) / 2, mocha::surface1, 1);
                 p.Text(w.fValueC.get(), f.cur, cap, mocha::text);
                 float cg = Set_GlowOf(w, 7000 + k);
-                p.Glyph(w.fIconS.get(), 0xE711, pt.clear, cg > 0.5f ? mocha::red : mocha::overlay1);
+                p.Glyph(w.fIconS.get(), 0xE711, pt.clear, cg > 0.5f ? mocha::red : mocha::overlay2);
             }
             break;
         }
@@ -8005,11 +8255,19 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
             if (okColor) {
                 p.rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(b.left + 17, (b.top + b.bottom) / 2), 6, 6), p.B(rgb));
             }
-            if (!ed) p.Text(w.fValue.get(), f.cur, {b.left + 30, b.top, b.right - 6, b.bottom}, okColor ? mocha::text : mocha::red);
+            if (ed) Set_DrawEditText(p, w, Set_EditArea(f, b), w.fValue.get(), false);
+            else if (f.cur.empty()) p.Text(w.fValue.get(), L"Not set", {b.left + 12, b.top, b.right - 6, b.bottom}, mocha::overlay2);
+            else p.Text(w.fValue.get(), f.cur, {b.left + 30, b.top, b.right - 6, b.bottom}, okColor ? mocha::text : mocha::red);
             for (int i = 0; i < kSetChipCount; i++) {
                 const D2D1_RECT_F& c = pt.chip[i];
+                if (c.right <= c.left) continue;  // No room for this chip in a narrow row.
                 bool sel = okColor && (rgb & 0xFFFFFF) == kSetChips[i];
+                bool hot = w.hover.kind == SetHit::Chip && w.hover.a == k && w.hover.b == i;
                 p.Round(c, 6, kSetChips[i]);
+                if (hot) {  // The chip under the pointer lifts its edge; a chosen one keeps the gradient ring.
+                    D2D1_RECT_F ring{c.left - 2, c.top - 2, c.right + 2, c.bottom + 2};
+                    p.Edge(ring, 8, mocha::text, 0.9f, 1.5f);
+                }
                 if (sel) {
                     D2D1_RECT_F ring{c.left - 3, c.top - 3, c.right + 3, c.bottom + 3};
                     p.GradRing(ring, 8, 1, 2);
@@ -8021,10 +8279,8 @@ static void Set_DrawRow(SetPaint& p, SetWindow& w, const SetItem& it) {
 }
 
 static void Set_DrawGroup(SetPaint& p, SetWindow& w, const SetItem& it) {
-    std::wstring up = it.text;
-    CharUpperBuffW(up.data(), (DWORD)up.size());
     D2D1_RECT_F g = Set_RowRect(w, it);
-    p.Text(w.fSection.get(), up, {g.left + 4, g.top, g.right, g.bottom}, mocha::overlay2);
+    p.Text(w.fSection.get(), it.text, {g.left + 4, g.top, g.right, g.bottom}, mocha::subtext1);
 }
 
 // The resting card every row uses: base, a light lift and a soft gray edge that hands over to
@@ -8218,6 +8474,8 @@ static void Set_AboutFit(SetWindow& w, const D2D1_RECT_F& row, float bottom) {
 }
 
 static float Set_ItemNeed(const SetWindow& w, const SetItem& it, float width) {
+    if (it.type == SetItem::Row && it.field >= 0 && it.field < (int)w.fields.size())
+        return std::max(kSetRowMin, Set_RowTextH(w, w.fields[it.field], width));
     if (it.type == SetItem::About)
         return fabsf(Set_AboutNeedW() - width) < 0.5f ? Set_AboutNeed() : 0;
     float tx = Set_LinkTextX(it);
@@ -8250,11 +8508,18 @@ static void Set_FitItems(SetWindow& w) {
         oldBottom = std::max(oldBottom, was[i].bottom);
     }
     float newBottom = 0;
-    for (size_t i = 0; i < w.items.size(); i++) {
-        float shift = 0;  // Every taller card above it in the same column pushes it down.
-        for (size_t j = 0; j < w.items.size(); j++)
-            if (grow[j] > 0 && was[j].bottom <= was[i].top + 0.5f && was[j].left < was[i].right && was[j].right > was[i].left)
-                shift += grow[j];
+    // A card moves as far as the lowest-pushed card above it, so a full-width card carries the push
+    // from one column on to the rows below it in the other. Top to bottom.
+    std::vector<size_t> order(w.items.size());
+    for (size_t i = 0; i < order.size(); i++) order[i] = i;
+    std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return was[a].top < was[b].top; });
+    std::vector<float> moved(w.items.size(), 0);
+    for (size_t i : order) {
+        float shift = 0;
+        for (size_t j : order)
+            if (was[j].bottom <= was[i].top + 0.5f && was[j].left < was[i].right && was[j].right > was[i].left)
+                shift = std::max(shift, moved[j] + grow[j]);
+        moved[i] = shift;
         w.items[i].y += shift;
         w.items[i].h += grow[i];
         newBottom = std::max(newBottom, w.items[i].y + w.items[i].h);
@@ -8396,7 +8661,7 @@ static void Set_DrawNav(SetPaint& p, SetWindow& w) {
         p.Edge(r, rr, mocha::surface1, 1 - hov);
         p.GradRing(r, rr, hov);
         if (w.kbd && w.focus == -30 - i) p.GradRing(r, rr, 1);
-        UINT32 c = on ? (hov > 0.5f ? mocha::text : mocha::subtext1) : mocha::surface2;
+        UINT32 c = on ? (hov > 0.5f ? mocha::text : mocha::subtext1) : mocha::overlay0;
         float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, s = i == 0 ? 1.0f : -1.0f;
         p.rt->DrawLine({cx + 3 * s, cy - 6}, {cx - 3 * s, cy}, p.B(c), 2.0f);
         p.rt->DrawLine({cx - 3 * s, cy}, {cx + 3 * s, cy + 6}, p.B(c), 2.0f);
@@ -8416,9 +8681,9 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
     D2D1_RECT_F tb = Set_RailToggleRect(w);
     float th = Set_GlowOf(w, 42);
     const float tr = Set_Rad(tb);
-    p.Round(tb, tr, mocha::surface0, 0.45f + 0.25f * th);
-    p.GradFill(tb, tr, 0.16f * th);
-    p.GradRing(tb, tr, 0.9f * th);
+    p.Round(tb, tr, kSetBoxFill);
+    p.Edge(tb, tr, mocha::surface1, 1 - th);
+    p.GradRing(tb, tr, th);
     if (w.kbd && w.focus == -20) p.GradRing(tb, tr, 1);
     Set_DrawPanelIcon(p, tb, open, th > 0.5f ? mocha::text : mocha::subtext1);
 
@@ -8433,32 +8698,21 @@ static void Set_DrawRail(SetPaint& p, SetWindow& w) {
         D2D1_RECT_F r = Set_RailRect(w, i);
         if (i == kSetAboutPage) {
             float ly = std::round(r.top - (kSetAboutGap + kSetRailPitch - kSetRailItem) / 2);
-            p.Fill({r.left + 6, ly, r.right - 6, ly + 1}, mocha::surface1, 0.7f);
+            p.Round({r.left + 6, ly - 1, r.right - 6, ly + 1}, 1, mocha::surface1);
         }
         float hov = Set_GlowOf(w, 100 + i);
         bool act = i == w.page;
         const float rr = Set_Rad(r);
-        if (act) {
-            p.GradFill(r, rr, 0.22f);
-            p.GradRing(r, rr, 0.5f);
-            D2D1_RECT_F bar{r.left, r.top + 8, r.left + 3, r.bottom - 8};
-            p.GradFill({bar.left, bar.top, bar.left + 3, bar.bottom}, 1.5f, 1);
-        } else {
-            p.Round(r, rr, mocha::surface0, 0.28f);
-            p.Edge(r, rr, mocha::surface2, 0.5f * (1 - hov));
-            p.GradFill(r, rr, 0.10f * hov);
-            p.GradRing(r, rr, 0.8f * hov);
-        }
+        p.Round(r, rr, mocha::surface0, 0.28f);  // Chosen page: the window's own accent edge.
+        p.Edge(r, rr, act ? kSetAccent : mocha::surface1, 1 - hov);
+        p.GradRing(r, rr, hov);
         if (w.kbd && w.focus == -10 - i) p.GradRing(r, rr, 1);
         UINT32 c = act ? mocha::text : mocha::subtext1;
         // The glyph sits in a fixed 44-wide slot, so it stays centered in the collapsed rail.
-        p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? mocha::blue : mocha::subtext0);
+        p.Glyph(w.fIcon.get(), kSetPages[i].glyph, {r.left, r.top, r.left + 44, r.bottom}, act ? kSetAccent : mocha::subtext0);
         p.Text(w.fValue.get(), kSetPages[i].name, {r.left + 50, r.top, r.left + w.railW - 24, r.bottom}, c, textA);
     }
-#ifdef WH_MOD_VERSION
-    p.Text(w.fSmall.get(), std::wstring(L"Version ") + WH_MOD_VERSION,
-           {d.left + 18, d.bottom - 34, d.left + w.railW - 12, d.bottom - 12}, mocha::overlay1, textA);
-#endif
+    Set_DrawUpdate(p, w, textA);
     p.rt->PopAxisAlignedClip();
 }
 
@@ -8474,8 +8728,8 @@ static void Set_DrawFooter(SetPaint& p, SetWindow& w) {
     std::wstring status = Set_FooterStatus(w, &sc);
     float sw = Set_FooterStatusW(w);
     if (sw > 0) p.Text(w.fStatusLine.get(), status, {d.left + 18, d.top, d.left + 18 + sw, d.bottom}, sc);
-    static const PCWSTR names[3] = {L"Reset to suggested", L"Cancel", L"Save"};
-    for (int i = 0; i < 3; i++) {
+    static const PCWSTR names[4] = {L"Reset to suggested", L"Cancel", L"Save", L"Undo changes"};
+    for (int i = 0; i < 4; i++) {
         if (!Set_FootShown(w, i)) continue;
         D2D1_RECT_F b = Set_FooterButton(w, i);
         float hov = Set_GlowOf(w, 10 + i);
@@ -8595,12 +8849,12 @@ static D2D1_RECT_F Set_CapTitleRect(const SetWindow& w) {
 }
 
 static void Set_DrawMark(SetPaint& p, IDWriteTextFormat* glyph, const D2D1_RECT_F& r, float a) {
-    // The mod's glyph alone in the blue to mauve gradient on a clear background, no plate
+    // The mod's glyph alone in the window's own two colours on a clear background, no plate
     // (owner, 2026-11-24), scaled up about its centre to fill the room the plate had.
     const float cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
     const float ix = (r.right - r.left) * 0.31f, iy = (r.bottom - r.top) * 0.31f;
     SetCom<ID2D1LinearGradientBrush> g;
-    D2D1_GRADIENT_STOP stops[2] = {{0, D2DColor(mocha::blue, a * p.fade)}, {1, D2DColor(mocha::mauve, a * p.fade)}};
+    D2D1_GRADIENT_STOP stops[2] = {{0, D2DColor(kSetAccent, a * p.fade)}, {1, D2DColor(kSetAccentTo, a * p.fade)}};
     SetCom<ID2D1GradientStopCollection> coll;
     if (FAILED(p.rt->CreateGradientStopCollection(stops, 2, coll.put())) ||
         FAILED(p.rt->CreateLinearGradientBrush(
@@ -8620,14 +8874,14 @@ static void Set_DrawCaption(SetPaint& p, SetWindow& w) {
     D2D1_RECT_F t = Set_CapTitleRect(w);
     float mid = kSetCapH / 2;
     Set_DrawMark(p, w.fCapGlyph.get(), {t.left, mid - 8, t.left + 16, mid + 8}, w.active ? 1.0f : 0.6f);
-    p.Text(w.fCap.get(), kSetTitle, {t.left + 24, 0, t.right, kSetCapH}, w.active ? mocha::text : mocha::overlay1);
+    p.Text(w.fCap.get(), kSetTitle, {t.left + 24, 0, t.right, kSetCapH}, w.active ? mocha::text : mocha::overlay2);
     for (int i = 0; i < 3; i++) {
         D2D1_RECT_F b = Set_CapButton(w, i);
         float hov = Set_GlowOf(w, 20 + i);
         if (w.capDown == i + 1) hov = 1;
         if (i == 2) p.Fill(b, mocha::red, 0.92f * hov);
         else p.GradRing(b, Set_Rad(b), hov);
-        UINT32 c = i == 2 && hov > 0.5f ? mocha::crust : (w.active ? mocha::text : mocha::overlay1);
+        UINT32 c = i == 2 && hov > 0.5f ? mocha::crust : (w.active ? mocha::text : mocha::overlay2);
         WCHAR glyph = i == 0 ? 0xE921 : i == 1 ? (w.hwnd && IsZoomed(w.hwnd) ? 0xE923 : 0xE922) : 0xE8BB;
         p.Glyph(w.fCapGlyph.get(), glyph, b, c);
     }
@@ -8804,7 +9058,7 @@ static SetHit Set_Hit(SetWindow& w, float x, float y) {
     }
     D2D1_RECT_F foot = Set_FooterDock(w);
     if (Set_In(foot, x, y)) {
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             if (Set_In(Set_FooterButton(w, i), x, y)) {
                 h.kind = SetHit::Footer;
                 h.a = i;
@@ -8875,7 +9129,7 @@ static void Set_RailDragTo(SetWindow& w, float x) {
         w.railCollapsed = true;
     } else {
         w.railCollapsed = false;
-        w.railW = std::clamp(width, kSearchRailMin, kSetRailMax);
+        w.railW = std::clamp(width, kSetRailMin, kSetRailMax);
         w.railCur = w.railW;
     }
     Set_Layout(w);
@@ -9299,7 +9553,7 @@ static bool Set_CaretAttach(HWND h, const SetCaretOpts* o = nullptr) {
     s->centred = (GetWindowLongW(h, GWL_STYLE) & ES_CENTER) != 0;
     if (!SetWindowSubclass(h, Set_CaretProc, kSetCaretSub, (DWORD_PTR)s)) { delete s; return false; }
     Set_CaretUpdate(h, &s->o);
-    if (GetFocus() == h) {  // Attached while the box already has focus.
+    if (s->o.on && GetFocus() == h) {  // Attached while the box already has focus.
         HideCaret(h);
         Set_CaretFocus(h, s, true);
     }
@@ -9341,8 +9595,8 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
         if (!f || !Set_ParseHex(f->cur, rgb)) return def;
         return RGB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
     };
-    o.on = on(L"typingCaret", true);
-    o.gradient = on(L"typingCaretGradient", true);
+    o.on = on(L"typingCaret", false);
+    o.gradient = on(L"typingCaretGradient", false);
     o.top = col(L"typingCaretTop", o.top);
     o.bottom = col(L"typingCaretBottom", o.bottom);
     o.width = num(L"typingCaretWidth", 2, 1, 4);
@@ -9354,7 +9608,7 @@ static SetCaretOpts Set_CaretOptsOf(const SetWindow& w) {
 
 static void Set_CaretOnEdit(SetWindow& w) {
     SetCaretOpts o = Set_CaretOptsOf(w);
-    Set_CaretAttach(w.edit, &o);
+    if (o.on) Set_CaretAttach(w.edit, &o);
 }
 
 static LRESULT CALLBACK Set_EditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR) {
@@ -9487,7 +9741,7 @@ static void Set_GoPage(SetWindow& w, int page) {
     w.page = page;
     if (!w.render) Wh_SetIntValue(L"Settings_Page", page);  // Reopens on this page.
     w.scrollY = w.scrollTarget = 0;
-    w.focus = -1;
+    w.focus = -1000;  // No control selected. Reset uses -1.
     w.pageT = Set_Anim(w) ? 0.0f : 1.0f;
     Set_BuildAndClamp(w);
 }
@@ -9561,8 +9815,22 @@ static void Set_ActivateField(SetWindow& w, int k, const SetHit* hit) {
     }
 }
 
+static void Set_Undo(SetWindow& w) {
+    Set_CommitEdit(w, true);
+    Set_StopRecording(w);
+    Set_ClosePopup(w);
+    if (!Set_CanUndo(w) || !g_setWin || g_setWin->hwnd != w.hwnd) return;
+    for (auto& u : w.undoValues)
+        for (auto& f : w.fields)
+            if (u.first == f.key) Set_PutValue(f, u.second);
+    w.undoing = true;
+    Set_Save(g_setWin);  // The window may be gone after this.
+}
+
 static void Set_FooterAction(SetWindow& w, int which) {
-    if (which == 0) {
+    if (which == 3) {
+        Set_Undo(w);
+    } else if (which == 0) {
         Set_ResetToSuggested(w);
     } else if (which == 1) {
         if (!w.render) DestroyWindow(w.hwnd);  // w is gone after this.
@@ -9593,12 +9861,17 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     SetWindow& w = *keep;
     if (w.saving) return;
     Set_StopRecording(w);
+    const bool undoing = w.undoing;
+    w.undoing = false;
     int changed = 0;
     std::wstring params = Set_ChangedParams(w, changed);
     if (!changed) {
         Set_SetStatus(w, L"Nothing changed");
         return;
     }
+    std::vector<std::pair<std::wstring, std::wstring>> before;
+    for (auto& f : w.fields)
+        if (Set_FieldValue(f) != f.value && !(w.applyAuto && f.confirm)) before.push_back({f.key, f.value});
     std::wstring cli = Set_CliPath();
 #ifdef SCM_HARNESS
     // Tests check the command instead of running it.
@@ -9614,7 +9887,8 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
     }
     for (auto& f : w.fields)
         if (!(w.applyAuto && f.confirm)) f.value = Set_FieldValue(f);
-    Set_SetStatus(w, w.applyAuto ? L"Applied" : L"Saved");
+    w.undoValues = undoing ? decltype(before){} : before;
+    Set_SetStatus(w, undoing ? L"Changes undone" : w.applyAuto ? L"Applied" : L"Saved");
     return;
 #else
     if (cli.empty()) {
@@ -9692,7 +9966,9 @@ static void Set_Save(std::shared_ptr<SetWindow> keep) {
         for (size_t i = 0; i < w.fields.size() && i < sent.size() && i < shown.size(); i++)
             if (shown[i] != sent[i]) w.fields[i].cur = cur[i];
         Set_ApplyFrame(w);  // The title bar and glass switches take effect now, no reopen.
-        Set_SetStatus(w, w.applyAuto ? L"Applied" : L"Saved");
+        w.undoValues = undoing ? decltype(before){} : before;
+        Set_StoreUndo(w);
+        Set_SetStatus(w, undoing ? L"Changes undone" : w.applyAuto ? L"Applied" : L"Saved");
     } else {
         Wh_Log(L"windhawk-cli exit code %lu", code);
         WCHAR text[96];
@@ -9872,7 +10148,7 @@ static std::vector<int> Set_FocusOrder(const SetWindow& w) {
     std::vector<int> order;
     for (auto& it : w.items)
         if (it.type == SetItem::Row) order.push_back(it.field);
-    for (int i = 0; i < 3; i++)
+    for (int i : {0, 3, 1, 2})
         if (Set_FootShown(w, i)) order.push_back(-1 - i);
     return order;
 }
@@ -9952,6 +10228,10 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
         return true;
     }
     bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0, shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+    if (ctrl && vk == 'Z') {  // Undo changes. A typing box keeps its own Ctrl+Z.
+        Set_Undo(w);
+        return true;
+    }
     if (ctrl && vk == 'B') {  // Same shortcut as T3's sidebar.
         Set_ToggleRail(w);
         return true;
@@ -9969,7 +10249,7 @@ static bool Set_OnKey(SetWindow& w, UINT vk) {
             bool wasKbd = w.kbd;
             w.kbd = true;
             if (w.focus >= 0) Set_ActivateField(w, w.focus, nullptr);
-            else if (wasKbd && w.focus <= -1 && w.focus >= -3) Set_FooterAction(w, -1 - w.focus);
+            else if (wasKbd && w.focus <= -1 && w.focus >= -4) Set_FooterAction(w, -1 - w.focus);
             return true;
         }
         case VK_LEFT:
@@ -10054,7 +10334,7 @@ static void Set_ApplyFrame(SetWindow& w) {
     auto setComposition =
         (SetComposition_t)(void*)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute");
     if (glass) {
-        // Acrylic as one sheet over the whole window, the same material Sheet
+        // Acrylic as one sheet over the whole window, the same material Seamless Flyouts
         // gives the Launchpad settings window in Explorer: the accent acrylic with an 85%
         // Mocha base tint, under the page's own crust tint. The system backdrop
         // (DWMSBT_TRANSIENTWINDOW) went light grey over bright windows and turned to a flat
@@ -10164,6 +10444,7 @@ static LRESULT CALLBACK Set_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     auto dipY = [&](LPARAM l) { return (float)(short)HIWORD(l) * 96.0f / w->dpi - kSetCapH; };
     switch (msg) {
         case WM_APP_SETTINGS_RELOAD:
+            Set_Streamer(hwnd);
             if (!w->saving) {
                 Set_LoadFields(*w);
                 Set_ApplyFrame(*w);
@@ -10617,12 +10898,13 @@ static bool Set_Create(bool render) {
     Set_RegisterClass();
     auto w = std::make_shared<SetWindow>();
     w->render = render;
-    w->editBrush = CreateSolidBrush(RefFromRgb(mocha::crust));
+    w->editBrush = CreateSolidBrush(RefFromRgb(kSetBoxFill));
     g_setWin = w;
     if (render) {
         // An owned window gets no taskbar button.
         w->owner = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr,
                                    GetModuleHandleW(nullptr), nullptr);
+                                   ApplyStreamerMode(w->owner);
     }
     const int offX = GetSystemMetrics(SM_XVIRTUALSCREEN) - 6000, offY = GetSystemMetrics(SM_YVIRTUALSCREEN);
     // The built-in title bar until Set_ApplyFrame reads the switches.
@@ -10636,7 +10918,8 @@ static bool Set_Create(bool render) {
         return false;
     }
     w->hwnd = hwnd;
-    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Coast leaves this window to Set_AutoScroll*.
+    Set_Streamer(hwnd);
+    SetPropW(hwnd, kSetAutoProp, (HANDLE)1);  // Seamless Autoscroll leaves this window to Set_AutoScroll*.
     w->dpi = g_setForceDpi ? g_setForceDpi : GetDpiForWindow(hwnd);
     ApplyDarkWindow(hwnd);
     COLORREF caption = RefFromRgb(mocha::crust), captionText = RefFromRgb(mocha::text);
@@ -10645,7 +10928,7 @@ static bool Set_Create(bool render) {
     Set_MakeFormats(*w);
     Set_LoadFields(*w);
     if (!render) {
-        w->railW = std::clamp((float)GetState(StateKey(L"Settings", L"RailW").c_str(), (int)kSetRailDef), kSearchRailMin, kSetRailMax);
+        w->railW = std::clamp((float)GetState(StateKey(L"Settings", L"RailW").c_str(), (int)kSetRailDef), kSetRailMin, kSetRailMax);
         w->railCollapsed = GetState(StateKey(L"Settings", L"RailCollapsed").c_str(), 0) != 0;
         w->railCur = w->railCollapsed ? kSetRailMini : w->railW;
         w->page = std::clamp(Wh_GetIntValue(L"Settings_Page", 0), 0, kSetPageCount - 1);

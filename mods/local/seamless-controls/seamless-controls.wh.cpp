@@ -2,7 +2,7 @@
 // @id              seamless-controls
 // @name            Mocha
 // @description     Rounded Mocha buttons and boxes, blurred menus, your font, rounded selection boxes, accent highlights and three File Explorer fixes, in one mod with a switch for each part
-// @version         2.1.9
+// @version         2.1.11
 // @author          DavidHiFi, crazyboyybs, Undisputed00x, m417z, FireBlade, Kitsune, aubymori, Gabriela Cristei, xh1le, rounk-ctrl, namazso, DanIsOnGit
 // @github          https://github.com/DavidHiFi
 // @homepage        https://github.com/DavidHiFi/davids-windhawk-mods
@@ -5094,6 +5094,8 @@ static void ReapplyStreamerWindows() {
 #define Wh_GetStringSetting(...) suitefp::GetStr(suitefp::kFlyouts, __VA_ARGS__)
 // 2.0.34: global helpers the Open/Save drive bars use (defined further down).
 static bool HdcInFlyoutsPicker(HDC hdc);
+static bool HandleUpBandToolbarCustomDraw(HWND notifyTarget, NMHDR* nm, LRESULT* result);
+static bool HandleTravelBandToolbarCustomDraw(HWND notifyTarget, NMHDR* nm, LRESULT* result);
 static HWND ResolvePaintHwndFreshFirst(HDC hdc);
 static bool DrawNavDockRow(HDC hdc, LPCRECT pRect, INT iStateId, UINT dpi, bool pressed);
 
@@ -5535,7 +5537,9 @@ namespace SeamlessDock {
 // 2.3.2: kEdgeHouse is the house rest edge (#45475A) and kFillMantle the house field fill
 // (#181825), used by the Open and Save window so it matches File Explorer's docks.
 enum Edge { kEdgeRest, kEdgeHover, kEdgeDim, kEdgeHouse };
-enum Fill { kFillNone, kFillButton, kFillPressed, kFillBase, kFillMantle };
+enum Fill { kFillNone, kFillButton, kFillPressed, kFillBase, kFillMantle, kFillExplorer };
+// Regular Explorer uses the same translucent crust on each dock.
+constexpr FLOAT kExplorerAlpha = 0x4B / 255.f;
 constexpr FLOAT kRadius = 16.f;      // The live corner radius on this setup (custom-corner-radius).
 constexpr FLOAT kInputRadius = 6.f;  // Text boxes: the box inside covers anything rounder.
 
@@ -5585,6 +5589,7 @@ static BOOL Draw(ID2D1Factory* factory, HDC hdc, const RECT& r, UINT dpi, Edge e
         // 2.0.36: pressed keeps the rest fill; the 2 px hover edge shows the press (house rule).
         ID2D1Brush* fb = (fill == kFillButton || fill == kFillPressed)
                            ? solid(0x31, 0x32, 0x44, edge == kEdgeDim ? 0.25f : 0.55f)
+                       : fill == kFillExplorer ? solid(0x11, 0x11, 0x1B, kExplorerAlpha)
                        : fill == kFillBase ? solid(0x1E, 0x1E, 0x2E, 1.f)
                        : fill == kFillMantle ? solid(0x18, 0x18, 0x25, 1.f) : nullptr;
         ID2D1Brush* eb = edge == kEdgeHover ? gradient(1.f)
@@ -6543,7 +6548,7 @@ static VOID WINAPI SetThemeAppProperties_Hook(DWORD props)
 // ---------------------------------------------------------------------------------------------
 // File dialog bar: the strip with back/forward/up, the address bar and the search box in every
 // app's Open and Save window (a ReBarWindow32 under a WorkerW in a #32770).
-// - The search box band and its separators are hidden, so the address bar runs to the edge.
+// - Keep the search band available for Sift. Give the rest of the width to the path.
 // - Back, forward and up get room on both sides and one rounded dock around them, as tall as
 //   the address dock. The dock crosses several windows (the bar, the band hosts and their
 //   toolbars), so each of them draws its own piece after it paints.
@@ -6555,7 +6560,7 @@ constexpr wchar_t kPendingProp[] = L"SeamlessFlyouts_DialogBarPending";
 constexpr wchar_t kNavProp[] = L"SeamlessFlyouts_DialogBarNav";
 constexpr wchar_t kFixCountProp[] = L"SeamlessFlyouts_DialogBarFixes";
 constexpr wchar_t kFixTickProp[] = L"SeamlessFlyouts_DialogBarFixTick";
-constexpr INT kMaxFixes = 40;  // If the dialog keeps undoing the layout, stop instead of fighting it.
+constexpr INT kMaxFixes = 3;  // If the dialog keeps undoing the layout, stop instead of fighting it.
 constexpr INT kTravelHeader = 10;  // Room left of back, inside the dock.
 constexpr INT kAddressHeader = 20; // Gap between the dock and the address bar.
 constexpr INT kDockPadLeft = 8, kDockPadRight = 6;
@@ -6741,11 +6746,30 @@ static VOID FreeDockCache(HWND root)
 
 // Draws the part of the footer dock that falls inside `target` (the window, the view host or
 // the size grip). The dock picture is kept on the window and only redrawn when its size changes.
+constexpr wchar_t kStatusInsetProp[] = L"Mocha_DialogStatusInset";
+
 static VOID DrawFooterDock(HWND root, HWND target, HDC dc)
 {
-    RECT d, cr, x;
-    if (!root || !dc || !FooterDockRect(root, &d))
+    if (!root || !dc)
         return;
+    // The dock only covers controls below the view host. Do not walk the
+    // view's descendants on a header, list, caret or command-button repaint.
+    if (HWND host = FindWindowExW(root, nullptr, L"DUIViewWndClassName", nullptr)) {
+        RECT dirty, bounds;
+        if (GetClipBox(dc, &dirty) != ERROR && GetWindowRect(host, &bounds)) {
+            MapWindowPoints(target, HWND_DESKTOP, (POINT*)&dirty, 2);
+            if (dirty.bottom <= bounds.bottom)
+                return;
+        }
+    }
+    RECT d, cr, x;
+    if (!FooterDockRect(root, &d)) {
+        RemovePropW(root, kStatusInsetProp);
+        return;
+    }
+    POINT left = {d.left, d.top};
+    ScreenToClient(root, &left);
+    SetPropW(root, kStatusInsetProp, (HANDLE)(INT_PTR)(left.x + 1));
     MapWindowPoints(HWND_DESKTOP, target, (POINT*)&d, 2);
     GetClientRect(target, &cr);
     if (!IntersectRect(&x, &d, &cr))
@@ -6771,7 +6795,7 @@ static VOID DrawFooterDock(HWND root, HWND target, HDC dc)
         }
         HGDIOBJ old = SelectObject(mem, bmp);
         RECT rr = {0, 0, w, h};
-        BOOL ok = SeamlessDock::Draw(factory.Get(), mem, rr, g_Dpi, SeamlessDock::kEdgeHouse, SeamlessDock::kFillNone, 12.f);
+        BOOL ok = SeamlessDock::Draw(factory.Get(), mem, rr, g_Dpi, SeamlessDock::kEdgeHouse, SeamlessDock::kFillExplorer, 12.f);
         SelectObject(mem, old);
         if (!ok) {
             DeleteObject(bmp);
@@ -7404,6 +7428,8 @@ static LRESULT CALLBACK ComboProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
 }
 
 // Buttons and the top bar's boxes: only names the part while it paints.
+static VOID QueueFix(HWND rebar);
+
 static LRESULT CALLBACK PartProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
 {
     if (uMsg == WM_NCDESTROY)
@@ -7412,6 +7438,25 @@ static LRESULT CALLBACK PartProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPa
     t_part = hWnd;
     LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
     t_part = saved;
+    // During navigation the shell can repopulate a toolbar without resizing
+    // the rebar. Only watch the two nav toolbars and the address tail.
+    if (!t_fixing && !g_settings.Unload && r &&
+        (uMsg == TB_ADDBUTTONSW || uMsg == TB_ADDBUTTONSA || uMsg == TB_INSERTBUTTONW ||
+         uMsg == TB_INSERTBUTTONA || uMsg == TB_DELETEBUTTON ||
+         (uMsg == TB_HIDEBUTTON && !LOWORD(lParam) &&
+          (wParam == 0x102 || wParam == 0xca || wParam == 0x66))) &&
+        IsWindowClass(hWnd, L"ToolbarWindow32")) {
+        HWND parent = GetParent(hWnd);
+        bool tail = GetDlgCtrlID(hWnd) != 1001 && IsWindowClass(parent, L"msctls_progress32") &&
+                    IsWindowClass(GetParent(parent), L"Address Band Root");
+        if (tail || GetPropW(hWnd, kNavProp)) {
+            HWND bar = tail ? GetParent(GetParent(parent)) : GetParent(parent);
+            if (IsWindowClass(bar, L"ReBarWindow32")) {
+                RemovePropW(bar, kFixCountProp);
+                QueueFix(bar);
+            }
+        }
+    }
     return r;
 }
 
@@ -7456,7 +7501,10 @@ static LRESULT CALLBACK DuiProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lPar
         return DefSubclassProc(hWnd, uMsg, wParam, lParam);
     HRGN rgn = CreateRectRgn(0, 0, 0, 0);
     INT kind = rgn ? GetUpdateRgn(hWnd, rgn, FALSE) : ERROR;
+    HWND saved = t_part;
+    t_part = hWnd;
     LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    t_part = saved;
     if (kind == SIMPLEREGION || kind == COMPLEXREGION) {
         if (HDC dc = GetDCEx(hWnd, nullptr, DCX_CACHE | DCX_CLIPCHILDREN | DCX_CLIPSIBLINGS)) {
             SelectClipRgn(dc, rgn);
@@ -7654,7 +7702,13 @@ static VOID PaintNavDock(HWND self, HWND rebar)
     HDC dc = GetDCEx(self, nullptr, DCX_CACHE | DCX_CLIPCHILDREN | DCX_CLIPSIBLINGS);
     if (!dc)
         return;
-    SeamlessDock::Draw(factory.Get(), dc, g, g_Dpi, SeamlessDock::kEdgeHouse, SeamlessDock::kFillNone, 12.f);
+    // Buttons clear to the correct tint before drawing text. Never tint the ink
+    // again, or blend over the previous frame when a single button repaints.
+    const bool toolbar = IsWindowClass(self, L"ToolbarWindow32");
+    if (!toolbar)
+        FillRect(dc, &x, (HBRUSH)GetStockObject(BLACK_BRUSH));
+    SeamlessDock::Draw(factory.Get(), dc, g, g_Dpi, SeamlessDock::kEdgeHouse,
+                       toolbar ? SeamlessDock::kFillNone : SeamlessDock::kFillExplorer, 12.f);
     ReleaseDC(self, dc);
 }
 
@@ -7697,6 +7751,9 @@ static BOOL FitBand(HWND rebar, UINT i, HWND band)
     INT n = (INT)SendMessageW(tb, TB_BUTTONCOUNT, 0, 0), right = 0, bottom = 0;
     for (INT b = 0; b < n; b++) {
         RECT r;
+        TBBUTTON button = {};
+        if (!SendMessageW(tb, TB_GETBUTTON, b, (LPARAM)&button) || (button.fsState & TBSTATE_HIDDEN))
+            continue;
         if (SendMessageW(tb, TB_GETITEMRECT, b, (LPARAM)&r) && r.right > right) {
             right = r.right;
             bottom = std::max<INT>(bottom, r.bottom);
@@ -7712,7 +7769,8 @@ static BOOL FitBand(HWND rebar, UINT i, HWND band)
     REBARBANDINFOW bi = {};
     bi.cbSize = sizeof(bi);
     bi.fMask = RBBIM_CHILDSIZE | RBBIM_IDEALSIZE | RBBIM_SIZE | RBBIM_HEADERSIZE;
-    SendMessageW(rebar, RB_GETBANDINFOW, i, (LPARAM)&bi);
+    if (want <= 0 || !SendMessageW(rebar, RB_GETBANDINFOW, i, (LPARAM)&bi))
+        return FALSE;
     // 2.0.10: the width counts too. About 4 s after opening, the Save window shrinks the back
     // box's slot to its stock 58 px while min and ideal stay right, which slid the box 16 px
     // off the left edge.
@@ -7723,7 +7781,8 @@ static BOOL FitBand(HWND rebar, UINT i, HWND band)
     bi.cxMinChild = want;
     bi.cxIdeal = want;
     bi.cx = want + bi.cxHeader;
-    SendMessageW(rebar, RB_SETBANDINFOW, i, (LPARAM)&bi);
+    if (!SendMessageW(rebar, RB_SETBANDINFOW, i, (LPARAM)&bi))
+        return FALSE;
     if (tr.right - tr.left < right)
         SetWindowPos(tb, nullptr, 0, 0, right, tr.bottom - tr.top,
                      SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
@@ -7733,19 +7792,34 @@ static BOOL FitBand(HWND rebar, UINT i, HWND band)
 static VOID AddNavButtons(HWND upBand)
 {
     HWND tb = FindWindowExW(upBand, nullptr, L"ToolbarWindow32", nullptr);
-    if (!tb || GetPropW(tb, kAddedProp))
+    if (!tb)
         return;
     SendMessageW(tb, TB_BUTTONSTRUCTSIZE, sizeof(TBBUTTON), 0);
     TBBUTTON b[2] = {};
-    b[0].iBitmap = 0;
-    b[0].idCommand = kCmdRefresh;
-    b[0].fsState = TBSTATE_ENABLED;
-    b[0].fsStyle = BTNS_BUTTON;
-    b[0].iString = -1;
-    b[1] = b[0];
-    b[1].idCommand = kCmdHome;
-    if (SendMessageW(tb, TB_ADDBUTTONSW, 2, (LPARAM)b))
-        SetPropW(tb, kAddedProp, (HANDLE)1);
+    int count = 0;
+    for (int cmd : {kCmdRefresh, kCmdHome}) {
+        if (SendMessageW(tb, TB_COMMANDTOINDEX, cmd, 0) >= 0)
+            continue;
+        // Index zero is the shell's Up arrow. The added commands own their ink.
+        auto& button = b[count++];
+        button.iBitmap = I_IMAGENONE;
+        button.idCommand = cmd;
+        button.fsState = TBSTATE_ENABLED;
+        button.fsStyle = BTNS_BUTTON;
+        button.iString = -1;
+    }
+    if (!count || !SendMessageW(tb, TB_ADDBUTTONSW, count, (LPARAM)b))
+        return;
+    SetPropW(tb, kAddedProp, (HANDLE)1);
+    RECT up = {};
+    if (SendMessageW(tb, TB_GETITEMRECT, 0, (LPARAM)&up) && up.right > up.left) {
+        TBBUTTONINFOW size = {};
+        size.cbSize = sizeof(size);
+        size.dwMask = TBIF_SIZE;
+        size.cx = (WORD)(up.right - up.left);
+        for (int i = 0; i < count; ++i)
+            SendMessageW(tb, TB_SETBUTTONINFOW, b[i].idCommand, (LPARAM)&size);
+    }
 }
 
 static VOID HideButton(HWND tb, INT cmd)
@@ -7758,6 +7832,14 @@ static VOID HideButton(HWND tb, INT cmd)
 static LRESULT CALLBACK NavProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR rebar)
 {
     if (!g_settings.Unload) {
+        if (uMsg == WM_NOTIFY && lParam && ((NMHDR*)lParam)->code == NM_CUSTOMDRAW) {
+            auto* nm = reinterpret_cast<NMHDR*>(lParam);
+            LRESULT result = 0;
+            if (GetParent(nm->hwndFrom) == hWnd &&
+                (::HandleUpBandToolbarCustomDraw(hWnd, nm, &result) ||
+                 ::HandleTravelBandToolbarCustomDraw(hWnd, nm, &result)))
+                return result;
+        }
         if (uMsg == WM_COMMAND && (LOWORD(wParam) == kCmdRefresh || LOWORD(wParam) == kCmdHome) &&
             IsWindowClass(hWnd, L"UpBand")) {
             RunNavCommand(hWnd, LOWORD(wParam));
@@ -7791,7 +7873,6 @@ static VOID WatchNav(HWND band, HWND rebar)
     }
 }
 
-static VOID QueueFix(HWND rebar);
 static VOID StartBar(HWND root);
 
 static VOID Fix(HWND rebar)
@@ -7804,6 +7885,7 @@ static VOID Fix(HWND rebar)
     const DWORD last = (DWORD)(UINT_PTR)GetPropW(rebar, kFixTickProp);
     if (last && now - last > 1000)
         fixes = 0;
+    // Cap self-posted retries only. Real resize and band changes start fresh.
     if (fixes >= kMaxFixes)
         return;
     UINT dpi = g_Dpi ? g_Dpi : USER_DEFAULT_SCREEN_DPI;
@@ -7897,7 +7979,8 @@ static VOID QueueFix(HWND rebar)
     if (GetPropW(rebar, kPendingProp))
         return;
     SetPropW(rebar, kPendingProp, (HANDLE)1);
-    PostMessageW(rebar, g_fixMsg, 0, 0);
+    if (!PostMessageW(rebar, g_fixMsg, 0, 0))
+        RemovePropW(rebar, kPendingProp);
 }
 
 static LRESULT CALLBACK RebarProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, DWORD_PTR)
@@ -7921,8 +8004,11 @@ static LRESULT CALLBACK RebarProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
         case RB_SETBANDINFOA:
         case RB_SHOWBAND:
         case WM_SIZE:
-            if (!t_fixing && !g_settings.Unload)
+            if (!t_fixing && !g_settings.Unload) {
+                if (uMsg == WM_SIZE)
+                    RemovePropW(hWnd, kFixCountProp);
                 QueueFix(hWnd);
+            }
             break;
         case WM_NCDESTROY:
             RemovePropW(hWnd, kPendingProp);
@@ -8095,13 +8181,11 @@ static VOID LayoutStatus(HWND root, BarLayout* L)
     }
     // 2.0.28: same height and top as Save and Cancel, so every pill on the row lines up.
     const INT h = okR.bottom - okR.top, top = okR.top;
-    // 2.0.34: the File name dock covers the left of this row; start inside it,
-    // lined up with its label, so the pill never runs into the dock's edge.
-    if (RECT dk; FooterDockRect(root, &dk)) {
-        MapWindowPoints(HWND_DESKTOP, root, (POINT*)&dk, 2);
-        if (dk.top < top + h && dk.bottom > top && dk.right > left)
-            left = std::max<INT>(left, dk.left + px(10));
-    }
+    // The footer painter already measured the left edge. Mouse hit tests
+    // and selection updates must not enumerate every child of the dialog.
+    INT inset = (INT)(INT_PTR)GetPropW(root, kStatusInsetProp) - 1;
+    if (inset >= 0)
+        left = std::max(left, inset + px(10));
     const INT vr = okR.left - px(12), vl = vr - px(2 * 32 + 8);
     if (vl < left)
         return;
@@ -8182,14 +8266,10 @@ static BOOL ActiveView(HWND root, Microsoft::WRL::ComPtr<IShellView>* view, Micr
 }
 
 // Which buttons can act right now, one bit each. Bit 31 marks a valid mask.
-static DWORD EnabledMask(HWND root)
+static DWORD EnabledMask(IFolderView2* fv, INT sel)
 {
-    Microsoft::WRL::ComPtr<IShellView> view;
-    Microsoft::WRL::ComPtr<IFolderView2> fv;
-    if (!ActiveView(root, &view, &fv))
+    if (!fv)
         return 0x80000000;
-    INT sel = 0;
-    fv->ItemCount(SVGIO_SELECTION, &sel);
     DWORD m = 0x80000000 | (1u << kCmdSort) | (1u << kCmdView) | (1u << kCmdMore) | (1u << kStDetails) |
               (1u << kStIcons);
     // New: only where the folder is a real place on disk (This PC can't hold new items).
@@ -8273,11 +8353,6 @@ static VOID BarTick(HWND root)
     BarLayout L;
     if (!LayoutBar(root, &L))
         return;
-    DWORD m = EnabledMask(root);
-    if ((DWORD)(UINT_PTR)GetPropW(root, kCmdMaskProp) != m) {
-        SetPropW(root, kCmdMaskProp, (HANDLE)(UINT_PTR)m);
-        InvalidateRect(root, &L.dock, TRUE);
-    }
     // The status row: item count, selection and which view is on.
     Microsoft::WRL::ComPtr<IShellView> view;
     Microsoft::WRL::ComPtr<IFolderView2> fv;
@@ -8289,6 +8364,11 @@ static VOID BarTick(HWND root)
         INT size = 0;
         if (SUCCEEDED(fv->GetViewModeAndIconSize(&vm, &size)))
             mode = vm == FVM_DETAILS ? 1 : (vm == FVM_ICON && size >= 96) ? 2 : 3;
+    }
+    const DWORD m = EnabledMask(fv.Get(), sel);
+    if ((DWORD)(UINT_PTR)GetPropW(root, kCmdMaskProp) != m) {
+        SetPropW(root, kCmdMaskProp, (HANDLE)(UINT_PTR)m);
+        InvalidateRect(root, &L.dock, TRUE);
     }
     const BOOL counts = (INT)(INT_PTR)GetPropW(root, kStatCountProp) != count + 1 ||
                         (INT)(INT_PTR)GetPropW(root, kStatSelProp) != sel + 1;
@@ -8392,7 +8472,7 @@ static VOID DrawBar(HWND root, HDC hdc)
 {
     BarLayout L;
     auto factory = AcquireDirect2DFactory();
-    if (!factory || !LayoutBar(root, &L))
+    if (!factory || !LayoutBar(root, &L) || !RectVisible(hdc, &L.dock))
         return;
     const FLOAT s = L.s;
     const INT w = L.dock.right - L.dock.left, h = L.dock.bottom - L.dock.top;
@@ -8439,8 +8519,10 @@ static VOID DrawBar(HWND root, HDC hdc)
         auto dim = solid(0x63, 0x62, 0x6B, 1.f);
         rt->BeginDraw();
         rt->Clear({0, 0, 0, 0});
-        FLOAT rad = std::min(SeamlessDock::kRadius * s, h / 2.f) - edge / 2;
+        FLOAT rad = std::min(12.f * s, h / 2.f) - edge / 2;
         D2D1_ROUNDED_RECT dock = {{edge / 2, edge / 2, w - edge / 2, h - edge / 2}, rad, rad};
+        if (auto fill = solid(0x11, 0x11, 0x1B, SeamlessDock::kExplorerAlpha))
+            rt->FillRoundedRectangle(&dock, fill.Get());
         if (house)
             rt->DrawRoundedRectangle(&dock, house.Get(), edge);
         for (INT i = 0; i < kCmdCount; i++) {
@@ -8494,7 +8576,7 @@ static VOID DrawStatus(HWND root, HDC hdc)
 {
     BarLayout L;
     auto factory = AcquireDirect2DFactory();
-    if (!factory || !LayoutBar(root, &L) || IsRectEmpty(&L.row))
+    if (!factory || !LayoutBar(root, &L) || IsRectEmpty(&L.row) || !RectVisible(hdc, &L.row))
         return;
     const FLOAT s = L.s;
     const INT w = L.row.right - L.row.left, h = L.row.bottom - L.row.top;
@@ -9070,6 +9152,18 @@ static BOOL BarMouse(HWND root, UINT msg, LPARAM lParam)
 // Puts the view host back where the window had it (the mod is unloading).
 static VOID UnshiftHost(HWND root)
 {
+    HWND worker = FindWindowExW(root, nullptr, L"WorkerW", nullptr);
+    HWND bar = worker ? FindWindowExW(worker, nullptr, L"ReBarWindow32", nullptr) : nullptr;
+    HWND up = bar ? FindWindowExW(bar, nullptr, L"UpBand", nullptr) : nullptr;
+    HWND buttons = up ? FindWindowExW(up, nullptr, L"ToolbarWindow32", nullptr) : nullptr;
+    if (buttons && RemovePropW(buttons, kAddedProp)) {
+        for (int cmd : {kCmdHome, kCmdRefresh}) {
+            DWORD_PTR index = 0;
+            if (SendMessageTimeoutW(buttons, TB_COMMANDTOINDEX, cmd, 0, SMTO_ABORTIFHUNG, 100, &index) &&
+                (INT_PTR)index >= 0 && IsChild(root, buttons))
+                SendMessageTimeoutW(buttons, TB_DELETEBUTTON, index, 0, SMTO_ABORTIFHUNG, 100, nullptr);
+        }
+    }
     HWND host = BarHost(root);
     LONG d = host ? (LONG)(INT_PTR)RemovePropW(host, kShiftProp) : 0;
     if (d) {
@@ -9086,7 +9180,9 @@ static VOID UnshiftHost(HWND root)
     RemovePropW(root, kStatSelProp);
     RemovePropW(root, kStatWProp);
     RemovePropW(root, kStatModeProp);
-    RemovePropW(root, kCmdTimerProp);
+    if (RemovePropW(root, kCmdTimerProp))
+        KillTimer(root, kCmdTimer);
+    RemovePropW(root, kStatusInsetProp);
     if (HWND tip = (HWND)RemovePropW(root, kCmdTipProp))
         PostMessageW(tip, WM_CLOSE, 0, 0);
     RedrawWindow(root, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
@@ -9101,8 +9197,9 @@ static LRESULT CALLBACK FooterProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
 {
     if (!g_settings.Unload) {
         // 2.0.23: the command bar's clock, mouse and the New menu's own drawing.
-        if (uMsg == WM_TIMER && wParam == kCmdTimer) {
-            BarTick(hWnd);
+        if (uMsg == WM_TIMER && wParam == kCmdTimer && GetPropW(hWnd, kCmdTimerProp)) {
+            if (IsWindowVisible(hWnd) && !IsIconic(hWnd))
+                BarTick(hWnd);
             return 0;
         }
         if (t_menuCm && (uMsg == WM_INITMENUPOPUP || uMsg == WM_DRAWITEM || uMsg == WM_MEASUREITEM ||
@@ -9139,7 +9236,9 @@ static LRESULT CALLBACK FooterProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
             return 0;
         }
         // Moving or sizing the footer parts moves the dock: repaint the footer strip.
-        if (uMsg == WM_SIZE) {
+        if (uMsg == WM_SIZE || uMsg == WM_DPICHANGED) {
+            RemovePropW(hWnd, kStatusInsetProp);
+            FreeDockCache(hWnd);
             LRESULT r = DefSubclassProc(hWnd, uMsg, wParam, lParam);
             InvalidateRect(hWnd, nullptr, TRUE);  // Its own area only; the parts repaint themselves.
             return r;
@@ -9153,6 +9252,9 @@ static LRESULT CALLBACK FooterProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
         }
     }
     if (uMsg == WM_NCDESTROY) {
+        if (RemovePropW(hWnd, kCmdTimerProp))
+            KillTimer(hWnd, kCmdTimer);
+        RemovePropW(hWnd, kStatusInsetProp);
         RemovePropW(hWnd, kFooterProp);
         FreeDockCache(hWnd);
     }
@@ -10432,6 +10534,16 @@ static BOOL PaintPart(const std::wstring& cls, HDC hdc, INT part, INT state, LPC
             return r;
         }
     }
+    // The splitter also paints on a buffered DC outside the tree's paint.
+    // Suppress only its stroke. DirectUI still owns the drag target.
+    if ((cls == L"NavPane" || cls == L"PreviewPane") && (part == 3 || part == 4) &&
+        pRect && (PaintingPicker() || SeamlessFileDialogBar::InDialog(hdc) ||
+                  ::HdcInFlyoutsPicker(hdc))) {
+        RECT r = *pRect;
+        if (!pClip || IntersectRect(&r, &r, pClip))
+            FillRect(hdc, &r, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        return TRUE;
+    }
     if (!PaintingPicker())
         return FALSE;
     if (PaintingTree())
@@ -10447,12 +10559,6 @@ static BOOL PaintPart(const std::wstring& cls, HDC hdc, INT part, INT state, LPC
             return TRUE;  // File Explorer shows no sort arrow.
         if (part == HP_HEADERITEM)
             return DrawHeaderItem(hdc, state, pRect, pClip);
-    }
-    if (cls == L"PreviewPane" && (part == 3 || part == 4)) {
-        // The line between the side list and the file list: File Explorer has none (Seamless
-        // Explorer clears the same parts there).
-        FillRect(hdc, pRect, (HBRUSH)GetStockObject(BLACK_BRUSH));
-        return TRUE;
     }
     return FALSE;
 }
@@ -14560,9 +14666,11 @@ BOOL PaintAddressBand(HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
     {
         using namespace SeamlessDock;
         Edge edge = (iStateId == 2 || iStateId == 4) ? kEdgeHover : iStateId == 3 ? kEdgeDim : kEdgeRest;
-        if (edge == kEdgeRest && SeamlessFileDialogBar::InDialog(hdc))
-            edge = kEdgeHouse;  // 2.3.2: Open and Save windows match File Explorer's docks.
-        if (Draw(factory.Get(), hdc, *pRect, g_Dpi, edge, kFillNone))
+        const bool picker = SeamlessFileDialogBar::InDialog(hdc) || ::HdcInFlyoutsPicker(hdc);
+        if (edge == kEdgeRest && picker)
+            edge = kEdgeHouse;
+        if (Draw(factory.Get(), hdc, *pRect, g_Dpi, edge, picker ? kFillExplorer : kFillNone,
+                 picker ? 12.f : 0.f))
             return TRUE;
     }
     INT index = iStateId - 1;
@@ -16949,6 +17057,9 @@ __int64 (THISCALL *CNscTree_GetWindowsDDT_orig)(class CNscTree*, HWND *, HWND *)
 void (THISCALL *CNscTree_DrawDivider_orig)(class CNscTree* , HDC, struct _TREEITEM*);
 void THISCALL Hooked_CNscTree_DrawDivider(CNscTree *__this, HDC hdc, struct _TREEITEM *hTreeItem)
 {
+    if (SeamlessPicker::PaintingTree() || SeamlessFileDialogBar::InDialog(hdc) ||
+        ::HdcInFlyoutsPicker(hdc))
+        return;
     auto factory = AcquireDirect2DFactory();
     auto Fallback = [&](LPCWSTR errorMessage = NULL) {
         if (errorMessage)
@@ -32478,8 +32589,9 @@ static bool IsExplorerLookNavHost(HWND hwnd)
 
 static bool IsTravelBandToolbarCustomDraw(HWND notifyTarget, const NMHDR* nm)
 {
-    if (!g_settings.ExplorerSection || !g_settings.LegacyRebarControls ||
-        !nm || nm->code != NM_CUSTOMDRAW || !nm->hwndFrom)
+    if (!nm || nm->code != NM_CUSTOMDRAW || !nm->hwndFrom ||
+        ((!g_settings.ExplorerSection || !g_settings.LegacyRebarControls) &&
+         !flyouts::SeamlessFileDialogBar::IsLiveDialogWindow(notifyTarget)))
         return false;
 
     if (!IsClassName(notifyTarget, L"TravelBand") ||
@@ -33774,8 +33886,9 @@ static void BreadcrumbChevronCleanup()
 // clear at rest, a 2 px blue to mauve edge on hover and press, no fill.
 static bool NavInLiveDialog(const NMCUSTOMDRAW* cd)
 {
-    return flyouts::SeamlessFileDialogBar::IsLiveDialogWindow(
-        g_tlsPaintHwnd ? g_tlsPaintHwnd : WindowFromDC(cd->hdc));
+    return flyouts::SeamlessFileDialogBar::IsLiveDialogWindow(cd->hdr.hwndFrom) ||
+           flyouts::SeamlessFileDialogBar::IsLiveDialogWindow(
+               g_tlsPaintHwnd ? g_tlsPaintHwnd : WindowFromDC(cd->hdc));
 }
 
 static void DrawNavHoverEdge(ID2D1RenderTarget* rt, float w, float h, float scale)
@@ -33799,10 +33912,37 @@ static void DrawNavHoverEdge(ID2D1RenderTarget* rt, float w, float h, float scal
                              grad.Get(), edge);
 }
 
+static void PaintDialogNavFallback(const NMCUSTOMDRAW* cd)
+{
+    if (!NavInLiveDialog(cd))
+        return;
+    const auto id = cd->dwItemSpec;
+    const wchar_t* glyph = id == flyouts::SeamlessFileDialogBar::kCmdRefresh ? GLYPH_NAV_REFRESH :
+                           id == flyouts::SeamlessFileDialogBar::kCmdHome ? GLYPH_NAV_HOME :
+                           id == 0x100 ? GLYPH_NAV_BACK : id == 0x101 ? GLYPH_NAV_FORWARD :
+                           id == 0x102 ? GLYPH_NAV_RECENT : GLYPH_NAV_UP;
+    HDC dc = cd->hdc;
+    RECT r = cd->rc;
+    const int saved = SaveDC(dc);
+    if (!saved) return;
+    auto font = CreateFontW(-MulDiv(13, DpiForPaintHdc(dc), 96), 0, 0, 0, FW_NORMAL,
+                            FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                            CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Segoe MDL2 Assets");
+    if (font) SelectObject(dc, font);
+    FillRect(dc, &r, (HBRUSH)GetStockObject(BLACK_BRUSH));
+    SetBkMode(dc, TRANSPARENT);
+    SetTextColor(dc, (cd->uItemState & CDIS_DISABLED) ? RGB(99, 98, 107) : RGB(224, 223, 223));
+    DrawTextW(dc, glyph, 1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    RestoreDC(dc, saved);
+    if (font) DeleteObject(font);
+}
+
 static void PaintTravelBandToolbarItem(const NMCUSTOMDRAW* cd)
 {
-    if (!cd || !cd->hdc || !g_d2dFactory)
+    if (!cd || !cd->hdc)
         return;
+    if (!g_d2dFactory)
+        return PaintDialogNavFallback(cd);
 
     const bool hot = (cd->uItemState & CDIS_HOT) != 0;
     const bool pressed = (cd->uItemState & CDIS_SELECTED) != 0;
@@ -33844,7 +33984,7 @@ static void PaintTravelBandToolbarItem(const NMCUSTOMDRAW* cd)
         // background fill used to always do, rather than leaving the button
         // fully unpainted.
         if (NavInLiveDialog(cd))
-            return;
+            return PaintDialogNavFallback(cd);
         if (HBRUSH br = CreateSolidBrush(TravelBandEraseColor(
                 g_tlsPaintHwnd ? g_tlsPaintHwnd : WindowFromDC(cd->hdc)))) {
             FillRect(cd->hdc, &rc, br);
@@ -33856,7 +33996,7 @@ static void PaintTravelBandToolbarItem(const NMCUSTOMDRAW* cd)
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
     pRT->CreateSolidColorBrush(D2D1::ColorF(0.f, 0.f, 0.f, 0.f), &brush);
     if (!brush)
-        return;
+        return PaintDialogNavFallback(cd);
 
     const float w = (float)(rc.right - rc.left);
     const float h = (float)(rc.bottom - rc.top);
@@ -33873,7 +34013,7 @@ static void PaintTravelBandToolbarItem(const NMCUSTOMDRAW* cd)
     // Mica-off behavior is pixel-identical and no new render target is added.
     const bool navDialog = NavInLiveDialog(cd);
     if (navDialog) {
-        pRT->Clear(D2D1::ColorF(0.f, 0.f, 0.f, 0.f));
+        pRT->Clear(D2D1::ColorF(0x11111B, flyouts::SeamlessDock::kExplorerAlpha));
     } else {
         const COLORREF eraseClr = TravelBandEraseColor(
             g_tlsPaintHwnd ? g_tlsPaintHwnd : WindowFromDC(cd->hdc));
@@ -33963,7 +34103,7 @@ static void PaintTravelBandToolbarItem(const NMCUSTOMDRAW* cd)
             pRT->SetTransform(transform);
             pRT->DrawTextW(navGlyph, 1, fmt.Get(), D2D1::RectF(0.f, 0.f, w, h), brush.Get());
             pRT->SetTransform(D2D1::Matrix3x2F::Identity());
-            pRT->EndDraw(); // discard device-lost here; next paint recreates pRT normally
+            if (FAILED(pRT->EndDraw())) PaintDialogNavFallback(cd);
             return;
         }
     }
@@ -34013,7 +34153,7 @@ static void PaintTravelBandToolbarItem(const NMCUSTOMDRAW* cd)
                       brush.Get(), stroke);
     }
 
-    pRT->EndDraw();
+    if (FAILED(pRT->EndDraw())) PaintDialogNavFallback(cd);
 }
 
 static bool HandleTravelBandToolbarCustomDraw(HWND notifyTarget, NMHDR* nm, LRESULT* result)
@@ -34040,8 +34180,9 @@ static bool HandleTravelBandToolbarCustomDraw(HWND notifyTarget, NMHDR* nm, LRES
 // parent class "UpBand") ────────────────────────────────────────────────
 static bool IsUpBandToolbarCustomDraw(HWND notifyTarget, const NMHDR* nm)
 {
-    if (!g_settings.ExplorerSection || !g_settings.LegacyRebarControls ||
-        !nm || nm->code != NM_CUSTOMDRAW || !nm->hwndFrom)
+    if (!nm || nm->code != NM_CUSTOMDRAW || !nm->hwndFrom ||
+        ((!g_settings.ExplorerSection || !g_settings.LegacyRebarControls) &&
+         !flyouts::SeamlessFileDialogBar::IsLiveDialogWindow(notifyTarget)))
         return false;
 
     if (!IsClassName(notifyTarget, L"UpBand") ||
@@ -34074,8 +34215,10 @@ static bool IsUpBandToolbarCustomDraw(HWND notifyTarget, const NMHDR* nm)
 
 static void PaintUpBandToolbarItem(const NMCUSTOMDRAW* cd)
 {
-    if (!cd || !cd->hdc || !g_d2dFactory)
+    if (!cd || !cd->hdc)
         return;
+    if (!g_d2dFactory)
+        return PaintDialogNavFallback(cd);
 
     const bool hot = (cd->uItemState & CDIS_HOT) != 0;
     const bool pressed = (cd->uItemState & CDIS_SELECTED) != 0;
@@ -34110,7 +34253,7 @@ static void PaintUpBandToolbarItem(const NMCUSTOMDRAW* cd)
         // background fill used to always do, rather than leaving the button
         // fully unpainted.
         if (NavInLiveDialog(cd))
-            return;
+            return PaintDialogNavFallback(cd);
         if (HBRUSH br = CreateSolidBrush(TravelBandEraseColor(
                 g_tlsPaintHwnd ? g_tlsPaintHwnd : WindowFromDC(cd->hdc)))) {
             FillRect(cd->hdc, &rc, br);
@@ -34122,7 +34265,7 @@ static void PaintUpBandToolbarItem(const NMCUSTOMDRAW* cd)
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush;
     pRT->CreateSolidColorBrush(D2D1::ColorF(0.f, 0.f, 0.f, 0.f), &brush);
     if (!brush)
-        return;
+        return PaintDialogNavFallback(cd);
 
     const float w = (float)(rc.right - rc.left);
     const float h = (float)(rc.bottom - rc.top);
@@ -34135,7 +34278,7 @@ static void PaintUpBandToolbarItem(const NMCUSTOMDRAW* cd)
     // in PaintTravelBandToolbarItem.
     const bool navDialog = NavInLiveDialog(cd);
     if (navDialog) {
-        pRT->Clear(D2D1::ColorF(0.f, 0.f, 0.f, 0.f));
+        pRT->Clear(D2D1::ColorF(0x11111B, flyouts::SeamlessDock::kExplorerAlpha));
     } else {
         const COLORREF eraseClr = TravelBandEraseColor(
             g_tlsPaintHwnd ? g_tlsPaintHwnd : WindowFromDC(cd->hdc));
@@ -34206,13 +34349,13 @@ static void PaintUpBandToolbarItem(const NMCUSTOMDRAW* cd)
         pRT->SetTransform(transform);
         // 2.0.5: the Open and Save windows add refresh and home after up (SeamlessFileDialogBar).
         // Home's outline sits inset in the font, so it draws a size up to match the others.
-        const wchar_t* upGlyph = command == 0x5E01 ? GLYPH_NAV_REFRESH
-                               : command == 0x5E02 ? GLYPH_NAV_HOME
+        const wchar_t* upGlyph = command == flyouts::SeamlessFileDialogBar::kCmdRefresh ? GLYPH_NAV_REFRESH
+                               : command == flyouts::SeamlessFileDialogBar::kCmdHome ? GLYPH_NAV_HOME
                                : GLYPH_NAV_UP;
-        auto homeFmt = command == 0x5E02 ? TravelBandEnsureDWFormat(fontSize * 7 / 6) : nullptr;
+        auto homeFmt = command == flyouts::SeamlessFileDialogBar::kCmdHome ? TravelBandEnsureDWFormat(fontSize * 7 / 6) : nullptr;
         pRT->DrawTextW(upGlyph, 1, homeFmt ? homeFmt.Get() : fmt.Get(), D2D1::RectF(0.f, 0.f, w, h), brush.Get());
         pRT->SetTransform(D2D1::Matrix3x2F::Identity());
-        pRT->EndDraw();
+        if (FAILED(pRT->EndDraw())) PaintDialogNavFallback(cd);
         return;
     }
 
@@ -34221,10 +34364,32 @@ static void PaintUpBandToolbarItem(const NMCUSTOMDRAW* cd)
     const float cx = w * 0.5f;
     const float cy = h * 0.55f;
     const float len = std::min(w, h) * 0.22f;
+    // Font unavailable. Keep the same identities as the command handlers.
+    if (command == flyouts::SeamlessFileDialogBar::kCmdRefresh) {
+        auto point = [&](float angle) {
+            return D2D1::Point2F(cx + len * std::cos(angle), cy + len * std::sin(angle));
+        };
+        for (int i = 0; i < 24; ++i)
+            pRT->DrawLine(point(0.22f * i), point(0.22f * (i + 1)), brush.Get(), stroke);
+        const auto end = point(5.28f);
+        pRT->DrawLine(end, {end.x, end.y - len * .65f}, brush.Get(), stroke);
+        pRT->DrawLine(end, {end.x - len * .65f, end.y}, brush.Get(), stroke);
+        if (FAILED(pRT->EndDraw())) PaintDialogNavFallback(cd);
+        return;
+    }
+    if (command == flyouts::SeamlessFileDialogBar::kCmdHome) {
+        const D2D1_POINT_2F roof[] = {{cx - len, cy}, {cx, cy - len}, {cx + len, cy},
+            {cx + len * .75f, cy}, {cx + len * .75f, cy + len * .75f},
+            {cx - len * .75f, cy + len * .75f}, {cx - len * .75f, cy}};
+        for (int i = 1; i < (int)ARRAYSIZE(roof); ++i)
+            pRT->DrawLine(roof[i - 1], roof[i], brush.Get(), stroke);
+        if (FAILED(pRT->EndDraw())) PaintDialogNavFallback(cd);
+        return;
+    }
     pRT->DrawLine(D2D1::Point2F(cx, cy - len), D2D1::Point2F(cx - len * 0.75f, cy + len * 0.4f), brush.Get(), stroke);
     pRT->DrawLine(D2D1::Point2F(cx, cy - len), D2D1::Point2F(cx + len * 0.75f, cy + len * 0.4f), brush.Get(), stroke);
     pRT->DrawLine(D2D1::Point2F(cx, cy - len), D2D1::Point2F(cx, cy + len), brush.Get(), stroke);
-    pRT->EndDraw();
+    if (FAILED(pRT->EndDraw())) PaintDialogNavFallback(cd);
 }
 
 static bool HandleUpBandToolbarCustomDraw(HWND notifyTarget, NMHDR* nm, LRESULT* result)
@@ -59723,7 +59888,7 @@ static bool PaintDialogToolbarPart(HDC hdc, INT iPartId, INT iStateId, LPCRECT p
     return true;
 }
 
-static bool HandleThemeDraw(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect)
+static bool HandleThemeDraw(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId, LPCRECT pRect, LPCRECT clip)
 {
     if (!pRect) return false;
     // Reset accent button flag — prevents leak from a previous PaintPushButton
@@ -59734,6 +59899,19 @@ static bool HandleThemeDraw(HTHEME hTheme, HDC hdc, INT iPartId, INT iStateId, L
     EnsureD2DFactory();
 
     const std::wstring& cls = GetCachedThemeClass(hTheme);
+    // Give common dialogs the same fill on DrawThemeBackground and its Ex variant.
+    if ((cls == L"AddressBand" || cls == L"SearchBox") && iPartId == 1 && pRect &&
+        (HdcInFlyoutsPicker(hdc) || flyouts::SeamlessFileDialogBar::InDialog(hdc)))
+        return flyouts::PaintAddressBand(hdc, iPartId, iStateId, pRect);
+
+    if ((iPartId == 3 || iPartId == 4) && (cls == L"NavPane" || cls == L"PreviewPane") &&
+        pRect && (HdcInFlyoutsPicker(hdc) || flyouts::SeamlessFileDialogBar::InDialog(hdc))) {
+        RECT part = *pRect;
+        if (!clip || IntersectRect(&part, &part, clip))
+            FillRect(hdc, &part, (HBRUSH)GetStockObject(BLACK_BRUSH));
+        return true;
+    }
+
     if (FlyoutsPickerListPart(cls, hdc))
         return false;  // Seamless: Flyouts draws it.
     if (cls.find(L"Edit") != std::wstring::npos &&
@@ -63039,7 +63217,7 @@ HRESULT WINAPI DrawThemeBackground_hook(HTHEME hTheme, HDC hdc, INT iPartId,
     INT iStateId, LPCRECT pRect, LPCRECT pClipRect)
 {
 
-    if (HandleThemeDraw(hTheme, hdc, iPartId, iStateId, pRect))
+    if (HandleThemeDraw(hTheme, hdc, iPartId, iStateId, pRect, pClipRect))
     {
         HandlePostDraw(hTheme, hdc, iPartId, iStateId, pRect);
         return S_OK;
@@ -63128,7 +63306,9 @@ HRESULT WINAPI DrawThemeBackgroundEx_hook(HTHEME hTheme, HDC hdc, INT iPartId,
     INT iStateId, LPCRECT pRect, const DTBGOPTS* pOptions)
 {
 
-    if (HandleThemeDraw(hTheme, hdc, iPartId, iStateId, pRect))
+    const RECT* clip = pOptions && pOptions->dwSize >= sizeof(DTBGOPTS) &&
+                       (pOptions->dwFlags & DTBG_CLIPRECT) ? &pOptions->rcClip : nullptr;
+    if (HandleThemeDraw(hTheme, hdc, iPartId, iStateId, pRect, clip))
     {
         HandlePostDraw(hTheme, hdc, iPartId, iStateId, pRect);
         return S_OK;
@@ -75713,7 +75893,8 @@ static void DUI_STDCALL NscTreeDrawDivider_hook(
     void* self, HDC hdc, HTREEITEM item)
 {
     // The divider only draws one line, so skipping it leaves no gap.
-    if (g_settings.ExplorerSection && g_settings.HideNavGroupLines)
+    if (flyouts::SeamlessPicker::PaintingTree() || HdcInFlyoutsPicker(hdc) ||
+        (g_settings.ExplorerSection && g_settings.HideNavGroupLines))
         return;
     if (!g_settings.ExplorerSection || !g_settings.ModernSeparators) {
         NscTreeDrawDivider_orig(self, hdc, item);
